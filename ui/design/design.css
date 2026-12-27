@@ -1203,3 +1203,334 @@ header:not(:has(.views)) {
   border-radius: var(--radius-3);
   font-weight: 400;
 }
+
+/* The first start. */
+.welcome {
+  --edge: 28px;
+  display: flex;
+  flex-direction: column;
+  height: min(500px, 100vh - 48px);
+  padding: 0;
+  overflow: hidden;
+}
+/* Takes what the words leave. */
+.welcome-picture {
+  flex: 1 1 150px;
+  min-height: 150px;
+  display: grid;
+  place-items: center;
+  background: var(--gray-3);
+  border-bottom: 1px solid var(--gray-a4);
+}
+/* Everything but what can be clicked lets the window be dragged. */
+.welcome-picture > * {
+  pointer-events: none;
+}
+.welcome-icon {
+  width: 128px;
+  height: 128px;
+  filter: drop-shadow(0 4px 12px var(--black-a4));
+}
+.welcome-main {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 22px var(--edge) 8px;
+  animation: appear 0.25s;
+}
+.welcome-main:first-child {
+  flex: 1;
+  padding-top: 32px;
+}
+.welcome-text {
+  text-wrap: pretty;
+}
+.welcome-end {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 12px var(--edge) 22px;
+}
+.welcome-end > :last-child {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.dots {
+  display: flex;
+  gap: 7px;
+}
+.dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gray-6);
+}
+.dots .now {
+  background: var(--gray-11);
+}
+.welcome-aside {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+  color: var(--gray-11);
+  font-size: 13px;
+}
+.radix-themes .allowed {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+/* As wide as the words above it are read, not as the dialog. */
+.radix-themes .language {
+  width: 260px;
+  margin-top: 10px;
+}
+/* Leaves room for the list under the field. */
+.welcome:has(.language) .welcome-picture {
+  flex: 0 1 190px;
+}
+.welcome:has(.language) .welcome-main {
+  flex: 1 0 auto;
+}
+.language-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.radix-themes .answer-list {
+  margin-top: 6px;
+}
+.radix-themes .answer-list > * {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.picture {
+  container-type: size;
+  width: 460px;
+  max-width: calc(100% - 56px);
+  height: calc(100% - 64px);
+  margin-top: 16px;
+  display: grid;
+  place-items: center;
+}
+.picture .monitor {
+  outline-width: 3px;
+  border-radius: 4px;
+  transition: opacity 0.5s;
+}
+.picture .monitor.gone {
+  opacity: 0;
+}
+.picture .monitor-name {
+  left: -3px;
+  bottom: calc(100% + 5px);
+  height: 18px;
+  padding: 0 2px;
+  background: none;
+}
+.picture .window {
+  z-index: 1;
+  transition: all 0.7s cubic-bezier(0.3, 0, 0.1, 1);
+}
+/* Just saved. */
+.picture .window.lit {
+  z-index: 1;
+}
+.picture .face {
+  gap: 3px;
+  font-size: 11px;
+}
+.scenes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-top: 8px;
+}
+.scene {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gray-10);
+  font: inherit;
+  text-align: left;
+}
+.scene:hover,
+.scene[aria-current="true"] {
+  color: var(--gray-12);
+}
+.scene-bar {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--gray-a5);
+  overflow: hidden;
+}
+.scene[aria-current="true"] .scene-bar::before {
+  content: "";
+  display: block;
+  height: 100%;
+  background: var(--accent-9);
+}
+/* As long as SCENE in WelcomeSteps.tsx. */
+.scene[aria-current="true"] .running::before {
+  transform-origin: left;
+  animation: fill 3.2s linear;
+}
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Looks like System Settings, so it is recognized there. */
+.access {
+  width: 380px;
+  max-width: calc(100% - 56px);
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--color-panel-solid);
+  box-shadow: var(--shadow-4);
+}
+.access-list {
+  border-radius: 8px;
+  background: var(--gray-a2);
+  box-shadow: inset 0 0 0 1px var(--gray-a3);
+}
+.access-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 12px;
+}
+.access-row + .access-row {
+  border-top: 1px solid var(--gray-a3);
+}
+.access-row img,
+.access-row i {
+  width: 26px;
+  height: 26px;
+}
+.access-row i {
+  border-radius: 7px;
+  background: var(--gray-a4);
+}
+.access-row b {
+  width: 90px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--gray-a4);
+}
+.mac-switch {
+  flex: none;
+  width: 36px;
+  height: 21px;
+  margin-left: auto;
+  padding: 2px;
+  border-radius: 11px;
+  background: var(--gray-a6);
+}
+.mac-switch::before {
+  content: "";
+  display: block;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px #0004;
+}
+.rest .mac-switch {
+  opacity: 0.5;
+}
+.access:not(.on) .access-row:not(.rest) .mac-switch {
+  animation: switch-on 4s infinite;
+}
+.access:not(.on) .access-row:not(.rest) .mac-switch::before {
+  animation: knob-on 4s infinite;
+}
+.on .access-row:not(.rest) .mac-switch {
+  background: var(--accent-9);
+}
+.on .access-row:not(.rest) .mac-switch::before {
+  transform: translateX(15px);
+}
+.access-cursor {
+  position: absolute;
+  right: 12px;
+  top: 24px;
+  color: var(--gray-12);
+  stroke: var(--gray-1);
+  stroke-width: 10px;
+  paint-order: stroke;
+  animation: go-there 4s infinite;
+}
+@keyframes switch-on {
+  0%,
+  38% {
+    background: var(--gray-a6);
+  }
+  44%,
+  92% {
+    background: var(--accent-9);
+  }
+}
+@keyframes knob-on {
+  0%,
+  38% {
+    transform: none;
+  }
+  44%,
+  92% {
+    transform: translateX(15px);
+  }
+}
+@keyframes go-there {
+  0% {
+    transform: translate(-70px, 44px);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  32% {
+    transform: none;
+  }
+  38% {
+    transform: scale(0.86);
+  }
+  44%,
+  100% {
+    transform: none;
+  }
+}
+.scene:focus-visible {
+  outline: 2px solid var(--focus-8);
+  outline-offset: 3px;
+}
+@media (max-height: 520px) {
+  .welcome-icon {
+    width: 96px;
+    height: 96px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome-main,
+  .picture *,
+  .access * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
