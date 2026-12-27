@@ -6,7 +6,14 @@ Bug reports, corrections of a translation and small fixes are welcome right away
 
 To work on the interface, on any system, run `npm ci && npm run dev` and open http://localhost:5173. It uses sample data and never touches your windows. Add `?no-access`, `?store-error`, `?guess`, `?new-displays` or `?empty` to see those states.
 
-The [README](README.md#quick-start) says how to build the app. The script makes **Lapstead Dev**, which keeps its own workspaces in `~/.config/lapstead-dev`. Without a certificate macOS asks for Accessibility again after every build; the script explains how to avoid that.
+To build the app you need a Mac with [Rust](https://rustup.rs) 1.92, [Node.js](https://nodejs.org) 22 and the Xcode command line tools:
+
+```sh
+npm ci
+scripts/build-app.sh
+```
+
+This makes **Lapstead Dev** and prints where it is. Allow it in System Settings, Privacy & Security, Accessibility, and restart it. It keeps its own workspaces in `~/.config/lapstead-dev`. Without a certificate macOS asks for Accessibility again after every build; the script explains how to avoid that.
 
 CI starts the app on macOS 15, 26 and 27. macOS 14 is checked by hand.
 
