@@ -1,28 +1,4 @@
 import type { Strings } from "./en";
-import { translateErrors } from "./errors";
-
-const error = translateErrors({
-  nameEmpty: "ワークスペースの名前を入力してください。",
-  nameTaken: "「$1」という名前のワークスペースはすでにあります。",
-  noDisplay: "接続されているディスプレイが見つかりません。",
-  noDisplaysInWorkspace: "先にワークスペースへディスプレイを追加してください。",
-  windowGone: "ウインドウが見つかりません。閉じられたか、別のデスクトップにあります。",
-  notSaved: "このウインドウの位置は保存されていません。",
-  badSize: "サイズまたは位置の値が正しくありません。",
-  workspaceGone: "このワークスペースはすでに削除されています。",
-  noAccess: "アクセシビリティの許可が必要です。",
-  notConnected: "「$1」のディスプレイが接続されていません。",
-  windowClosed: "このウインドウはすでに閉じています。",
-  mustTouch: "ディスプレイは隣り合わせに置いてください。重ねることはできません。",
-  arrangeRefused: "このディスプレイ配置はmacOSに適用できませんでした。",
-  notInstalled: "このアプリはインストールされていません。",
-  loginRefused: "macOSのログイン設定を変更できませんでした。",
-  moveRefused: "アプリがウインドウの移動を許可していません。",
-  stopped: "Lapsteadが応答していません。アプリを再起動してください。",
-  unreadable: "保存ファイル（layouts.json）を読み込めません。",
-  badVersion: "保存ファイル（layouts.json）のバージョン（$1）には対応していません。",
-  saveFailed: "ワークスペースを保存できませんでした：$1",
-});
 
 export const ja: Strings = {
   settings: "設定",
@@ -255,6 +231,27 @@ export const ja: Strings = {
     "ウインドウの検出と移動には、アクセシビリティの許可が必要です。システム設定でLapsteadを許可してから、アプリを再起動してください。",
   openSettings: "システム設定を開く",
   restart: "再起動",
-  storeError: (e) => `${error(e).replace(/[.。]?$/, "。")}解決するまで変更は保存されません。`,
-  error,
+  storeError: (e) => `${e.replace(/[.。]?$/, "。")}解決するまで変更は保存されません。`,
+  errors: {
+    noAccess: "アクセシビリティの許可が必要です。",
+    nameEmpty: "ワークスペースの名前を入力してください。",
+    nameTaken: (name) => `「${name}」という名前のワークスペースはすでにあります。`,
+    workspaceGone: "このワークスペースはすでに削除されています。",
+    noDisplay: "接続されているディスプレイが見つかりません。",
+    noDisplaysInWorkspace: "先にワークスペースへディスプレイを追加してください。",
+    notConnected: (name) => `「${name}」のディスプレイが接続されていません。`,
+    windowGone: "ウインドウが見つかりません。閉じられたか、別のデスクトップにあります。",
+    windowClosed: "このウインドウはすでに閉じています。",
+    notSaved: "このウインドウの位置は保存されていません。",
+    badSize: "サイズまたは位置の値が正しくありません。",
+    mustTouch: "ディスプレイは隣り合わせに置いてください。重ねることはできません。",
+    arrangeRefused: "このディスプレイ配置はmacOSに適用できませんでした。",
+    moveRefused: "アプリがウインドウの移動を許可していません。",
+    notInstalled: "このアプリはインストールされていません。",
+    loginRefused: "macOSのログイン設定を変更できませんでした。",
+    unreadable: "保存ファイル（layouts.json）を読み込めません。",
+    badVersion: (version) => `保存ファイル（layouts.json）のバージョン（${version}）には対応していません。`,
+    saveFailed: (why) => `ワークスペースを保存できませんでした：${why}`,
+    stopped: "Lapsteadが応答していません。アプリを再起動してください。",
+  },
 };

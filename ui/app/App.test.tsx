@@ -246,3 +246,12 @@ test("a window taken off a new layout is not saved with the others", async () =>
   expect(document.querySelectorAll(".window").length).toBe(4);
   expect(primaries()[0]!.textContent).toBe("Save 4 windows");
 });
+
+test("a failed request says why, in the language of the app", async () => {
+  localStorage.setItem("language", "ko");
+  const desk = fakeDesk(new URLSearchParams());
+  render(<App desk={{ ...desk, restore: () => Promise.reject({ code: "notConnected", detail: "Home" }) }} />);
+  await act(async () => {});
+  await click(/복원$/);
+  expect(status()).toBe("'Home' 작업 공간의 디스플레이가 연결되어 있지 않습니다.");
+});

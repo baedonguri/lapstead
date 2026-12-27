@@ -4,15 +4,12 @@ import type { Desk } from "../bridge";
 /** Whether macOS opens the app at login, read again whenever the settings open. System Settings can change it too. */
 export function useLogin(desk: Desk, open: boolean) {
   const [on, setOn] = useState<boolean | null>(false);
-  const [failed, setFailed] = useState("");
+  const [failed, setFailed] = useState<unknown>(null);
   const read = (answer: Promise<boolean | null>) =>
-    answer.then(
-      (now) => {
-        setOn(now);
-        setFailed("");
-      },
-      (e) => setFailed(String(e)),
-    );
+    answer.then((now) => {
+      setOn(now);
+      setFailed(null);
+    }, setFailed);
   useEffect(() => {
     if (open) void read(desk.opensAtLogin());
   }, [desk, open]);

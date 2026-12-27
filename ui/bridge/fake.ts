@@ -1,6 +1,7 @@
 import type { Desk, Reply } from "./desk";
 import { fakeIcon } from "./fakeIcons";
 import type { AppState } from "./types/AppState";
+import type { DeskError } from "./types/DeskError";
 import type { Look } from "./types/Look";
 import type { PinView } from "./types/PinView";
 import type { MonitorView } from "./types/MonitorView";
@@ -119,7 +120,9 @@ const scaled = (a: Rect, from: Rect, to: Rect): Rect => {
 /** Sample data for working on the design in a browser. Not a copy of the real rules. */
 export function fakeDesk(options = new URLSearchParams(location.search)): Desk & { unplug: () => void } {
   const hasAccess = !options.has("no-access");
-  const storeError = options.has("store-error") ? "layouts.json could not be read: expected value at line 1" : null;
+  const storeError: DeskError | null = options.has("store-error")
+    ? { code: "unreadable", detail: "expected value at line 1" }
+    : null;
   let layouts = options.has("empty") ? [] : LAYOUTS();
   let wins = windows();
   let connectedNow = options.has("new-displays") ? UNKNOWN : HOME;
@@ -247,7 +250,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
       }),
     renameLayout: async (id, name) => {
       if (layouts.some((l) => l.id !== id && l.name.toLowerCase() === name.trim().toLowerCase()))
-        throw `A layout named ${name.trim()} already exists.`;
+        throw { code: "nameTaken", detail: name.trim() } satisfies DeskError;
       return change(() => ((at(id).name = name.trim()), null));
     },
     deleteLayout: (id) => change(() => ((layouts = layouts.filter((l) => l.id !== id)), null)),

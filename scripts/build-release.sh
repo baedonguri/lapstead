@@ -12,6 +12,9 @@ DMG="$OUT/Lapstead.dmg"
 npx tauri build --target "$TARGET" --bundles app
 for arch in arm64 x86_64; do lipo "$APP/Contents/MacOS/lapstead" -verify_arch "$arch"; done
 
+# Has to be there before signing.
+node scripts/licenses.mjs > "$APP/Contents/Resources/THIRD-PARTY-LICENSES.txt"
+
 TMP=$(mktemp -d)
 if [ -z "${LAPSTEAD_CERTIFICATE:-}" ]; then
   trap 'rm -rf "$TMP"' EXIT

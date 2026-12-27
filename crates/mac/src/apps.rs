@@ -1,22 +1,24 @@
 //! Starting other apps, and noticing when one starts.
 
+use crate::on_main;
 use block2::RcBlock;
+use lapstead_core::Error;
 use dispatch2::run_on_main;
 use objc2_app_kit::{
     NSApplicationActivationPolicy, NSRunningApplication, NSWorkspace, NSWorkspaceApplicationKey,
     NSWorkspaceDidLaunchApplicationNotification, NSWorkspaceOpenConfiguration,
 };
-use objc2_foundation::{MainThreadMarker, NSNotification, NSString};
+use objc2_foundation::{NSNotification, NSString};
 use std::ptr::NonNull;
 
 /// Starts an app behind the others. Fails only if it is not installed.
-pub fn open(bundle_id: &str) -> Result<(), String> {
+pub fn open(bundle_id: &str) -> Result<(), Error> {
     let bundle_id = bundle_id.to_owned();
     run_on_main(move |_| {
         let workspace = NSWorkspace::sharedWorkspace();
         let app = workspace
             .URLForApplicationWithBundleIdentifier(&NSString::from_str(&bundle_id))
-            .ok_or("That app is not installed.")?;
+            .ok_or(Error::NotInstalled)?;
         let how = NSWorkspaceOpenConfiguration::configuration();
         how.setActivates(false);
         workspace.openApplicationAtURL_configuration_completionHandler(&app, &how, None);
@@ -24,8 +26,9 @@ pub fn open(bundle_id: &str) -> Result<(), String> {
     })
 }
 
-/// Calls back on the main thread with the bundle ID of every app with a Dock icon that starts.
-pub fn on_start(_: MainThreadMarker, started: impl Fn(String) + 'static) {
+/// Call it on the main thread. Calls back there with the bundle ID of every app with a Dock icon that starts.
+pub fn on_start(started: impl Fn(String) + 'static) {
+    on_main();
     let block = RcBlock::new(move |note: NonNull<NSNotification>| {
         // SAFETY: AppKit passes a valid notification, and the key is a constant string of the framework.
         let app = unsafe { note.as_ref().userInfo().and_then(|info| info.objectForKey(NSWorkspaceApplicationKey)) };

@@ -1,5 +1,6 @@
 import { Button, Choice, Modal, Picker, Setting, Toggle } from "../design";
 import { languageNames, languages } from "./strings";
+import { errorText } from "./strings/errors";
 import { useLogin } from "./useLogin";
 import type { Screen } from "./useScreen";
 
@@ -45,7 +46,7 @@ export function SettingsDialog({ screen, open, onClose }: { screen: Screen; open
       </Setting>
       <Setting
         label={t.login}
-        hint={login.failed ? t.error(login.failed) : login.on === null ? t.loginBlocked : t.loginHint}
+        hint={login.failed ? errorText(t.errors, login.failed) : login.on === null ? t.loginBlocked : t.loginHint}
       >
         {login.on === null ? (
           <Button onClick={() => void desk.openLoginSettings()}>{t.openSettings}</Button>

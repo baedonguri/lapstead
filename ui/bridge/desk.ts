@@ -34,7 +34,7 @@ export type Arrivals = {
 /** The words of the menu in the menu bar. */
 export type MenuWords = { laptop: string; restore: string; noLayouts: string; open: string; quit: string };
 
-/** Everything the screen may ask for. Failures reject with a sentence to show. */
+/** Everything the screen may ask for. Failures reject with a `DeskError`. */
 export interface Desk {
   getState(): Promise<Reply>;
   createLayout(look: Look): Promise<Reply<string>>;

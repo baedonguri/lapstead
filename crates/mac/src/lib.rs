@@ -9,16 +9,17 @@ mod notify;
 mod screens;
 
 pub use apps::on_start as on_app_started;
-pub use ax::{has_access, request_access};
+pub use ax::{has_access, open_access_settings, request_access};
 pub use icons::app_icon;
 pub use login::{open_login_settings, opens_at_login, set_opens_at_login, started_at_login};
 pub use notify::{clear as clear_notice, on_press, show as show_notice, Notice};
 pub use screens::on_change as on_displays_changed;
 
 use ax::Element;
-use lapstead_core::{Desktop, Display, Rect, Scan, Window};
+use lapstead_core::{Desktop, Display, Error, Rect, Scan, Window};
 use dispatch2::run_on_main;
 use objc2_app_kit::{NSApplicationActivationPolicy, NSWorkspace};
+use objc2_foundation::MainThreadMarker;
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
@@ -80,10 +81,9 @@ impl Desktop for Mac {
         run_on_main(screens::read)
     }
 
-    fn move_displays(&mut self, moves: &[(Rect, (f64, f64))]) -> Result<(), String> {
+    fn move_displays(&mut self, moves: &[(Rect, (f64, f64))]) -> Result<(), Error> {
         let list = moves.to_vec();
-        run_on_main(move |mtm| screens::arrange(mtm, &list))
-            .map_err(|_| "macOS didn't accept that display arrangement.".to_string())?;
+        run_on_main(move |mtm| screens::arrange(mtm, &list)).map_err(|_| Error::ArrangeRefused)?;
         // Not reaching the exact place is fine: the caller looks at where the displays ended up.
         let started = Instant::now();
         while started.elapsed() < DISPLAYS_SETTLE {
@@ -147,8 +147,8 @@ impl Desktop for Mac {
         Scan { windows, away, running: apps.into_iter().map(|a| a.bundle_id).collect() }
     }
 
-    fn move_window(&mut self, id: u32, to: Rect) -> Result<Rect, String> {
-        let known = self.known.iter().find(|k| k.id == id).ok_or("That window is closed.")?;
+    fn move_window(&mut self, id: u32, to: Rect) -> Result<Rect, Error> {
+        let known = self.known.iter().find(|k| k.id == id).ok_or(Error::WindowClosed)?;
         // Some apps animate or misplace windows while this is on (known from Rectangle).
         let app = Element::app(known.pid);
         let enhanced = app.enhanced_ui();
@@ -159,12 +159,17 @@ impl Desktop for Mac {
         if enhanced {
             app.set_enhanced_ui(true);
         }
-        result.map_err(|_| "The app didn't let the window move.".into())
+        result.map_err(|_| Error::MoveRefused)
     }
 
-    fn open_app(&mut self, bundle_id: &str) -> Result<(), String> {
+    fn open_app(&mut self, bundle_id: &str) -> Result<(), Error> {
         apps::open(bundle_id)
     }
+}
+
+/// AppKit tells these things only to the main thread.
+fn on_main() -> MainThreadMarker {
+    MainThreadMarker::new().expect("called on the main thread")
 }
 
 /// Apps with a Dock icon, except this one.

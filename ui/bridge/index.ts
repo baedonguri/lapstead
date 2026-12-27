@@ -2,6 +2,7 @@ import type { Desk } from "./desk";
 
 export type { Arrivals, Desk, Reply } from "./desk";
 export type { AppState } from "./types/AppState";
+export type { DeskError } from "./types/DeskError";
 export type { Look } from "./types/Look";
 export type { Restored } from "./types/Restored";
 export type { PinView } from "./types/PinView";

@@ -35,4 +35,4 @@ Lapstead needs the **Accessibility** permission, the only way macOS lets an app 
 - [Languages](docs/languages.md): it speaks nine; how to correct or add one
 - [Performance](docs/performance.md): limits and measurements
 
-[MIT license](LICENSE). The sample data shows logos from [Simple Icons](https://simpleicons.org); they are trademarks of their owners.
+[MIT license](LICENSE). The app comes with the licenses of the software in it. The sample data shows logos from [Simple Icons](https://simpleicons.org); they are trademarks of their owners.
