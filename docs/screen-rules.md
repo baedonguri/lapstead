@@ -14,6 +14,8 @@ Someone who opens the app for the first time should be able to use it without le
 10. **The default workspace is apart from the others.** The laptop on its own has a place of its own above the list. Displays without a workspace stand in the list like any other, as not saved yet.
 11. **Every row opens something to look at.** Clicking one never starts a dialog, and never changes anything.
 
+The first start is the one exception to the first rule: a dialog that goes from the language over how the app works and access to saving the open windows and what happens on the next connection, one thing at a time (`ui/app/WelcomeSteps.tsx`). Its pictures are drawn with the parts of the real screen, so they are never out of date and need no translation. macOS is asked for access only from there or from the banner. The settings can show it again.
+
 `ui/app/App.test.tsx` checks the first six and the last three.
 
 What does the same looks the same. Tabs on the top line switch what is shown below them. Whatever sets something is a quiet gray field or button, 28 px high. Options stand side by side, and only a list as long as the languages opens as a menu. Small gray words name a group. Icons are 16 px next to words and 18 px in a square of their own.

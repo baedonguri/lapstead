@@ -58,8 +58,8 @@ fn main() {
                 None => show(&handle),
             });
             // At login it only waits for displays, so its window would be in the way.
+            // Access is asked for where the screen explains why.
             if !at_login {
-                system::request_access();
                 show(app.handle());
             }
             #[cfg(feature = "measure")]

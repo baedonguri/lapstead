@@ -20,8 +20,8 @@ Runs on macOS 14 or later, on Apple silicon and Intel.
 
 1. Download [Lapstead.dmg](https://github.com/baedonguri/lapstead/releases/latest/download/Lapstead.dmg), open it and drag Lapstead into Applications.
 2. Open Lapstead. macOS blocks it, because it [isn't registered with Apple](docs/release.md#why-macos-blocks-the-first-start). Click Done, then **Open Anyway** in System Settings, Privacy & Security. A new download needs this again.
-3. Allow it under Accessibility on the same page, and restart it.
-4. Put your windows where you want them and click **Save windows**. Next time you connect these displays, they go back.
+3. Lapstead shows you the rest: choose a language, turn it on under Accessibility, and pick a few settings.
+4. Put your windows where you want them and save them with one click. Next time you connect these displays, they go back.
 
 ## Privacy
 

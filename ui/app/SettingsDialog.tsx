@@ -4,7 +4,15 @@ import { errorText } from "./strings/errors";
 import { useLogin } from "./useLogin";
 import type { Screen } from "./useScreen";
 
-export function SettingsDialog({ screen, open, onClose }: { screen: Screen; open: boolean; onClose: () => void }) {
+type SettingsDialogProps = {
+  screen: Screen;
+  open: boolean;
+  onClose: () => void;
+  /** Shows the first start again. */
+  onWelcome: () => void;
+};
+
+export function SettingsDialog({ screen, open, onClose, onWelcome }: SettingsDialogProps) {
   const { t, desk, state, settings } = screen;
   const login = useLogin(desk, open);
   return (
@@ -62,6 +70,9 @@ export function SettingsDialog({ screen, open, onClose }: { screen: Screen; open
       </Setting>
       <Setting label={t.access} hint={state.hasAccess ? t.accessOn : t.accessOff}>
         <Button onClick={() => void desk.openAccessSettings()}>{t.openSettings}</Button>
+      </Setting>
+      <Setting label={t.welcome.again} hint={t.welcome.againHint}>
+        <Button onClick={onWelcome}>{t.welcome.show}</Button>
       </Setting>
     </Modal>
   );
