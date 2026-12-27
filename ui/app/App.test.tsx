@@ -35,7 +35,7 @@ const view = (name: string) => {
 const status = () => document.querySelector(".status")?.textContent;
 const primaries = () => [...document.querySelectorAll("main .rt-variant-solid")];
 
-/** The rules under "Screen rules" in README.md. */
+/** The rules in docs/screen-rules.md. */
 const check = () => {
   expect(primaries().length).toBeLessThanOrEqual(1);
   for (const button of primaries()) expect(button.closest("header, .start")).toBeTruthy();
@@ -140,6 +140,10 @@ test("choosing a place for a window that had none saves it", async () => {
   expect(place()).toContain("Left half, BenQ");
   await click("Built-in");
   expect(place()).toContain("Left half, Built-in");
+  // Two choices, two steps back: the first one saved the window and moved it at once.
+  await click(/Undo/);
+  await click(/Undo/);
+  expect(screen.getByRole("switch", { name: "Save position of Figma" }).getAttribute("aria-checked")).toBe("false");
 });
 
 test("the right panel shows the details of what was clicked, and the list when nothing is", async () => {

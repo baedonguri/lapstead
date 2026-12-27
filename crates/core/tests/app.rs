@@ -382,6 +382,52 @@ fn undo_restores_the_saved_position_and_the_window() {
 }
 
 #[test]
+fn pinning_at_a_place_is_one_undo_step() {
+    let (w, mut app) = start(two_monitors());
+    let id = make(&mut app, "Desk", &[1]).unwrap();
+    let (before, saved) = (frames(&w), w.borrow().saved.clone());
+    let to = Rect::new(300., 300., 700., 500.);
+    app.pin_at(&id, 3, to).unwrap();
+    assert_eq!((frames(&w)[2], w.borrow().saved[0].pins.len()), (to, 2));
+    app.undo().unwrap();
+    assert_eq!((frames(&w), &w.borrow().saved), (before, &saved));
+}
+
+#[test]
+fn a_window_that_refuses_its_place_is_not_pinned() {
+    let (w, mut app) = start(two_monitors());
+    let id = make(&mut app, "Desk", &[1]).unwrap();
+    let steps = app.last_change();
+    w.borrow_mut().stuck.push(3);
+    assert!(app.pin_at(&id, 3, Rect::new(300., 300., 700., 500.)).is_err());
+    assert_eq!((w.borrow().saved[0].pins.len(), app.last_change()), (1, steps));
+}
+
+#[test]
+fn pinning_a_pinned_window_at_a_place_only_moves_it() {
+    let (w, mut app, id) = office();
+    let to = Rect::new(300., 300., 700., 500.);
+    app.pin_at(&id, 1, to).unwrap();
+    assert_eq!((frames(&w)[0], w.borrow().saved[0].pins.len()), (to, 3));
+    app.undo().unwrap();
+    assert_eq!(w.borrow().saved[0].pins.len(), 3);
+}
+
+#[test]
+fn a_window_can_be_pinned_at_a_place_on_displays_that_are_away() {
+    let (w, mut app, id) = office();
+    let pin = app.state().layouts[0].pins[2].id.clone();
+    app.unpin(&id, &pin).unwrap();
+    w.borrow_mut().displays.pop();
+    scatter(&w);
+    app.refresh();
+    let before = frames(&w);
+    app.pin_at(&id, 3, Rect::new(-1000., -2000., 700., 500.)).unwrap();
+    let pin = app.state().layouts.iter().find(|l| l.id == id).unwrap().pins[2].clone();
+    assert_eq!((pin.rect, frames(&w)), (Rect::new(-1000., -2000., 700., 500.), before));
+}
+
+#[test]
 fn unpin_leaves_the_window_open() {
     let (w, mut app, id) = office();
     let pin = app.state().layouts[0].pins[2].id.clone();
@@ -496,6 +542,17 @@ fn undo_stays_on_the_displays_that_are_left() {
     w.borrow_mut().displays.pop();
     app.undo().unwrap();
     assert_eq!(frames(&w)[1], Rect::new(0., 25., 600., 400.));
+}
+
+#[test]
+fn undo_brings_the_layout_back_even_with_every_display_asleep() {
+    let (w, mut app, id) = office();
+    let saved = w.borrow().saved.clone();
+    let pin = app.state().layouts[0].pins[0].id.clone();
+    app.set_pin_rects(&id, &[(pin, Rect::new(300., 300., 700., 500.))]).unwrap();
+    w.borrow_mut().displays.clear();
+    app.undo().unwrap();
+    assert_eq!(w.borrow().saved, saved);
 }
 
 #[test]

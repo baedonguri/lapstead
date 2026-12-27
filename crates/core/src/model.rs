@@ -1,7 +1,9 @@
+//! What gets saved.
+
 use crate::Rect;
 use serde::{Deserialize, Serialize};
 
-/// What gets saved. A layout is a monitor setup and the windows pinned on it.
+/// A monitor setup and the windows pinned on it.
 /// A new one has no monitors until the person adds them.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

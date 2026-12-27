@@ -1,3 +1,5 @@
+//! The state of the app and every change to it: layouts, pins, restoring and undo.
+
 use crate::drafts::DEFAULT;
 use crate::matching::{match_windows, Match};
 use crate::monitors::{
@@ -314,19 +316,56 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         let matches = self.matches(l);
         let connected = self.is_connected(l);
         // Without the monitors nothing is matched by position, so only a sure window counts as pinned.
-        let is_sure = |pin: &Pin, w: &Window| match self.known.get(&pin.id) {
-            Some(id) => *id == w.id,
-            None => pin.bundle_id == w.bundle_id && pin.title == w.title,
-        };
         (0..self.scan.windows.len())
             .filter(|&i| {
                 if connected {
                     !matches.iter().any(|m| m.window() == Some(i))
                 } else {
-                    !l.pins.iter().any(|p| is_sure(p, &self.scan.windows[i]))
+                    !l.pins.iter().any(|p| self.is_sure(p, &self.scan.windows[i]))
                 }
             })
             .collect()
+    }
+
+    /// Pins one window and moves it to `rect`, all in one undo step. A window that is pinned already just moves.
+    /// If it refuses to move it is not pinned either.
+    pub fn pin_at(&mut self, layout: &str, window: u32, rect: Rect) -> Result<(), String> {
+        let before = self.last_change();
+        self.pin(layout, &[window])?;
+        let is_new = self.last_change() != before;
+        let pin = self.pin_of(self.layout(layout)?, window).ok_or("That window is no longer on screen.")?;
+        let moved = self.set_pin_rects(layout, &[(pin, rect)]);
+        if is_new {
+            if moved.is_err() {
+                let _ = self.undo();
+            } else if let Some(step) = self.undo.pop() {
+                let pinned = self.undo.last_mut().expect("pinning added a step");
+                pinned.windows = step.windows;
+            }
+        }
+        moved.map(|_| ())
+    }
+
+    /// The id of the pin that stands for a window on screen.
+    fn pin_of(&self, l: &Layout, window: u32) -> Option<String> {
+        let i = self.scan.windows.iter().position(|w| w.id == window)?;
+        let connected = self.is_connected(l);
+        let stands_for = |(pin, m): &(&Pin, Match)| {
+            if connected {
+                m.window() == Some(i)
+            } else {
+                self.is_sure(pin, &self.scan.windows[i])
+            }
+        };
+        l.pins.iter().zip(self.matches(l)).find(stands_for).map(|(pin, _)| pin.id.clone())
+    }
+
+    /// Whether a pin stands for a window, without looking at positions.
+    fn is_sure(&self, pin: &Pin, w: &Window) -> bool {
+        match self.known.get(&pin.id) {
+            Some(id) => *id == w.id,
+            None => pin.bundle_id == w.bundle_id && pin.title == w.title,
+        }
     }
 
     pub fn unpin(&mut self, layout: &str, pin: &str) -> Result<(), String> {
@@ -463,7 +502,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         Ok(Some(before.iter().map(|m| (keys[&m.key].clone(), (m.frame.x, m.frame.y))).collect()))
     }
 
-    /// Moves an open window that is not pinned. Nothing is saved.
+    /// Moves an open window that is not pinned. Nothing is saved. Only `scripts/measure.sh` needs this.
     pub fn move_open(&mut self, window: u32, rect: Rect) -> Result<(), String> {
         self.read_monitors();
         let before =
@@ -503,9 +542,9 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         for ((pin, target), m) in self.targets(&l).into_iter().zip(self.matches(&l)) {
             let Some(i) = m.window() else {
                 if self.is_running(pin) {
-                    out.not_visible += 1
+                    out.not_visible += 1;
                 } else {
-                    out.not_running += 1
+                    out.not_running += 1;
                 }
                 continue;
             };
@@ -587,8 +626,8 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         for (id, frame) in step.windows {
             // The display it was on may be gone.
             let on_screen = self.displays.iter().any(|d| d.frame.overlap(&frame) > 0.);
-            let to = if on_screen { frame } else { land(frame, &self.monitors)?.1 };
-            match self.put(id, to) {
+            let to = if on_screen { Ok(frame) } else { land(frame, &self.monitors).map(|(_, to)| to) };
+            match to.and_then(|to| self.put(id, to)) {
                 Ok(_) => moved = true,
                 Err(e) => result = Err(e),
             }
