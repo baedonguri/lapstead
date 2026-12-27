@@ -83,6 +83,11 @@ pub async fn pin(worker: State<'_, Worker>, layout: String, windows: Vec<u32>) -
 }
 
 #[tauri::command]
+pub async fn pin_at(worker: State<'_, Worker>, layout: String, window: u32, rect: Rect) -> Result<Reply<()>, String> {
+    run(worker, move |app| app.pin_at(&layout, window, rect)).await
+}
+
+#[tauri::command]
 pub async fn unpin(worker: State<'_, Worker>, layout: String, pin: String) -> Result<Reply<()>, String> {
     edit(worker, move |app| app.unpin(&layout, &pin)).await
 }
@@ -99,11 +104,6 @@ pub async fn set_pin_rects(
 #[tauri::command]
 pub async fn arrange(worker: State<'_, Worker>, layout: String, origins: Origins) -> Result<Reply<()>, String> {
     run(worker, move |app| app.arrange(&layout, &origins)).await
-}
-
-#[tauri::command]
-pub async fn move_open(worker: State<'_, Worker>, window: u32, rect: Rect) -> Result<Reply<()>, String> {
-    run(worker, move |app| app.move_open(window, rect)).await
 }
 
 #[tauri::command]

@@ -252,6 +252,14 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
     },
     deleteLayout: (id) => change(() => ((layouts = layouts.filter((l) => l.id !== id)), null)),
     pin: (layout, ids) => change(() => (at(layout).pins.push(...pinned(ids, at(layout).monitors)), null)),
+    pinAt: (layout, id, rect) =>
+      change(() => {
+        const l = at(layout);
+        const [pin] = pinned([id], l.monitors);
+        l.pins = [...l.pins.filter((p) => p.window !== pin!.window), { ...pin!, rect }];
+        if (isConnected(l)) move(pin!.window, rect);
+        return null;
+      }),
     unpin: (layout, id) => change(() => ((at(layout).pins = at(layout).pins.filter((l) => l.id !== id)), null)),
     setPinRects: (layout, rects) =>
       change(() => {
@@ -289,7 +297,6 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
         }
         return null;
       }),
-    moveOpen: (id, rect) => change(() => (move(wins.find((w) => w.id === id)!.bundleId, rect), null)),
     restore: (layout) => {
       const away = view(at(layout)).pins.filter((p) => p.status === "notRunning").length;
       const out = view(at(layout)).pins.filter((p) => p.status === "moved");

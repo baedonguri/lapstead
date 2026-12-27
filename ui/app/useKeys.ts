@@ -1,0 +1,37 @@
+import { useEffect } from "react";
+import { ARROWS } from "./geometry";
+import type { Screen } from "./useScreen";
+
+/** The keys that work anywhere in the window. */
+export function useKeys(screen: Screen, inDialog: boolean, openSettings: () => void) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey && (e.key === "," || e.key === "n")) {
+        e.preventDefault();
+        if (inDialog) return;
+        if (e.key === ",") openSettings();
+        else screen.dialog.startNew();
+        return;
+      }
+      if (inDialog || e.target instanceof HTMLInputElement) return;
+      if (e.key === "Escape") {
+        if (screen.arranging.on) screen.arranging.stop();
+        else if (screen.selected) screen.clear();
+        else screen.zoom(null);
+        return;
+      }
+      if (e.metaKey && !e.shiftKey && e.key === "z") {
+        e.preventDefault();
+        screen.undo?.();
+        return;
+      }
+      // A click on a window doesn't give it the keyboard on macOS, so its keys are also heard here.
+      const isDelete = e.key === "Delete" || e.key === "Backspace";
+      const isArrow = e.target === document.body && ARROWS[e.key];
+      if (screen.picked && !screen.drag.live && !e.defaultPrevented && (isDelete || isArrow))
+        screen.onWindowKey(e, screen.picked);
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  });
+}

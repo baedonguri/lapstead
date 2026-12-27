@@ -37,9 +37,11 @@ const glide = (el: HTMLElement, now: Box, before: Box) => {
  */
 export function useGlide(map: RefObject<HTMLDivElement | null>, scope: string, view: string) {
   const last = useRef({ scope, view });
+  /* oxlint-disable react/refs -- only this moment knows where the old view is, and nothing rendered depends on it */
   // The old view is still there while the new one renders. It may be moving, if the last change was just now.
   const isNew = last.current.scope === scope && last.current.view !== view;
   const before = isNew && map.current ? lookAt(map.current) : null;
+  /* oxlint-enable react/refs */
   useLayoutEffect(() => {
     last.current = { scope, view };
     const el = map.current;

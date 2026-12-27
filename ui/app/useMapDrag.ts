@@ -94,7 +94,7 @@ export function useMapDrag({ map, area, monitors, snapping, exists, others, comm
     setLive(f.last);
   };
 
-  const end = async (e: PointerEvent) => {
+  const drop = async (e: PointerEvent) => {
     const f = from.current;
     if (!f || e.pointerId !== f.id) return;
     from.current = null;
@@ -108,5 +108,5 @@ export function useMapDrag({ map, area, monitors, snapping, exists, others, comm
     }
     if (!from.current) setLive(null);
   };
-  return { live, start, move, end };
+  return { live, start, move, end: (e: PointerEvent) => void drop(e) };
 }

@@ -45,12 +45,13 @@ export interface Desk {
   renameLayout(layout: string, name: string): Promise<Reply>;
   deleteLayout(layout: string): Promise<Reply>;
   pin(layout: string, windows: number[]): Promise<Reply>;
+  /** Pins a window and moves it there, in one undo step. */
+  pinAt(layout: string, window: number, rect: Rect): Promise<Reply>;
   unpin(layout: string, pin: string): Promise<Reply>;
   /** Several at once are one undo step. Answers with how many windows refused to move. */
   setPinRects(layout: string, rects: [pin: string, rect: Rect][]): Promise<Reply<number>>;
   /** The top left corner of each display, by key. Changes macOS too while they are connected. */
   arrange(layout: string, origins: Record<string, [number, number]>): Promise<Reply>;
-  moveOpen(window: number, rect: Rect): Promise<Reply>;
   restore(layout: string): Promise<Reply<Restored>>;
   undo(): Promise<Reply>;
   setArrivals(arrivals: Arrivals): Promise<void>;
