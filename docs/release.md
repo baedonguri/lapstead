@@ -1,0 +1,34 @@
+# Releasing
+
+One file is published, `Lapstead.dmg`. It runs on Apple silicon and Intel. The name never changes, so this address always gives the latest version:
+
+https://github.com/baedonguri/lapstead/releases/latest/download/Lapstead.dmg
+
+## A new version
+
+1. Change `version` in `Cargo.toml`, the only place that has it. Run `cargo check` so `Cargo.lock` follows, then commit both.
+2. Tag that commit and push the tag: `git tag v0.2.0 && git push origin v0.2.0`.
+3. The Release workflow builds and signs the installer and adds it to a **draft** release. Nobody else sees the draft.
+4. Download the file from the draft, install it on a Mac, correct the notes, and publish.
+
+## Set up once
+
+Run `scripts/make-certificate.sh ~/lapstead-certificate`. It makes a certificate that is valid for 20 years. Then add two secrets in the repository's settings, under Secrets and variables, Actions:
+
+- `LAPSTEAD_CERTIFICATE`: the output of `base64 -i ~/lapstead-certificate/lapstead.p12`
+- `LAPSTEAD_CERTIFICATE_PASSWORD`: the text in `password.txt`
+
+**Keep a copy of both files, and never put them in the repository.** macOS ties Accessibility access to the certificate. With another one, everybody has to allow Lapstead again after updating.
+
+## Why macOS blocks the first start
+
+Apple only approves ("notarizes") apps of paying members of its developer program, and Lapstead's certificate is its own. So everyone has to allow the app in System Settings after a download, as the README explains. Joining later removes that step, but changes the certificate.
+
+## Try it without a certificate
+
+```sh
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
+scripts/build-release.sh
+```
+
+This makes the same installer, signed ad hoc. Don't publish it: every update would lose Accessibility access.
