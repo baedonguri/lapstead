@@ -4,7 +4,11 @@ Bug reports, corrections of a translation and small fixes are welcome right away
 
 ## Set up
 
-The [README](README.md#build) says what to install and how to build the app. For the interface alone `npm ci && npm run dev` is enough, on any system.
+To work on the interface, on any system, run `npm ci && npm run dev` and open http://localhost:5173. It uses sample data and never touches your windows. Add `?no-access`, `?store-error`, `?guess`, `?new-displays` or `?empty` to see those states.
+
+The [README](README.md#quick-start) says how to build the app. The script makes **Lapstead Dev**, which keeps its own workspaces in `~/.config/lapstead-dev`. Without a certificate macOS asks for Accessibility again after every build; the script explains how to avoid that.
+
+CI starts the app on macOS 15, 26 and 27. macOS 14 is checked by hand.
 
 ## Before a pull request
 
