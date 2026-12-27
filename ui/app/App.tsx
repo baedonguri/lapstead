@@ -7,6 +7,7 @@ import { Header } from "./Header";
 import { LayoutDialogs } from "./LayoutDialogs";
 import { LayoutList } from "./LayoutList";
 import { SettingsDialog } from "./SettingsDialog";
+import { errorText } from "./strings/errors";
 import { useDesk } from "./useDesk";
 import { useKeys } from "./useKeys";
 import { useScreen, type Screen } from "./useScreen";
@@ -70,7 +71,7 @@ function Main(props: MainProps) {
           <Button onClick={() => void desk.restart()}>{t.restart}</Button>
         </Banner>
       )}
-      {state.storeError && <Banner text={t.storeError(state.storeError)} />}
+      {state.storeError && <Banner text={t.storeError(errorText(t.errors, state.storeError))} />}
       <Stage onClear={screen.clear}>
         {!layout && (
           <>
@@ -103,11 +104,10 @@ function Status({ screen }: { screen: Screen }) {
     <Caption
       text={!layout ? "" : arranging.on ? t.arrangeText(layout.connected) : textOf(screen, layout)}
       message={
-        message && {
-          ...message,
-          text: message.failed ? t.error(message.text) : message.text,
-          onUndo: message.undo ? undo : undefined,
-        }
+        message &&
+        ("error" in message
+          ? { text: errorText(t.errors, message.error), failed: true }
+          : { text: message.text, onUndo: message.undo ? undo : undefined })
       }
       undo={t.undo}
     />

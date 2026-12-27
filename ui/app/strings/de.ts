@@ -1,30 +1,6 @@
 import type { Strings } from "./en";
-import { translateErrors } from "./errors";
 
 const s = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
-const error = translateErrors({
-  nameEmpty: "Gib einen Namen für den Arbeitsbereich ein.",
-  nameTaken: "Es gibt schon einen Arbeitsbereich mit dem Namen „$1“.",
-  noDisplay: "Kein Display gefunden.",
-  noDisplaysInWorkspace: "Füge dem Arbeitsbereich zuerst Displays hinzu.",
-  windowGone: "Das Fenster ist nicht mehr zu sehen. Es wurde geschlossen oder liegt auf einem anderen Schreibtisch.",
-  notSaved: "Die Position dieses Fensters ist nicht mehr gesichert.",
-  badSize: "Diese Größe oder Position ist nicht gültig.",
-  workspaceGone: "Diesen Arbeitsbereich gibt es nicht mehr.",
-  noAccess: "Lapstead braucht die Erlaubnis für Bedienungshilfen.",
-  notConnected: "Die Displays von „$1“ sind nicht verbunden.",
-  windowClosed: "Dieses Fenster ist geschlossen.",
-  mustTouch: "Displays müssen sich berühren und dürfen sich nicht überlappen.",
-  arrangeRefused: "macOS hat diese Anordnung der Displays nicht übernommen.",
-  notInstalled: "Diese App ist nicht installiert.",
-  loginRefused: "macOS hat die Einstellung für die Anmeldung nicht geändert.",
-  moveRefused: "Die App lässt nicht zu, dass das Fenster bewegt wird.",
-  stopped: "Lapstead reagiert nicht mehr. Starte die App neu.",
-  unreadable: "Die gesicherten Daten (layouts.json) können nicht gelesen werden.",
-  badVersion: "Die gesicherten Daten (layouts.json) haben eine Version, die nicht unterstützt wird ($1).",
-  saveFailed: "Arbeitsbereiche konnten nicht gesichert werden: $1",
-});
 
 export const de: Strings = {
   settings: "Einstellungen",
@@ -264,7 +240,28 @@ export const de: Strings = {
     "Lapstead braucht die Erlaubnis für Bedienungshilfen, um Fenster zu erkennen und zu bewegen. Erlaube es in den Systemeinstellungen und starte Lapstead dann neu.",
   openSettings: "Systemeinstellungen öffnen",
   restart: "Neu starten",
-  storeError: (e) =>
-    `${error(e).replace(/\.?$/, ".")} Änderungen können erst wieder gesichert werden, wenn das behoben ist.`,
-  error,
+  storeError: (e) => `${e.replace(/\.?$/, ".")} Änderungen können erst wieder gesichert werden, wenn das behoben ist.`,
+  errors: {
+    noAccess: "Lapstead braucht die Erlaubnis für Bedienungshilfen.",
+    nameEmpty: "Gib einen Namen für den Arbeitsbereich ein.",
+    nameTaken: (name) => `Es gibt schon einen Arbeitsbereich mit dem Namen „${name}“.`,
+    workspaceGone: "Diesen Arbeitsbereich gibt es nicht mehr.",
+    noDisplay: "Kein Display gefunden.",
+    noDisplaysInWorkspace: "Füge dem Arbeitsbereich zuerst Displays hinzu.",
+    notConnected: (name) => `Die Displays von „${name}“ sind nicht verbunden.`,
+    windowGone: "Das Fenster ist nicht mehr zu sehen. Es wurde geschlossen oder liegt auf einem anderen Schreibtisch.",
+    windowClosed: "Dieses Fenster ist geschlossen.",
+    notSaved: "Die Position dieses Fensters ist nicht mehr gesichert.",
+    badSize: "Diese Größe oder Position ist nicht gültig.",
+    mustTouch: "Displays müssen sich berühren und dürfen sich nicht überlappen.",
+    arrangeRefused: "macOS hat diese Anordnung der Displays nicht übernommen.",
+    moveRefused: "Die App lässt nicht zu, dass das Fenster bewegt wird.",
+    notInstalled: "Diese App ist nicht installiert.",
+    loginRefused: "macOS hat die Einstellung für die Anmeldung nicht geändert.",
+    unreadable: "Die gesicherten Daten (layouts.json) können nicht gelesen werden.",
+    badVersion: (version) =>
+      `Die gesicherten Daten (layouts.json) haben eine Version, die nicht unterstützt wird (${version}).`,
+    saveFailed: (why) => `Arbeitsbereiche konnten nicht gesichert werden: ${why}`,
+    stopped: "Lapstead reagiert nicht mehr. Starte die App neu.",
+  },
 };

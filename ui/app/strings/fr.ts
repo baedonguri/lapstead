@@ -1,31 +1,7 @@
 import type { Strings } from "./en";
-import { translateErrors } from "./errors";
 
 /** French counts zero as one. */
 const s = (n: number, one: string, many = `${one}s`) => `${n} ${n < 2 ? one : many}`;
-
-const error = translateErrors({
-  nameEmpty: "Saisissez un nom pour l’espace de travail.",
-  nameTaken: "Un espace de travail nommé $1 existe déjà.",
-  noDisplay: "Aucun écran trouvé.",
-  noDisplaysInWorkspace: "Ajoutez d’abord des écrans à cet espace de travail.",
-  windowGone: "Cette fenêtre n’est plus visible. Elle a été fermée ou se trouve sur un autre bureau.",
-  notSaved: "La position de cette fenêtre n’est plus enregistrée.",
-  badSize: "Cette taille ou cette position n’est pas valide.",
-  workspaceGone: "Cet espace de travail n’existe plus.",
-  noAccess: "Lapstead a besoin de l’autorisation Accessibilité.",
-  notConnected: "Les écrans de $1 ne sont pas connectés.",
-  windowClosed: "Cette fenêtre est fermée.",
-  mustTouch: "Les écrans doivent se toucher, sans se chevaucher.",
-  arrangeRefused: "macOS n’a pas accepté cette disposition des écrans.",
-  notInstalled: "Cette app n’est pas installée.",
-  loginRefused: "macOS n’a pas modifié le réglage d’ouverture de session.",
-  moveRefused: "L’app n’a pas laissé la fenêtre se déplacer.",
-  stopped: "Lapstead ne répond plus. Redémarrez l’app.",
-  unreadable: "Le fichier enregistré (layouts.json) est illisible.",
-  badVersion: "Le fichier enregistré (layouts.json) est d’une version non prise en charge ($1).",
-  saveFailed: "Impossible d’enregistrer les espaces de travail\u00a0: $1",
-});
 
 export const fr: Strings = {
   settings: "Réglages",
@@ -272,6 +248,27 @@ export const fr: Strings = {
   openSettings: "Ouvrir Réglages Système",
   restart: "Redémarrer",
   storeError: (e) =>
-    `${error(e).replace(/\.?$/, ".")} Les modifications ne pourront pas être enregistrées tant que ce n’est pas résolu.`,
-  error,
+    `${e.replace(/\.?$/, ".")} Les modifications ne pourront pas être enregistrées tant que ce n’est pas résolu.`,
+  errors: {
+    noAccess: "Lapstead a besoin de l’autorisation Accessibilité.",
+    nameEmpty: "Saisissez un nom pour l’espace de travail.",
+    nameTaken: (name) => `Un espace de travail nommé ${name} existe déjà.`,
+    workspaceGone: "Cet espace de travail n’existe plus.",
+    noDisplay: "Aucun écran trouvé.",
+    noDisplaysInWorkspace: "Ajoutez d’abord des écrans à cet espace de travail.",
+    notConnected: (name) => `Les écrans de ${name} ne sont pas connectés.`,
+    windowGone: "Cette fenêtre n’est plus visible. Elle a été fermée ou se trouve sur un autre bureau.",
+    windowClosed: "Cette fenêtre est fermée.",
+    notSaved: "La position de cette fenêtre n’est plus enregistrée.",
+    badSize: "Cette taille ou cette position n’est pas valide.",
+    mustTouch: "Les écrans doivent se toucher, sans se chevaucher.",
+    arrangeRefused: "macOS n’a pas accepté cette disposition des écrans.",
+    moveRefused: "L’app n’a pas laissé la fenêtre se déplacer.",
+    notInstalled: "Cette app n’est pas installée.",
+    loginRefused: "macOS n’a pas modifié le réglage d’ouverture de session.",
+    unreadable: "Le fichier enregistré (layouts.json) est illisible.",
+    badVersion: (version) => `Le fichier enregistré (layouts.json) est d’une version non prise en charge (${version}).`,
+    saveFailed: (why) => `Impossible d’enregistrer les espaces de travail\u00a0: ${why}`,
+    stopped: "Lapstead ne répond plus. Redémarrez l’app.",
+  },
 };

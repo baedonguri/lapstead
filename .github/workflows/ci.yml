@@ -24,6 +24,13 @@ jobs:
       - name: The generated types are up to date
         run: test -z "$(git status --porcelain ui/bridge/types)"
 
+  # Keeps the rules and the storage ready for a Windows version.
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: cargo test -p lapstead-core -p lapstead-store
+
   # One build for every Mac, the way it is released.
   app:
     runs-on: macos-26

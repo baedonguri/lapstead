@@ -1,6 +1,8 @@
 //! Starting the app when the person logs in. macOS keeps this setting and lists it in System Settings.
 
-use objc2_foundation::{MainThreadMarker, NSAppleEventManager};
+use crate::on_main;
+use lapstead_core::Error;
+use objc2_foundation::NSAppleEventManager;
 use objc2_service_management::{SMAppService, SMAppServiceStatus};
 
 const fn code(name: &[u8; 4]) -> u32 {
@@ -21,7 +23,7 @@ pub fn opens_at_login() -> Option<bool> {
     }
 }
 
-pub fn set_opens_at_login(on: bool) -> Result<(), String> {
+pub fn set_opens_at_login(on: bool) -> Result<(), Error> {
     // SAFETY: as above.
     let service = unsafe { SMAppService::mainAppService() };
     // SAFETY: `service` is valid, and errors come back as a value.
@@ -32,7 +34,7 @@ pub fn set_opens_at_login(on: bool) -> Result<(), String> {
             service.unregisterAndReturnError()
         }
     };
-    result.map_err(|_| "macOS didn't change the login setting.".into())
+    result.map_err(|_| Error::LoginRefused)
 }
 
 pub fn open_login_settings() {
@@ -40,8 +42,9 @@ pub fn open_login_settings() {
     unsafe { SMAppService::openSystemSettingsLoginItems() }
 }
 
-/// Only true while the app is starting: macOS says why in the event it is handling then.
-pub fn started_at_login(_: MainThreadMarker) -> bool {
+/// Call it on the main thread. Only true while the app is starting: macOS says why in the event it is handling then.
+pub fn started_at_login() -> bool {
+    on_main();
     let Some(event) = NSAppleEventManager::sharedAppleEventManager().currentAppleEvent() else { return false };
     event.eventID() == OPEN_APP
         && event.paramDescriptorForKeyword(REASON).is_some_and(|reason| reason.enumCodeValue() == AT_LOGIN)

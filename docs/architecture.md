@@ -18,7 +18,7 @@ ui/design ← ui/app → ui/bridge  ⇄  src-tauri → crates/mac, crates/store 
 | `crates/mac`   | Windows, displays, Accessibility                                | `core`                              |
 | `crates/store` | Saves workspaces as one JSON file                               | `core`                              |
 
-An arrow points to what a layer uses; nothing else is allowed. `ui/layers.test.ts` checks that for the interface, and `Cargo.toml` of each crate decides it for Rust.
+An arrow points to what a layer uses; nothing else is allowed. `ui/layers.test.ts` checks that for the interface, and `Cargo.toml` of each crate decides it for Rust. In `src-tauri` only `system.rs` names the system it runs on.
 
 Inside `ui/app`, `App.tsx` puts the parts of the window together. `useView.ts` holds what is open and picked, `useScreen.ts` what a click or a drag does, and every part (`LayoutList`, `Header`, `DeskMap`, `WindowPanel`, the dialogs) gets both as one `screen`. Files without `use` in their name, such as `tiles.ts` or `arrange.ts`, only calculate.
 
@@ -35,7 +35,20 @@ Inside `ui/app`, `App.tsx` puts the parts of the window together. `useView.ts` h
 - **The file is written before memory changes,** to a temporary file that then replaces the old one. A file that can't be read is never overwritten.
 - **A workspace includes how its displays are arranged.** Restoring changes the arrangement in macOS first, then moves the windows, and one undo takes back both. A display whose resolution changed since saving stays where it is.
 - **Windows stay on their display when it moves.** macOS leaves some behind, cut off at the edge. After an arrangement Lapstead puts pinned windows in their saved positions and keeps the others where they were on their display, and looks again for two seconds because apps react late.
+- **An error is a code, not a sentence.** Rust says what went wrong with `Error` in `crates/core`, and the interface has the words in every language. What the system itself said, such as "disk full", is passed on as it is.
 - **Positions are saved as shares of a display's usable area,** so they survive a change of resolution, menu bar or Dock.
+
+## Another system
+
+Lapstead runs on macOS only. This is what a version for Windows would need:
+
+1. A crate next to `crates/mac` that implements `Desktop`.
+2. The same names from it in `src-tauri/src/system.rs`. That list is everything else the app asks of its system: notifications, opening at login, app icons, permissions.
+3. In `src-tauri/src/main.rs`, a place for `layouts.json` that is usual there, and another way to react to a second start than the macOS event `Reopen`.
+4. Its own settings in `src-tauri`: an icon, and a window without the macOS title bar options.
+5. Words in `ui/app/strings` that don't mention macOS or System Settings, and other keys than ⌘ in `useKeys.ts`.
+
+The rules and the storage are ready: CI runs their tests on Windows, too.
 
 ## Words
 

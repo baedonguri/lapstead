@@ -2,12 +2,12 @@
 
 use crate::app::TOLERANCE;
 use crate::matching::Match;
-use crate::{App, Desktop, Layout, LayoutStore};
+use crate::{App, Desktop, Error, Layout, LayoutStore};
 use std::collections::HashSet;
 
 impl<D: Desktop, S: LayoutStore> App<D, S> {
     /// Starts the apps of a layout that are not running. Answers with how many did.
-    pub fn open_apps(&mut self, layout: &str) -> Result<u32, String> {
+    pub fn open_apps(&mut self, layout: &str) -> Result<u32, Error> {
         self.refresh();
         let l = self.layout(layout)?.clone();
         self.active = Some(l.id.clone());
