@@ -16,6 +16,7 @@ beforeEach(() => {
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
   localStorage.clear();
   localStorage.setItem("language", "en");
+  localStorage.setItem("welcome", "done");
 });
 afterEach(() => {
   cleanup();

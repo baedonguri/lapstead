@@ -119,7 +119,7 @@ const scaled = (a: Rect, from: Rect, to: Rect): Rect => {
 
 /** Sample data for working on the design in a browser. Not a copy of the real rules. */
 export function fakeDesk(options = new URLSearchParams(location.search)): Desk & { unplug: () => void } {
-  const hasAccess = !options.has("no-access");
+  let hasAccess = !options.has("no-access");
   const storeError: DeskError | null = options.has("store-error")
     ? { code: "unreadable", detail: "expected value at line 1" }
     : null;
@@ -336,7 +336,13 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
     setOpensAtLogin: async (on) => (login = on),
     openLoginSettings: async () => {},
     appIcon: async (bundleId) => fakeIcon(bundleId),
-    openAccessSettings: async () => {},
+    /** As if Lapstead was turned on there a moment later. */
+    openAccessSettings: async () => {
+      setTimeout(() => {
+        hasAccess = true;
+        tell(state());
+      }, 1500);
+    },
     restart: async () => location.reload(),
     onState: (listener) => {
       tell = listener;
