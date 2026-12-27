@@ -16,16 +16,12 @@ It is in early development. Windows on other desktops (Spaces) are left alone fo
 
 ## Quick start
 
-Runs on macOS 14 or later, on Apple silicon and Intel. There is no download yet, so build it. You need [Rust](https://rustup.rs) 1.92, [Node.js](https://nodejs.org) 22 and the Xcode command line tools.
+Runs on macOS 14 or later, on Apple silicon and Intel.
 
-```sh
-npm ci
-scripts/build-app.sh
-```
-
-1. Open the app from the path that the script prints.
-2. Allow it in System Settings, Privacy & Security, Accessibility, and restart it.
-3. Put your windows where you want them and click **Save windows**. Next time you connect these displays, they go back.
+1. Download [Lapstead.dmg](https://github.com/baedonguri/lapstead/releases/latest/download/Lapstead.dmg), open it and drag Lapstead into Applications.
+2. Open Lapstead. macOS blocks it, because it [isn't registered with Apple](docs/release.md#why-macos-blocks-the-first-start). Click Done, then **Open Anyway** in System Settings, Privacy & Security. A new download needs this again.
+3. Allow it under Accessibility on the same page, and restart it.
+4. Put your windows where you want them and click **Save windows**. Next time you connect these displays, they go back.
 
 ## Privacy
 
@@ -33,7 +29,7 @@ Lapstead needs the **Accessibility** permission, the only way macOS lets an app 
 
 ## More
 
-- [Contributing](CONTRIBUTING.md): bug reports, translations and ideas are welcome
+- [Contributing](CONTRIBUTING.md): how to build it; bug reports, translations and ideas are welcome
 - [Architecture](docs/architecture.md): Rust, Tauri 2 and React, and why it is built this way
 - [Screen rules](docs/screen-rules.md): what keeps the interface easy to understand
 - [Languages](docs/languages.md): it speaks nine; how to correct or add one
