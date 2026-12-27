@@ -1,0 +1,270 @@
+import type { Strings } from "./en";
+import { translateErrors } from "./errors";
+
+const s = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+const error = translateErrors({
+  nameEmpty: "Gib einen Namen für den Arbeitsbereich ein.",
+  nameTaken: "Es gibt schon einen Arbeitsbereich mit dem Namen „$1“.",
+  noDisplay: "Kein Display gefunden.",
+  noDisplaysInWorkspace: "Füge dem Arbeitsbereich zuerst Displays hinzu.",
+  windowGone: "Das Fenster ist nicht mehr zu sehen. Es wurde geschlossen oder liegt auf einem anderen Schreibtisch.",
+  notSaved: "Die Position dieses Fensters ist nicht mehr gesichert.",
+  badSize: "Diese Größe oder Position ist nicht gültig.",
+  workspaceGone: "Diesen Arbeitsbereich gibt es nicht mehr.",
+  noAccess: "Lapstead braucht die Erlaubnis für Bedienungshilfen.",
+  notConnected: "Die Displays von „$1“ sind nicht verbunden.",
+  windowClosed: "Dieses Fenster ist geschlossen.",
+  mustTouch: "Displays müssen sich berühren und dürfen sich nicht überlappen.",
+  arrangeRefused: "macOS hat diese Anordnung der Displays nicht übernommen.",
+  notInstalled: "Diese App ist nicht installiert.",
+  loginRefused: "macOS hat die Einstellung für die Anmeldung nicht geändert.",
+  moveRefused: "Die App lässt nicht zu, dass das Fenster bewegt wird.",
+  stopped: "Lapstead reagiert nicht mehr. Starte die App neu.",
+  unreadable: "Die gesicherten Daten (layouts.json) können nicht gelesen werden.",
+  badVersion: "Die gesicherten Daten (layouts.json) haben eine Version, die nicht unterstützt wird ($1).",
+  saveFailed: "Arbeitsbereiche konnten nicht gesichert werden: $1",
+});
+
+export const de: Strings = {
+  settings: "Einstellungen",
+  close: "Schließen",
+  language: "Sprache",
+  appearance: "Erscheinungsbild",
+  system: "Automatisch",
+  light: "Hell",
+  dark: "Dunkel",
+  snapping: "Beim Ziehen einrasten",
+  snappingHint:
+    "Richtet Fenster an den Rändern der Displays und an anderen Fenstern aus. Zum kurzen Ausschalten die Wahltaste gedrückt halten.",
+  showUnpinned: "Alle offenen Fenster in der Vorschau zeigen",
+  showUnpinnedHint: "Auch die ohne gesicherte Position. In der Liste rechts stehen sie immer.",
+  arrivals: "Wenn sich die Displays ändern",
+  arrivalsOn: "Automatisch",
+  arrivalsAsk: "Fragen",
+  arrivalsOff: "Aus",
+  arrivalsHint: {
+    on: "Stellt den Arbeitsbereich für die verbundenen Displays wieder her. Passen mehrere oder gibt es noch keinen, fragt eine Mitteilung.",
+    ask: "Eine Mitteilung fragt vor dem Wiederherstellen. Mitteilungen müssen in macOS erlaubt sein.",
+    off: "Beim Verbinden oder Trennen von Displays werden keine Fenster bewegt.",
+  },
+  placing: "Fenster beim Öffnen einer App bewegen",
+  placingHint: "Auch Fenster von Apps, die du später öffnest, kommen an ihre gesicherte Position.",
+  login: "Bei der Anmeldung öffnen",
+  loginHint: "Startet in der Menüleiste, ohne ein Fenster zu öffnen.",
+  loginBlocked: "In den Systemeinstellungen ausgeschaltet. Erlaube Lapstead dort.",
+  menu: {
+    restore: "Arbeitsbereich wiederherstellen",
+    noLayouts: "Keine gesicherten Arbeitsbereiche",
+    open: "Lapstead öffnen",
+    quit: "Lapstead beenden",
+  },
+  arrival: {
+    askTitle: "Arbeitsbereich „{name}“ wiederherstellen?",
+    askText: "Seine Displays sind verbunden.",
+    askManyTitle: "Welchen Arbeitsbereich wiederherstellen?",
+    askManyText: "Zu den verbundenen Displays passen mehrere Arbeitsbereiche.",
+    doneTitle: "Arbeitsbereich „{name}“ wiederhergestellt",
+    moved: "Bewegte Fenster: {n}.",
+    skipped: "Nicht bewegte Fenster: {n}. Öffne Lapstead, um sie zu prüfen.",
+    closed: "Nicht geöffnete Apps: {n}.",
+    opening: "Apps, die gerade öffnen: {n}.",
+    open: "Apps öffnen ({n})",
+    saveTitle: "Diese Fensterpositionen sichern?",
+    saveText: "Für diese Displays gibt es noch keinen Arbeitsbereich.",
+    save: "Sichern",
+    savedTitle: "Arbeitsbereich „{name}“ gesichert",
+    savedText: "Gesicherte Fensterpositionen: {n}. Den Namen kannst du in Lapstead ändern.",
+    restore: "Wiederherstellen",
+    undo: "Widerrufen",
+  },
+  access: "Erlaubnis für Bedienungshilfen",
+  accessOn: "Erlaubt. Lapstead kann Fenster erkennen und bewegen.",
+  accessOff: "Nicht erlaubt. Lapstead kann Fenster weder erkennen noch bewegen.",
+  layoutsPanel: "Bereich mit Arbeitsbereichen",
+  windowsPanel: "Bereich mit Fenstern",
+  layouts: "Arbeitsbereiche",
+  noLayouts: "Verbinde ein Display, dann erscheint es hier.",
+  newLayout: "Neuer Arbeitsbereich",
+  connected: "Verbunden",
+  standard: "Standard",
+  laptop: "Nur Laptop",
+  laptopText: "Ohne weiteres Display",
+  notSaved: "Noch nicht gesichert",
+  rename: "Umbenennen",
+  delete: "Löschen",
+  deleteLayout: (name) => `${name} löschen`,
+  deleteTitle: (name) => `Arbeitsbereich „${name}“ löschen?`,
+  deleteText: (n) =>
+    n
+      ? `${s(n, "gesicherte Fensterposition wird", "gesicherte Fensterpositionen werden")} mit gelöscht.`
+      : "Er enthält keine gesicherten Fensterpositionen.",
+  cancel: "Abbrechen",
+  deleted: (name) => `Arbeitsbereich „${name}“ gelöscht.`,
+
+  layoutName: "Name des Arbeitsbereichs",
+  nameTaken: "Name wird schon verwendet",
+  save: "Sichern",
+  dialog: {
+    close: "Schließen",
+    name: "Name",
+    namePlaceholder: "Zuhause, Büro, Besprechung …",
+    icon: "Symbol",
+    icons: {
+      monitor: "Display",
+      laptop: "Laptop",
+      house: "Zuhause",
+      buildings: "Büro",
+      briefcase: "Arbeit",
+      code: "Programmieren",
+      brush: "Design",
+      video: "Video",
+      present: "Präsentation",
+      book: "Lernen",
+      coffee: "Café",
+      game: "Spiele",
+    },
+    openApps: "Geschlossene Apps öffnen",
+    openAppsHint: "Beim Wiederherstellen werden auch die Apps geöffnet, die gerade nicht laufen.",
+  },
+  edit: "Bearbeiten …",
+  editTitle: "Arbeitsbereich bearbeiten",
+  moveUp: "Nach oben",
+  moveDown: "Nach unten",
+  noDisplays: "Keine Displays",
+  detected: (n) => `Jetzt verbunden: ${s(n, "Display", "Displays")}`,
+  sameAs: (name, n) => `${s(n, "Display", "Displays")} von „${name}“`,
+  changeDisplays: "Displays ändern …",
+  changeTitle: (name) => `Displays von „${name}“ ändern`,
+  changeText:
+    "Auf Displays, die du behältst, bleiben die gesicherten Positionen. Die übrigen wechseln auf die neuen Displays. Offene Fenster bewegen sich erst beim Wiederherstellen.",
+  noOtherDisplays: "Es gibt keine anderen Displays zur Auswahl. Verbinde sie zuerst.",
+  addDisplays: (n) => `${s(n, "Display", "Displays")} hinzufügen`,
+  otherDisplays: "Andere Displays …",
+  displaysChanged: (n) =>
+    n ? `${s(n, "gesicherte Position", "gesicherte Positionen")} auf ein anderes Display verschoben.` : "",
+  pinOpen: (n) => `${n} Fenster sichern`,
+  startTitle: "Erstelle deinen ersten Arbeitsbereich",
+  startText: "Ein Arbeitsbereich merkt sich deine Displays und wo deine Fenster darauf liegen.",
+
+  restore: "Wiederherstellen",
+  restoreCount: (n) => `${n} Fenster wiederherstellen`,
+  nothingToRestore: "Nichts wiederherzustellen",
+  layoutText(p, missing, arrival) {
+    if (!p.monitors.length)
+      return "Diese Displays sind gerade verbunden. Füge sie hinzu, um Fensterpositionen zu sichern.";
+    if (!p.pins.length && p.isDefault && !p.connected)
+      return "So liegen die Fenster, wenn nur der Laptop da ist. Ziehe sie an ihren Platz oder sichere alle, wie sie sind.";
+    if (!p.pins.length) return "Schalte die Fenster ein, deren Position du sichern möchtest, oder sichere alle.";
+    if (p.connected)
+      return p.displaysMoved
+        ? "Die Displays sind in macOS anders angeordnet. Beim Wiederherstellen ändert sich auch das."
+        : "";
+    const when = missing.length ? `Verbinde ${missing.join(", ")}` : "Trenne die anderen Displays";
+    return {
+      on: `${when}, dann wird dieser Arbeitsbereich automatisch wiederhergestellt.`,
+      ask: `${when}, dann fragt eine Mitteilung, ob dieser Arbeitsbereich wiederhergestellt werden soll.`,
+      off: `${when}, um diesen Arbeitsbereich wiederherzustellen.`,
+    }[arrival];
+  },
+  restored(a) {
+    if (a.interrupted)
+      return "Die Displays haben sich geändert, deshalb wurde abgebrochen. Stelle den Arbeitsbereich noch einmal wieder her.";
+    const out = [];
+    if (a.displaysMoved) out.push("Anordnung der Displays wiederhergestellt.");
+    if (a.displaysFailed) out.push("Die Anordnung der Displays konnte nicht geändert werden.");
+    if (a.moved) out.push(`${a.moved} Fenster wiederhergestellt.`);
+    else if (!out.length && !a.failed && !a.notVisible && !a.notRunning && !a.opened)
+      out.push("Alle Fenster sind schon an ihrer gesicherten Position.");
+    if (a.opened) out.push(`${s(a.opened, "App wird", "Apps werden")} geöffnet.`);
+    if (a.failed) out.push(`${s(a.failed, "Fenster konnte", "Fenster konnten")} nicht bewegt werden.`);
+    if (a.notVisible) out.push(`${a.notVisible} Fenster auf einem anderen Schreibtisch übersprungen.`);
+    if (a.notRunning) out.push(`${a.notRunning} Fenster von nicht geöffneten Apps übersprungen.`);
+    return out.join(" ");
+  },
+
+  status: {
+    inPlace: "An gesicherter Position",
+    moved: "Bewegt",
+    notVisible: "Nicht auf diesem Schreibtisch",
+    notRunning: "App nicht geöffnet",
+    unknown: "Gesichert",
+  },
+  movedGuess: "Bewegt (vermutlich)",
+  savePosition: (app) => `Position von ${app} sichern`,
+  dontSave: (app) => `Position von ${app} nicht sichern`,
+  putBack: "Zurücksetzen",
+  pinHere: "Hier sichern",
+  undo: "Widerrufen",
+  savedPlace: (app) => `${app}, gesicherte Position`,
+  zoomIn: (name) => `${name} vergrößern`,
+  zoomOut: "Alle Displays zeigen",
+  windowList: "Fenster",
+  savedWindows: "Position gesichert",
+  otherWindows: "Nicht gesichert",
+  details: "Details",
+  noWindows: "Keine offenen Fenster.",
+  putOn: "Display",
+  position: "Position",
+  size: "Größe",
+  saveThis: "Position sichern",
+  saveThisHint: "Einschalten, um die jetzige Position zu sichern.",
+  offPlace: "Dieses Fenster ist nicht an seiner gesicherten Position.",
+  layoutSummary: (displays, windows) => `${s(displays, "Display", "Displays")}, ${windows} Fenster`,
+  detailsHint: "Klicke auf ein Fenster oder ein Display, um es hier einzustellen.",
+  editLook: "Bearbeiten",
+  morePlaces: "Mehr zeigen",
+  fewerPlaces: "Weniger zeigen",
+
+  splitText: "Auf Fenster aufteilen",
+  splitNeedsTwo:
+    "Sichere auf diesem Display die Position von mindestens zwei Fenstern, um es zwischen ihnen aufzuteilen.",
+  splits: {
+    columns: "Nebeneinander",
+    rows: "Übereinander",
+    grid: "Raster",
+    mainLeft: "Links groß",
+    mainRight: "Rechts groß",
+  },
+  rotate: "Plätze tauschen",
+  windowsRefused: (n) => (n ? `${s(n, "Fenster konnte", "Fenster konnten")} nicht bewegt werden.` : ""),
+
+  place: "Fenster platzieren",
+  arrange: "Displays anordnen",
+  arrangeText: (connected) =>
+    connected
+      ? "Ziehe sie so, wie sie auf deinem Tisch stehen. macOS übernimmt das sofort."
+      : "Ziehe sie so, wie sie auf deinem Tisch stehen. macOS übernimmt das beim Wiederherstellen.",
+  displays: "Displays",
+  mainDisplay: "Hauptdisplay",
+
+  width: "Breite",
+  height: "Höhe",
+  ratio: "Format",
+  ratioHint: (r) => `Größe auf ${r} ändern`,
+  tiles: {
+    fill: "Ausfüllen",
+    center: "Mitte",
+    leftHalf: "Linke Hälfte",
+    rightHalf: "Rechte Hälfte",
+    topHalf: "Obere Hälfte",
+    bottomHalf: "Untere Hälfte",
+    leftThird: "Links 1/3",
+    middleThird: "Mitte 1/3",
+    rightThird: "Rechts 1/3",
+    leftTwoThirds: "Links 2/3",
+    rightTwoThirds: "Rechts 2/3",
+    topLeft: "Oben links",
+    topRight: "Oben rechts",
+    bottomLeft: "Unten links",
+    bottomRight: "Unten rechts",
+  },
+
+  needAccess:
+    "Lapstead braucht die Erlaubnis für Bedienungshilfen, um Fenster zu erkennen und zu bewegen. Erlaube es in den Systemeinstellungen und starte Lapstead dann neu.",
+  openSettings: "Systemeinstellungen öffnen",
+  restart: "Neu starten",
+  storeError: (e) =>
+    `${error(e).replace(/\.?$/, ".")} Änderungen können erst wieder gesichert werden, wenn das behoben ist.`,
+  error,
+};

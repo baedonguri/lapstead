@@ -1,0 +1,350 @@
+import type { Desk, Reply } from "./desk";
+import { fakeIcon } from "./fakeIcons";
+import type { AppState } from "./types/AppState";
+import type { Look } from "./types/Look";
+import type { PinView } from "./types/PinView";
+import type { MonitorView } from "./types/MonitorView";
+import type { OpenView } from "./types/OpenView";
+import type { LayoutView } from "./types/LayoutView";
+import type { Rect } from "./types/Rect";
+
+type Pin = { id: string; window: string; rect: Rect };
+type Layout = Look & { id: string; monitors: MonitorView[]; pins: Pin[] };
+type Win = OpenView & { running: boolean };
+
+const r = (x: number, y: number, w: number, h: number): Rect => ({ x, y, w, h });
+const monitor = (key: string, name: string, f: Rect): MonitorView => ({
+  key,
+  name,
+  frame: f,
+  visible: r(f.x, f.y + 30, f.w, f.h - 30),
+});
+const HOME = [
+  monitor("benq", "BenQ PD2705U", r(0, 0, 2560, 1440)),
+  monitor("builtin", "Built-in", r(2560, 458, 1512, 982)),
+];
+const OFFICE = [
+  monitor("builtin", "Built-in", r(0, 0, 1512, 982)),
+  monitor("v", "V32UE", r(1512, -399, 3200, 1800)),
+  monitor("lg", "LG SDQHD", r(4712, -967, 2560, 2880)),
+];
+
+const STUDIO = [
+  monitor("el", "BenQ EL2870U", r(-1158, -2160, 3840, 2160)),
+  monitor("builtin", "Built-in Retina Display", r(0, 0, 1512, 982)),
+];
+
+/** Displays no layout is for. */
+const UNKNOWN = [monitor("s", "LS32A70", HOME[0]!.frame), HOME[1]!];
+
+const LAPTOP = monitor("builtin", "Built-in", r(0, 0, 1512, 982));
+
+const APPS = [
+  ["chrome", "Chrome", "Dashboard"],
+  ["zed", "Zed", "lapstead"],
+  ["notion", "Notion", "Roadmap"],
+  ["iterm", "iTerm2", "zsh"],
+  ["figma", "Figma", "Icons"],
+  ["discord", "Discord", "general"],
+] as const;
+const RECTS = [
+  r(0, 30, 1280, 1410),
+  r(1500, 330, 900, 760),
+  r(2560, 488, 756, 952),
+  r(3316, 488, 756, 476),
+  r(820, 860, 620, 420),
+  r(3316, 964, 756, 476),
+];
+const windows = (): Win[] =>
+  APPS.map(([bundleId, app, title], i) => ({
+    id: i + 1,
+    bundleId,
+    app,
+    title,
+    rect: RECTS[i]!,
+    running: bundleId !== "discord",
+  }));
+const LAYOUTS = (): Layout[] => [
+  {
+    id: "home",
+    name: "Home",
+    icon: "house",
+    openApps: false,
+    monitors: HOME,
+    pins: [
+      ["chrome", RECTS[0]!],
+      ["zed", r(1280, 30, 1280, 1410)],
+      ["notion", RECTS[2]!],
+      ["iterm", RECTS[3]!],
+      ["discord", RECTS[5]!],
+    ].map(([window, rect], i) => ({ id: `h${i}`, window: window as string, rect: rect as Rect })),
+  },
+  {
+    id: "office",
+    name: "Office",
+    icon: "buildings",
+    openApps: true,
+    monitors: OFFICE,
+    pins: [
+      ["iterm", r(0, 30, 1512, 952)],
+      ["chrome", r(1512, -369, 1600, 1770)],
+      ["zed", r(3112, -369, 1600, 1770)],
+      ["notion", r(4712, -937, 2560, 1425)],
+      ["discord", r(4712, 488, 2560, 1425)],
+    ].map(([window, rect], i) => ({ id: `o${i}`, window: window as string, rect: rect as Rect })),
+  },
+  {
+    id: "studio",
+    name: "Studio",
+    icon: "video",
+    openApps: false,
+    monitors: STUDIO,
+    pins: [
+      ["chrome", r(-1158, -2130, 1920, 2130)],
+      ["zed", r(762, -2130, 1920, 2130)],
+      ["notion", r(0, 30, 756, 952)],
+    ].map(([window, rect], i) => ({ id: `s${i}`, window: window as string, rect: rect as Rect })),
+  },
+];
+const DEFAULT = "laptop";
+const near = (a: Rect, b: Rect) => (["x", "y", "w", "h"] as const).every((k) => Math.abs(a[k] - b[k]) <= 3);
+
+const inside = (a: Rect, b: Rect) => a.x >= b.x && a.x < b.x + b.w && a.y >= b.y && a.y < b.y + b.h;
+/** The same share of another area. */
+const scaled = (a: Rect, from: Rect, to: Rect): Rect => {
+  const [kx, ky] = [to.w / from.w, to.h / from.h];
+  return r(to.x + (a.x - from.x) * kx, to.y + (a.y - from.y) * ky, a.w * kx, a.h * ky);
+};
+
+/** Sample data for working on the design in a browser. Not a copy of the real rules. */
+export function fakeDesk(options = new URLSearchParams(location.search)): Desk & { unplug: () => void } {
+  const hasAccess = !options.has("no-access");
+  const storeError = options.has("store-error") ? "layouts.json could not be read: expected value at line 1" : null;
+  let layouts = options.has("empty") ? [] : LAYOUTS();
+  let wins = windows();
+  let connectedNow = options.has("new-displays") ? UNKNOWN : HOME;
+  let displaysMoved = options.has("displays-moved");
+  let revision = 0;
+  let login = false;
+  let next = 100;
+  let docked: MonitorView[] | null = null;
+  let tell: (state: AppState) => void = () => {};
+  let past: { layouts: Layout[]; wins: Win[]; connectedNow: MonitorView[] }[] = [];
+
+  const open = (w: Win): OpenView => ({ id: w.id, bundleId: w.bundleId, app: w.app, title: w.title, rect: w.rect });
+  /** A window goes to the first display when a layout lacks its own. Rust chooses with more care. */
+  const placed = (rect: Rect, monitors: MonitorView[]): Rect => {
+    const from = connectedNow.find((m) => inside(rect, m.frame))!.visible;
+    return scaled(rect, from, monitors[0]?.visible ?? from);
+  };
+  const keys = (list: MonitorView[]) =>
+    list
+      .map((m) => m.key)
+      .sort()
+      .join();
+  const isConnected = (l: Layout) => keys(l.monitors) === keys(connectedNow);
+  /** The layouts that are there without being saved. */
+  const drafts = (): Layout[] => {
+    const draft = (id: string, name: string, monitors: MonitorView[]): Layout[] => [
+      { id, name, icon: null, openApps: false, monitors, pins: [] },
+    ];
+    const external = connectedNow.find((m) => m.key !== "builtin");
+    return [
+      ...(layouts.some((l) => l.id === DEFAULT) ? [] : draft(DEFAULT, "", [LAPTOP])),
+      ...(!external || layouts.some(isConnected) ? [] : draft(keys(connectedNow), external.name, connectedNow)),
+    ];
+  };
+  const view = (l: Layout): LayoutView => {
+    const connected = isConnected(l);
+    const pins = l.pins.map((pin): PinView => {
+      const w = wins.find((w) => w.bundleId === pin.window)!;
+      const seen = connected && hasAccess;
+      const status = !seen ? "unknown" : !w.running ? "notRunning" : near(w.rect, pin.rect) ? "inPlace" : "moved";
+      return {
+        id: pin.id,
+        bundleId: w.bundleId,
+        app: w.app,
+        title: w.title,
+        rect: pin.rect,
+        now: seen && w.running ? open(w) : null,
+        guessed: seen && w.running && options.has("guess"),
+        status,
+      };
+    });
+    const loose = wins.filter((w) => w.running && !l.pins.some((pin) => pin.window === w.bundleId));
+    return {
+      id: l.id,
+      name: l.name,
+      icon: l.icon,
+      openApps: l.openApps,
+      isDefault: l.id === DEFAULT,
+      saved: layouts.includes(l),
+      connected,
+      monitors: l.monitors,
+      displaysMoved: connected && displaysMoved,
+      pins,
+      open: hasAccess ? loose.map((w) => ({ ...open(w), rect: connected ? w.rect : placed(w.rect, l.monitors) })) : [],
+    };
+  };
+  const state = (): AppState => ({
+    revision: ++revision,
+    hasAccess,
+    storeError,
+    monitors: connectedNow,
+    layouts: [...layouts, ...drafts()].map(view),
+    canUndo: past.length > 0,
+  });
+  const reply = async <T>(value: T): Promise<Reply<T>> => ({ state: state(), value });
+  const change = <T>(edit: () => T): Promise<Reply<T>> => {
+    past.push(structuredClone({ layouts, wins, connectedNow }));
+    return reply(edit());
+  };
+  /** A layout about to change, which saves it. */
+  const at = (id: string) => {
+    if (!layouts.some((l) => l.id === id)) layouts = [...drafts().filter((l) => l.id === id), ...layouts];
+    return layouts.find((l) => l.id === id)!;
+  };
+  const move = (bundleId: string, rect: Rect) =>
+    (wins = wins.map((w) => (w.bundleId === bundleId ? { ...w, rect } : w)));
+  const pinned = (ids: number[], on: MonitorView[]): Pin[] =>
+    wins
+      .filter((w) => ids.includes(w.id))
+      .map((w) => ({
+        id: `f${next++}`,
+        window: w.bundleId,
+        rect: keys(on) === keys(connectedNow) ? w.rect : placed(w.rect, on),
+      }));
+
+  return {
+    getState: () => reply(null),
+    createLayout: (look) =>
+      change(() => {
+        const id = `p${next++}`;
+        layouts = [...layouts, { ...look, id, monitors: [], pins: [] }];
+        return id;
+      }),
+    editLayout: (id, look) => change(() => (Object.assign(at(id), look), null)),
+    moveLayout: (id, to) =>
+      change(() => {
+        const moving = at(id);
+        layouts = layouts.filter((l) => l !== moving);
+        const next = layouts.filter((l) => l.id !== DEFAULT)[to];
+        layouts.splice(next ? layouts.indexOf(next) : layouts.length, 0, moving);
+        return null;
+      }),
+    setMonitors: (id, from) =>
+      change(() => {
+        const layout = at(id);
+        const before = layout.monitors;
+        layout.monitors = from ? at(from).monitors : connectedNow;
+        const gone = layout.pins.filter((pin) => {
+          const on = before.find((m) => inside(pin.rect, m.frame))!;
+          const to = layout.monitors.find((m) => m.key === on.key) ?? layout.monitors[0]!;
+          pin.rect = scaled(pin.rect, on.visible, to.visible);
+          return on.key !== to.key;
+        });
+        return gone.length;
+      }),
+    renameLayout: async (id, name) => {
+      if (layouts.some((l) => l.id !== id && l.name.toLowerCase() === name.trim().toLowerCase()))
+        throw `A layout named ${name.trim()} already exists.`;
+      return change(() => ((at(id).name = name.trim()), null));
+    },
+    deleteLayout: (id) => change(() => ((layouts = layouts.filter((l) => l.id !== id)), null)),
+    pin: (layout, ids) => change(() => (at(layout).pins.push(...pinned(ids, at(layout).monitors)), null)),
+    unpin: (layout, id) => change(() => ((at(layout).pins = at(layout).pins.filter((l) => l.id !== id)), null)),
+    setPinRects: (layout, rects) =>
+      change(() => {
+        for (const [id, rect] of rects) {
+          const pin = at(layout).pins.find((l) => l.id === id)!;
+          pin.rect = rect;
+          if (isConnected(at(layout))) move(pin.window, rect);
+        }
+        return 0;
+      }),
+    arrange: (id, origins) =>
+      change(() => {
+        const before = at(id).monitors;
+        const main = before.find((m) => !m.frame.x && !m.frame.y) ?? before[0]!;
+        const [left, top] = origins[main.key]!;
+        /** Everything on a display moves along with it. */
+        const along = (rect: Rect): Rect => {
+          const on = before.find((m) => inside(rect, m.frame));
+          if (!on) return rect;
+          const [x, y] = origins[on.key]!;
+          return { ...rect, x: rect.x + x - left - on.frame.x, y: rect.y + y - top - on.frame.y };
+        };
+        const after = before
+          .map((m) => ({ ...m, frame: along(m.frame), visible: along(m.visible) }))
+          .sort((a, b) => a.frame.x - b.frame.x || a.frame.y - b.frame.y);
+        for (const l of layouts.filter((l) => l.id === id || (isConnected(at(id)) && isConnected(l)))) {
+          l.monitors = after;
+          l.pins.forEach((pin) => (pin.rect = along(pin.rect)));
+        }
+        if (isConnected(at(id))) {
+          connectedNow = after;
+          displaysMoved = false;
+          const pinned = new Map(at(id).pins.map((pin) => [pin.window, pin.rect]));
+          wins = wins.map((w) => ({ ...w, rect: pinned.get(w.bundleId) ?? along(w.rect) }));
+        }
+        return null;
+      }),
+    moveOpen: (id, rect) => change(() => (move(wins.find((w) => w.id === id)!.bundleId, rect), null)),
+    restore: (layout) => {
+      const away = view(at(layout)).pins.filter((p) => p.status === "notRunning").length;
+      const out = view(at(layout)).pins.filter((p) => p.status === "moved");
+      const opens = at(layout).openApps;
+      const answer = {
+        moved: out.length,
+        notVisible: 0,
+        notRunning: opens ? 0 : away,
+        opened: opens ? away : 0,
+        failed: 0,
+        unsure: 0,
+        interrupted: false,
+        displaysMoved,
+        displaysFailed: false,
+      };
+      const opened = at(layout).openApps ? at(layout).pins.map((pin) => pin.window) : [];
+      if (!out.length && !displaysMoved && !answer.opened) return reply(answer);
+      return change(() => {
+        displaysMoved = false;
+        out.forEach((p) => move(p.bundleId, p.rect));
+        wins = wins.map((w) => (opened.includes(w.bundleId) ? { ...w, running: true } : w));
+        return answer;
+      });
+    },
+    undo: () => {
+      const before = past.pop();
+      if (before) ({ layouts, wins, connectedNow } = before);
+      return reply(null);
+    },
+    // A browser can't see displays come and go.
+    setArrivals: async () => {},
+    setMenuWords: async () => {},
+    opensAtLogin: async () => login,
+    setOpensAtLogin: async (on) => (login = on),
+    openLoginSettings: async () => {},
+    appIcon: async (bundleId) => fakeIcon(bundleId),
+    openAccessSettings: async () => {},
+    restart: async () => location.reload(),
+    onState: (listener) => {
+      tell = listener;
+      return () => (tell = () => {});
+    },
+    /** Leaves the laptop on its own, or connects the displays again. A layout for them is restored, as the app does. */
+    unplug: () => {
+      const from = connectedNow;
+      connectedNow = docked ?? [{ ...LAPTOP }];
+      docked = docked ? null : from;
+      const pins = layouts.find((l) => isConnected(l) && l.pins.length)?.pins ?? [];
+      wins = wins.map((w) => {
+        const on = from.find((m) => inside(w.rect, m.frame)) ?? from[0]!;
+        const pile = scaled(w.rect, on.visible, connectedNow.at(-1)!.visible);
+        return { ...w, rect: pins.find((p) => p.window === w.bundleId)?.rect ?? pile };
+      });
+      past = [];
+      tell(state());
+    },
+  };
+}

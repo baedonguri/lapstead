@@ -1,0 +1,1191 @@
+/* Colors, type and spacing come from Radix Themes; this file only lays things out. */
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+}
+.radix-themes {
+  --default-font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif;
+  --heading-font-family: var(--default-font-family);
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* Korean breaks between words. Chinese and Japanese have no spaces to break at. */
+.radix-themes:lang(ko) {
+  word-break: keep-all;
+}
+.radix-themes button {
+  cursor: default;
+}
+.radix-themes input {
+  user-select: text;
+  -webkit-user-select: text;
+}
+.radix-themes p,
+.radix-themes h1,
+.radix-themes h2 {
+  margin: 0;
+}
+svg,
+img {
+  display: block;
+  flex: none;
+}
+
+.shell {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--gray-1);
+}
+.body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+main {
+  container-type: inline-size;
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--gray-3);
+}
+/* As high as the first row of the panels. The line tells it from the map. */
+header {
+  flex: none;
+  min-height: 48px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
+  align-items: center;
+  gap: 0 8px;
+  padding: 0 16px 0 20px;
+  border-bottom: 1px solid var(--gray-a5);
+}
+header:not(:has(.views)) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+/* Room for the buttons in the corners while no panel is under them. */
+.body:not(:has(> .panel.left)) .where {
+  padding-left: 140px;
+}
+.body:not(:has(> .panel.right)) .next {
+  margin-right: 34px;
+}
+/* The mark under the open one lies on the line. */
+.views {
+  align-self: stretch;
+  margin-bottom: -1px;
+}
+.radix-themes .views > * {
+  --tab-height: 48px;
+  box-shadow: none;
+}
+/* Level with the name next to it. */
+.views button {
+  padding-bottom: 2px;
+}
+.views svg {
+  flex: none;
+  margin-right: 6px;
+}
+/* Its words are shorter in Korean and Chinese. */
+@container (max-width: 600px) {
+  .views:not(:lang(ko), :lang(zh)) svg {
+    display: none;
+  }
+}
+@container (max-width: 500px) {
+  header:has(.views) {
+    grid-template: 48px 36px / minmax(0, 1fr) auto;
+  }
+  .views {
+    grid-area: 2 / 1 / 3 / 3;
+    margin-left: -8px;
+  }
+  .radix-themes .views > * {
+    --tab-height: 36px;
+  }
+}
+.radix-themes .status {
+  position: absolute;
+  inset: auto 28px 18px;
+  text-align: center;
+  text-wrap: balance;
+  animation: appear 0.2s;
+}
+.map-fit:has(.dragging) > .status {
+  opacity: 0;
+}
+/* Half the height of the map below its middle, less what is free under the displays. */
+.map-fit > .status {
+  --height: min(100cqh, 100cqw / var(--ratio));
+  inset: calc(50% + var(--height) * (0.5 - var(--free, 0)) + 22px) 0 auto;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+.grow {
+  flex: 1;
+}
+.next {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.link {
+  margin-left: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blue-11);
+  font: inherit;
+}
+.link:hover {
+  text-decoration: underline;
+}
+/* The first 48px of every column are the title bar. macOS draws its window buttons in the middle of it. */
+.top > div {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 90px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.top > :last-child {
+  left: auto;
+  right: 20px;
+}
+/* The panel is on the other side. Safari ignores the transform that Phosphor puts on the icon for this. */
+.top > :last-child svg {
+  transform: scaleX(-1);
+}
+
+.panel {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  background: var(--gray-1);
+}
+.panel-scroll {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+  padding: 12px 8px;
+}
+.panel-scroll > * {
+  flex: none;
+}
+.rows {
+  position: relative;
+  display: grid;
+  gap: 2px;
+}
+.panel-footer {
+  flex: none;
+  padding: 8px;
+  border-top: 1px solid var(--gray-a5);
+}
+.panel-scroll {
+  transition: opacity 0.2s;
+}
+.panel[inert] :is(.views, .panel-scroll) {
+  opacity: 0.35;
+}
+.panel.left {
+  width: 240px;
+  padding-top: 48px;
+  border-right: 1px solid var(--gray-a5);
+}
+.panel.right {
+  width: 280px;
+  border-left: 1px solid var(--gray-a5);
+}
+.panel-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 8px;
+}
+.panel-title > button {
+  margin-left: auto;
+}
+.row + .panel-title {
+  margin-top: 12px;
+}
+:is(.panel-scroll, .rows) > .panel-title:first-child {
+  margin-top: -8px;
+}
+.empty {
+  padding: 4px 8px 12px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius-3);
+}
+.row:hover,
+.row.active {
+  background: var(--gray-a3);
+}
+.settings-button {
+  width: 100%;
+  gap: 10px;
+  min-height: 36px;
+  border: 0;
+  background: none;
+  color: var(--gray-11);
+  font: inherit;
+  text-align: left;
+}
+.settings-button:hover {
+  color: var(--gray-12);
+}
+.row-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  border-radius: var(--radius-2);
+}
+.lines {
+  flex: 1;
+  display: grid;
+}
+.row.loose .lines > :first-child {
+  color: var(--gray-11);
+}
+.row.moved > .row-main .lines > :last-child {
+  color: var(--amber-11);
+}
+.panel-head {
+  flex: none;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  padding: 0 52px 0 4px;
+  border-bottom: 1px solid var(--gray-a5);
+}
+/* What is set in the details: its name, then one section for each thing to set. */
+.details {
+  display: grid;
+  padding: 0 8px;
+}
+/* A hairline from edge to edge between one thing to set and the next. */
+.details > *,
+.details > .setting {
+  padding: 14px 0 16px;
+}
+.details > * + * {
+  position: relative;
+  border-top: 1px solid transparent;
+}
+.details > * + *::before {
+  content: "";
+  position: absolute;
+  inset: -1px -16px auto;
+  height: 1px;
+  background: var(--gray-a4);
+}
+.details > .detail-head {
+  padding: 4px 0 14px;
+}
+.together {
+  display: grid;
+  gap: 14px;
+}
+.detail-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.detail-head > .app-icon {
+  width: 36px;
+  height: 36px;
+}
+.details .setting {
+  min-height: 0;
+}
+.together > .setting,
+.section > .empty {
+  padding: 0;
+}
+.section {
+  display: grid;
+  gap: 10px;
+}
+.section-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+}
+.fields {
+  display: grid;
+  grid-template-columns: auto minmax(0, max-content);
+  justify-content: space-between;
+  white-space: nowrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.notice {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--radius-3);
+  background: var(--amber-a3);
+  color: var(--amber-11);
+}
+.evenly {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 6px;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.tiles:has(> :nth-child(4):last-child) {
+  grid-template-columns: 1fr 1fr;
+}
+.more {
+  justify-self: center;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: -6px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--radius-2);
+  background: none;
+  color: var(--gray-11);
+  font: inherit;
+  font-size: 12px;
+}
+.more:hover {
+  color: var(--gray-12);
+}
+.more[aria-expanded="true"] svg {
+  rotate: 180deg;
+}
+.display-row {
+  width: calc(100% + 16px);
+  margin: 0 -8px;
+  flex-wrap: nowrap;
+  min-height: 34px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--gray-11);
+  font: inherit;
+  text-align: left;
+}
+.display-row:disabled {
+  background: none;
+}
+/* A window on its way from the list to the map. */
+.carried {
+  position: fixed;
+  z-index: 600;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 4px 10px var(--black-a7));
+}
+.carried .app-icon {
+  width: 40px;
+  height: 40px;
+}
+.reveal {
+  opacity: 0;
+}
+.row:hover .reveal,
+.reveal:focus-visible {
+  opacity: 1;
+}
+.app-icon {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--gray-10);
+}
+.app-icon > * {
+  width: 100%;
+  height: 100%;
+}
+
+.banner {
+  margin: 14px 24px 0;
+  align-items: center;
+}
+.banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* The map takes the largest size that fits both ways. */
+.stage {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  padding: 52px 28px 56px;
+}
+.map-fit {
+  position: relative;
+  container-type: size;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+.map {
+  position: relative;
+  aspect-ratio: var(--ratio);
+  width: min(100cqw, 100cqh * var(--ratio));
+}
+.monitor {
+  position: absolute;
+  border-radius: 6px;
+  background: var(--gray-5);
+  outline: 5px solid var(--gray-12);
+}
+.dark .monitor {
+  background: var(--gray-2);
+  outline-color: var(--gray-7);
+}
+/* Connected, but not added yet. The outline turns solid in the same place. */
+.radix-themes .monitor.ghost {
+  background: none;
+  outline: 2px dashed var(--gray-8);
+}
+.monitor.ghost:hover {
+  outline-color: var(--accent-9);
+  background: var(--accent-a2);
+}
+.monitor.target {
+  outline-color: var(--accent-9);
+}
+/* Above the windows, which can hang over the edge of their monitor. The resolution wraps out of sight when it does not fit. */
+.monitor-name {
+  position: absolute;
+  left: -5px;
+  bottom: calc(100% + 9px);
+  z-index: 460;
+  max-width: calc(100% + 10px);
+  height: 24px;
+  overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  padding: 2px 5px;
+  border: 0;
+  border-radius: var(--radius-2);
+  background: var(--gray-3);
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+}
+.monitor-name:hover:enabled {
+  background: var(--gray-5);
+}
+
+.monitor-name.back {
+  left: auto;
+  right: -5px;
+}
+.monitor-name svg {
+  align-self: center;
+  color: var(--gray-10);
+}
+
+.mini {
+  display: grid;
+  place-items: center;
+}
+.stage > .mini {
+  position: absolute;
+  inset: auto 0 14px;
+}
+.mini > div {
+  position: relative;
+  aspect-ratio: var(--ratio);
+  width: min(120px, 40px * var(--ratio));
+}
+.section .mini {
+  padding: 14px;
+  border-radius: var(--radius-3);
+  background: var(--gray-a3);
+}
+.section .mini > div {
+  width: min(180px, 52px * var(--ratio));
+}
+.mini button {
+  position: absolute;
+  padding: 0;
+  border: 2px solid var(--gray-3);
+  border-radius: 5px;
+  background: var(--gray-7);
+  transition: background 0.15s;
+}
+.mini button:hover {
+  background: var(--gray-9);
+}
+.mini button[aria-current="true"] {
+  background: var(--accent-9);
+}
+.mini button:focus-visible {
+  outline: 2px solid var(--focus-8);
+}
+.stage:has(.mini) {
+  padding-bottom: 108px;
+}
+
+.display {
+  position: absolute;
+  container-type: size;
+  display: grid;
+  grid-template-columns: minmax(0, max-content);
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+  padding: 0 4px;
+  overflow: hidden;
+  border: 3px solid var(--gray-12);
+  border-radius: 6px;
+  background: var(--color-panel-solid);
+  color: inherit;
+  font: inherit;
+  touch-action: none;
+  transition:
+    left 0.2s,
+    top 0.2s;
+}
+.radix-themes .display {
+  cursor: grab;
+}
+.dark .display {
+  border-color: var(--gray-8);
+}
+.display:hover {
+  border-color: var(--accent-9);
+}
+.display.dragging {
+  z-index: 490;
+  border-color: var(--accent-9);
+  opacity: 0.85;
+  transition: none;
+}
+.radix-themes .display.dragging {
+  cursor: grabbing;
+}
+.display > * {
+  max-width: 100%;
+}
+/* The windows that were here fade first, see useGlide. */
+.display > :not(.menu-bar) {
+  animation: appear 0.14s 0.14s backwards;
+}
+.display-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-align: center;
+  text-wrap: balance;
+}
+/* macOS marks the main display the same way. */
+.menu-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 7px;
+  background: var(--gray-a6);
+}
+
+.window {
+  position: absolute;
+  z-index: var(--layer);
+  touch-action: none;
+  transition:
+    left 0.3s,
+    top 0.3s,
+    width 0.3s,
+    height 0.3s;
+}
+.face {
+  position: absolute;
+  inset: 1px;
+  container-type: size;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--gray-a6);
+  border-radius: 5px;
+  background: var(--color-panel-solid);
+  color: var(--gray-12);
+  font: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  box-shadow: 0 1px 3px var(--black-a3);
+}
+.dark .face {
+  background: var(--gray-4);
+}
+.face .app-icon {
+  width: clamp(16px, 34cqmin, 48px);
+  height: clamp(16px, 34cqmin, 48px);
+}
+.name {
+  max-width: 100cqw;
+  padding: 0 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.detail {
+  color: var(--gray-11);
+  font-variant-numeric: tabular-nums;
+}
+@container (max-height: 90px) {
+  .face > .detail,
+  .display > .detail {
+    display: none;
+  }
+}
+@container (max-height: 58px) {
+  .face > .name {
+    display: none;
+  }
+}
+.window.loose .face {
+  border: 1px dashed var(--gray-a9);
+  background: var(--gray-3);
+  color: var(--gray-11);
+  box-shadow: none;
+}
+.window.loose .app-icon {
+  opacity: 0.55;
+}
+.window.away .face {
+  border: 1px dashed var(--accent-a9);
+  background: var(--accent-a3);
+  box-shadow: none;
+}
+.window.away {
+  z-index: 5;
+}
+.window.away .app-icon {
+  opacity: 0.55;
+}
+.window.leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+.window:hover,
+.window.lit {
+  z-index: 400;
+}
+.window.selected {
+  z-index: 450;
+}
+.window.dragging {
+  z-index: 500;
+  transition: none;
+  opacity: 0.9;
+}
+.window.lit .face,
+.window.selected .face {
+  border: 1px solid var(--accent-9);
+  box-shadow: 0 0 0 1px var(--accent-9);
+}
+
+.corner {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 3;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-2);
+  background: none;
+  color: var(--gray-11);
+}
+.corner:hover {
+  background: var(--gray-a4);
+  color: var(--gray-12);
+}
+.loose .corner {
+  color: var(--gray-11);
+}
+.window:not(.loose, .selected, :hover) .corner:not(:focus-visible) {
+  opacity: 0;
+}
+
+.handle {
+  position: absolute;
+  z-index: 2;
+  display: none;
+}
+.window:hover .handle,
+.window.selected .handle {
+  display: block;
+}
+.handle::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--accent-9);
+  border-radius: 2px;
+  background: var(--gray-1);
+}
+.handle[data-edge="e"],
+.handle[data-edge="w"] {
+  top: 12px;
+  bottom: 12px;
+  width: 12px;
+  cursor: ew-resize;
+}
+.handle[data-edge="n"],
+.handle[data-edge="s"] {
+  left: 12px;
+  right: 12px;
+  height: 12px;
+  cursor: ns-resize;
+}
+.handle[data-edge="e"] {
+  right: -5px;
+}
+.handle[data-edge="w"] {
+  left: -5px;
+}
+.handle[data-edge="n"] {
+  top: -5px;
+  right: 30px;
+}
+.handle[data-edge="s"] {
+  bottom: -5px;
+}
+.handle[data-edge="se"],
+.handle[data-edge="sw"] {
+  bottom: -7px;
+  width: 16px;
+  height: 16px;
+}
+.handle[data-edge="se"] {
+  right: -7px;
+  cursor: nwse-resize;
+}
+.handle[data-edge="sw"] {
+  left: -7px;
+  cursor: nesw-resize;
+}
+
+.overlay {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 5px;
+}
+.overlay.home {
+  z-index: 1;
+  border: 1px dashed var(--accent-a9);
+  background: var(--accent-a3);
+  overflow: hidden;
+}
+.overlay.home span {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  bottom: 6px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--accent-11);
+  white-space: nowrap;
+}
+.overlay.zone {
+  z-index: 480;
+  border: 1px solid var(--accent-9);
+  background: var(--accent-a5);
+  transition: all 0.12s;
+}
+.overlay.guide {
+  z-index: 510;
+  border-radius: 0;
+  outline: 0.5px solid var(--accent-9);
+}
+.overlay.label {
+  z-index: 520;
+  display: grid;
+  place-items: center;
+}
+.overlay.label span {
+  padding: 3px 8px;
+  border-radius: var(--radius-2);
+  background: var(--gray-12);
+  color: var(--gray-1);
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tile {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 6px;
+  padding: 9px 0 7px;
+  border: 0;
+  border-radius: var(--radius-3);
+  background: var(--gray-a3);
+  color: var(--gray-11);
+  font: inherit;
+  font-size: 11px;
+  line-height: 14px;
+  text-align: center;
+}
+.tile:hover {
+  background: var(--gray-a4);
+  color: var(--gray-12);
+}
+.tile.active {
+  background: var(--accent-a4);
+  color: var(--accent-11);
+}
+
+.dialog:focus {
+  outline: none;
+}
+.dialog-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.setting {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+  padding: 10px 0;
+}
+.setting + .setting {
+  border-top: 1px solid var(--gray-a4);
+}
+.setting > :last-child:not(.lines) {
+  flex: none;
+}
+
+:is(.face, .display, .corner, .tile, .row-main, .settings-button, .monitor-name, .setup, .back, .link):focus-visible {
+  outline: 2px solid var(--focus-8);
+  outline-offset: 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .window,
+  .display,
+  .overlay {
+    transition: none !important;
+  }
+  .display > * {
+    animation: none !important;
+  }
+}
+@media (max-width: 960px) {
+  .panel.left {
+    width: 200px;
+  }
+  .panel.right {
+    width: 232px;
+  }
+  .panel .views svg {
+    display: none;
+  }
+}
+
+.mark {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-3);
+  background: var(--gray-a3);
+  color: var(--gray-11);
+}
+.in-use .mark {
+  background: var(--green-a3);
+  color: var(--green-11);
+}
+.radix-themes .first {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.radix-themes .connected {
+  flex: none;
+  gap: 5px;
+}
+/* The dot alone leaves room for the name. */
+@media (max-width: 960px) {
+  .radix-themes .connected {
+    background: none;
+  }
+  .connected span {
+    display: none;
+  }
+}
+.connected i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green-9);
+}
+/* Drawn like a window whose place is not saved. */
+.unsaved .mark {
+  background: none;
+  outline: 1px dashed var(--green-a8);
+  outline-offset: -1px;
+}
+.row.layout {
+  position: relative;
+  padding-right: 8px;
+}
+/* Deleting takes the place of what the row says at its end. */
+.row.layout .reveal {
+  position: absolute;
+  right: 12px;
+}
+.row.layout:has(.reveal):hover .row-main,
+.row.layout:has(.reveal:focus-visible) .row-main {
+  padding-right: 30px;
+}
+.row.layout:has(.reveal):hover .connected,
+.row.layout:has(.reveal:focus-visible) .connected {
+  display: none;
+}
+.sortable {
+  display: grid;
+  gap: 2px;
+  touch-action: pan-x;
+}
+.sortable > .aside {
+  transition: transform 0.15s;
+}
+.sortable > .held {
+  position: relative;
+  z-index: 2;
+}
+.held .row {
+  background: var(--color-panel-solid);
+  box-shadow: var(--shadow-4);
+}
+.field {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+.problem {
+  min-height: 16px;
+  margin-top: -4px;
+}
+.field:has(.picks) {
+  margin-top: 12px;
+}
+.picks {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+}
+.pick {
+  height: 36px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-3);
+  background: none;
+  color: var(--gray-11);
+}
+.pick:hover {
+  background: var(--gray-a3);
+}
+.pick[aria-pressed="true"] {
+  background: var(--accent-a4);
+  color: var(--accent-11);
+}
+.dialog-end {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 24px;
+}
+.confirm {
+  display: grid;
+  gap: 8px;
+}
+.answers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 16px;
+}
+.center {
+  height: 100%;
+  overflow: auto;
+  display: grid;
+  place-items: center;
+}
+.start {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+  color: var(--gray-11);
+}
+.start > button {
+  margin-top: 8px;
+}
+.setups {
+  display: grid;
+  gap: 2px;
+  margin: 12px -12px 0;
+}
+.setup {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px;
+  border: 0;
+  border-radius: var(--radius-3);
+  background: none;
+  color: var(--gray-10);
+  font: inherit;
+  text-align: left;
+}
+.setup:hover {
+  background: var(--gray-a3);
+}
+.setup .lines {
+  color: var(--gray-12);
+}
+.setup-map {
+  width: 72px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.setup-map > span {
+  position: relative;
+  max-width: 100%;
+  max-height: 100%;
+}
+.setup-map i {
+  position: absolute;
+  border: 1.5px solid var(--gray-9);
+  border-radius: 3px;
+}
+.live .setup-map i {
+  border-color: var(--green-9);
+  background: var(--green-a3);
+}
+.pick:focus-visible {
+  outline: 2px solid var(--focus-8);
+  outline-offset: 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sortable > .aside {
+    transition: none;
+  }
+}
+
+/* Whatever sets something is as high as this and has the same quiet background. */
+.radix-themes .control {
+  height: 28px;
+  border-radius: var(--radius-3);
+}
+/* As plain as the buttons below it, until it is pointed at or typed in. */
+.radix-themes .number {
+  justify-self: end;
+  /* Two of the buttons below it. */
+  width: 88px;
+  height: 28px;
+  border-radius: var(--radius-3);
+  background: var(--gray-a3);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  transition: background 0.15s;
+}
+.radix-themes .number:hover {
+  background: var(--gray-a4);
+}
+.radix-themes .number:focus-within {
+  outline: 2px solid var(--blue-8);
+  outline-offset: -1px;
+  background: var(--color-panel-solid);
+}
+.radix-themes .number input {
+  height: 100%;
+  padding: 1px 0 0;
+  text-align: center;
+  text-indent: 0;
+}
+.ratios {
+  display: flex;
+  gap: 4px;
+  width: 180px;
+  max-width: 100%;
+}
+.radix-themes .ratios button {
+  flex: 1;
+  height: 28px;
+  min-width: 0;
+  padding: 0;
+  border-radius: var(--radius-3);
+  font-weight: 400;
+}

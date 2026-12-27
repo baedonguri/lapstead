@@ -1,0 +1,110 @@
+//! What happens when displays are connected or removed.
+
+use crate::monitors::same_setup;
+use crate::{App, Desktop, LayoutStore, Restored, Status};
+
+/// What to do with a layout when its displays get connected.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum AutoRestore {
+    #[default]
+    Off,
+    Ask,
+    On,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Arrival {
+    /// The same displays as before, maybe arranged differently.
+    Same,
+    /// Other displays, but nothing to do.
+    Nothing,
+    /// Displays that no layout is for. See [`App::save_desktop`].
+    Unknown,
+    /// The id and name of every layout that could be restored.
+    Ask(Vec<(String, String)>),
+    Restored {
+        name: String,
+        result: Restored,
+        /// The id of the layout, for [`App::open_apps`].
+        layout: String,
+        /// Apps with pinned windows that are not running and were not started either.
+        closed: u32,
+        /// Takes the move back, see [`App::undo_change`]. `None` when nothing moved.
+        change: Option<u64>,
+    },
+}
+
+impl<D: Desktop, S: LayoutStore> App<D, S> {
+    /// Makes the displays connected at the start an arrival too, for when the Mac was just turned on.
+    pub fn start_as_arrival(&mut self) {
+        self.settled = Some(vec![]);
+    }
+
+    /// Call this once the displays have stopped changing. The first call only remembers what is
+    /// connected, and so does one with the same displays as before: a display that slept, or a new
+    /// resolution, is not an arrival.
+    pub fn displays_settled(&mut self, auto: AutoRestore) -> Arrival {
+        self.refresh();
+        if self.monitors.is_empty() {
+            return Arrival::Same; // Every display is asleep.
+        }
+        let before = self.settled.replace(self.monitors.clone());
+        let arrived = before.is_some_and(|before| !same_setup(&before, &self.monitors));
+        if !arrived {
+            return Arrival::Same;
+        }
+        self.active = None;
+        if !self.has_access || auto == AutoRestore::Off {
+            return Arrival::Nothing;
+        }
+        if self.is_unknown() {
+            self.windows_moved(); // Where they are now is what later looks compare with.
+            return Arrival::Unknown;
+        }
+        let layouts: Vec<(String, String)> = self
+            .layouts
+            .iter()
+            .filter(|l| !l.pins.is_empty() && same_setup(&l.monitors, &self.monitors))
+            .map(|l| (l.id.clone(), l.name.clone()))
+            .collect();
+        match layouts.as_slice() {
+            [(id, _)] if auto == AutoRestore::On => self.restore_arrived(id),
+            // Several layouts for the same displays: only the person knows which one.
+            _ => self.ask(layouts),
+        }
+    }
+
+    /// Restores one layout, also as the answer to [`Arrival::Ask`]. Too late an answer does nothing.
+    pub fn restore_arrived(&mut self, id: &str) -> Arrival {
+        let Ok(result) = self.restore_certain(id) else { return Arrival::Nothing };
+        let name = self.layouts.iter().find(|l| l.id == id).map(|l| l.name.clone()).unwrap_or_default();
+        if result.interrupted {
+            // The displays changed again, so whatever settles next is an arrival, even these.
+            self.settled = Some(vec![]);
+        }
+        let closed = self.closed_count(id);
+        let seen = result.moved + result.unsure + result.failed + result.opened + closed;
+        if seen == 0 && !result.displays_moved {
+            return Arrival::Nothing;
+        }
+        let change = if result.moved > 0 || result.displays_moved { self.last_change() } else { None };
+        Arrival::Restored { name, result, layout: id.into(), closed, change }
+    }
+
+    /// Leaves out layouts that would not move anything.
+    fn ask(&mut self, mut layouts: Vec<(String, String)>) -> Arrival {
+        let state = self.state();
+        layouts.retain(|(id, _)| {
+            state.layouts.iter().filter(|l| l.id == *id).any(|l| {
+                l.open_apps && l.pins.iter().any(|p| p.status == Status::NotRunning)
+                    || l.displays_moved
+                    || l.pins.iter().any(|p| p.status == Status::Moved && !p.guessed)
+            })
+        });
+        if layouts.is_empty() {
+            Arrival::Nothing
+        } else {
+            Arrival::Ask(layouts)
+        }
+    }
+}

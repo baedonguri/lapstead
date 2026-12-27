@@ -1,0 +1,23 @@
+[package]
+name = "lapstead"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Times the app while it runs, see scripts/measure.sh. Never part of a normal build.
+measure = ["dep:serde_json"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+lapstead-core.workspace = true
+lapstead-mac.workspace = true
+lapstead-store.workspace = true
+objc2-foundation = "0.3"
+serde.workspace = true
+serde_json = { workspace = true, optional = true }
+tauri = { version = "2", features = ["tray-icon"] }

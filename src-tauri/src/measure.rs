@@ -1,0 +1,201 @@
+//! Times the running app for `scripts/measure.sh`. Compiled only with the feature `measure`.
+//! Writes numbers only: no window titles, no app names.
+
+use crate::{commands, worker::Worker};
+use lapstead_core::{Desktop, Display, Look, OpenView, Rect, Scan};
+use std::fs::OpenOptions;
+use std::future::Future;
+use std::io::Write;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use tauri::{AppHandle, Manager};
+
+const CLICKS: usize = 100;
+const RESTORES: usize = 20;
+const LEAK_CHECK: usize = 500;
+/// `measure.sh` opens files with this name and closes them again. No other window is moved.
+const TEST_WINDOW: &str = "lapstead-measure";
+
+static FIRST_STATE: AtomicBool = AtomicBool::new(false);
+static PARTS: Mutex<Vec<(&str, Duration)>> = Mutex::new(vec![]);
+
+fn var(name: &str) -> PathBuf {
+    std::env::var_os(name).unwrap_or_else(|| panic!("{name} is not set, use scripts/measure.sh")).into()
+}
+
+pub fn layouts_file() -> PathBuf {
+    var("MEASURE_DIR").join("layouts.json")
+}
+
+fn write(line: String) {
+    let file = var("MEASURE_DIR").join("app.tsv");
+    let mut f = OpenOptions::new().create(true).append(true).open(file).expect("app.tsv");
+    writeln!(f, "{line}").expect("app.tsv");
+}
+
+/// Milliseconds since the script asked macOS to open the app.
+pub fn mark(name: &str) {
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs_f64() * 1000.;
+    let start: f64 = std::env::var("MEASURE_START").unwrap().parse().unwrap();
+    write(format!("{name}_ms\t{:.1}", now - start));
+}
+
+/// The interface is loaded and has its first data.
+pub fn first_state() {
+    if !FIRST_STATE.swap(true, Ordering::Relaxed) {
+        mark("launch_to_data");
+    }
+}
+
+/// Passes everything on to the real desktop and notes how long it took.
+pub struct Timed<D>(pub D);
+
+fn timed<T>(name: &'static str, job: impl FnOnce() -> T) -> T {
+    let start = Instant::now();
+    let value = job();
+    PARTS.lock().unwrap().push((name, start.elapsed()));
+    value
+}
+
+impl<D: Desktop> Desktop for Timed<D> {
+    fn has_access(&self) -> bool {
+        timed("access", || self.0.has_access())
+    }
+    fn displays(&mut self) -> Vec<Display> {
+        timed("displays", || self.0.displays())
+    }
+    fn scan(&mut self) -> Scan {
+        timed("scan", || self.0.scan())
+    }
+    fn move_displays(&mut self, moves: &[(Rect, (f64, f64))]) -> Result<(), String> {
+        timed("displays move", || self.0.move_displays(moves))
+    }
+    fn move_window(&mut self, id: u32, to: Rect) -> Result<Rect, String> {
+        timed("move", || self.0.move_window(id, to))
+    }
+    fn open_app(&mut self, bundle_id: &str) -> Result<(), String> {
+        timed("open", || self.0.open_app(bundle_id))
+    }
+}
+
+fn report(name: &str, mut times: Vec<Duration>) {
+    if times.is_empty() {
+        return;
+    }
+    times.sort();
+    let at = |share: f64| times[((times.len() - 1) as f64 * share).round() as usize].as_secs_f64() * 1000.;
+    write(format!("{name}_p50_ms\t{:.2}", at(0.5)));
+    write(format!("{name}_p95_ms\t{:.2}", at(0.95)));
+}
+
+/// Reports a request as the screen sees it, and the parts it is made of.
+async fn sample<F: Future<Output = ()>>(name: &str, times: usize, mut request: impl FnMut() -> F) {
+    PARTS.lock().unwrap().clear();
+    let mut all = vec![];
+    for _ in 0..times {
+        let start = Instant::now();
+        request().await;
+        all.push(start.elapsed());
+    }
+    report(name, all);
+    let parts = std::mem::take(&mut *PARTS.lock().unwrap());
+    for part in ["access", "displays", "scan", "move"] {
+        report(&format!("{name}.{part}"), parts.iter().filter(|p| p.0 == part).map(|p| p.1).collect());
+    }
+}
+
+fn pause(seconds: u64) {
+    std::thread::sleep(Duration::from_secs(seconds));
+}
+
+/// The script reads memory and CPU time between the marks `phase ...`.
+pub fn start(app: AppHandle) {
+    std::thread::spawn(move || {
+        while !FIRST_STATE.load(Ordering::Relaxed) {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        if std::env::var_os("MEASURE_LAUNCH_ONLY").is_some() {
+            return;
+        }
+        let worker = || app.state::<Worker>();
+        pause(5);
+        worker().set_watching(true);
+        write("phase\twatching".into());
+        pause(28);
+        worker().set_watching(false);
+        write("phase\tbackground".into());
+        pause(22);
+        write("phase\ttiming".into());
+        tauri::async_runtime::block_on(time(&app));
+        write("phase\tleak".into());
+        pause(4);
+        tauri::async_runtime::block_on(async {
+            for _ in 0..LEAK_CHECK {
+                let _ = commands::get_state(worker()).await;
+            }
+        });
+        write("phase\tdone".into());
+    });
+}
+
+async fn time(app: &AppHandle) {
+    let worker = || app.state::<Worker>();
+    let layout = commands::create_layout(worker(), Look { name: "Measure".into(), icon: None, open_apps: false }).await;
+    let Ok(id) = layout.map(|r| r.value) else { return write("error\tno layout".into()) };
+    let Ok(reply) = commands::set_monitors(worker(), id.clone(), None).await else {
+        return write("error\tno displays".into());
+    };
+    let open = &reply.state.layouts[0].open;
+    write(format!("windows\t{}", open.len()));
+    write(format!("state_kb\t{:.1}", serde_json::to_vec(&reply.state).unwrap().len() as f64 / 1024.));
+    let test: Vec<_> = open.iter().filter(|w| w.title.starts_with(TEST_WINDOW)).cloned().collect();
+
+    sample("refresh", CLICKS, || async {
+        let _ = commands::get_state(worker()).await;
+    })
+    .await;
+    restore(app, &id, &test).await;
+    // Last: it mostly waits for the disk, and a Mac that has been idle answers the next requests slower.
+    let mut n = 0;
+    sample("rename", CLICKS, || {
+        n += 1;
+        let (id, name) = (id.clone(), format!("Measure {n}"));
+        async {
+            let _ = commands::rename_layout(worker(), id, name).await;
+        }
+    })
+    .await;
+}
+
+async fn restore(app: &AppHandle, id: &str, test: &[OpenView]) {
+    let worker = || app.state::<Worker>();
+    write(format!("restore_windows\t{}", test.len()));
+    if test.is_empty() {
+        return write("error\tthe TextEdit windows were not found".into());
+    }
+    if commands::pin(worker(), id.into(), test.iter().map(|w| w.id).collect()).await.is_err() {
+        return;
+    }
+    let mut all = vec![];
+    let mut parts = vec![];
+    for _ in 0..RESTORES {
+        for w in test {
+            let away = Rect { x: w.rect.x + 60., y: w.rect.y + 40., ..w.rect };
+            let _ = commands::move_open(worker(), w.id, away).await;
+        }
+        PARTS.lock().unwrap().clear();
+        let start = Instant::now();
+        let restored = commands::restore(worker(), id.into()).await;
+        all.push(start.elapsed());
+        parts.extend(std::mem::take(&mut *PARTS.lock().unwrap()));
+        if !matches!(&restored, Ok(r) if r.value.moved as usize == test.len()) {
+            write("error\ta window was not restored".into());
+        }
+    }
+    report("restore", all);
+    for part in ["displays", "scan", "move"] {
+        report(&format!("restore.{part}"), parts.iter().filter(|p| p.0 == part).map(|p| p.1).collect());
+    }
+}

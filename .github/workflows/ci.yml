@@ -1,0 +1,60 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run format:check
+      - run: cargo fmt --all --check
+      - run: npm run build
+      - run: npm test
+      - run: cargo test -p lapstead-core -p lapstead-store
+      - name: The generated types are up to date
+        run: test -z "$(git status --porcelain ui/bridge/types)"
+
+  # One build for every Mac, the way it is released.
+  app:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - run: npm ci
+      - run: npx tauri build --bundles app --target universal-apple-darwin --config src-tauri/tauri.dev.conf.json --features measure
+      - name: Sign it and check that it allows the oldest supported macOS
+        run: |
+          app="target/universal-apple-darwin/release/bundle/macos/Lapstead Dev.app"
+          codesign --force --sign - "$app"
+          oldest=$(node -p 'require("./src-tauri/tauri.conf.json").bundle.macOS.minimumSystemVersion')
+          test "$(otool -arch all -l "$app/Contents/MacOS/lapstead" | awk '$1 == "minos" { print $2 }' | uniq)" = "$oldest"
+          ditto -c -k --keepParent "$app" app.zip
+      - uses: actions/upload-artifact@v7
+        with: { name: app, path: app.zip }
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+
+  # GitHub has no macOS 14 any more, so that one is checked by hand before a release.
+  launch:
+    needs: app
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, macos-26, macos-26-intel, xcode-27] # xcode-27 runs macOS 27
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: app }
+      - run: ditto -x -k app.zip app
+      - run: scripts/check-launch.sh "$PWD/app/Lapstead Dev.app"

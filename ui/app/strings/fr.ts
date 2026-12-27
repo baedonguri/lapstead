@@ -1,0 +1,277 @@
+import type { Strings } from "./en";
+import { translateErrors } from "./errors";
+
+/** French counts zero as one. */
+const s = (n: number, one: string, many = `${one}s`) => `${n} ${n < 2 ? one : many}`;
+
+const error = translateErrors({
+  nameEmpty: "Saisissez un nom pour l’espace de travail.",
+  nameTaken: "Un espace de travail nommé $1 existe déjà.",
+  noDisplay: "Aucun écran trouvé.",
+  noDisplaysInWorkspace: "Ajoutez d’abord des écrans à cet espace de travail.",
+  windowGone: "Cette fenêtre n’est plus visible. Elle a été fermée ou se trouve sur un autre bureau.",
+  notSaved: "La position de cette fenêtre n’est plus enregistrée.",
+  badSize: "Cette taille ou cette position n’est pas valide.",
+  workspaceGone: "Cet espace de travail n’existe plus.",
+  noAccess: "Lapstead a besoin de l’autorisation Accessibilité.",
+  notConnected: "Les écrans de $1 ne sont pas connectés.",
+  windowClosed: "Cette fenêtre est fermée.",
+  mustTouch: "Les écrans doivent se toucher, sans se chevaucher.",
+  arrangeRefused: "macOS n’a pas accepté cette disposition des écrans.",
+  notInstalled: "Cette app n’est pas installée.",
+  loginRefused: "macOS n’a pas modifié le réglage d’ouverture de session.",
+  moveRefused: "L’app n’a pas laissé la fenêtre se déplacer.",
+  stopped: "Lapstead ne répond plus. Redémarrez l’app.",
+  unreadable: "Le fichier enregistré (layouts.json) est illisible.",
+  badVersion: "Le fichier enregistré (layouts.json) est d’une version non prise en charge ($1).",
+  saveFailed: "Impossible d’enregistrer les espaces de travail\u00a0: $1",
+});
+
+export const fr: Strings = {
+  settings: "Réglages",
+  close: "Fermer",
+  language: "Langue",
+  appearance: "Apparence",
+  system: "Auto",
+  light: "Clair",
+  dark: "Sombre",
+  snapping: "Aligner pendant le déplacement",
+  snappingHint:
+    "Aligne les fenêtres sur les bords des écrans et sur les autres fenêtres. Maintenez la touche Option pour désactiver temporairement.",
+  showUnpinned: "Afficher toutes les fenêtres ouvertes dans l’aperçu",
+  showUnpinnedHint: "Même celles dont la position n’est pas enregistrée. La liste de droite les contient toujours.",
+  arrivals: "Quand les écrans changent",
+  arrivalsOn: "Restaurer",
+  arrivalsAsk: "Demander",
+  arrivalsOff: "Désactivé",
+  arrivalsHint: {
+    on: "Restaure l’espace de travail des écrans connectés. S’il y en a plusieurs ou aucun, une notification vous demande quoi faire.",
+    ask: "Une notification demande avant de restaurer. Les notifications doivent être autorisées dans macOS.",
+    off: "Connecter ou déconnecter un écran ne déplace aucune fenêtre.",
+  },
+  placing: "Déplacer les fenêtres à l’ouverture d’une app",
+  placingHint: "Les fenêtres des apps ouvertes plus tard vont aussi à leur position enregistrée.",
+  login: "Ouvrir avec la session",
+  loginHint: "Démarre dans la barre des menus, sans ouvrir de fenêtre.",
+  loginBlocked: "Désactivé dans Réglages Système. Autorisez-y Lapstead.",
+  menu: {
+    restore: "Restaurer un espace de travail",
+    noLayouts: "Aucun espace de travail enregistré",
+    open: "Ouvrir Lapstead",
+    quit: "Quitter Lapstead",
+  },
+  arrival: {
+    askTitle: "Restaurer l’espace de travail {name}\u00a0?",
+    askText: "Ses écrans sont connectés.",
+    askManyTitle: "Quel espace de travail restaurer\u00a0?",
+    askManyText: "Plusieurs espaces de travail correspondent aux écrans connectés.",
+    doneTitle: "Espace de travail {name} restauré",
+    moved: "Fenêtres déplacées\u00a0: {n}.",
+    skipped: "Fenêtres non déplacées\u00a0: {n}. Ouvrez Lapstead pour les vérifier.",
+    closed: "Apps non ouvertes\u00a0: {n}.",
+    opening: "Apps en cours d’ouverture\u00a0: {n}.",
+    open: "Ouvrir les apps ({n})",
+    saveTitle: "Enregistrer la position de ces fenêtres\u00a0?",
+    saveText: "Ces écrans n’ont pas encore d’espace de travail.",
+    save: "Enregistrer",
+    savedTitle: "Espace de travail {name} enregistré",
+    savedText: "Positions de fenêtres enregistrées\u00a0: {n}. Vous pouvez changer le nom dans Lapstead.",
+    restore: "Restaurer",
+    undo: "Annuler",
+  },
+  access: "Autorisation Accessibilité",
+  accessOn: "Accordée. Lapstead peut détecter et déplacer les fenêtres.",
+  accessOff: "Non accordée. Lapstead ne peut ni détecter ni déplacer les fenêtres.",
+  layoutsPanel: "Panneau des espaces de travail",
+  windowsPanel: "Panneau des fenêtres",
+  layouts: "Espaces de travail",
+  noLayouts: "Connectez un écran et il apparaîtra ici.",
+  newLayout: "Nouvel espace de travail",
+  connected: "Connecté",
+  standard: "Par défaut",
+  laptop: "Portable seul",
+  laptopText: "Sans autre écran",
+  notSaved: "Pas encore enregistré",
+  rename: "Renommer",
+  delete: "Supprimer",
+  deleteLayout: (name) => `Supprimer ${name}`,
+  deleteTitle: (name) => `Supprimer l’espace de travail ${name}\u00a0?`,
+  deleteText: (n) =>
+    n
+      ? n === 1
+        ? "La position de fenêtre enregistrée sera aussi supprimée."
+        : `Ses ${n} positions de fenêtres enregistrées seront aussi supprimées.`
+      : "Il ne contient aucune position de fenêtre.",
+  cancel: "Annuler",
+  deleted: (name) => `Espace de travail ${name} supprimé.`,
+
+  layoutName: "Nom de l’espace de travail",
+  nameTaken: "Nom déjà utilisé",
+  save: "Enregistrer",
+  dialog: {
+    close: "Fermer",
+    name: "Nom",
+    namePlaceholder: "Maison, bureau, réunion…",
+    icon: "Icône",
+    icons: {
+      monitor: "Écran",
+      laptop: "Portable",
+      house: "Maison",
+      buildings: "Bureau",
+      briefcase: "Travail",
+      code: "Programmation",
+      brush: "Design",
+      video: "Vidéo",
+      present: "Présentation",
+      book: "Études",
+      coffee: "Café",
+      game: "Jeux",
+    },
+    openApps: "Ouvrir les apps fermées",
+    openAppsHint: "Restaurer cet espace de travail ouvre aussi ses apps qui ne sont pas ouvertes.",
+  },
+  edit: "Modifier…",
+  editTitle: "Modifier l’espace de travail",
+  moveUp: "Déplacer vers le haut",
+  moveDown: "Déplacer vers le bas",
+  noDisplays: "Aucun écran",
+  detected: (n) => `Connecté${n < 2 ? "" : "s"} maintenant\u00a0: ${s(n, "écran")}`,
+  sameAs: (name, n) => `${s(n, "écran")} de ${name}`,
+  changeDisplays: "Changer d’écrans…",
+  changeTitle: (name) => `Changer les écrans de ${name}`,
+  changeText:
+    "Les positions enregistrées restent sur les écrans conservés. Les autres passent sur les nouveaux écrans. Les fenêtres ouvertes ne bougent pas avant la restauration.",
+  noOtherDisplays: "Il n’y a pas d’autres écrans à utiliser. Connectez-les d’abord.",
+  addDisplays: (n) => `Ajouter ${s(n, "écran")}`,
+  otherDisplays: "Autres écrans…",
+  displaysChanged: (n) =>
+    n ? `${s(n, "position enregistrée déplacée", "positions enregistrées déplacées")} vers un autre écran.` : "",
+  pinOpen: (n) => `Enregistrer ${s(n, "fenêtre")}`,
+  startTitle: "Créez votre premier espace de travail",
+  startText: "Un espace de travail enregistre vos écrans et la place de vos fenêtres.",
+
+  restore: "Restaurer",
+  restoreCount: (n) => `Restaurer ${s(n, "fenêtre")}`,
+  nothingToRestore: "Rien à restaurer",
+  layoutText(p, missing, arrival) {
+    if (!p.monitors.length)
+      return "Ces écrans sont connectés maintenant. Ajoutez-les pour enregistrer la place de vos fenêtres.";
+    if (!p.pins.length && p.isDefault && !p.connected)
+      return "La place des fenêtres quand il ne reste que le portable. Faites-les glisser, ou enregistrez-les toutes telles quelles.";
+    if (!p.pins.length)
+      return "Activez les fenêtres dont vous voulez enregistrer la position, ou enregistrez-les toutes.";
+    if (p.connected)
+      return p.displaysMoved
+        ? "Les écrans sont disposés autrement dans macOS. La restauration changera cela aussi."
+        : "";
+    const when = missing.length ? `Connectez ${missing.join(", ")}` : "Déconnectez les autres écrans";
+    return {
+      on: `${when} et cet espace de travail sera restauré automatiquement.`,
+      ask: `${when} et une notification demandera s’il faut restaurer cet espace de travail.`,
+      off: `${when} pour restaurer cet espace de travail.`,
+    }[arrival];
+  },
+  restored(a) {
+    if (a.interrupted)
+      return "Les écrans ont changé et la restauration s’est arrêtée. Restaurez à nouveau l’espace de travail.";
+    const out = [];
+    if (a.displaysMoved) out.push("Disposition des écrans restaurée.");
+    if (a.displaysFailed) out.push("La disposition des écrans n’a pas pu être modifiée.");
+    if (a.moved) out.push(`${s(a.moved, "fenêtre restaurée", "fenêtres restaurées")}.`);
+    else if (!out.length && !a.failed && !a.notVisible && !a.notRunning && !a.opened)
+      out.push("Toutes les fenêtres sont déjà à leur position enregistrée.");
+    if (a.opened) out.push(`Ouverture de ${s(a.opened, "app")}.`);
+    if (a.failed)
+      out.push(
+        `${s(a.failed, "fenêtre n’a", "fenêtres n’ont")} pas pu être ${a.failed < 2 ? "déplacée" : "déplacées"}.`,
+      );
+    if (a.notVisible) out.push(`${s(a.notVisible, "fenêtre ignorée", "fenêtres ignorées")} sur un autre bureau.`);
+    if (a.notRunning) out.push(`${s(a.notRunning, "fenêtre ignorée", "fenêtres ignorées")}, app non ouverte.`);
+    return out.join(" ");
+  },
+
+  status: {
+    inPlace: "À la position enregistrée",
+    moved: "Déplacée",
+    notVisible: "Absente de ce bureau",
+    notRunning: "App non ouverte",
+    unknown: "Enregistrée",
+  },
+  movedGuess: "Déplacée (probablement)",
+  savePosition: (app) => `Enregistrer la position de ${app}`,
+  dontSave: (app) => `Ne pas enregistrer la position de ${app}`,
+  putBack: "Restaurer",
+  pinHere: "Garder ici",
+  undo: "Annuler",
+  savedPlace: (app) => `${app}, position enregistrée`,
+  zoomIn: (name) => `Agrandir ${name}`,
+  zoomOut: "Voir tous les écrans",
+  windowList: "Fenêtres",
+  savedWindows: "Position enregistrée",
+  otherWindows: "Non enregistrée",
+  details: "Détails",
+  noWindows: "Aucune fenêtre ouverte.",
+  putOn: "Écran",
+  position: "Position",
+  size: "Taille",
+  saveThis: "Enregistrer la position",
+  saveThisHint: "Activez pour enregistrer sa position actuelle.",
+  offPlace: "Cette fenêtre n’est pas à sa position enregistrée.",
+  layoutSummary: (displays, windows) => `${s(displays, "écran")}, ${s(windows, "fenêtre")}`,
+  detailsHint: "Cliquez sur une fenêtre ou un écran pour le régler ici.",
+  editLook: "Modifier",
+  morePlaces: "Afficher plus",
+  fewerPlaces: "Afficher moins",
+
+  splitText: "Partager entre les fenêtres",
+  splitNeedsTwo: "Enregistrez la position d’au moins deux fenêtres sur cet écran pour le partager entre elles.",
+  splits: {
+    columns: "Côte à côte",
+    rows: "Superposées",
+    grid: "Grille",
+    mainLeft: "Grande à gauche",
+    mainRight: "Grande à droite",
+  },
+  rotate: "Échanger les places",
+  windowsRefused: (n) =>
+    n ? `${s(n, "fenêtre n’a pas pu être déplacée", "fenêtres n’ont pas pu être déplacées")}.` : "",
+
+  place: "Placer les fenêtres",
+  arrange: "Disposer les écrans",
+  arrangeText: (connected) =>
+    connected
+      ? "Faites-les glisser comme sur votre bureau. macOS suit aussitôt."
+      : "Faites-les glisser comme sur votre bureau. macOS suivra à la restauration.",
+  displays: "Écrans",
+  mainDisplay: "Écran principal",
+
+  width: "Largeur",
+  height: "Hauteur",
+  ratio: "Format",
+  ratioHint: (r) => `Redimensionner en ${r}`,
+  tiles: {
+    fill: "Remplir",
+    center: "Centre",
+    leftHalf: "Moitié gauche",
+    rightHalf: "Moitié droite",
+    topHalf: "Moitié haute",
+    bottomHalf: "Moitié basse",
+    leftThird: "Gauche 1/3",
+    middleThird: "Centre 1/3",
+    rightThird: "Droite 1/3",
+    leftTwoThirds: "Gauche 2/3",
+    rightTwoThirds: "Droite 2/3",
+    topLeft: "Haut gauche",
+    topRight: "Haut droite",
+    bottomLeft: "Bas gauche",
+    bottomRight: "Bas droite",
+  },
+
+  needAccess:
+    "Lapstead a besoin de l’autorisation Accessibilité pour détecter et déplacer les fenêtres. Accordez-la dans Réglages Système, puis redémarrez Lapstead.",
+  openSettings: "Ouvrir Réglages Système",
+  restart: "Redémarrer",
+  storeError: (e) =>
+    `${error(e).replace(/\.?$/, ".")} Les modifications ne pourront pas être enregistrées tant que ce n’est pas résolu.`,
+  error,
+};

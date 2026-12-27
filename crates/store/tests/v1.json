@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "layouts": [
+    {
+      "id": "5b0c5c1e-0f5b-4d0e-9a57-1c8f3c6e2a10",
+      "name": "Office",
+      "monitors": [
+        {
+          "key": "builtin",
+          "name": "Built-in Retina Display",
+          "frame": {
+            "x": 0.0,
+            "y": 0.0,
+            "w": 1512.0,
+            "h": 982.0
+          },
+          "visible": {
+            "x": 0.0,
+            "y": 33.0,
+            "w": 1512.0,
+            "h": 949.0
+          }
+        }
+      ],
+      "pins": [
+        {
+          "id": "0f7d9f5a-6f43-4b53-8a35-2f1d5f0f7b11",
+          "bundleId": "com.apple.Notes",
+          "app": "Notes",
+          "title": "Groceries",
+          "monitor": "builtin",
+          "rect": {
+            "x": 0.0,
+            "y": 0.0,
+            "w": 0.5,
+            "h": 1.0
+          }
+        }
+      ]
+    }
+  ]
+}

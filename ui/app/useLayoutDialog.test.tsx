@@ -1,0 +1,61 @@
+// @vitest-environment jsdom
+import { act, cleanup, renderHook } from "@testing-library/react";
+import { afterEach, expect, test } from "vitest";
+import type { Desk, LayoutView, Look } from "../bridge";
+import { useLayoutDialog } from "./useLayoutDialog";
+
+const office: LayoutView = {
+  id: "1",
+  name: "Office",
+  icon: null,
+  openApps: false,
+  isDefault: false,
+  saved: true,
+  connected: false,
+  displaysMoved: false,
+  monitors: [],
+  pins: [],
+  open: [],
+};
+
+function setup() {
+  const sent: unknown[] = [];
+  const desk = {
+    createLayout: async (look: Look) => sent.push(look),
+    editLayout: async (id: string, look: Look) => sent.push([id, look]),
+  } as unknown as Desk;
+  const run = async (request: Promise<unknown>) => (await request, "new");
+  const created: string[] = [];
+  const hook = renderHook(() =>
+    useLayoutDialog(desk, run as never, [office, { ...office, id: "2", name: "Desk" }], (id) => created.push(id)),
+  );
+  return { sent, created, dialog: hook.result };
+}
+afterEach(cleanup);
+
+test("only a free name is needed, and closing keeps the draft until it is saved", async () => {
+  const { sent, created, dialog } = setup();
+  const name = (name: string) => act(() => dialog.current.setLook({ ...dialog.current.look, name }));
+  act(() => dialog.current.startNew());
+  expect(dialog.current.ready).toBe(false);
+  name(" office ");
+  expect([dialog.current.taken, dialog.current.ready]).toEqual([true, false]);
+  name("Meeting");
+  act(() => dialog.current.close());
+  act(() => dialog.current.startEdit(office));
+  expect(dialog.current.look.name).toBe("Office");
+  act(() => dialog.current.startNew());
+  expect([dialog.current.look.name, dialog.current.ready]).toEqual(["Meeting", true]);
+  await act(() => dialog.current.save());
+  expect(sent).toEqual([{ name: "Meeting", icon: null, openApps: false }]);
+  expect([created, dialog.current.look.name]).toEqual([["new"], ""]);
+});
+
+test("a layout can keep its own name", async () => {
+  const { sent, dialog } = setup();
+  act(() => dialog.current.startEdit(office));
+  expect(dialog.current.ready).toBe(true);
+  act(() => dialog.current.setLook({ ...dialog.current.look, icon: "code" }));
+  await act(() => dialog.current.save());
+  expect(sent).toEqual([["1", { name: "Office", icon: "code", openApps: false }]]);
+});

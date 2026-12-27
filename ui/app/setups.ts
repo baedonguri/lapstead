@@ -1,0 +1,47 @@
+import type { LayoutView, MonitorView } from "../bridge";
+import { bounds } from "./geometry";
+import type { Strings } from "./strings";
+
+/** The key of the displays connected now, where others have the id of the layout they come from. */
+export const CONNECTED = "connected";
+
+/** The same for the same displays, however they are arranged. */
+export const keys = (monitors: MonitorView[]) =>
+  monitors
+    .map((m) => m.key)
+    .sort()
+    .join();
+
+const isExternal = (m: MonitorView) => m.key !== "builtin";
+
+/** What tells one set of displays from another. The laptop's own is almost always there, so it only counts alone. */
+const namesOf = (monitors: MonitorView[]) =>
+  (monitors.some(isExternal) ? monitors.filter(isExternal) : monitors).map((m) => m.name).join(", ");
+
+/** The displays of a layout, for the line under its name. Never the same twice. */
+export const detailOf = ({ name, monitors }: LayoutView) => {
+  const names = namesOf(monitors);
+  return names === name ? monitors.map((m) => m.name).join(", ") : names;
+};
+
+/** The displays of a layout that are not connected now. */
+export const missing = (layout: LayoutView, connected: MonitorView[]) =>
+  layout.monitors.filter((m) => !connected.some((c) => c.key === m.key)).map((m) => m.name);
+
+/** The sets of displays a layout can get: the ones connected now, and every other set in use. Never its own. */
+export function setups(t: Strings, own: MonitorView[], connected: MonitorView[], layouts: LayoutView[]) {
+  const seen = new Set(["", keys(own)]);
+  return [
+    { key: CONNECTED, title: t.detected(connected.length), monitors: connected },
+    ...layouts.map((l) => ({ key: l.id, title: t.sameAs(l.name, l.monitors.length), monitors: l.monitors })),
+  ]
+    .filter((s) => !seen.has(keys(s.monitors)) && seen.add(keys(s.monitors)))
+    .map(({ key, title, monitors }) => ({
+      key,
+      title,
+      live: key === CONNECTED,
+      detail: monitors.map((m) => m.name).join(", "),
+      monitors: monitors.map((m) => m.frame),
+      area: bounds(monitors.map((m) => m.frame)),
+    }));
+}

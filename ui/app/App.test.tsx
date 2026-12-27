@@ -1,0 +1,244 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { fakeDesk } from "../bridge/fake";
+import { App } from "./App";
+
+beforeEach(() => {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  localStorage.clear();
+  localStorage.setItem("language", "en");
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const start = async (options = "") => {
+  render(<App desk={fakeDesk(new URLSearchParams(options))} />);
+  await act(async () => {});
+};
+const click = (name: string | RegExp) =>
+  act(async () => void fireEvent.click(screen.getAllByRole("button", { name })[0]!));
+const view = (name: string) => {
+  const tab = screen.getByRole("tab", { name: new RegExp(`^${name}`) });
+  return act(async () => void fireEvent.mouseDown(tab, { button: 0 }));
+};
+const status = () => document.querySelector(".status")?.textContent;
+const primaries = () => [...document.querySelectorAll("main .rt-variant-solid")];
+
+/** The rules under "Screen rules" in README.md. */
+const check = () => {
+  expect(primaries().length).toBeLessThanOrEqual(1);
+  for (const button of primaries()) expect(button.closest("header, .start")).toBeTruthy();
+  expect(document.querySelector(".status")!.closest(".stage")).toBeTruthy();
+  expect([...document.querySelector("main")!.children].filter((e) => !e.matches("header, .banner, .stage"))).toEqual(
+    [],
+  );
+};
+
+test("the next step is always the one primary button in the header", async () => {
+  await start("empty");
+  check();
+  expect(primaries()[0]!.textContent).toBe("Save 5 windows");
+  await click(/^New workspace/);
+  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Desk" } });
+  await click("Save");
+  check();
+  expect(primaries()[0]!.textContent).toBe("Add 2 displays");
+  await click("Add 2 displays");
+  check();
+  expect(primaries()[0]!.textContent).toBe("Save 5 windows");
+  await click("Save 5 windows");
+  check();
+  expect(primaries()[0]!.textContent).toBe("Nothing to restore");
+  await view("Arrange displays");
+  check();
+  await view("Position windows");
+  await click(/^BenQ/);
+  check();
+  await click(/^Chrome/);
+  check();
+});
+
+test("what the screen shows by itself gets no message", async () => {
+  await start();
+  const before = status();
+  const notion = () => screen.getByRole("switch", { name: "Save position of Notion" });
+  const flip = () => act(async () => void fireEvent.click(notion()));
+  await flip();
+  expect(status()).toBe(before);
+  await flip();
+  expect(status()).toBe(before);
+  await click(/Undo/);
+  expect(notion().getAttribute("aria-checked")).toBe("false");
+});
+
+test("deleting a workspace asks first, and starts on the answer that keeps it", async () => {
+  await start();
+  const ask = async () => {
+    await click("Delete Office");
+    return screen.getByRole("alertdialog", { name: "Delete workspace Office?" });
+  };
+  expect((await ask()).textContent).toMatch(/saved window position/);
+  expect(document.activeElement?.textContent).toBe("Cancel");
+  await click("Cancel");
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  await ask();
+  await act(async () => void fireEvent.keyDown(document.activeElement!, { key: "Escape" }));
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  await ask();
+  await click("Delete");
+  expect(screen.queryByRole("button", { name: "Delete Office" })).toBeNull();
+  expect(status()).toContain("Workspace Office deleted.");
+});
+
+test("a dropped display is saved at once, a burst of arrow keys once", async () => {
+  const desk = fakeDesk(new URLSearchParams());
+  const arrange = vi.spyOn(desk, "arrange");
+  render(<App desk={desk} />);
+  await act(async () => {});
+  await view("Arrange displays");
+  const display = () => document.querySelector('.display[data-display="builtin"]')!;
+  fireEvent.keyDown(display(), { key: "ArrowUp" });
+  fireEvent.keyDown(display(), { key: "ArrowUp" });
+  expect(arrange).not.toHaveBeenCalled();
+  await view("Position windows");
+  expect(arrange).toHaveBeenCalledTimes(1);
+});
+
+test("saved windows are on top, display by display, and a switch moves a window between the two groups", async () => {
+  await start();
+  const flip = (app: string) =>
+    act(async () => void fireEvent.click(screen.getByRole("switch", { name: `Save position of ${app}` })));
+  const names = () =>
+    [...document.querySelectorAll(".rows > *")].map((r) => r.querySelector(".first, h2")!.textContent);
+  const before = names();
+  expect(before).toEqual(["Position saved", "Chrome", "Zed", "Discord", "iTerm2", "Notion", "Not saved", "Figma"]);
+  await flip("Zed");
+  expect(names()).toEqual(["Position saved", "Chrome", "Discord", "iTerm2", "Notion", "Not saved", "Figma", "Zed"]);
+  await flip("Zed");
+  expect(names()).toEqual(before);
+});
+
+const panel = () => document.querySelector(".panel.right")!.textContent!;
+const place = () => document.querySelector(".details .setting")!.textContent;
+
+test("choosing a place for a window that had none saves it", async () => {
+  await start();
+  await click(/^Figma/);
+  await click("Left half");
+  expect(screen.getByRole("switch", { name: "Save position of Figma" }).getAttribute("aria-checked")).toBe("true");
+  expect(place()).toContain("Left half, BenQ");
+  await click("Built-in");
+  expect(place()).toContain("Left half, Built-in");
+});
+
+test("the right panel shows the details of what was clicked, and the list when nothing is", async () => {
+  await start();
+  const isList = () => screen.queryAllByRole("switch").length > 2;
+  expect(isList()).toBe(true);
+  await click(/^Chrome ?Left/);
+  expect([isList(), panel().includes("Dashboard")]).toEqual([false, true]);
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(isList()).toBe(true);
+  await click(/^BenQ/);
+  expect(panel()).toContain("Divide between windows");
+  await click("Show all displays");
+  expect(isList()).toBe(true);
+  await view("Details");
+  expect(panel()).toContain("2 displays, 5 windows");
+});
+
+const rows = () => [...document.querySelectorAll(".panel.left .row.layout")].map((r) => r.textContent);
+const inUse = () => [...document.querySelectorAll(".row:has(.connected)")].map((r) => r.textContent);
+const title = () => document.querySelector("h1")!.textContent;
+
+test("the default layout is apart from the others, and every layout opens to look at", async () => {
+  await start("new-displays");
+  expect(rows()).toEqual([
+    "Laptop onlyWith no other display",
+    "LS32A70ConnectedNot saved yet",
+    "HomeBenQ PD2705U",
+    "OfficeV32UE, LG SDQHD",
+    "StudioBenQ EL2870U",
+  ]);
+  const before = rows();
+  for (const [row, name, windows] of [
+    [/^Laptop only/, "Laptop only", 5],
+    [/^Office/, "Office", 5],
+    [/^LS32A70/, "LS32A70", 5],
+  ] as const) {
+    await click(row);
+    check();
+    expect([title(), document.querySelectorAll(".window").length]).toEqual([name, windows]);
+  }
+  expect(rows()).toEqual(before);
+});
+
+test("the displays in use become a layout with the first change, and stay where they are in the list", async () => {
+  await start("new-displays");
+  await act(async () => void fireEvent.click(screen.getByRole("switch", { name: "Save position of Figma" })));
+  expect(rows().slice(0, 3)).toEqual([
+    "Laptop onlyWith no other display",
+    "LS32A70ConnectedLS32A70, Built-in",
+    "HomeBenQ PD2705U",
+  ]);
+  expect(title()).toBe("LS32A70");
+  await click(/Undo/);
+  expect(rows()[1]).toBe("LS32A70ConnectedNot saved yet");
+});
+
+test("the list always says which displays are connected", async () => {
+  const desk = fakeDesk(new URLSearchParams());
+  render(<App desk={desk} />);
+  await act(async () => {});
+  expect(inUse()).toEqual(["HomeConnectedBenQ PD2705U"]);
+  expect(status()).toBe("");
+  await click(/^Laptop only/);
+  await click("Save 5 windows");
+  expect(status()).toBe("Disconnect the other displays and this workspace is restored automatically.");
+  await act(async () => desk.unplug());
+  expect(inUse()).toEqual(["Laptop onlyConnectedWith no other display"]);
+  expect(title()).toBe("Laptop only");
+  await act(async () => desk.unplug());
+  expect(inUse()).toEqual(["HomeConnectedBenQ PD2705U"]);
+  expect(title()).toBe("Home");
+});
+
+test("the delete key takes the chosen window off the map, wherever it was chosen", async () => {
+  await start();
+  const onMap = (app: string) => [...document.querySelectorAll(".window")].some((w) => w.textContent!.startsWith(app));
+  const press = (key: string) => act(async () => void fireEvent.keyDown(document.body, { key }));
+  const saved = (app: string) =>
+    screen.getByRole("switch", { name: `Save position of ${app}` }).getAttribute("aria-checked");
+  await click(/^Chrome ?Left/);
+  await press("Backspace");
+  expect([onMap("Chrome"), saved("Chrome")]).toEqual([false, "false"]);
+  await click(/Undo/);
+  expect([onMap("Chrome"), saved("Chrome")]).toEqual([true, "true"]);
+  await press("Backspace");
+  expect(onMap("Chrome")).toBe(true);
+  await click("Don't save position of Chrome");
+  expect(onMap("Chrome")).toBe(false);
+});
+
+test("a window taken off a new layout is not saved with the others", async () => {
+  await start("empty");
+  await click(/^New workspace/);
+  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Desk" } });
+  await click("Save");
+  await click("Add 2 displays");
+  await act(async () => void fireEvent.click(document.querySelector(".rows .row:has([aria-label*=Figma]) .row-main")!));
+  await act(async () => void fireEvent.keyDown(document.body, { key: "Delete" }));
+  expect(document.querySelectorAll(".window").length).toBe(4);
+  expect(primaries()[0]!.textContent).toBe("Save 4 windows");
+});

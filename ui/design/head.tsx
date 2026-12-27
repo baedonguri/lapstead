@@ -1,0 +1,80 @@
+import { LayoutIcon, ListBulletsIcon, MonitorIcon, SlidersHorizontalIcon, type Icon } from "@phosphor-icons/react";
+import { Heading, Tabs, Text } from "@radix-ui/themes";
+import type { ReactNode } from "react";
+
+type View = "windows" | "displays" | "list" | "details";
+const MARKS: Record<View, Icon> = {
+  windows: LayoutIcon,
+  displays: MonitorIcon,
+  list: ListBulletsIcon,
+  details: SlidersHorizontalIcon,
+};
+type ViewsProps<V> = {
+  label: string;
+  view: V;
+  views: [view: V, name: string][];
+  disabled?: boolean;
+  onPick: (view: V) => void;
+};
+
+/** Switches what is shown below it, always as tabs on the line at the top. A `Choice` sets a value instead. */
+export const Views = <V extends View>({ label, view, views, disabled, onPick }: ViewsProps<V>) => (
+  <Tabs.Root className="views" value={view} onValueChange={(v) => onPick(v as V)}>
+    <Tabs.List aria-label={label}>
+      {views.map(([key, name]) => {
+        const Mark: Icon = MARKS[key];
+        return (
+          <Tabs.Trigger key={key} value={key} disabled={disabled}>
+            <Mark size={16} />
+            {name}
+          </Tabs.Trigger>
+        );
+      })}
+    </Tabs.List>
+  </Tabs.Root>
+);
+
+type HeadProps = {
+  title: string;
+  views?: ReactNode;
+  /** What to do next, as one primary button at the end. Quieter ones go before it. */
+  children?: ReactNode;
+};
+
+/** One line, as high as the first row of the panels: where you are, what can be set here, what comes next. */
+export const Head = ({ title, views, children }: HeadProps) => (
+  <header data-tauri-drag-region>
+    <Heading as="h1" size="4" weight="bold" className="where" title={title} truncate data-tauri-drag-region>
+      {title}
+    </Heading>
+    {views}
+    <div className="next">{children}</div>
+  </header>
+);
+
+type CaptionProps = {
+  text: string;
+  /** Takes the place of `text` for a moment. */
+  message?: { text: string; failed?: boolean; onUndo?: () => void } | null;
+  undo: string;
+};
+
+/** Belongs to the picture above it: how to use it, or what the screen can't show. Empty most of the time. */
+export const Caption = ({ text, message, undo }: CaptionProps) => (
+  <Text
+    key={message?.text ?? text}
+    as="p"
+    size="2"
+    color={message?.failed ? "amber" : "gray"}
+    highContrast={!!message && !message.failed}
+    className="status"
+    role="status"
+  >
+    {message?.text ?? text}
+    {message?.onUndo && (
+      <button type="button" className="link" onClick={message.onUndo}>
+        {undo}
+      </button>
+    )}
+  </Text>
+);

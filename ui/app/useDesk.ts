@@ -1,0 +1,66 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { AppState, Desk, Reply } from "../bridge";
+
+export type Message = { text: string; undo: boolean; failed?: boolean };
+/** `say` is only for results the screen doesn't show by itself. */
+type Done<T> = { say?: string | ((value: T) => string); undo?: boolean };
+
+/** How long a message stays, in milliseconds. */
+const SHORT = 3000;
+const LONG = 6000;
+
+/** Holds the latest state from Rust and keeps the message of the last request. */
+export function useDesk(desk: Desk) {
+  const [state, setState] = useState<AppState | null>(null);
+  const [message, setMessage] = useState<Message | null>(null);
+  const [busy, setBusy] = useState(false);
+  const pending = useRef(0);
+
+  // Answers and background updates can cross, so an older state never replaces a newer one.
+  const accept = useCallback(
+    (next: AppState) => setState((now) => (now && now.revision > next.revision ? now : next)),
+    [],
+  );
+
+  const run = useCallback(
+    async <T>(request: Promise<Reply<T>>, done: Done<T> = {}): Promise<T | undefined> => {
+      pending.current++;
+      setBusy(true);
+      try {
+        const { state, value } = await request;
+        accept(state);
+        const text = typeof done.say === "function" ? done.say(value) : done.say;
+        // Without a text of its own a change still clears the message, whose Undo would now take back something else.
+        setMessage(text ? { text, undo: done.undo ?? false } : null);
+        return value;
+      } catch (e) {
+        setMessage({ text: String(e), undo: false, failed: true });
+        // A failure carries no state, and part of the request may have gone through.
+        desk.getState().then(
+          (reply) => accept(reply.state),
+          () => {},
+        );
+      } finally {
+        setBusy(--pending.current > 0);
+      }
+    },
+    [desk, accept],
+  );
+
+  useEffect(() => {
+    const stop = desk.onState(accept);
+    void run(desk.getState());
+    return stop;
+  }, [desk, accept, run]);
+
+  useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(() => setMessage(null), message.failed || message.undo ? LONG : SHORT);
+    return () => clearTimeout(timer);
+  }, [message]);
+
+  /** Drops the message once it is about something no longer on screen. */
+  const hush = useCallback(() => setMessage(null), []);
+
+  return { state, message, busy, run, hush };
+}
