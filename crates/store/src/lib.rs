@@ -1,5 +1,7 @@
 //! Saves layouts as one JSON file. Replace this crate to switch to a database.
 
+#![forbid(unsafe_code)]
+
 use lapstead_core::{Layout, LayoutStore};
 use serde::{Deserialize, Serialize};
 use std::fs::{self, DirBuilder, File, OpenOptions};

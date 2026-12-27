@@ -54,6 +54,7 @@ export function MonitorMap({
       {caption}
       <div className="map" ref={ref}>
         {monitors.map((m) => (
+          // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the button inside does the same
           <div
             key={m.key}
             data-display={m.key}

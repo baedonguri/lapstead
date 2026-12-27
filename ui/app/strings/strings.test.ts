@@ -61,5 +61,5 @@ test("follows the language of macOS", () => {
 test("macOS knows every language of the app", () => {
   const plist = readFileSync("src-tauri/Info.plist", "utf8");
   const listed = /<array>([\s\S]*)<\/array>/.exec(plist)![1]!.matchAll(/<string>(.*)<\/string>/g);
-  expect([...listed].map((m) => m[1]).sort()).toEqual([...languages].sort());
+  expect([...listed].map((m) => m[1]!).sort()).toEqual([...languages].sort());
 });

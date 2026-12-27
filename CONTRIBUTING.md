@@ -1,0 +1,44 @@
+# Contributing
+
+Bug reports, corrections of a translation and small fixes are welcome right away. For something larger, open an issue first, so nobody works for nothing.
+
+## Set up
+
+The [README](README.md#build) says what to install and how to build the app. For the interface alone `npm ci && npm run dev` is enough, on any system.
+
+## Before a pull request
+
+```sh
+npm run check                                       # format, lint, types, build and tests of the interface
+cargo test -p lapstead-core -p lapstead-store   # the rules, on any system
+cargo clippy --workspace --all-targets -- -D warnings   # needs macOS
+```
+
+`npm run format` and `cargo fmt --all` fix the format. CI runs all of this too.
+
+`cargo test` also writes `ui/bridge/types`. Commit those files when they change, and never edit them by hand.
+
+## Where things go
+
+[Architecture](docs/architecture.md) shows the layers and what each one may use. A few habits follow from it:
+
+- **A rule belongs in `crates/core`,** with a test in `crates/core/tests/app.rs`. The interface shows the result and decides nothing.
+- **`ui/design` gets values and reports clicks.** It never sees the state of the app or a word it wasn't given.
+- **A new request** needs a command in `src-tauri/src/commands.rs`, its name in `main.rs`, and the same method in `desk.ts`, `tauri.ts` and `fake.ts` of `ui/bridge`.
+- **A new error** is an English sentence in Rust and an entry in `ui/app/strings/errors.ts`. A test finds missing ones.
+- **A new text** goes into every file of `ui/app/strings`, see [docs/languages.md](docs/languages.md).
+- **A new shape of `layouts.json`** needs a higher `VERSION` in `crates/store` and a conversion. People's files must stay readable.
+- **A change on screen** follows the [screen rules](docs/screen-rules.md).
+
+## Names and comments
+
+- Use the words in the [table](docs/architecture.md#words). One thing has one name.
+- A name says what something is. Yes-or-no values read like one: `isEmpty`, `hasAccess`, `connected`.
+- A comment says why, or what can't be seen from the code: a limit of macOS, a unit, an order that matters. It never repeats the code.
+- Every Rust file starts with one line on what it is for. In TypeScript the main export has that line.
+- Write plain, full sentences. No history ("now", "new", "fixed"): Git knows that.
+- Every `unsafe` block says why it is safe, which clippy checks. A lint is only turned off with its reason next to it.
+
+## Security
+
+Please don't open an issue for a security problem. Use **Report a vulnerability** in the Security tab of the repository.

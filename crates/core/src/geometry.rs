@@ -1,3 +1,5 @@
+//! Rectangles, in points or as shares of a monitor.
+
 use serde::{Deserialize, Serialize};
 
 /// Global coordinates in points, origin at the top left, y grows downwards.

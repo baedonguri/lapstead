@@ -17,3 +17,9 @@ test("design knows nothing about the app or Rust", () => {
 test("only the bridge talks to Tauri", () => {
   expect(imports("ui/{app,design}/**/*.{ts,tsx}").filter((i) => i.includes("@tauri-apps"))).toEqual([]);
 });
+
+test("the app uses only the front doors of design and bridge", () => {
+  const found = imports("ui/app/**/*.{ts,tsx}").filter((i) => !i.includes(".test."));
+  const allowed = /-> (react$|\.\/|(\.\.\/)+(design|bridge)$)/;
+  expect(found.filter((i) => !allowed.test(i))).toEqual([]);
+});

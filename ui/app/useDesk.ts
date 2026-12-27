@@ -49,6 +49,7 @@ export function useDesk(desk: Desk) {
 
   useEffect(() => {
     const stop = desk.onState(accept);
+    // oxlint-disable-next-line react/set-state-in-effect -- marks the first request as busy, like every other
     void run(desk.getState());
     return stop;
   }, [desk, accept, run]);

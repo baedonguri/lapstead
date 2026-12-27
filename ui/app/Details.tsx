@@ -1,0 +1,168 @@
+import {
+  AppIcon,
+  Button,
+  DetailHead,
+  DisplayMark,
+  DisplayRow,
+  EmptyText,
+  Group,
+  LayoutMark,
+  More,
+  Notice,
+  Section,
+  Setting,
+  SizeFields,
+  Tiles,
+  Toggle,
+} from "../design";
+import type { LayoutView } from "../bridge";
+import { DisplayPicker } from "./DisplayPicker";
+import { keepInside, MIN_HEIGHT, MIN_WIDTH, monitorOf, type Monitor } from "./geometry";
+import type { Item } from "./items";
+import { assign, isSplit, splits } from "./splits";
+import { RATIOS, tileOf, tileRect, TILES, withRatio } from "./tiles";
+import type { Screen } from "./useScreen";
+import { placeOf } from "./words";
+
+type WindowDetailsProps = { screen: Screen; window: Item; allPlaces: boolean; onAllPlaces: () => void };
+
+/** Whether the position of a window is saved, and everything that changes it. */
+export function WindowDetails({ screen, window: w, allPlaces, onAllPlaces }: WindowDetailsProps) {
+  const { t, busy, blocked, icons, real, drawn, setRect, toggle } = screen;
+  const on = monitorOf(w.rect, drawn);
+  const canPlace = on && (w.pinned || !blocked);
+  const resize = (width: number, height: number) => {
+    const size = { w: Math.max(MIN_WIDTH, width), h: Math.max(MIN_HEIGHT, height) };
+    if (on) void setRect(w.key, keepInside({ ...w.rect, ...size }, on.visible));
+  };
+  return (
+    <>
+      <DetailHead icon={<AppIcon src={icons[w.bundleId]} />} title={w.app} text={w.title} />
+      <Group>
+        <Setting label={t.saveThis} hint={w.pinned ? placeOf(screen, w) : t.saveThisHint}>
+          <Toggle
+            label={t.savePosition(w.app)}
+            on={w.pinned}
+            disabled={busy || (!w.pinned && blocked)}
+            onChange={() => toggle(w)}
+          />
+        </Setting>
+        {w.home && (
+          <Notice text={t.offPlace}>
+            <Button onClick={() => void setRect(w.key, w.home!)}>{t.putBack}</Button>
+            <Button onClick={() => void setRect(w.key, w.rect)}>{t.pinHere}</Button>
+          </Notice>
+        )}
+      </Group>
+      {canPlace && real.length > 1 && (
+        <Section title={t.putOn} value={on.name}>
+          <DisplayPicker screen={screen} label={t.putOn} current={on.key} onPick={(key) => screen.putOn(w, key)} />
+        </Section>
+      )}
+      {canPlace && (
+        <Section title={t.position}>
+          <Tiles
+            tiles={(allPlaces ? TILES : TILES.slice(0, 1)).flat().map((tile) => ({
+              name: t.tiles[tile.name],
+              parts: [tile.part],
+              active: tileOf(w.rect, on) === tile,
+              onPick: () => void setRect(w.key, tileRect(tile, on)),
+            }))}
+          />
+          <More open={allPlaces} label={allPlaces ? t.fewerPlaces : t.morePlaces} onClick={onAllPlaces} />
+        </Section>
+      )}
+      {canPlace && (
+        <Section title={t.size}>
+          <SizeFields
+            key={w.key}
+            widthLabel={t.width}
+            heightLabel={t.height}
+            ratioLabel={t.ratio}
+            width={Math.round(w.rect.w)}
+            height={Math.round(w.rect.h)}
+            onSize={resize}
+            ratios={RATIOS.map(([label, ratio]) => ({
+              label,
+              hint: t.ratioHint(label),
+              onPick: () => void setRect(w.key, withRatio(w.rect, ratio, on)),
+            }))}
+          />
+        </Section>
+      )}
+    </>
+  );
+}
+
+/** How the windows of one display share it. */
+export function DisplayDetails({ screen, display: m }: { screen: Screen; display: Monitor }) {
+  const { t, onFocus, divide } = screen;
+  const rectsOnFocus = onFocus.map((w) => w.rect);
+  return (
+    <>
+      <DetailHead icon={<DisplayMark />} title={m.name} text={`${m.frame.w} × ${m.frame.h}`} />
+      <Section title={t.splitText}>
+        {onFocus.length > 1 ? (
+          <>
+            <Tiles
+              tiles={splits(onFocus.length).map((s) => ({
+                name: t.splits[s.name],
+                parts: s.parts,
+                active: isSplit(s, rectsOnFocus, m),
+                onPick: () => divide(assign(s, rectsOnFocus, m)),
+              }))}
+            />
+            <div className="evenly">
+              <Button onClick={() => divide(rectsOnFocus.map((_, i) => rectsOnFocus[(i + 1) % rectsOnFocus.length]!))}>
+                {t.rotate}
+              </Button>
+            </div>
+          </>
+        ) : (
+          <EmptyText>{t.splitNeedsTwo}</EmptyText>
+        )}
+      </Section>
+    </>
+  );
+}
+
+/** What a layout does and which displays it is for. */
+export function LayoutDetails({ screen, layout: l }: { screen: Screen; layout: LayoutView }) {
+  const { t, desk, run, busy, locked, real, own, zoom } = screen;
+  return (
+    <>
+      <DetailHead
+        icon={<LayoutMark icon={l.icon} />}
+        title={l.name}
+        text={t.layoutSummary(real.length, l.pins.length)}
+        action={!l.isDefault && <Button onClick={() => screen.dialog.startEdit(l)}>{t.editLook}</Button>}
+      />
+      <Setting label={t.dialog.openApps} hint={t.dialog.openAppsHint}>
+        <Toggle
+          label={t.dialog.openApps}
+          on={l.openApps}
+          disabled={busy || locked}
+          onChange={(openApps) => void run(desk.editLayout(l.id, { name: l.name, icon: l.icon, openApps }))}
+        />
+      </Setting>
+      <Section title={t.displays}>
+        <div>
+          {real.map((m) => (
+            <DisplayRow
+              key={m.key}
+              name={m.name}
+              size={`${m.frame.w} × ${m.frame.h}`}
+              onOpen={real.length > 1 ? () => zoom(m.key) : undefined}
+            />
+          ))}
+        </div>
+        {own.includes(l) && (
+          <div className="evenly">
+            <Button onClick={() => screen.setChanging(l.id)}>{t.changeDisplays}</Button>
+          </div>
+        )}
+      </Section>
+      <EmptyText>{t.detailsHint}</EmptyText>
+    </>
+  );
+}

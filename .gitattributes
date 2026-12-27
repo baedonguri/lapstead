@@ -1,0 +1,4 @@
+* text=auto eol=lf
+Cargo.lock linguist-generated
+package-lock.json linguist-generated
+ui/bridge/types/** linguist-generated

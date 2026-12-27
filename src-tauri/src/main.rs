@@ -1,3 +1,5 @@
+//! Starts the app and connects its parts: window, menu bar, notifications and the worker thread.
+
 #[cfg(not(target_os = "macos"))]
 compile_error!("Lapstead runs on macOS only.");
 
@@ -90,10 +92,10 @@ fn main() {
             commands::rename_layout,
             commands::delete_layout,
             commands::pin,
+            commands::pin_at,
             commands::unpin,
             commands::set_pin_rects,
             commands::arrange,
-            commands::move_open,
             commands::restore,
             commands::undo,
             commands::set_arrivals,

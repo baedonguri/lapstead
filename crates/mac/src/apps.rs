@@ -1,3 +1,5 @@
+//! Starting other apps, and noticing when one starts.
+
 use block2::RcBlock;
 use dispatch2::run_on_main;
 use objc2_app_kit::{

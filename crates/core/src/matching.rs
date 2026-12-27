@@ -1,3 +1,5 @@
+//! Finds the open window that a pin stands for.
+
 use crate::{Pin, Rect, Window};
 use std::collections::{HashMap, HashSet};
 
@@ -32,8 +34,8 @@ pub fn match_windows(
 ) -> Vec<Match> {
     let mut out = vec![Match::None; pins.len()];
     let mut taken = HashSet::new();
-    for (i, (f, _)) in pins.iter().enumerate() {
-        let Some(id) = known.get(&f.id) else { continue };
+    for (i, (pin, _)) in pins.iter().enumerate() {
+        let Some(id) = known.get(&pin.id) else { continue };
         if let Some(w) = windows.iter().position(|w| w.id == *id) {
             if taken.insert(w) {
                 out[i] = Match::On(w);
@@ -44,10 +46,10 @@ pub fn match_windows(
     }
     for by_title in [true, false] {
         let mut pairs: Vec<(f64, usize, usize)> = vec![];
-        for (i, (f, target)) in pins.iter().enumerate() {
+        for (i, (pin, target)) in pins.iter().enumerate() {
             for (j, w) in windows.iter().enumerate() {
-                let title = !by_title || (!f.title.is_empty() && f.title == w.title);
-                if out[i] == Match::None && !taken.contains(&j) && f.bundle_id == w.bundle_id && title {
+                let title = !by_title || (!pin.title.is_empty() && pin.title == w.title);
+                if out[i] == Match::None && !taken.contains(&j) && pin.bundle_id == w.bundle_id && title {
                     pairs.push((target.distance(&w.frame), i, j));
                 }
             }

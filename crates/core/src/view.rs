@@ -1,3 +1,5 @@
+//! What the screen gets to see. `cargo test` turns these types into `ui/bridge/types`.
+
 use crate::Rect;
 use serde::Serialize;
 
