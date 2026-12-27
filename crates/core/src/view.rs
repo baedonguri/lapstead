@@ -1,6 +1,6 @@
 //! What the screen gets to see. `cargo test` turns these types into `ui/bridge/types`.
 
-use crate::Rect;
+use crate::{Error, Rect};
 use serde::Serialize;
 
 /// Everything the screen needs, sent as a whole. A higher `revision` is newer.
@@ -10,7 +10,7 @@ use serde::Serialize;
 pub struct AppState {
     pub revision: u32,
     pub has_access: bool,
-    pub store_error: Option<String>,
+    pub store_error: Option<Error>,
     pub monitors: Vec<MonitorView>,
     /// While displays are connected, at least one of these is for them.
     pub layouts: Vec<LayoutView>,

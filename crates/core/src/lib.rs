@@ -6,6 +6,7 @@
 mod app;
 mod arrival;
 mod drafts;
+mod error;
 mod geometry;
 mod matching;
 mod model;
@@ -16,6 +17,7 @@ mod view;
 
 pub use app::{App, Restored};
 pub use arrival::{Arrival, AutoRestore};
+pub use error::Error;
 pub use geometry::Rect;
 pub use model::{Layout, Look, Pin, SavedMonitor};
 pub use monitors::{Display, Monitor, Origins};
@@ -48,16 +50,16 @@ pub trait Desktop {
     fn displays(&mut self) -> Vec<Display>;
     /// Changes how the displays are arranged, in the system too. Each one is named by its current frame.
     /// Returns once `displays` reports the change.
-    fn move_displays(&mut self, moves: &[(Rect, (f64, f64))]) -> Result<(), String>;
+    fn move_displays(&mut self, moves: &[(Rect, (f64, f64))]) -> Result<(), Error>;
     fn scan(&mut self) -> Scan;
     /// Moves and resizes a window, then returns the frame it really ended up with.
-    fn move_window(&mut self, id: u32, to: Rect) -> Result<Rect, String>;
+    fn move_window(&mut self, id: u32, to: Rect) -> Result<Rect, Error>;
     /// Starts an app without bringing it to the front.
-    fn open_app(&mut self, bundle_id: &str) -> Result<(), String>;
+    fn open_app(&mut self, bundle_id: &str) -> Result<(), Error>;
 }
 
-/// Where layouts are kept. An error is a sentence for the person.
+/// Where layouts are kept.
 pub trait LayoutStore {
-    fn load(&mut self) -> Result<Vec<Layout>, String>;
-    fn save(&mut self, layouts: &[Layout]) -> Result<(), String>;
+    fn load(&mut self) -> Result<Vec<Layout>, Error>;
+    fn save(&mut self, layouts: &[Layout]) -> Result<(), Error>;
 }

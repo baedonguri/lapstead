@@ -1,5 +1,6 @@
 //! Reading and arranging displays, and noticing when they change.
 
+use crate::on_main;
 use block2::RcBlock;
 use core_graphics::display::{CGConfigureOption, CGDisplay, CGError};
 use lapstead_core::{Display, Rect};
@@ -52,8 +53,9 @@ fn read_with_ids(mtm: MainThreadMarker) -> Vec<(u32, Display)> {
         .collect()
 }
 
-/// Calls back on the main thread, often several times for one cable. The Dock moving counts too.
-pub fn on_change(_: MainThreadMarker, changed: impl Fn() + 'static) {
+/// Call it on the main thread. Calls back there, often several times for one cable. The Dock moving counts too.
+pub fn on_change(changed: impl Fn() + 'static) {
+    on_main();
     let block = RcBlock::new(move |_: NonNull<NSNotification>| changed());
     // SAFETY: called on the main thread, where AppKit posts this and so runs the block.
     let observer = unsafe {

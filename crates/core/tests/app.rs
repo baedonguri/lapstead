@@ -32,7 +32,7 @@ impl Desktop for Fake {
     fn displays(&mut self) -> Vec<Display> {
         self.0.borrow().displays.clone()
     }
-    fn move_displays(&mut self, moves: &[(Rect, (f64, f64))]) -> Result<(), String> {
+    fn move_displays(&mut self, moves: &[(Rect, (f64, f64))]) -> Result<(), Error> {
         let mut w = self.0.borrow_mut();
         if w.fixed_displays {
             return Ok(());
@@ -56,38 +56,38 @@ impl Desktop for Fake {
         let w = self.0.borrow();
         Scan { windows: w.windows.clone(), away: w.away.clone(), running: w.running.clone() }
     }
-    fn move_window(&mut self, id: u32, to: Rect) -> Result<Rect, String> {
+    fn move_window(&mut self, id: u32, to: Rect) -> Result<Rect, Error> {
         let mut w = self.0.borrow_mut();
         if w.stuck.contains(&id) {
-            return Err("no answer".into());
+            return Err(Error::MoveRefused);
         }
         w.moves += 1;
         if w.unplug_after == Some(w.moves) {
             w.displays.pop();
         }
         let min = w.min_width;
-        let win = w.windows.iter_mut().find(|x| x.id == id).ok_or("gone")?;
+        let win = w.windows.iter_mut().find(|x| x.id == id).ok_or(Error::WindowClosed)?;
         win.frame = Rect { w: to.w.max(min), ..to };
         Ok(win.frame)
     }
-    fn open_app(&mut self, bundle_id: &str) -> Result<(), String> {
+    fn open_app(&mut self, bundle_id: &str) -> Result<(), Error> {
         self.0.borrow_mut().opened.push(bundle_id.into());
         Ok(())
     }
 }
 impl LayoutStore for Fake {
-    fn load(&mut self) -> Result<Vec<Layout>, String> {
+    fn load(&mut self) -> Result<Vec<Layout>, Error> {
         let w = self.0.borrow();
         if w.unreadable {
-            Err("unreadable".into())
+            Err(Error::Unreadable("broken".into()))
         } else {
             Ok(w.saved.clone())
         }
     }
-    fn save(&mut self, layouts: &[Layout]) -> Result<(), String> {
+    fn save(&mut self, layouts: &[Layout]) -> Result<(), Error> {
         let mut w = self.0.borrow_mut();
         if w.disk_full {
-            return Err("disk full".into());
+            return Err(Error::SaveFailed("disk full".into()));
         }
         w.saved = layouts.to_vec();
         Ok(())
@@ -136,7 +136,7 @@ fn names(app: &mut App<Fake, Fake>) -> Vec<String> {
     app.state().layouts.into_iter().filter(|l| l.saved).map(|l| l.name).collect()
 }
 /// A layout with the monitors connected now and the given windows pinned.
-fn make(app: &mut App<Fake, Fake>, name: &str, windows: &[u32]) -> Result<String, String> {
+fn make(app: &mut App<Fake, Fake>, name: &str, windows: &[u32]) -> Result<String, Error> {
     let id = app.create_layout(look(name))?;
     app.set_monitors(&id, None)?;
     if !windows.is_empty() {
@@ -187,7 +187,7 @@ fn a_new_layout_starts_empty_and_is_filled_step_by_step() {
     let l = app.state().layouts[0].clone();
     assert_eq!((l.pins.len(), l.open.len(), l.open[0].id), (2, 1, 2));
     assert!(l.pins.iter().all(|p| p.status == Status::InPlace));
-    assert!(app.pin(&id, &[99]).is_err());
+    assert_eq!(app.pin(&id, &[99]), Err(Error::WindowGone));
 
     for _ in 0..3 {
         app.undo().unwrap();
@@ -442,8 +442,8 @@ fn unpin_leaves_the_window_open() {
 #[test]
 fn names_are_unique_ignoring_case_and_spaces() {
     let (_, mut app, _) = office();
-    assert!(make(&mut app, "  oFFice ", &[]).is_err());
-    assert!(make(&mut app, "   ", &[]).is_err());
+    assert_eq!(make(&mut app, "  oFFice ", &[]), Err(Error::NameTaken("oFFice".into())));
+    assert_eq!(make(&mut app, "   ", &[]), Err(Error::NameEmpty));
     assert_eq!(names(&mut app), ["Office"]);
 }
 

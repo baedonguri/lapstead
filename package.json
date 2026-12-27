@@ -4,6 +4,7 @@
   "type": "module",
   "description": "Saves where your windows belong on every set of displays, and puts them back.",
   "license": "MIT",
+  "repository": "github:baedonguri/lapstead",
   "engines": {
     "node": ">=22"
   },

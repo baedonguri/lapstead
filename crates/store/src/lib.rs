@@ -2,12 +2,12 @@
 
 #![forbid(unsafe_code)]
 
-use lapstead_core::{Layout, LayoutStore};
+use lapstead_core::{Error, Layout, LayoutStore};
 use serde::{Deserialize, Serialize};
-use std::fs::{self, DirBuilder, File, OpenOptions};
+use std::fmt::Display;
+use std::fs::{self, DirBuilder, OpenOptions};
 use std::io::{ErrorKind, Write};
-use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// Raise it when the shape of the file changes, and convert older files in `load`.
 const VERSION: u32 = 1;
@@ -34,44 +34,84 @@ impl JsonStore {
     }
 
     fn write(&self, text: &str) -> std::io::Result<()> {
-        // Window titles hold document and chat names, so only the owner may read them.
         if let Some(dir) = self.path.parent() {
-            DirBuilder::new().recursive(true).mode(0o700).create(dir)?;
+            private_folder().recursive(true).create(dir)?;
         }
         let temp = self.path.with_extension("json.tmp");
-        let mut f = OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(&temp)?;
+        let mut f = private_file().write(true).create(true).truncate(true).open(&temp)?;
         f.write_all(text.as_bytes())?;
         f.sync_all()?;
         fs::rename(&temp, &self.path)?;
-        if let Some(dir) = self.path.parent() {
-            File::open(dir)?.sync_all()?;
-        }
-        Ok(())
+        self.path.parent().map_or(Ok(()), sync_folder)
     }
 }
 
+// Window titles hold document and chat names, so only the owner may read them.
+
+#[cfg(unix)]
+fn private_folder() -> DirBuilder {
+    use std::os::unix::fs::DirBuilderExt;
+    let mut folder = DirBuilder::new();
+    folder.mode(0o700);
+    folder
+}
+
+#[cfg(unix)]
+fn private_file() -> OpenOptions {
+    use std::os::unix::fs::OpenOptionsExt;
+    let mut file = OpenOptions::new();
+    file.mode(0o600);
+    file
+}
+
+/// Windows already keeps what is in a person's own folder from other people.
+#[cfg(not(unix))]
+fn private_folder() -> DirBuilder {
+    DirBuilder::new()
+}
+
+#[cfg(not(unix))]
+fn private_file() -> OpenOptions {
+    OpenOptions::new()
+}
+
+/// Makes a rename last through a power failure. Windows can't open a folder like a file.
+fn sync_folder(folder: &Path) -> std::io::Result<()> {
+    if cfg!(unix) {
+        fs::File::open(folder)?.sync_all()?;
+    }
+    Ok(())
+}
+
+fn unreadable(why: &dyn Display) -> Error {
+    Error::Unreadable(why.to_string())
+}
+
+fn failed(why: &dyn Display) -> Error {
+    Error::SaveFailed(why.to_string())
+}
+
 impl LayoutStore for JsonStore {
-    fn load(&mut self) -> Result<Vec<Layout>, String> {
+    fn load(&mut self) -> Result<Vec<Layout>, Error> {
         let text = match fs::read_to_string(&self.path) {
             Ok(t) => t,
             Err(e) if e.kind() == ErrorKind::NotFound => return Ok(vec![]),
-            Err(e) => return Err(format!("layouts.json could not be read: {e}")),
+            Err(e) => return Err(unreadable(&e)),
         };
-        let unreadable = |e| format!("layouts.json could not be read: {e}");
-        let FileVersion { version } = serde_json::from_str(&text).map_err(unreadable)?;
+        let FileVersion { version } = serde_json::from_str(&text).map_err(|e| unreadable(&e))?;
         if version != VERSION {
-            return Err(format!("layouts.json has version {version}, but this app reads version {VERSION}."));
+            return Err(Error::BadVersion(version));
         }
-        let file: LayoutsFile = serde_json::from_str(&text).map_err(unreadable)?;
+        let file: LayoutsFile = serde_json::from_str(&text).map_err(|e| unreadable(&e))?;
         Ok(file.layouts)
     }
 
-    fn save(&mut self, layouts: &[Layout]) -> Result<(), String> {
+    fn save(&mut self, layouts: &[Layout]) -> Result<(), Error> {
         let file = LayoutsFile { version: VERSION, layouts: layouts.to_vec() };
-        let text = serde_json::to_string_pretty(&file).map_err(|e| format!("Couldn't save workspaces: {e}"))?;
+        let text = serde_json::to_string_pretty(&file).map_err(|e| failed(&e))?;
         // JSON has no NaN: it would be written as null and lock the person out of every layout.
-        serde_json::from_str::<LayoutsFile>(&text).map_err(|e| format!("Couldn't save workspaces: {e}"))?;
-        self.write(&text).map_err(|e| format!("Couldn't save workspaces: {e}"))
+        serde_json::from_str::<LayoutsFile>(&text).map_err(|e| failed(&e))?;
+        self.write(&text).map_err(|e| failed(&e))
     }
 }
 
@@ -79,7 +119,6 @@ impl LayoutStore for JsonStore {
 mod tests {
     use super::*;
     use lapstead_core::{Pin, Rect, SavedMonitor};
-    use std::os::unix::fs::PermissionsExt;
 
     #[test]
     fn saves_privately_and_reads_back() {
@@ -105,8 +144,12 @@ mod tests {
         };
         s.save(std::slice::from_ref(&layout)).unwrap();
         assert_eq!(s.load().unwrap(), [layout]);
-        let mode = |p: &std::path::Path| fs::metadata(p).unwrap().permissions().mode() & 0o777;
-        assert_eq!((mode(path.parent().unwrap()), mode(&path)), (0o700, 0o600));
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = |p: &Path| fs::metadata(p).unwrap().permissions().mode() & 0o777;
+            assert_eq!((mode(path.parent().unwrap()), mode(&path)), (0o700, 0o600));
+        }
     }
 
     #[test]
@@ -118,7 +161,7 @@ mod tests {
             assert!(JsonStore::new(path.clone()).load().is_err());
         }
         fs::write(&path, r#"{"version":2,"layouts":[{"another":"shape"}]}"#).unwrap();
-        assert!(JsonStore::new(path).load().unwrap_err().contains("has version 2"));
+        assert_eq!(JsonStore::new(path).load(), Err(Error::BadVersion(2)));
     }
 
     /// The file people have on disk. If this fails, the format changed: raise `VERSION` and convert.

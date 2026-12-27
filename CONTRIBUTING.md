@@ -36,7 +36,7 @@ cargo clippy --workspace --all-targets -- -D warnings   # needs macOS
 - **A rule belongs in `crates/core`,** with a test in `crates/core/tests/app.rs`. The interface shows the result and decides nothing.
 - **`ui/design` gets values and reports clicks.** It never sees the state of the app or a word it wasn't given.
 - **A new request** needs a command in `src-tauri/src/commands.rs`, its name in `main.rs`, and the same method in `desk.ts`, `tauri.ts` and `fake.ts` of `ui/bridge`.
-- **A new error** is an English sentence in Rust and an entry in `ui/app/strings/errors.ts`. A test finds missing ones.
+- **A new error** is a variant of `Error` in `crates/core/src/error.rs`, never a sentence. Run `cargo test`, and TypeScript lists every language that misses it.
 - **A new text** goes into every file of `ui/app/strings`, see [docs/languages.md](docs/languages.md).
 - **A new shape of `layouts.json`** needs a higher `VERSION` in `crates/store` and a conversion. People's files must stay readable.
 - **A change on screen** follows the [screen rules](docs/screen-rules.md).
@@ -50,6 +50,8 @@ cargo clippy --workspace --all-targets -- -D warnings   # needs macOS
 - Write plain, full sentences. No history ("now", "new", "fixed"): Git knows that.
 - Every `unsafe` block says why it is safe, which clippy checks. A lint is only turned off with its reason next to it.
 
-## Security
+## Good to know
 
-Please don't open an issue for a security problem. Use **Report a vulnerability** in the Security tab of the repository.
+- Be kind: the [code of conduct](CODE_OF_CONDUCT.md) is short.
+- A security problem doesn't belong in an issue, see [SECURITY.md](SECURITY.md).
+- What you contribute is published under the [MIT license](LICENSE), like the rest.

@@ -44,6 +44,13 @@ pub fn request_access() -> bool {
     trusted(true)
 }
 
+/// Opens the page of System Settings where the person gives access.
+pub fn open_access_settings() {
+    request_access(); // Puts the app on the list there.
+    let page = "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility";
+    let _ = std::process::Command::new("open").arg(page).status();
+}
+
 fn trusted(prompt: bool) -> bool {
     let key = CFString::new("AXTrustedCheckOptionPrompt");
     let options = CFDictionary::from_CFType_pairs(&[(key, CFBoolean::from(prompt))]);

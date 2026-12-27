@@ -1,7 +1,7 @@
 //! Turns what happened when displays were connected into a notification, and its buttons back into requests.
 
+use crate::system::Notice;
 use lapstead_core::{Arrival, AutoRestore};
-use lapstead_mac::Notice;
 use serde::Deserialize;
 
 /// macOS shows at most this many buttons in full.
