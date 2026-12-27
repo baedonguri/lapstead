@@ -1,6 +1,31 @@
+import type { ErrorWords } from "./errors";
 import type { Restored, LayoutView, Status } from "../../bridge";
 
 const s = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+const errors: ErrorWords = {
+  noAccess: "Lapstead needs Accessibility access first.",
+  nameEmpty: "Enter a workspace name.",
+  nameTaken: (name) => `A workspace named ${name} already exists.`,
+  workspaceGone: "That workspace no longer exists.",
+  noDisplay: "No display found.",
+  noDisplaysInWorkspace: "Add displays to that workspace first.",
+  notConnected: (name) => `The displays in ${name} aren't connected.`,
+  windowGone: "That window is no longer on screen.",
+  windowClosed: "That window is closed.",
+  notSaved: "That window's position is no longer saved.",
+  badSize: "That size or position isn't valid.",
+  mustTouch: "Displays must touch each other without overlapping.",
+  arrangeRefused: "macOS didn't accept that display arrangement.",
+  moveRefused: "The app didn't let the window move.",
+  notInstalled: "That app is not installed.",
+  loginRefused: "macOS didn't change the login setting.",
+  unreadable: (why) => `layouts.json could not be read: ${why}`,
+  badVersion: (version) => `layouts.json has version ${version}, which this version of Lapstead can't read.`,
+  saveFailed: (why) => `Couldn't save workspaces: ${why}`,
+  stopped: "Lapstead stopped working. Restart it.",
+};
+
 /** What the app does once the displays of a layout get connected. */
 type Arrival = "on" | "ask" | "off";
 
@@ -241,8 +266,7 @@ export const en = {
   openSettings: "Open System Settings",
   restart: "Restart",
   storeError: (e: string) => `${e.replace(/\.?$/, ".")} Changes can't be saved until this is resolved.`,
-  /** Rust answers in English; other languages translate what they know. */
-  error: (e: string) => e,
+  errors,
 };
 export type Strings = typeof en;
 export type TileName = keyof Strings["tiles"];

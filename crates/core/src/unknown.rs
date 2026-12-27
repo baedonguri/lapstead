@@ -1,7 +1,7 @@
 //! Displays that no layout is for yet: once the windows are arranged, saving them is one press away.
 
 use crate::monitors::same_setup;
-use crate::{App, Desktop, LayoutStore};
+use crate::{App, Desktop, Error, LayoutStore};
 
 /// Looks without movement before asking.
 const QUIET: u32 = 3;
@@ -62,7 +62,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     /// Saves the connected displays and every window on screen as a new layout, in one undo step.
     /// Answers with the name and the number of windows, or `None` if there is a layout for these
     /// displays by now, or no window.
-    pub fn save_desktop(&mut self) -> Result<Option<(String, u32)>, String> {
+    pub fn save_desktop(&mut self) -> Result<Option<(String, u32)>, Error> {
         self.refresh();
         let windows: Vec<u32> = self.scan.windows.iter().map(|w| w.id).collect();
         let Some(l) = self.unsaved().filter(|_| !windows.is_empty()) else { return Ok(None) };

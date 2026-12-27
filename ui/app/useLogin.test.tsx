@@ -11,17 +11,17 @@ test("the login setting comes from macOS, and a refusal leaves it as it was", as
   const desk = {
     opensAtLogin: async () => real,
     setOpensAtLogin: async (on: boolean) => {
-      if (!on) throw "refused";
+      if (!on) throw { code: "loginRefused" };
       return (real = on);
     },
   } as unknown as Desk;
   const { result, rerender } = renderHook(({ open }) => useLogin(desk, open), { initialProps: { open: true } });
   await act(() => result.current.change(true));
-  expect(result.current).toMatchObject({ on: true, failed: "" });
+  expect(result.current).toMatchObject({ on: true, failed: null });
   await act(() => result.current.change(false));
-  expect(result.current).toMatchObject({ on: true, failed: "refused" });
+  expect(result.current).toMatchObject({ on: true, failed: { code: "loginRefused" } });
   real = null; // Turned off in System Settings meanwhile.
   rerender({ open: false });
   rerender({ open: true });
-  await waitFor(() => expect(result.current).toMatchObject({ on: null, failed: "" }));
+  await waitFor(() => expect(result.current).toMatchObject({ on: null, failed: null }));
 });

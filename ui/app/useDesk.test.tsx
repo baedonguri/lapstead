@@ -44,7 +44,7 @@ test("a failure is shown and the state is read again", async () => {
   const { now, result } = setup();
   await act(async () => {});
   now.revision = 7;
-  await act(() => result.current.run(Promise.reject("The app didn't let the window move.")));
-  expect(result.current.message).toEqual({ text: "The app didn't let the window move.", undo: false, failed: true });
+  await act(() => result.current.run(Promise.reject({ code: "moveRefused" })));
+  expect(result.current.message).toEqual({ error: { code: "moveRefused" } });
   expect(result.current.state?.revision).toBe(7);
 });

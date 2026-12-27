@@ -1,28 +1,4 @@
 import type { Strings } from "./en";
-import { translateErrors } from "./errors";
-
-const error = translateErrors({
-  nameEmpty: "작업 공간 이름을 입력하세요.",
-  nameTaken: "이름이 '$1'인 작업 공간이 이미 있습니다.",
-  noDisplay: "연결된 디스플레이를 찾을 수 없습니다.",
-  noDisplaysInWorkspace: "먼저 작업 공간에 디스플레이를 추가하세요.",
-  windowGone: "창을 찾을 수 없습니다. 창이 닫혔거나 다른 데스크탑에 있습니다.",
-  notSaved: "위치가 저장되어 있지 않은 창입니다.",
-  badSize: "크기 또는 위치 값이 올바르지 않습니다.",
-  workspaceGone: "이미 삭제된 작업 공간입니다.",
-  noAccess: "손쉬운 사용 권한이 필요합니다.",
-  notConnected: "'$1' 작업 공간의 디스플레이가 연결되어 있지 않습니다.",
-  windowClosed: "이미 닫힌 창입니다.",
-  mustTouch: "디스플레이는 서로 맞닿아야 하고 겹칠 수 없습니다.",
-  arrangeRefused: "macOS에서 이 디스플레이 정렬을 적용하지 못했습니다.",
-  notInstalled: "설치되지 않은 앱입니다.",
-  loginRefused: "macOS에서 로그인 설정을 변경하지 못했습니다.",
-  moveRefused: "앱에서 창 이동을 허용하지 않습니다.",
-  stopped: "Lapstead가 응답하지 않습니다. 앱을 다시 시작하세요.",
-  unreadable: "저장 파일(layouts.json)을 읽을 수 없습니다.",
-  badVersion: "저장 파일(layouts.json)이 지원하지 않는 버전($1)입니다.",
-  saveFailed: "작업 공간을 저장하지 못했습니다: $1",
-});
 
 export const ko: Strings = {
   settings: "설정",
@@ -252,6 +228,27 @@ export const ko: Strings = {
     "창을 감지하고 이동하려면 손쉬운 사용 권한이 필요합니다. 시스템 설정에서 Lapstead를 허용한 다음 앱을 다시 시작하세요.",
   openSettings: "시스템 설정 열기",
   restart: "다시 시작",
-  storeError: (e) => `${error(e)} 문제가 해결될 때까지 변경 사항이 저장되지 않습니다.`,
-  error,
+  storeError: (e) => `${e} 문제가 해결될 때까지 변경 사항이 저장되지 않습니다.`,
+  errors: {
+    noAccess: "손쉬운 사용 권한이 필요합니다.",
+    nameEmpty: "작업 공간 이름을 입력하세요.",
+    nameTaken: (name) => `이름이 '${name}'인 작업 공간이 이미 있습니다.`,
+    workspaceGone: "이미 삭제된 작업 공간입니다.",
+    noDisplay: "연결된 디스플레이를 찾을 수 없습니다.",
+    noDisplaysInWorkspace: "먼저 작업 공간에 디스플레이를 추가하세요.",
+    notConnected: (name) => `'${name}' 작업 공간의 디스플레이가 연결되어 있지 않습니다.`,
+    windowGone: "창을 찾을 수 없습니다. 창이 닫혔거나 다른 데스크탑에 있습니다.",
+    windowClosed: "이미 닫힌 창입니다.",
+    notSaved: "위치가 저장되어 있지 않은 창입니다.",
+    badSize: "크기 또는 위치 값이 올바르지 않습니다.",
+    mustTouch: "디스플레이는 서로 맞닿아야 하고 겹칠 수 없습니다.",
+    arrangeRefused: "macOS에서 이 디스플레이 정렬을 적용하지 못했습니다.",
+    moveRefused: "앱에서 창 이동을 허용하지 않습니다.",
+    notInstalled: "설치되지 않은 앱입니다.",
+    loginRefused: "macOS에서 로그인 설정을 변경하지 못했습니다.",
+    unreadable: "저장 파일(layouts.json)을 읽을 수 없습니다.",
+    badVersion: (version) => `저장 파일(layouts.json)이 지원하지 않는 버전(${version})입니다.`,
+    saveFailed: (why) => `작업 공간을 저장하지 못했습니다: ${why}`,
+    stopped: "Lapstead가 응답하지 않습니다. 앱을 다시 시작하세요.",
+  },
 };

@@ -1,17 +1,17 @@
 //! The thread that owns the data, and when it looks at the desktop by itself.
 
 use crate::arrivals::{Arrivals, Press};
+use crate::system::{self, System};
 use crate::tray::Entry;
-use lapstead_core::{App, AppState, Arrival, AutoRestore, Patience, Wait};
-use lapstead_mac::Mac;
+use lapstead_core::{App, AppState, Arrival, AutoRestore, Error, Patience, Wait};
 use lapstead_store::JsonStore;
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant};
 
 #[cfg(not(feature = "measure"))]
-pub type DeskApp = App<Mac, JsonStore>;
+pub type DeskApp = App<System, JsonStore>;
 #[cfg(feature = "measure")]
-pub type DeskApp = App<crate::measure::Timed<Mac>, JsonStore>;
+pub type DeskApp = App<crate::measure::Timed<System>, JsonStore>;
 type Job = Box<dyn FnOnce(&mut DeskApp) + Send>;
 
 const EVERY: Duration = Duration::from_secs(2);
@@ -78,18 +78,16 @@ impl Worker {
     pub async fn call<T: Send + 'static>(
         &self,
         job: impl FnOnce(&mut DeskApp) -> T + Send + 'static,
-    ) -> Result<T, String> {
+    ) -> Result<T, Error> {
         let (reply, answer) = tauri::async_runtime::channel(1);
         let mut answer = answer;
         let job = Box::new(move |app: &mut DeskApp| {
             let _ = reply.try_send(job(app));
         });
-        self.sender.send(Message::Job(job)).map_err(|_| STOPPED)?;
-        answer.recv().await.ok_or_else(|| STOPPED.into())
+        self.sender.send(Message::Job(job)).map_err(|_| Error::Stopped)?;
+        answer.recv().await.ok_or(Error::Stopped)
     }
 }
-
-const STOPPED: &str = "Lapstead stopped working. Restart it.";
 
 struct Loop {
     app: DeskApp,
@@ -213,7 +211,7 @@ impl Loop {
             }
             Press::Save => {
                 if let Ok(Some((name, windows))) = self.app.save_desktop() {
-                    lapstead_mac::show_notice(&self.arrivals.saved(&name, windows, self.app.last_change()));
+                    system::show_notice(&self.arrivals.saved(&name, windows, self.app.last_change()));
                 }
             }
         }
@@ -226,7 +224,7 @@ impl Loop {
             let arrival = self.app.displays_settled(self.arrivals.auto());
             // Restoring moves displays too, which must not clear its own notification.
             if arrival != Arrival::Same {
-                lapstead_mac::clear_notice();
+                system::clear_notice();
                 self.unknown = (arrival == Arrival::Unknown).then(|| (now + LOOK, Patience::default()));
             }
             self.tell(arrival);
@@ -262,14 +260,14 @@ impl Loop {
             Wait::GiveUp => {}
             Wait::Ask => {
                 self.app.asked_to_save();
-                lapstead_mac::show_notice(&self.arrivals.offer());
+                system::show_notice(&self.arrivals.offer());
             }
         }
     }
 
     fn tell(&self, arrival: Arrival) {
         if let Some(notice) = self.arrivals.notice(arrival) {
-            lapstead_mac::show_notice(&notice);
+            system::show_notice(&notice);
         }
     }
 }

@@ -1,30 +1,6 @@
 import type { Strings } from "./en";
-import { translateErrors } from "./errors";
 
 const s = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-
-const error = translateErrors({
-  nameEmpty: "Escribe un nombre para el espacio de trabajo.",
-  nameTaken: "Ya existe un espacio de trabajo llamado $1.",
-  noDisplay: "No se ha encontrado ninguna pantalla.",
-  noDisplaysInWorkspace: "Añade primero pantallas a ese espacio de trabajo.",
-  windowGone: "Esa ventana ya no está a la vista. Se ha cerrado o está en otro escritorio.",
-  notSaved: "La posición de esa ventana ya no está guardada.",
-  badSize: "Ese tamaño o esa posición no son válidos.",
-  workspaceGone: "Ese espacio de trabajo ya no existe.",
-  noAccess: "Lapstead necesita el permiso de Accesibilidad.",
-  notConnected: "Las pantallas de $1 no están conectadas.",
-  windowClosed: "Esa ventana está cerrada.",
-  mustTouch: "Las pantallas deben tocarse y no pueden superponerse.",
-  arrangeRefused: "macOS no ha aceptado esa disposición de las pantallas.",
-  notInstalled: "Esa app no está instalada.",
-  loginRefused: "macOS no ha cambiado el ajuste de inicio de sesión.",
-  moveRefused: "La app no ha permitido mover la ventana.",
-  stopped: "Lapstead ha dejado de funcionar. Reinicia la app.",
-  unreadable: "No se puede leer el archivo guardado (layouts.json).",
-  badVersion: "El archivo guardado (layouts.json) tiene una versión no compatible ($1).",
-  saveFailed: "No se han podido guardar los espacios de trabajo: $1",
-});
 
 export const es: Strings = {
   settings: "Ajustes",
@@ -265,6 +241,27 @@ export const es: Strings = {
     "Lapstead necesita el permiso de Accesibilidad para detectar y mover ventanas. Permítelo en Ajustes del Sistema y reinicia Lapstead.",
   openSettings: "Abrir Ajustes del Sistema",
   restart: "Reiniciar",
-  storeError: (e) => `${error(e).replace(/\.?$/, ".")} Los cambios no se podrán guardar hasta que esto se resuelva.`,
-  error,
+  storeError: (e) => `${e.replace(/\.?$/, ".")} Los cambios no se podrán guardar hasta que esto se resuelva.`,
+  errors: {
+    noAccess: "Lapstead necesita el permiso de Accesibilidad.",
+    nameEmpty: "Escribe un nombre para el espacio de trabajo.",
+    nameTaken: (name) => `Ya existe un espacio de trabajo llamado ${name}.`,
+    workspaceGone: "Ese espacio de trabajo ya no existe.",
+    noDisplay: "No se ha encontrado ninguna pantalla.",
+    noDisplaysInWorkspace: "Añade primero pantallas a ese espacio de trabajo.",
+    notConnected: (name) => `Las pantallas de ${name} no están conectadas.`,
+    windowGone: "Esa ventana ya no está a la vista. Se ha cerrado o está en otro escritorio.",
+    windowClosed: "Esa ventana está cerrada.",
+    notSaved: "La posición de esa ventana ya no está guardada.",
+    badSize: "Ese tamaño o esa posición no son válidos.",
+    mustTouch: "Las pantallas deben tocarse y no pueden superponerse.",
+    arrangeRefused: "macOS no ha aceptado esa disposición de las pantallas.",
+    moveRefused: "La app no ha permitido mover la ventana.",
+    notInstalled: "Esa app no está instalada.",
+    loginRefused: "macOS no ha cambiado el ajuste de inicio de sesión.",
+    unreadable: "No se puede leer el archivo guardado (layouts.json).",
+    badVersion: (version) => `El archivo guardado (layouts.json) tiene una versión no compatible (${version}).`,
+    saveFailed: (why) => `No se han podido guardar los espacios de trabajo: ${why}`,
+    stopped: "Lapstead ha dejado de funcionar. Reinicia la app.",
+  },
 };

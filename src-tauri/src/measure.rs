@@ -2,7 +2,7 @@
 //! Writes numbers only: no window titles, no app names.
 
 use crate::{commands, worker::Worker};
-use lapstead_core::{Desktop, Display, Look, OpenView, Rect, Scan};
+use lapstead_core::{Desktop, Display, Error, Look, OpenView, Rect, Scan};
 use std::fs::OpenOptions;
 use std::future::Future;
 use std::io::Write;
@@ -69,13 +69,13 @@ impl<D: Desktop> Desktop for Timed<D> {
     fn scan(&mut self) -> Scan {
         timed("scan", || self.0.scan())
     }
-    fn move_displays(&mut self, moves: &[(Rect, (f64, f64))]) -> Result<(), String> {
+    fn move_displays(&mut self, moves: &[(Rect, (f64, f64))]) -> Result<(), Error> {
         timed("displays move", || self.0.move_displays(moves))
     }
-    fn move_window(&mut self, id: u32, to: Rect) -> Result<Rect, String> {
+    fn move_window(&mut self, id: u32, to: Rect) -> Result<Rect, Error> {
         timed("move", || self.0.move_window(id, to))
     }
-    fn open_app(&mut self, bundle_id: &str) -> Result<(), String> {
+    fn open_app(&mut self, bundle_id: &str) -> Result<(), Error> {
         timed("open", || self.0.open_app(bundle_id))
     }
 }

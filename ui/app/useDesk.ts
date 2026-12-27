@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AppState, Desk, Reply } from "../bridge";
 
-export type Message = { text: string; undo: boolean; failed?: boolean };
+/** The result of a request in words, or why it failed. */
+export type Message = { text: string; undo: boolean } | { error: unknown };
 /** `say` is only for results the screen doesn't show by itself. */
 type Done<T> = { say?: string | ((value: T) => string); undo?: boolean };
 
@@ -34,7 +35,7 @@ export function useDesk(desk: Desk) {
         setMessage(text ? { text, undo: done.undo ?? false } : null);
         return value;
       } catch (e) {
-        setMessage({ text: String(e), undo: false, failed: true });
+        setMessage({ error: e });
         // A failure carries no state, and part of the request may have gone through.
         desk.getState().then(
           (reply) => accept(reply.state),
@@ -56,7 +57,7 @@ export function useDesk(desk: Desk) {
 
   useEffect(() => {
     if (!message) return;
-    const timer = setTimeout(() => setMessage(null), message.failed || message.undo ? LONG : SHORT);
+    const timer = setTimeout(() => setMessage(null), "error" in message || message.undo ? LONG : SHORT);
     return () => clearTimeout(timer);
   }, [message]);
 

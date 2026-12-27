@@ -1,19 +1,16 @@
 //! Starts the app and connects its parts: window, menu bar, notifications and the worker thread.
 
-#[cfg(not(target_os = "macos"))]
-compile_error!("Lapstead runs on macOS only.");
-
 mod arrivals;
 mod commands;
 #[cfg(feature = "measure")]
 mod measure;
+mod system;
 mod tray;
 mod worker;
 
 use arrivals::Press;
-use lapstead_mac::Mac;
 use lapstead_store::JsonStore;
-use objc2_foundation::MainThreadMarker;
+use system::System;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, WindowEvent};
 use worker::Worker;
 
@@ -29,16 +26,15 @@ fn main() {
             let file = app.path().home_dir()?.join(".config").join(folder).join("layouts.json");
             #[cfg(feature = "measure")]
             let file = measure::layouts_file();
-            let main = MainThreadMarker::new().expect("setup runs on the main thread");
-            let at_login = lapstead_mac::started_at_login(main);
+            let at_login = system::started_at_login();
             tray::create(app.handle())?;
             let handle = app.handle().clone();
             let menu = app.handle().clone();
-            // The accessibility elements in `Mac` must stay on the thread that made them.
+            // The accessibility elements in `System` must stay on the thread that made them.
             #[cfg(not(feature = "measure"))]
-            let desktop = Mac::new;
+            let desktop = System::new;
             #[cfg(feature = "measure")]
-            let desktop = || measure::Timed(Mac::new());
+            let desktop = || measure::Timed(System::new());
             let worker = Worker::start(
                 at_login,
                 move || lapstead_core::App::new(desktop(), JsonStore::new(file)),
@@ -49,11 +45,11 @@ fn main() {
             )?;
             app.manage(worker);
             let handle = app.handle().clone();
-            lapstead_mac::on_displays_changed(main, move || handle.state::<Worker>().displays_changed());
+            system::on_displays_changed(move || handle.state::<Worker>().displays_changed());
             let handle = app.handle().clone();
-            lapstead_mac::on_app_started(main, move |id| handle.state::<Worker>().app_started(id));
+            system::on_app_started(move |id| handle.state::<Worker>().app_started(id));
             let handle = app.handle().clone();
-            lapstead_mac::on_press(move |id| match id {
+            system::on_press(move |id| match id {
                 Some(id) => {
                     if let Some(press) = Press::from_id(&id) {
                         handle.state::<Worker>().press(press);
@@ -63,7 +59,7 @@ fn main() {
             });
             // At login it only waits for displays, so its window would be in the way.
             if !at_login {
-                lapstead_mac::request_access();
+                system::request_access();
                 show(app.handle());
             }
             #[cfg(feature = "measure")]

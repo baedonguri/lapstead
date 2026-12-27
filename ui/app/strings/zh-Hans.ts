@@ -1,28 +1,4 @@
 import type { Strings } from "./en";
-import { translateErrors } from "./errors";
-
-const error = translateErrors({
-  nameEmpty: "请输入工作区名称。",
-  nameTaken: "已有名为“$1”的工作区。",
-  noDisplay: "找不到已连接的显示器。",
-  noDisplaysInWorkspace: "请先为该工作区添加显示器。",
-  windowGone: "找不到该窗口。它可能已关闭，或位于其他桌面。",
-  notSaved: "该窗口的位置未保存。",
-  badSize: "大小或位置的数值无效。",
-  workspaceGone: "该工作区已被删除。",
-  noAccess: "Lapstead 需要“辅助功能”权限。",
-  notConnected: "“$1”的显示器未连接。",
-  windowClosed: "该窗口已关闭。",
-  mustTouch: "显示器必须相邻，且不能重叠。",
-  arrangeRefused: "macOS 未能应用这种显示器排列方式。",
-  notInstalled: "该 App 尚未安装。",
-  loginRefused: "macOS 未能更改登录设置。",
-  moveRefused: "该 App 不允许移动窗口。",
-  stopped: "Lapstead 没有响应。请重新启动 App。",
-  unreadable: "无法读取保存文件（layouts.json）。",
-  badVersion: "不支持此保存文件（layouts.json）的版本（$1）。",
-  saveFailed: "无法保存工作区：$1",
-});
 
 export const zhHans: Strings = {
   settings: "设置",
@@ -250,6 +226,27 @@ export const zhHans: Strings = {
   needAccess: "Lapstead 需要“辅助功能”权限才能检测和移动窗口。请在“系统设置”中允许，然后重新启动 Lapstead。",
   openSettings: "打开系统设置",
   restart: "重新启动",
-  storeError: (e) => `${error(e).replace(/[.。]?$/, "。")}解决之前无法保存更改。`,
-  error,
+  storeError: (e) => `${e.replace(/[.。]?$/, "。")}解决之前无法保存更改。`,
+  errors: {
+    noAccess: "Lapstead 需要“辅助功能”权限。",
+    nameEmpty: "请输入工作区名称。",
+    nameTaken: (name) => `已有名为“${name}”的工作区。`,
+    workspaceGone: "该工作区已被删除。",
+    noDisplay: "找不到已连接的显示器。",
+    noDisplaysInWorkspace: "请先为该工作区添加显示器。",
+    notConnected: (name) => `“${name}”的显示器未连接。`,
+    windowGone: "找不到该窗口。它可能已关闭，或位于其他桌面。",
+    windowClosed: "该窗口已关闭。",
+    notSaved: "该窗口的位置未保存。",
+    badSize: "大小或位置的数值无效。",
+    mustTouch: "显示器必须相邻，且不能重叠。",
+    arrangeRefused: "macOS 未能应用这种显示器排列方式。",
+    moveRefused: "该 App 不允许移动窗口。",
+    notInstalled: "该 App 尚未安装。",
+    loginRefused: "macOS 未能更改登录设置。",
+    unreadable: "无法读取保存文件（layouts.json）。",
+    badVersion: (version) => `不支持此保存文件（layouts.json）的版本（${version}）。`,
+    saveFailed: (why) => `无法保存工作区：${why}`,
+    stopped: "Lapstead 没有响应。请重新启动 App。",
+  },
 };
