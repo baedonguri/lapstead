@@ -11,6 +11,8 @@ https://github.com/baedonguri/lapstead/releases/latest/download/Lapstead.dmg
 3. The Release workflow builds and signs the installer and adds it to a **draft** release. Nobody else sees the draft.
 4. Download the file from the draft, install it on a Mac, correct the notes, and publish.
 
+The licenses of everything in the app are collected by `scripts/licenses.mjs` and go into the app. Look at that list when a dependency is added: all of them allow this use now, and a new one has to.
+
 ## Set up once
 
 Run `scripts/make-certificate.sh ~/lapstead-certificate`. It makes a certificate that is valid for 20 years. Then add two secrets in the repository's settings, under Secrets and variables, Actions:
