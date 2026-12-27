@@ -9,7 +9,7 @@ mod notify;
 mod screens;
 
 pub use apps::on_start as on_app_started;
-pub use ax::{has_access, open_access_settings, request_access};
+pub use ax::{has_access, open_access_settings};
 pub use icons::app_icon;
 pub use login::{open_login_settings, opens_at_login, set_opens_at_login, started_at_login};
 pub use notify::{clear as clear_notice, on_press, show as show_notice, Notice};

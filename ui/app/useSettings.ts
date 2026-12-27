@@ -46,6 +46,8 @@ export function useSettings() {
     t: strings[used],
     dark: appearance === "system" ? systemDark : appearance === "dark",
     language,
+    /** What the app speaks, also while it follows macOS. */
+    used,
     setLanguage,
     appearance,
     setAppearance,

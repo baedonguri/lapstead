@@ -1,10 +1,13 @@
 import {
   siDiscord,
   siFigma,
+  siApplemusic,
   siGooglechrome,
+  siImessage,
   siIterm2,
   siNotion,
   siObsidian,
+  siSafari,
   siSpotify,
   siZedindustries,
 } from "simple-icons";
@@ -18,6 +21,9 @@ const ICONS = {
   figma: siFigma,
   discord: siDiscord,
   obsidian: siObsidian,
+  "com.apple.Safari": siSafari,
+  "com.apple.MobileSMS": siImessage,
+  "com.apple.Music": siApplemusic,
 };
 
 /** Stand-ins for the real macOS icons, which only the app can read. */

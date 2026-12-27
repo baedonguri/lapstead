@@ -12,6 +12,8 @@ import { useDesk } from "./useDesk";
 import { useKeys } from "./useKeys";
 import { useScreen, type Screen } from "./useScreen";
 import { useSettings } from "./useSettings";
+import { useWelcome } from "./useWelcome";
+import { WelcomeSteps } from "./WelcomeSteps";
 import { WindowPanel } from "./WindowPanel";
 import { textOf } from "./words";
 
@@ -36,12 +38,14 @@ type MainProps = {
 /** The window, from the moment there is something to show. */
 function Main(props: MainProps) {
   const screen = useScreen(props);
+  const welcome = useWelcome(props.state, props.settings);
   const { t, desk, state, layout, real, focus, arranging, dialog, drag, icons } = screen;
   const [left, setLeft] = useState(true);
   const [right, setRight] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const openSettings = () => setSettingsOpen(true);
-  useKeys(screen, settingsOpen || dialog.open || !!screen.toChange || !!screen.toDelete, openSettings);
+  const inDialog = !!welcome.step || settingsOpen || dialog.open || !!screen.toChange || !!screen.toDelete;
+  useKeys(screen, inDialog, openSettings);
   const caption = <Status screen={screen} />;
 
   return (
@@ -62,10 +66,19 @@ function Main(props: MainProps) {
       left={left && <LayoutList screen={screen} onSettings={openSettings} />}
       right={right && !!real.length && <WindowPanel screen={screen} />}
     >
-      <SettingsDialog screen={screen} open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <SettingsDialog
+        screen={screen}
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        onWelcome={() => {
+          setSettingsOpen(false);
+          welcome.begin();
+        }}
+      />
+      <WelcomeSteps screen={screen} welcome={welcome} />
       <LayoutDialogs screen={screen} />
       {layout && <Header screen={screen} layout={layout} />}
-      {!state.hasAccess && (
+      {!state.hasAccess && !welcome.step && (
         <Banner text={t.needAccess}>
           <Button onClick={() => void desk.openAccessSettings()}>{t.openSettings}</Button>
           <Button onClick={() => void desk.restart()}>{t.restart}</Button>
