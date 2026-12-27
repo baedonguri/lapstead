@@ -1,3 +1,5 @@
+//! Which monitors are connected, how they stand, and whether two sets of them are the same.
+
 use crate::{Rect, SavedMonitor};
 use std::collections::HashMap;
 

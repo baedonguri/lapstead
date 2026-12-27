@@ -12,3 +12,6 @@ uuid = { version = "1", features = ["v4"] }
 
 [dev-dependencies]
 ts-rs = "12"
+
+[lints]
+workspace = true

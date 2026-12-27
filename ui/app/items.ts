@@ -54,21 +54,21 @@ const openItem = (w: OpenView, map: (r: Rect) => Rect): Item => ({
 export function layoutItems(layout: LayoutView, drawn: Drawn[]): Item[] {
   const map = (r: Rect) => toMap(r, layout.monitors, drawn);
   const items = [
-    ...layout.pins.map((f): Item => {
-      const home = map(f.rect);
+    ...layout.pins.map((pin): Item => {
+      const home = map(pin.rect);
       return {
-        key: f.now ? `w${f.now.id}` : `f${f.id}`,
-        openId: f.now?.id,
-        pinId: f.id,
-        bundleId: f.bundleId,
-        app: f.app,
-        title: f.title,
-        rect: f.now ? map(f.now.rect) : home,
-        home: f.status === "moved" ? home : undefined,
+        key: pin.now ? `w${pin.now.id}` : `p${pin.id}`,
+        openId: pin.now?.id,
+        pinId: pin.id,
+        bundleId: pin.bundleId,
+        app: pin.app,
+        title: pin.title,
+        rect: pin.now ? map(pin.now.rect) : home,
+        home: pin.status === "moved" ? home : undefined,
         pinned: true,
-        guessed: f.guessed,
-        away: f.status === "notVisible" || f.status === "notRunning",
-        status: f.status,
+        guessed: pin.guessed,
+        away: pin.status === "notVisible" || pin.status === "notRunning",
+        status: pin.status,
       };
     }),
     ...layout.open.map((w) => openItem(w, map)),

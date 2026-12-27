@@ -6,7 +6,7 @@ type Arrival = "on" | "ask" | "off";
 
 /**
  * Every sentence the app shows. A missing translation is a type error.
- * Words are settled, see "Words on screen" in README.md. Labels are noun phrases, messages are full sentences.
+ * Words are settled, see "Words" in docs/architecture.md. Labels are noun phrases, messages are full sentences.
  */
 export const en = {
   settings: "Settings",
@@ -145,7 +145,7 @@ export const en = {
       off: `${when} to restore this workspace.`,
     }[arrival];
   },
-  restored(a: Restored): string {
+  restored: (a: Restored): string => {
     if (a.interrupted) return "The display configuration changed, so restoring stopped. Restore the workspace again.";
     const out = [];
     if (a.displaysMoved) out.push("Display arrangement restored.");

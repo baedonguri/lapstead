@@ -1,3 +1,5 @@
+//! Reading and arranging displays, and noticing when they change.
+
 use block2::RcBlock;
 use core_graphics::display::{CGConfigureOption, CGDisplay, CGError};
 use lapstead_core::{Display, Rect};

@@ -1,3 +1,5 @@
+//! The icons of other apps.
+
 use dispatch2::run_on_main;
 use objc2::AllocAnyThread;
 use objc2_app_kit::{NSBitmapImageFileType, NSBitmapImageRep, NSWorkspace};
@@ -14,8 +16,10 @@ pub fn app_icon(bundle_id: &str) -> Option<Vec<u8>> {
         let app = workspace.URLForApplicationWithBundleIdentifier(&NSString::from_str(&bundle_id))?;
         let icon = workspace.iconForFile(&*app.path()?);
         let mut rect = NSRect::new(NSPoint::new(0., 0.), NSSize::new(SIZE, SIZE));
+        // SAFETY: `rect` outlives the call, and the two missing arguments are optional.
         let image = unsafe { icon.CGImageForProposedRect_context_hints(&mut rect, None, None) }?;
         let bitmap = NSBitmapImageRep::initWithCGImage(NSBitmapImageRep::alloc(), &image);
+        // SAFETY: an empty dictionary holds no values of a wrong type.
         let png =
             unsafe { bitmap.representationUsingType_properties(NSBitmapImageFileType::PNG, &NSDictionary::new()) }?;
         Some(png.to_vec())

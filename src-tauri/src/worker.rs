@@ -1,3 +1,5 @@
+//! The thread that owns the data, and when it looks at the desktop by itself.
+
 use crate::arrivals::{Arrivals, Press};
 use crate::tray::Entry;
 use lapstead_core::{App, AppState, Arrival, AutoRestore, Patience, Wait};

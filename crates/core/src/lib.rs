@@ -1,6 +1,8 @@
 //! The rules of Lapstead. Knows nothing about Tauri, macOS or files:
 //! the outside world comes in through the [`Desktop`] and [`LayoutStore`] traits.
 
+#![forbid(unsafe_code)]
+
 mod app;
 mod arrival;
 mod drafts;
@@ -30,6 +32,7 @@ pub struct Window {
     pub frame: Rect,
 }
 
+/// One look at the desktop.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Scan {
     pub windows: Vec<Window>,
@@ -39,6 +42,7 @@ pub struct Scan {
     pub running: Vec<String>,
 }
 
+/// The Mac as this crate needs it: its displays and the windows on them.
 pub trait Desktop {
     fn has_access(&self) -> bool;
     fn displays(&mut self) -> Vec<Display>;
@@ -52,6 +56,7 @@ pub trait Desktop {
     fn open_app(&mut self, bundle_id: &str) -> Result<(), String>;
 }
 
+/// Where layouts are kept. An error is a sentence for the person.
 pub trait LayoutStore {
     fn load(&mut self) -> Result<Vec<Layout>, String>;
     fn save(&mut self, layouts: &[Layout]) -> Result<(), String>;

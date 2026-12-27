@@ -13,6 +13,7 @@ const AT_LOGIN: u32 = code(b"lgit"); // keyAELaunchedAsLogInItem
 /// Whether macOS opens this app at login. `None` when it was turned off in System Settings,
 /// where only the person can allow it again.
 pub fn opens_at_login() -> Option<bool> {
+    // SAFETY: takes nothing and may be called from any thread.
     match unsafe { SMAppService::mainAppService().status() } {
         SMAppServiceStatus::Enabled => Some(true),
         SMAppServiceStatus::RequiresApproval => None,
@@ -21,7 +22,9 @@ pub fn opens_at_login() -> Option<bool> {
 }
 
 pub fn set_opens_at_login(on: bool) -> Result<(), String> {
+    // SAFETY: as above.
     let service = unsafe { SMAppService::mainAppService() };
+    // SAFETY: `service` is valid, and errors come back as a value.
     let result = unsafe {
         if on {
             service.registerAndReturnError()
@@ -33,6 +36,7 @@ pub fn set_opens_at_login(on: bool) -> Result<(), String> {
 }
 
 pub fn open_login_settings() {
+    // SAFETY: takes nothing and only opens System Settings.
     unsafe { SMAppService::openSystemSettingsLoginItems() }
 }
 

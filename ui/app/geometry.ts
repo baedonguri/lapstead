@@ -7,6 +7,13 @@ export type Drawn = Monitor & { dx: number; dy: number };
 
 export const MIN_WIDTH = 160;
 export const MIN_HEIGHT = 120;
+/** How far one press of an arrow key goes, in points. */
+export const ARROWS: Record<string, [number, number]> = {
+  ArrowLeft: [-20, 0],
+  ArrowRight: [20, 0],
+  ArrowUp: [0, -20],
+  ArrowDown: [0, 20],
+};
 
 const right = (r: Rect) => r.x + r.w;
 const bottom = (r: Rect) => r.y + r.h;

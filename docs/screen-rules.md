@@ -1,0 +1,19 @@
+# Screen rules
+
+Someone who opens the app for the first time should be able to use it without learning words or places first.
+
+1. **One next step, one place.** What comes next is the only solid button, at the end of the header: add displays, save windows, restore. Everything else is quieter. The two things a workspace is made of, windows and displays, are two tabs next to its name.
+2. **Nothing floats and nothing is docked.** No toasts, no title bar, no bars at the bottom, no hint boxes. Panels and header start at the top edge, next to the window buttons of macOS. The header is a name, two tabs and a button, never a sentence. Below it there is only the map, which never jumps.
+3. **What you see needs no message.** Results that the screen shows get none. Others take the line right under the map for a few seconds. That line otherwise tells how to use the map or what the screen can't show, and is empty most of the time. Undo always waits next to the window buttons.
+4. **Changes are saved as you make them.** No Save and Cancel for something done on the map. The dialog for a workspace's name is the only form. Only deleting a workspace asks first.
+5. **One list, one switch.** Saved windows are on top, display by display, each with where it goes in words. The others are below them. The switch moves a window from one group to the other in plain sight, and nothing else changes places.
+6. **Details are a screen of their own.** The right panel has two tabs, like the header: the list, and the details of what was clicked: a window, a display, or the workspace when nothing is. It starts with the name of that thing, and everything below has a label.
+7. **Displays are chosen on a picture of the displays,** not from tabs or names.
+8. **No words of our own.** A label that needs explaining gets replaced, not explained.
+9. **The list of workspaces always says what is connected now.** Green means that and nothing else.
+10. **The default workspace is apart from the others.** The laptop on its own has a place of its own above the list. Displays without a workspace stand in the list like any other, as not saved yet.
+11. **Every row opens something to look at.** Clicking one never starts a dialog, and never changes anything.
+
+`ui/app/App.test.tsx` checks the first six and the last three.
+
+What does the same looks the same. Tabs on the top line switch what is shown below them. Whatever sets something is a quiet gray field or button, 28 px high. Options stand side by side, and only a list as long as the languages opens as a menu. Small gray words name a group. Icons are 16 px next to words and 18 px in a square of their own.
