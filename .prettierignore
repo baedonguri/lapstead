@@ -1,0 +1,6 @@
+dist
+target
+src-tauri/gen
+ui/bridge/types
+crates/store/tests/v1.json
+package-lock.json

@@ -1,0 +1,69 @@
+import type { Look } from "./types/Look";
+import type { AppState } from "./types/AppState";
+import type { Restored } from "./types/Restored";
+import type { Rect } from "./types/Rect";
+
+export type Reply<T = null> = { state: AppState; value: T };
+
+/** What to do when displays get connected, with the sentences for notifications, `{name}` and `{n}` to fill in. */
+export type Arrivals = {
+  auto: "on" | "ask" | "off";
+  /** Also put the windows of apps that start later in place. */
+  place: boolean;
+  /** The name of the default layout, here and in the menu. */
+  laptop: string;
+  askTitle: string;
+  askText: string;
+  askManyTitle: string;
+  askManyText: string;
+  doneTitle: string;
+  moved: string;
+  skipped: string;
+  closed: string;
+  opening: string;
+  open: string;
+  saveTitle: string;
+  saveText: string;
+  save: string;
+  savedTitle: string;
+  savedText: string;
+  restore: string;
+  undo: string;
+};
+
+/** The words of the menu in the menu bar. */
+export type MenuWords = { laptop: string; restore: string; noLayouts: string; open: string; quit: string };
+
+/** Everything the screen may ask for. Failures reject with a sentence to show. */
+export interface Desk {
+  getState(): Promise<Reply>;
+  createLayout(look: Look): Promise<Reply<string>>;
+  editLayout(layout: string, look: Look): Promise<Reply>;
+  moveLayout(layout: string, to: number): Promise<Reply>;
+  /** The displays connected now, or those of another layout. Answers with how many pinned windows changed display. */
+  setMonitors(layout: string, from: string | null): Promise<Reply<number>>;
+  renameLayout(layout: string, name: string): Promise<Reply>;
+  deleteLayout(layout: string): Promise<Reply>;
+  pin(layout: string, windows: number[]): Promise<Reply>;
+  unpin(layout: string, pin: string): Promise<Reply>;
+  /** Several at once are one undo step. Answers with how many windows refused to move. */
+  setPinRects(layout: string, rects: [pin: string, rect: Rect][]): Promise<Reply<number>>;
+  /** The top left corner of each display, by key. Changes macOS too while they are connected. */
+  arrange(layout: string, origins: Record<string, [number, number]>): Promise<Reply>;
+  moveOpen(window: number, rect: Rect): Promise<Reply>;
+  restore(layout: string): Promise<Reply<Restored>>;
+  undo(): Promise<Reply>;
+  setArrivals(arrivals: Arrivals): Promise<void>;
+  setMenuWords(words: MenuWords): Promise<void>;
+  /** Null when it was turned off in System Settings, which is then the only place to allow it. */
+  opensAtLogin(): Promise<boolean | null>;
+  /** Answers like `opensAtLogin`. */
+  setOpensAtLogin(on: boolean): Promise<boolean | null>;
+  openLoginSettings(): Promise<void>;
+  /** Something an `img` can show, or null when the app is not installed. */
+  appIcon(bundleId: string): Promise<string | null>;
+  openAccessSettings(): Promise<void>;
+  restart(): Promise<void>;
+  /** Called when windows or monitors change on their own. Returns a function that stops it. */
+  onState(listener: (state: AppState) => void): () => void;
+}

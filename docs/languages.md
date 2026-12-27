@@ -1,0 +1,32 @@
+# Languages
+
+All text is in `ui/app/strings`, one file for each language. English (`en.ts`) decides what there is to translate: a missing text is a type error. The menu bar and the notifications get their words from the same files.
+
+Every language but English and Korean was translated by Claude and has not been read by a native speaker yet. Corrections are very welcome, however small.
+
+## Add a language
+
+1. Copy `en.ts`, for example to `pl.ts`, and translate it. Look at `de.ts` for how error messages are done.
+2. Add it to `strings` and `languageNames` in `index.ts`. The name is in the language itself.
+3. Add its code to `CFBundleLocalizations` in `src-tauri/Info.plist`. Without that macOS doesn't tell the app that someone prefers it.
+4. Run `npm test`, then `npm run dev`, and look at every screen, also in a small window.
+
+## How it should read
+
+- Someone who opens the app for the first time understands every label without an explanation. If a literal translation needs one, use other words.
+- Use the words macOS uses in that language, such as the names of System Settings and Accessibility.
+- Keep these short: the two tabs at the top, the button next to them, and the names of places such as "Left half", which have about 78 px.
+- Numbers come with the right form of the word, also for one.
+
+## Words
+
+| English       | Deutsch          | Español            | Français                | Italiano        | 日本語         | 한국어     | 简体中文 | 繁體中文 |
+| ------------- | ---------------- | ------------------ | ----------------------- | --------------- | -------------- | ---------- | -------- | -------- |
+| Workspace     | Arbeitsbereich   | Espacio de trabajo | Espace de travail       | Area di lavoro  | ワークスペース | 작업 공간  | 工作区   | 工作區   |
+| Default       | Standard         | Predeterminado     | Par défaut              | Predefinita     | 基本           | 기본       | 默认     | 預設     |
+| Save position | Position sichern | Guardar posición   | Enregistrer la position | Salva posizione | 位置を保存     | 위치 저장  | 保存位置 | 儲存位置 |
+| Restore       | Wiederherstellen | Restaurar          | Restaurer               | Ripristina      | 復元           | 복원       | 恢复     | 恢復     |
+| Undo          | Widerrufen       | Deshacer           | Annuler                 | Annulla         | 取り消す       | 실행 취소  | 撤销     | 還原     |
+| Display       | Display          | Pantalla           | Écran                   | Monitor         | ディスプレイ   | 디스플레이 | 显示器   | 顯示器   |
+| Window        | Fenster          | Ventana            | Fenêtre                 | Finestra        | ウインドウ     | 창         | 窗口     | 視窗     |
+| Connected     | Verbunden        | Conectado          | Connecté                | Collegata       | 接続中         | 연결됨     | 已连接   | 已連接   |

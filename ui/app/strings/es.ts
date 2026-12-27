@@ -1,0 +1,270 @@
+import type { Strings } from "./en";
+import { translateErrors } from "./errors";
+
+const s = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+const error = translateErrors({
+  nameEmpty: "Escribe un nombre para el espacio de trabajo.",
+  nameTaken: "Ya existe un espacio de trabajo llamado $1.",
+  noDisplay: "No se ha encontrado ninguna pantalla.",
+  noDisplaysInWorkspace: "Añade primero pantallas a ese espacio de trabajo.",
+  windowGone: "Esa ventana ya no está a la vista. Se ha cerrado o está en otro escritorio.",
+  notSaved: "La posición de esa ventana ya no está guardada.",
+  badSize: "Ese tamaño o esa posición no son válidos.",
+  workspaceGone: "Ese espacio de trabajo ya no existe.",
+  noAccess: "Lapstead necesita el permiso de Accesibilidad.",
+  notConnected: "Las pantallas de $1 no están conectadas.",
+  windowClosed: "Esa ventana está cerrada.",
+  mustTouch: "Las pantallas deben tocarse y no pueden superponerse.",
+  arrangeRefused: "macOS no ha aceptado esa disposición de las pantallas.",
+  notInstalled: "Esa app no está instalada.",
+  loginRefused: "macOS no ha cambiado el ajuste de inicio de sesión.",
+  moveRefused: "La app no ha permitido mover la ventana.",
+  stopped: "Lapstead ha dejado de funcionar. Reinicia la app.",
+  unreadable: "No se puede leer el archivo guardado (layouts.json).",
+  badVersion: "El archivo guardado (layouts.json) tiene una versión no compatible ($1).",
+  saveFailed: "No se han podido guardar los espacios de trabajo: $1",
+});
+
+export const es: Strings = {
+  settings: "Ajustes",
+  close: "Cerrar",
+  language: "Idioma",
+  appearance: "Apariencia",
+  system: "Automático",
+  light: "Claro",
+  dark: "Oscuro",
+  snapping: "Alinear al arrastrar",
+  snappingHint:
+    "Alinea las ventanas con los bordes de las pantallas y con otras ventanas. Mantén pulsada la tecla Opción para desactivarlo un momento.",
+  showUnpinned: "Mostrar todas las ventanas abiertas en la vista previa",
+  showUnpinnedHint: "También las que no tienen la posición guardada. En la lista de la derecha están siempre.",
+  arrivals: "Cuando cambien las pantallas",
+  arrivalsOn: "Restaurar",
+  arrivalsAsk: "Preguntar",
+  arrivalsOff: "Nada",
+  arrivalsHint: {
+    on: "Restaura el espacio de trabajo de las pantallas conectadas. Si hay varios o todavía ninguno, una notificación te pregunta.",
+    ask: "Una notificación pregunta antes de restaurar. Las notificaciones deben estar permitidas en macOS.",
+    off: "Conectar o desconectar pantallas no mueve ninguna ventana.",
+  },
+  placing: "Mover las ventanas al abrir una app",
+  placingHint: "Las ventanas de las apps que abras después también van a su posición guardada.",
+  login: "Abrir al iniciar sesión",
+  loginHint: "Se inicia en la barra de menús sin abrir su ventana.",
+  loginBlocked: "Desactivado en Ajustes del Sistema. Permite Lapstead allí.",
+  menu: {
+    restore: "Restaurar espacio de trabajo",
+    noLayouts: "No hay espacios de trabajo guardados",
+    open: "Abrir Lapstead",
+    quit: "Salir de Lapstead",
+  },
+  arrival: {
+    askTitle: "¿Restaurar el espacio de trabajo {name}?",
+    askText: "Sus pantallas están conectadas.",
+    askManyTitle: "¿Qué espacio de trabajo quieres restaurar?",
+    askManyText: "Hay varios espacios de trabajo para las pantallas conectadas.",
+    doneTitle: "Espacio de trabajo {name} restaurado",
+    moved: "Ventanas movidas: {n}.",
+    skipped: "Ventanas sin mover: {n}. Abre Lapstead para revisarlas.",
+    closed: "Apps sin abrir: {n}.",
+    opening: "Apps abriéndose: {n}.",
+    open: "Abrir apps ({n})",
+    saveTitle: "¿Guardar la posición de estas ventanas?",
+    saveText: "Estas pantallas todavía no tienen un espacio de trabajo.",
+    save: "Guardar",
+    savedTitle: "Espacio de trabajo {name} guardado",
+    savedText: "Posiciones de ventanas guardadas: {n}. Puedes cambiar el nombre en Lapstead.",
+    restore: "Restaurar",
+    undo: "Deshacer",
+  },
+  access: "Permiso de Accesibilidad",
+  accessOn: "Permitido. Lapstead puede detectar y mover ventanas.",
+  accessOff: "No permitido. Lapstead no puede detectar ni mover ventanas.",
+  layoutsPanel: "Panel de espacios de trabajo",
+  windowsPanel: "Panel de ventanas",
+  layouts: "Espacios de trabajo",
+  noLayouts: "Conecta una pantalla y aparecerá aquí.",
+  newLayout: "Nuevo espacio de trabajo",
+  connected: "Conectado",
+  standard: "Predeterminado",
+  laptop: "Solo portátil",
+  laptopText: "Sin otra pantalla",
+  notSaved: "Sin guardar todavía",
+  rename: "Cambiar nombre",
+  delete: "Eliminar",
+  deleteLayout: (name) => `Eliminar ${name}`,
+  deleteTitle: (name) => `¿Eliminar el espacio de trabajo ${name}?`,
+  deleteText: (n) =>
+    n
+      ? n === 1
+        ? "También se eliminará la posición de ventana guardada."
+        : `También se eliminarán sus ${n} posiciones de ventanas guardadas.`
+      : "No tiene posiciones de ventanas guardadas.",
+  cancel: "Cancelar",
+  deleted: (name) => `Espacio de trabajo ${name} eliminado.`,
+
+  layoutName: "Nombre del espacio de trabajo",
+  nameTaken: "Ese nombre ya se usa",
+  save: "Guardar",
+  dialog: {
+    close: "Cerrar",
+    name: "Nombre",
+    namePlaceholder: "Casa, oficina, reunión…",
+    icon: "Icono",
+    icons: {
+      monitor: "Pantalla",
+      laptop: "Portátil",
+      house: "Casa",
+      buildings: "Oficina",
+      briefcase: "Trabajo",
+      code: "Programación",
+      brush: "Diseño",
+      video: "Vídeo",
+      present: "Presentación",
+      book: "Estudio",
+      coffee: "Cafetería",
+      game: "Juegos",
+    },
+    openApps: "Abrir apps cerradas",
+    openAppsHint: "Al restaurar este espacio de trabajo también se abren sus apps cerradas.",
+  },
+  edit: "Editar…",
+  editTitle: "Editar espacio de trabajo",
+  moveUp: "Subir",
+  moveDown: "Bajar",
+  noDisplays: "Sin pantallas",
+  detected: (n) => `Ahora ${n === 1 ? "conectada" : "conectadas"}: ${s(n, "pantalla")}`,
+  sameAs: (name, n) => `${s(n, "pantalla")} de ${name}`,
+  changeDisplays: "Cambiar pantallas…",
+  changeTitle: (name) => `Cambiar las pantallas de ${name}`,
+  changeText:
+    "Las posiciones guardadas se quedan en las pantallas que conserves. Las demás pasan a las pantallas nuevas. Las ventanas abiertas no se mueven hasta que restaures el espacio de trabajo.",
+  noOtherDisplays: "No hay otras pantallas que usar. Conéctalas primero.",
+  addDisplays: (n) => `Añadir ${s(n, "pantalla")}`,
+  otherDisplays: "Otras pantallas…",
+  displaysChanged: (n) =>
+    n ? `${s(n, "posición guardada ha pasado", "posiciones guardadas han pasado")} a otra pantalla.` : "",
+  pinOpen: (n) => `Guardar ${s(n, "ventana")}`,
+  startTitle: "Crea tu primer espacio de trabajo",
+  startText: "Un espacio de trabajo guarda tus pantallas y dónde va cada ventana.",
+
+  restore: "Restaurar",
+  restoreCount: (n) => `Restaurar ${s(n, "ventana")}`,
+  nothingToRestore: "Nada que restaurar",
+  layoutText(p, missing, arrival) {
+    if (!p.monitors.length)
+      return "Estas pantallas están conectadas ahora. Añádelas para guardar dónde van tus ventanas.";
+    if (!p.pins.length && p.isDefault && !p.connected)
+      return "Dónde van las ventanas cuando solo queda el portátil. Arrástralas o guárdalas todas como están.";
+    if (!p.pins.length) return "Activa las ventanas cuya posición quieras guardar, o guárdalas todas.";
+    if (p.connected)
+      return p.displaysMoved
+        ? "Las pantallas están colocadas de otra forma en macOS. Al restaurar también cambiará eso."
+        : "";
+    const when = missing.length ? `Conecta ${missing.join(", ")}` : "Desconecta las otras pantallas";
+    return {
+      on: `${when} y este espacio de trabajo se restaurará automáticamente.`,
+      ask: `${when} y una notificación preguntará si quieres restaurar este espacio de trabajo.`,
+      off: `${when} para restaurar este espacio de trabajo.`,
+    }[arrival];
+  },
+  restored(a) {
+    if (a.interrupted)
+      return "Las pantallas han cambiado y la restauración se ha detenido. Restaura de nuevo el espacio de trabajo.";
+    const out = [];
+    if (a.displaysMoved) out.push("Disposición de las pantallas restaurada.");
+    if (a.displaysFailed) out.push("No se ha podido cambiar la disposición de las pantallas.");
+    if (a.moved) out.push(`${s(a.moved, "ventana restaurada", "ventanas restauradas")}.`);
+    else if (!out.length && !a.failed && !a.notVisible && !a.notRunning && !a.opened)
+      out.push("Todas las ventanas están ya en su posición guardada.");
+    if (a.opened) out.push(`Abriendo ${s(a.opened, "app")}.`);
+    if (a.failed) out.push(`No se ha podido mover ${s(a.failed, "ventana")}.`);
+    if (a.notVisible) out.push(`${s(a.notVisible, "ventana omitida", "ventanas omitidas")} en otro escritorio.`);
+    if (a.notRunning) out.push(`${s(a.notRunning, "ventana omitida", "ventanas omitidas")} de apps cerradas.`);
+    return out.join(" ");
+  },
+
+  status: {
+    inPlace: "En su posición guardada",
+    moved: "Movida",
+    notVisible: "En otro escritorio",
+    notRunning: "App sin abrir",
+    unknown: "Guardada",
+  },
+  movedGuess: "Movida (probablemente)",
+  savePosition: (app) => `Guardar la posición de ${app}`,
+  dontSave: (app) => `No guardar la posición de ${app}`,
+  putBack: "Restaurar",
+  pinHere: "Guardar aquí",
+  undo: "Deshacer",
+  savedPlace: (app) => `${app}, posición guardada`,
+  zoomIn: (name) => `Ampliar ${name}`,
+  zoomOut: "Ver todas las pantallas",
+  windowList: "Ventanas",
+  savedWindows: "Posición guardada",
+  otherWindows: "Sin guardar",
+  details: "Detalles",
+  noWindows: "No hay ventanas abiertas.",
+  putOn: "Pantalla",
+  position: "Posición",
+  size: "Tamaño",
+  saveThis: "Guardar posición",
+  saveThisHint: "Actívalo para guardar dónde está ahora.",
+  offPlace: "Esta ventana no está en su posición guardada.",
+  layoutSummary: (displays, windows) => `${s(displays, "pantalla")}, ${s(windows, "ventana")}`,
+  detailsHint: "Haz clic en una ventana o una pantalla para ajustarla aquí.",
+  editLook: "Editar",
+  morePlaces: "Mostrar más",
+  fewerPlaces: "Mostrar menos",
+
+  splitText: "Repartir entre ventanas",
+  splitNeedsTwo: "Guarda la posición de dos o más ventanas en esta pantalla para repartirla entre ellas.",
+  splits: {
+    columns: "Lado a lado",
+    rows: "Una sobre otra",
+    grid: "Cuadrícula",
+    mainLeft: "Grande a la izq.",
+    mainRight: "Grande a la der.",
+  },
+  rotate: "Intercambiar",
+  windowsRefused: (n) => (n ? `No se ha podido mover ${s(n, "ventana")}.` : ""),
+
+  place: "Colocar ventanas",
+  arrange: "Ordenar pantallas",
+  arrangeText: (connected) =>
+    connected
+      ? "Arrástralas para que estén como en tu mesa. macOS las sigue al momento."
+      : "Arrástralas para que estén como en tu mesa. macOS las seguirá al restaurar.",
+  displays: "Pantallas",
+  mainDisplay: "Pantalla principal",
+
+  width: "Ancho",
+  height: "Alto",
+  ratio: "Proporción",
+  ratioHint: (r) => `Cambiar el tamaño a ${r}`,
+  tiles: {
+    fill: "Llenar",
+    center: "Centro",
+    leftHalf: "Mitad izq.",
+    rightHalf: "Mitad der.",
+    topHalf: "Mitad superior",
+    bottomHalf: "Mitad inferior",
+    leftThird: "Izquierda 1/3",
+    middleThird: "Centro 1/3",
+    rightThird: "Derecha 1/3",
+    leftTwoThirds: "Izquierda 2/3",
+    rightTwoThirds: "Derecha 2/3",
+    topLeft: "Arriba izq.",
+    topRight: "Arriba der.",
+    bottomLeft: "Abajo izq.",
+    bottomRight: "Abajo der.",
+  },
+
+  needAccess:
+    "Lapstead necesita el permiso de Accesibilidad para detectar y mover ventanas. Permítelo en Ajustes del Sistema y reinicia Lapstead.",
+  openSettings: "Abrir Ajustes del Sistema",
+  restart: "Reiniciar",
+  storeError: (e) => `${error(e).replace(/\.?$/, ".")} Los cambios no se podrán guardar hasta que esto se resuelva.`,
+  error,
+};

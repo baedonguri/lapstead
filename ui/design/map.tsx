@@ -1,0 +1,336 @@
+import { CornersInIcon, CornersOutIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
+import { Text, Tooltip } from "@radix-ui/themes";
+import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode, Ref } from "react";
+import { AppIcon } from "./basics";
+
+export type Rect = { x: number; y: number; w: number; h: number };
+type Edge = "n" | "s" | "e" | "w" | "sw" | "se";
+const EDGES: Edge[] = ["n", "s", "e", "w", "sw", "se"];
+
+export const at = (r: Rect, area: Rect): CSSProperties => ({
+  left: `${((r.x - area.x) / area.w) * 100}%`,
+  top: `${((r.y - area.y) / area.h) * 100}%`,
+  width: `${(r.w / area.w) * 100}%`,
+  height: `${(r.h / area.h) * 100}%`,
+});
+
+/** Smaller windows go on top, so a full-size one never hides the rest. */
+const layer = (r: Rect, area: Rect) =>
+  ({ "--layer": 10 + Math.round(100 * (1 - (r.w * r.h) / (area.w * area.h))) }) as CSSProperties;
+
+type MapMonitor = {
+  key: string;
+  name: string;
+  size: string;
+  rect: Rect;
+  target: boolean;
+  hint: string;
+  /** Not part of the layout yet: only an outline that waits to be added. */
+  ghost?: boolean;
+  onPick?: () => void;
+};
+
+export function MonitorMap({
+  ref,
+  fitRef,
+  area,
+  caption,
+  back,
+  monitors,
+  children,
+}: {
+  ref: Ref<HTMLDivElement>;
+  fitRef: Ref<HTMLDivElement>;
+  area: Rect;
+  /** Right under the displays. */
+  caption: ReactNode;
+  /** The way back to all displays, while there is only one. */
+  back?: { label: string; onBack: () => void };
+  monitors: MapMonitor[];
+  children: ReactNode;
+}) {
+  return (
+    <div className="map-fit" ref={fitRef} style={{ "--ratio": area.w / area.h } as CSSProperties}>
+      {caption}
+      <div className="map" ref={ref}>
+        {monitors.map((m) => (
+          <div
+            key={m.key}
+            data-display={m.key}
+            className={["monitor", m.target && "target", m.ghost && "ghost"].filter(Boolean).join(" ")}
+            style={at(m.rect, area)}
+            onClick={m.ghost ? m.onPick : undefined}
+            onDoubleClick={m.ghost ? undefined : m.onPick}
+          >
+            <button
+              type="button"
+              className="monitor-name"
+              title={m.onPick ? m.hint : m.name}
+              disabled={!m.onPick}
+              onClick={(e) => {
+                e.stopPropagation();
+                m.onPick?.();
+              }}
+            >
+              <Text size="2" weight="bold" truncate>
+                {m.name}
+              </Text>
+              <Text size="1" color="gray">
+                {m.size}
+              </Text>
+              {m.onPick && (m.ghost ? <PlusIcon size={14} /> : <CornersOutIcon size={14} />)}
+            </button>
+          </div>
+        ))}
+        {back && (
+          <button type="button" className="monitor-name back" onClick={back.onBack}>
+            <CornersInIcon size={14} />
+            <Text size="2">{back.label}</Text>
+          </button>
+        )}
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** The displays in small, as they stand. Shows which one is on screen and goes to the others. */
+export function MiniMap({
+  label,
+  area,
+  displays,
+  onPick,
+}: {
+  label: string;
+  area: Rect;
+  displays: { key: string; name: string; rect: Rect; current: boolean }[];
+  onPick: (key: string) => void;
+}) {
+  return (
+    <nav className="mini" aria-label={label}>
+      <div style={{ "--ratio": area.w / area.h } as CSSProperties}>
+        {displays.map((d) => (
+          <Tooltip key={d.key} content={d.name}>
+            <button
+              type="button"
+              style={at(d.rect, area)}
+              aria-label={d.name}
+              aria-current={d.current}
+              onClick={() => onPick(d.key)}
+            />
+          </Tooltip>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
+type ArrangeMapProps = {
+  ref: Ref<HTMLDivElement>;
+  fitRef: Ref<HTMLDivElement>;
+  area: Rect;
+  /** Right under the displays. One that is dragged there covers it. */
+  caption: ReactNode;
+  mainLabel: string;
+  displays: { key: string; name: string; size: string; rect: Rect; main: boolean; dragging: boolean }[];
+  /** Where the dragged display lands. */
+  zone?: Rect;
+  onStart: (e: PointerEvent<HTMLElement>, key: string) => void;
+  onMove: (e: PointerEvent) => void;
+  onEnd: (e: PointerEvent) => void;
+  onKey: (e: KeyboardEvent, key: string) => void;
+  /** Windows on their way out, see `LeavingWindow`. */
+  children: ReactNode;
+};
+
+/** The displays alone, to drag them around. */
+export function ArrangeMap({
+  ref,
+  fitRef,
+  area,
+  caption,
+  mainLabel,
+  displays,
+  zone,
+  onStart,
+  onMove,
+  onEnd,
+  onKey,
+  children,
+}: ArrangeMapProps) {
+  const lowest = Math.max(...displays.filter((d) => !d.dragging).map((d) => d.rect.y + d.rect.h));
+  const free = (area.y + area.h - lowest) / area.h;
+  return (
+    <div className="map-fit" ref={fitRef} style={{ "--ratio": area.w / area.h, "--free": free } as CSSProperties}>
+      {caption}
+      <div className="map" ref={ref}>
+        {displays.map((d) => (
+          <button
+            key={d.key}
+            type="button"
+            data-display={d.key}
+            className={d.dragging ? "display dragging" : "display"}
+            style={at(d.rect, area)}
+            onPointerDown={(e) => onStart(e, d.key)}
+            onPointerMove={onMove}
+            onPointerUp={onEnd}
+            onPointerCancel={onEnd}
+            onKeyDown={(e) => onKey(e, d.key)}
+          >
+            {d.main && <i className="menu-bar" title={mainLabel} />}
+            <Text size="2" weight="bold" className="display-name">
+              {d.name}
+            </Text>
+            <Text size="1" color="gray" truncate className="detail">
+              {d.size}
+            </Text>
+            {d.main && (
+              <Text size="1" color="gray" truncate className="detail">
+                {mainLabel}
+              </Text>
+            )}
+          </button>
+        ))}
+        {children}
+        {zone && <Overlay kind="zone" area={area} rect={zone} />}
+      </div>
+    </div>
+  );
+}
+
+/** Marks on the map that can't be clicked. */
+export function Overlay({
+  kind,
+  area,
+  rect,
+  on,
+  text,
+}: {
+  kind: "home" | "zone" | "guide" | "label";
+  area: Rect;
+  rect: Rect;
+  /** The display it belongs to. */
+  on?: string;
+  text?: string;
+}) {
+  return (
+    <div className={`overlay ${kind}`} data-on={on} style={at(rect, area)}>
+      {text && <span>{text}</span>}
+    </div>
+  );
+}
+
+type MapWindowProps = {
+  area: Rect;
+  rect: Rect;
+  /** The display it is on. It moves with it from view to view. */
+  on?: string;
+  app: string;
+  icon?: string;
+  title: string;
+  /** A second line, when there is room for it. */
+  detail?: string;
+  pinLabel: string;
+  pinned: boolean;
+  away: boolean;
+  selected: boolean;
+  lit: boolean;
+  dragging: boolean;
+  onStart: (e: PointerEvent<HTMLElement>, edge?: Edge) => void;
+  onMove: (e: PointerEvent) => void;
+  onEnd: (e: PointerEvent) => void;
+  onKey: (e: KeyboardEvent) => void;
+  onPin: () => void;
+};
+
+export function MapWindow({
+  area,
+  rect,
+  on,
+  app,
+  icon,
+  title,
+  detail,
+  pinLabel,
+  pinned,
+  away,
+  selected,
+  lit,
+  dragging,
+  onStart,
+  onMove,
+  onEnd,
+  onKey,
+  onPin,
+}: MapWindowProps) {
+  const names = [
+    "window",
+    pinned ? "pinned" : "loose",
+    away && "away",
+    selected && "selected",
+    lit && "lit",
+    dragging && "dragging",
+  ];
+  return (
+    <div
+      className={names.filter(Boolean).join(" ")}
+      data-on={on}
+      style={{ ...at(rect, area), ...layer(rect, area) }}
+      onPointerMove={onMove}
+      onPointerUp={onEnd}
+      onPointerCancel={onEnd}
+      onPointerDown={(e) => {
+        const target = e.target as HTMLElement;
+        if (!target.closest(".corner")) onStart(e, target.dataset.edge as Edge | undefined);
+      }}
+    >
+      <button type="button" className="face" aria-label={title ? `${app}, ${title}` : app} onKeyDown={onKey}>
+        <AppIcon src={icon} />
+        <span className="name">{app}</span>
+        {detail && <span className="name detail">{detail}</span>}
+      </button>
+      {EDGES.map((edge) => (
+        <i key={edge} className="handle" data-edge={edge} />
+      ))}
+      <button
+        type="button"
+        className="corner"
+        aria-label={pinLabel}
+        title={pinned ? `${pinLabel} (⌫)` : pinLabel}
+        onClick={onPin}
+      >
+        {pinned ? <XIcon size={14} weight="bold" /> : <PlusIcon size={14} weight="bold" />}
+      </button>
+    </div>
+  );
+}
+
+/** What was on a display a moment ago. It can't be seen, except while it fades. */
+export const LeavingWindow = ({
+  area,
+  rect,
+  on,
+  app,
+  icon,
+  pinned,
+  away,
+}: Pick<MapWindowProps, "area" | "rect" | "on" | "app" | "icon" | "pinned" | "away">) => (
+  <div
+    className={["window leaving", pinned ? "pinned" : "loose", away && "away"].filter(Boolean).join(" ")}
+    data-on={on}
+    style={{ ...at(rect, area), ...layer(rect, area) }}
+    aria-hidden
+  >
+    <div className="face">
+      <AppIcon src={icon} />
+      <span className="name">{app}</span>
+    </div>
+  </div>
+);
+
+/** Follows the pointer while a window is dragged from the list to the map. */
+export const Carried = ({ icon, x, y }: { icon?: string; x: number; y: number }) => (
+  <div className="carried" style={{ left: x, top: y }}>
+    <AppIcon src={icon} />
+  </div>
+);

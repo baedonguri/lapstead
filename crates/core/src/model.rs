@@ -1,0 +1,52 @@
+use crate::Rect;
+use serde::{Deserialize, Serialize};
+
+/// What gets saved. A layout is a monitor setup and the windows pinned on it.
+/// A new one has no monitors until the person adds them.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Layout {
+    pub id: String,
+    /// Empty for the default layout, see [`Layout::is_default`].
+    pub name: String,
+    /// The name of an icon in the interface. Missing means the standard one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
+    /// Restoring also opens the apps that are not running.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub open_apps: bool,
+    pub monitors: Vec<SavedMonitor>,
+    pub pins: Vec<Pin>,
+}
+
+/// What a person chooses about a layout: everything except its monitors and windows.
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct Look {
+    pub name: String,
+    pub icon: Option<String>,
+    pub open_apps: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SavedMonitor {
+    pub key: String,
+    pub name: String,
+    pub frame: Rect,
+    pub visible: Rect,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Pin {
+    pub id: String,
+    pub bundle_id: String,
+    pub app: String,
+    pub title: String,
+    /// Key of the monitor the window belongs to.
+    pub monitor: String,
+    /// Relative to the monitor's visible area, 0 to 1.
+    pub rect: Rect,
+}

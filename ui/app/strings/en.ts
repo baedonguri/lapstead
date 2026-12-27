@@ -1,0 +1,249 @@
+import type { Restored, LayoutView, Status } from "../../bridge";
+
+const s = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+/** What the app does once the displays of a layout get connected. */
+type Arrival = "on" | "ask" | "off";
+
+/**
+ * Every sentence the app shows. A missing translation is a type error.
+ * Words are settled, see "Words on screen" in README.md. Labels are noun phrases, messages are full sentences.
+ */
+export const en = {
+  settings: "Settings",
+  close: "Close",
+  language: "Language",
+  appearance: "Appearance",
+  system: "Auto",
+  light: "Light",
+  dark: "Dark",
+  snapping: "Snap while dragging",
+  snappingHint: "Aligns windows to display edges and other windows. Hold Option to turn it off temporarily.",
+  showUnpinned: "Show all open windows in the preview",
+  showUnpinnedHint: "Also those whose position isn't saved. The list on the right always has them.",
+  arrivals: "When displays change",
+  arrivalsOn: "Restore",
+  arrivalsAsk: "Ask",
+  arrivalsOff: "Off",
+  arrivalsHint: {
+    on: "Restores the workspace for the displays connected then. A notification asks if several workspaces match, or if there is none yet.",
+    ask: "A notification asks before restoring the workspace. Notifications must be allowed in macOS.",
+    off: "Connecting or disconnecting displays doesn't move any windows.",
+  },
+  placing: "Move windows when an app opens",
+  placingHint: "Windows of an app you open later go to their saved positions.",
+  login: "Open at login",
+  loginHint: "Starts in the menu bar without opening its window.",
+  loginBlocked: "Turned off in System Settings. Allow Lapstead there.",
+  menu: {
+    restore: "Restore workspace",
+    noLayouts: "No saved workspaces",
+    open: "Open Lapstead",
+    quit: "Quit Lapstead",
+  },
+  /** In a notification. Rust fills in {name} and {n}. */
+  arrival: {
+    askTitle: "Restore workspace {name}?",
+    askText: "Its displays are connected.",
+    askManyTitle: "Which workspace should be restored?",
+    askManyText: "Several workspaces match the connected displays.",
+    doneTitle: "Workspace {name} restored",
+    moved: "Windows moved: {n}.",
+    skipped: "Windows left alone: {n}. Open Lapstead to check them.",
+    closed: "Apps not running: {n}.",
+    opening: "Apps opening: {n}.",
+    open: "Open apps ({n})",
+    saveTitle: "Save these window positions?",
+    saveText: "These displays don't have a workspace yet.",
+    save: "Save",
+    savedTitle: "Workspace {name} saved",
+    savedText: "Window positions saved: {n}. You can rename it in Lapstead.",
+    restore: "Restore",
+    undo: "Undo",
+  },
+  access: "Accessibility permission",
+  accessOn: "Allowed. Lapstead can detect and move windows.",
+  accessOff: "Not allowed. Lapstead can't detect or move windows.",
+  layoutsPanel: "Workspaces panel",
+  windowsPanel: "Windows panel",
+  layouts: "Workspaces",
+  noLayouts: "Connect a display and it shows up here.",
+  newLayout: "New workspace",
+  connected: "Connected",
+  /** The layout for the laptop on its own, apart from those for a set of displays. */
+  standard: "Default",
+  laptop: "Laptop only",
+  laptopText: "With no other display",
+  notSaved: "Not saved yet",
+  rename: "Rename",
+  delete: "Delete",
+  deleteLayout: (name: string) => `Delete ${name}`,
+  deleteTitle: (name: string) => `Delete workspace ${name}?`,
+  deleteText: (n: number) =>
+    n ? `Its ${s(n, "saved window position")} will be deleted too.` : "It has no saved window positions.",
+  cancel: "Cancel",
+  deleted: (name: string) => `Workspace ${name} deleted.`,
+
+  layoutName: "Workspace name",
+  nameTaken: "Name already in use",
+  save: "Save",
+  dialog: {
+    close: "Close",
+    name: "Name",
+    namePlaceholder: "Home, office, meeting…",
+    icon: "Icon",
+    icons: {
+      monitor: "Display",
+      laptop: "Laptop",
+      house: "Home",
+      buildings: "Office",
+      briefcase: "Work",
+      code: "Coding",
+      brush: "Design",
+      video: "Video",
+      present: "Presentation",
+      book: "Study",
+      coffee: "Café",
+      game: "Games",
+    } as Record<string, string>,
+    openApps: "Open closed apps",
+    openAppsHint: "Restoring this workspace also opens its apps that aren't running.",
+  },
+  edit: "Edit…",
+  editTitle: "Edit workspace",
+  moveUp: "Move up",
+  moveDown: "Move down",
+  noDisplays: "No displays",
+  detected: (n: number) => `Connected now: ${s(n, "display")}`,
+  sameAs: (name: string, n: number) => `${s(n, "display")} from ${name}`,
+  changeDisplays: "Change displays…",
+  changeTitle: (name: string) => `Change displays of ${name}`,
+  changeText:
+    "Saved positions stay on displays you keep. The others move to the new displays. Open windows don't move until you restore the workspace.",
+  noOtherDisplays: "There are no other displays to use. Connect them first.",
+  addDisplays: (n: number) => `Add ${s(n, "display")}`,
+  otherDisplays: "Other displays…",
+  displaysChanged: (n: number) => (n ? `${s(n, "saved position")} moved to another display.` : ""),
+  pinOpen: (n: number) => `Save ${s(n, "window")}`,
+  startTitle: "Create your first workspace",
+  startText: "A workspace saves your displays and where your windows go on them.",
+
+  restore: "Restore workspace",
+  restoreCount: (n: number) => `Restore ${s(n, "window")}`,
+  nothingToRestore: "Nothing to restore",
+  /** Only what the screen can't show. Most of the time that is nothing. */
+  layoutText(p: LayoutView, missing: string[], arrival: Arrival): string {
+    if (!p.monitors.length) return "These displays are connected now. Add them to save where your windows go.";
+    if (!p.pins.length && p.isDefault && !p.connected)
+      return "Where windows go when only the laptop is left. Drag them, or save all of them as they are.";
+    if (!p.pins.length) return "Turn on the windows whose position you want to save, or save all of them.";
+    if (p.connected)
+      return p.displaysMoved ? "Displays are arranged differently in macOS. Restoring changes that too." : "";
+    const when = missing.length ? `Connect ${missing.join(", ")}` : "Disconnect the other displays";
+    return {
+      on: `${when} and this workspace is restored automatically.`,
+      ask: `${when} and a notification asks whether to restore this workspace.`,
+      off: `${when} to restore this workspace.`,
+    }[arrival];
+  },
+  restored(a: Restored): string {
+    if (a.interrupted) return "The display configuration changed, so restoring stopped. Restore the workspace again.";
+    const out = [];
+    if (a.displaysMoved) out.push("Display arrangement restored.");
+    if (a.displaysFailed) out.push("The display arrangement couldn't be changed.");
+    if (a.moved) out.push(`${s(a.moved, "window")} restored.`);
+    else if (!out.length && !a.failed && !a.notVisible && !a.notRunning && !a.opened)
+      out.push("All windows are already in their saved positions.");
+    if (a.opened) out.push(`Opening ${s(a.opened, "app")}.`);
+    if (a.failed) out.push(`${s(a.failed, "window")} couldn't be moved.`);
+    if (a.notVisible) out.push(`${s(a.notVisible, "window")} not on this desktop, skipped.`);
+    if (a.notRunning) out.push(`${s(a.notRunning, "window")} of apps that aren't running, skipped.`);
+    return out.join(" ");
+  },
+
+  status: {
+    inPlace: "In saved position",
+    moved: "Moved",
+    notVisible: "Not on this desktop",
+    notRunning: "App not running",
+    unknown: "Saved",
+  } as Record<Status, string>,
+  movedGuess: "Moved (best guess)",
+  savePosition: (app: string) => `Save position of ${app}`,
+  dontSave: (app: string) => `Don't save position of ${app}`,
+  putBack: "Restore",
+  pinHere: "Save here",
+  undo: "Undo",
+  savedPlace: (app: string) => `${app}, saved position`,
+  zoomIn: (name: string) => `Zoom in on ${name}`,
+  zoomOut: "Show all displays",
+  windowList: "Windows",
+  savedWindows: "Position saved",
+  otherWindows: "Not saved",
+  details: "Details",
+  noWindows: "No open windows.",
+  putOn: "Display",
+  position: "Position",
+  size: "Size",
+  saveThis: "Save position",
+  saveThisHint: "Turn on to save where it is now.",
+  offPlace: "This window isn't in its saved position.",
+  layoutSummary: (displays: number, windows: number) => `${s(displays, "display")}, ${s(windows, "window")}`,
+  detailsHint: "Click a window or a display to set it up here.",
+  editLook: "Edit",
+  morePlaces: "Show more",
+  fewerPlaces: "Show less",
+
+  splitText: "Divide between windows",
+  splitNeedsTwo: "Save the position of two or more windows on this display to divide it between them.",
+  splits: {
+    columns: "Side by side",
+    rows: "Stacked",
+    grid: "Grid",
+    mainLeft: "Large left",
+    mainRight: "Large right",
+  },
+  rotate: "Swap places",
+  windowsRefused: (n: number) => (n ? `${s(n, "window")} couldn't be moved.` : ""),
+
+  place: "Position windows",
+  arrange: "Arrange displays",
+  arrangeText: (connected: boolean): string =>
+    connected
+      ? "Drag them to match your desk. macOS follows right away."
+      : "Drag them to match your desk. macOS follows when you restore.",
+  displays: "Displays",
+  mainDisplay: "Main display",
+
+  width: "Width",
+  height: "Height",
+  ratio: "Ratio",
+  ratioHint: (r: string) => `Resize to ${r}`,
+  tiles: {
+    fill: "Fill",
+    center: "Center",
+    leftHalf: "Left half",
+    rightHalf: "Right half",
+    topHalf: "Top half",
+    bottomHalf: "Bottom half",
+    leftThird: "Left 1/3",
+    middleThird: "Middle 1/3",
+    rightThird: "Right 1/3",
+    leftTwoThirds: "Left 2/3",
+    rightTwoThirds: "Right 2/3",
+    topLeft: "Top left",
+    topRight: "Top right",
+    bottomLeft: "Bottom left",
+    bottomRight: "Bottom right",
+  },
+
+  needAccess:
+    "Lapstead needs Accessibility permission to detect and move windows. Allow it in System Settings, then restart Lapstead.",
+  openSettings: "Open System Settings",
+  restart: "Restart",
+  storeError: (e: string) => `${e.replace(/\.?$/, ".")} Changes can't be saved until this is resolved.`,
+  /** Rust answers in English; other languages translate what they know. */
+  error: (e: string) => e,
+};
+export type Strings = typeof en;
+export type TileName = keyof Strings["tiles"];
+export type SplitName = keyof Strings["splits"];
