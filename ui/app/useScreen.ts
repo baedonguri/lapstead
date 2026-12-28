@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import type { AppState, Desk } from "../bridge";
+import type { AppState, Desk, Rect } from "../bridge";
 import type { useDesk } from "./useDesk";
 import { useGlide } from "./useGlide";
 import { useIcons } from "./useIcons";
@@ -54,8 +54,10 @@ function useBasics({ desk, state, requests, settings }: Props, apps: string[]) {
 function useShown({ state, settings }: Props) {
   const view = useView(state, settings.t, settings.unpinned);
   const [hovered, setHovered] = useState<string | null>(null);
+  /** Where windows would go with what is pointed at in the panel. */
+  const [preview, setPreview] = useState<Rect[]>([]);
   const map = useRef<HTMLDivElement>(null);
-  return { ...view, map, hovered, setHovered };
+  return { ...view, map, hovered, setHovered, preview, setPreview };
 }
 
 /** Puts the pieces together, in the order they build on each other. */

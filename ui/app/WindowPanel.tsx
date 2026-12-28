@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { EmptyText, Panel, PanelTitle, Rows, Views, WindowRow } from "../design";
 import { DisplayDetails, LayoutDetails, WindowDetails } from "./Details";
 import { monitorOf } from "./geometry";
@@ -8,8 +8,10 @@ import { noteOf } from "./words";
 
 /** The right panel: the list of windows, or the details of what was clicked. */
 export function WindowPanel({ screen }: { screen: Basics & Shown & Pins & Placing & Workspaces }) {
-  const { t, layout, items, drawn, picked, focus, detailed, setDetailed, arranging } = screen;
+  const { t, layout, items, drawn, picked, focus, detailed, setDetailed, arranging, setPreview } = screen;
   const [allPlaces, setAllPlaces] = useState(false);
+  // What was pointed at may be gone without the pointer leaving it.
+  useEffect(() => setPreview([]), [picked?.key, focus?.key, detailed, setPreview]);
   /** Saved windows stand by their display, in the order of the picture. The others go by name alone. */
   const placeInList = (w: Item) => (w.pinned ? drawn.indexOf(monitorOf(w.home ?? w.rect, drawn)!) : 0);
   const byName = items.toSorted((a, b) => a.app.localeCompare(b.app) || a.title.localeCompare(b.title));

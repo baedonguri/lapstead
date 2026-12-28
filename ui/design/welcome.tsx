@@ -164,7 +164,7 @@ export const Picture = ({ area, displays, windows }: PictureProps) => (
   <div className="picture" aria-hidden style={{ "--ratio": area.w / area.h } as CSSProperties}>
     <div className="map">
       {displays.map((d) => (
-        <div key={d.key} className={d.gone ? "monitor gone" : "monitor"} style={at(d.rect, area)}>
+        <div key={d.key} className={d.gone ? "monitor screen gone" : "monitor screen"} style={at(d.rect, area)}>
           <span className="monitor-name">
             <Text size="1" weight="medium" truncate>
               {d.name}

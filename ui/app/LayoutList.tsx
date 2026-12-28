@@ -7,7 +7,12 @@ export function LayoutList({ screen, onSettings }: { screen: Basics & Shown & Wo
   const { t, desk, run, layout, standard, own, unsaved, dialog, open } = screen;
   const moveLayout = (from: number, to: number) => run(desk.ask({ type: "moveLayout", layout: own[from]!.id, to }));
   return (
-    <Panel side="left" label={t.layouts} footer={<SettingsButton label={t.settings} onClick={onSettings} />}>
+    <Panel
+      side="left"
+      label={t.layouts}
+      picked={layout?.id}
+      footer={<SettingsButton label={t.settings} onClick={onSettings} />}
+    >
       {standard && (
         <>
           <PanelTitle>{t.standard}</PanelTitle>

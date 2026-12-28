@@ -149,6 +149,21 @@ test("choosing a place for a window that had none saves it", async () => {
   expect(screen.getByRole("switch", { name: "Save position of Figma" }).getAttribute("aria-checked")).toBe("false");
 });
 
+test("pointing at a position shows on the map where the window would go, and saves nothing", async () => {
+  await start();
+  const zones = () => document.querySelectorAll(".overlay.zone").length;
+  await click(/^Chrome ?Left/);
+  const tile = () => screen.getByRole("button", { name: "Right half" });
+  await act(async () => void fireEvent.pointerEnter(tile()));
+  expect([zones(), tile().getAttribute("aria-pressed")]).toEqual([1, "false"]);
+  await act(async () => void fireEvent.pointerLeave(tile()));
+  expect(zones()).toBe(0);
+  // The buttons can go away under the pointer, which then never leaves them.
+  await act(async () => void fireEvent.pointerEnter(tile()));
+  await act(async () => void fireEvent.keyDown(window, { key: "Escape" }));
+  expect(zones()).toBe(0);
+});
+
 test("the right panel shows the details of what was clicked, and the list when nothing is", async () => {
   await start();
   const isList = () => screen.queryAllByRole("switch").length > 2;
