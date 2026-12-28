@@ -22,11 +22,11 @@ An arrow points to what a layer uses; nothing else is allowed. `ui/layers.test.t
 
 Inside `crates/core`, `App` is the one thing the outside calls. It owns four parts: `Sight` (the last look at the desktop, and the only way to move something on it), `Library` (the saved layouts and settings), `History` (what can be taken back) and `Session` (what was noticed while running). `Request` lists everything the screen can ask of it, and `App::handle` carries one out. `Automation` decides what the app does without being asked. It gets events and the time, and answers with what to tell the person, so it needs neither a thread nor a clock.
 
-Inside `ui/app`, `App.tsx` puts the parts of the window together. `useView.ts` holds what is open and picked, `useScreen.ts` what a click or a drag does, and every part (`LayoutList`, `Header`, `DeskMap`, `WindowPanel`, the dialogs) gets both as one `screen`. Files without `use` in their name, such as `tiles.ts` or `arrange.ts`, only calculate.
+Inside `ui/app`, `App.tsx` puts the parts of the window together. `useScreen.ts` puts what they share together from five pieces: `Basics` (the data, the words, the way to ask for a change), `Shown` (what is open and picked, from `useView.ts`), `Pins` (saving a position), `Placing` (dragging and the keyboard) and `Workspaces` (opening one, its displays, its dialogs). Every part (`LayoutList`, `Header`, `DeskMap`, `WindowPanel`, the dialogs) gets them as one `screen` and names the pieces it uses as the type of it. Files without `use` in their name, such as `tiles.ts` or `arrange.ts`, only calculate.
 
 ## Decisions
 
-Why the code is divided this way is written down one decision at a time in [docs/decisions](decisions/README.md): the rules know nothing about the system, one thread owns all data, the screen gets the whole state, an error is a code, positions are shares of a display, the file is written first, time is a value for the rules about waiting, every id has its type, the app is four parts behind one door, a system is one trait, a request is a value, and the app keeps what it acts on.
+Why the code is divided this way is written down one decision at a time in [docs/decisions](decisions/README.md): the rules know nothing about the system, one thread owns all data, the screen gets the whole state, an error is a code, positions are shares of a display, the file is written first, time is a value for the rules about waiting, every id has its type, the app is four parts behind one door, a system is one trait, a request is a value, the app keeps what it acts on, and a part of the screen names what it uses.
 
 ## Behavior
 

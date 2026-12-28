@@ -21,10 +21,15 @@ import { keepInside, MIN_HEIGHT, MIN_WIDTH, monitorOf, type Monitor } from "./ge
 import type { Item } from "./items";
 import { assign, isSplit, splits } from "./splits";
 import { RATIOS, tileOf, tileRect, TILES, withRatio } from "./tiles";
-import type { Screen } from "./useScreen";
+import type { Basics, Pins, Placing, Shown, Workspaces } from "./useScreen";
 import { placeOf } from "./words";
 
-type WindowDetailsProps = { screen: Screen; window: Item; allPlaces: boolean; onAllPlaces: () => void };
+type WindowDetailsProps = {
+  screen: Basics & Shown & Pins & Placing;
+  window: Item;
+  allPlaces: boolean;
+  onAllPlaces: () => void;
+};
 
 /** Whether the position of a window is saved, and everything that changes it. */
 export function WindowDetails({ screen, window: w, allPlaces, onAllPlaces }: WindowDetailsProps) {
@@ -95,7 +100,7 @@ export function WindowDetails({ screen, window: w, allPlaces, onAllPlaces }: Win
 }
 
 /** How the windows of one display share it. */
-export function DisplayDetails({ screen, display: m }: { screen: Screen; display: Monitor }) {
+export function DisplayDetails({ screen, display: m }: { screen: Basics & Shown & Placing; display: Monitor }) {
   const { t, onFocus, divide } = screen;
   const rectsOnFocus = onFocus.map((w) => w.rect);
   return (
@@ -127,7 +132,7 @@ export function DisplayDetails({ screen, display: m }: { screen: Screen; display
 }
 
 /** What a layout does and which displays it is for. */
-export function LayoutDetails({ screen, layout: l }: { screen: Screen; layout: LayoutView }) {
+export function LayoutDetails({ screen, layout: l }: { screen: Basics & Shown & Workspaces; layout: LayoutView }) {
   const { t, desk, run, busy, locked, real, own, zoom } = screen;
   return (
     <>
