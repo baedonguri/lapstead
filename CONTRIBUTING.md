@@ -15,7 +15,7 @@ scripts/build-app.sh
 
 This makes **Lapstead Dev** and prints where it is. Allow it in System Settings, Privacy & Security, Accessibility, and restart it. It keeps its own workspaces in `~/.config/lapstead-dev`. Without a certificate macOS asks for Accessibility again after every build; the script explains how to avoid that.
 
-CI starts the app on macOS 15, 26 and 27. macOS 14 is checked by hand.
+CI starts the app on macOS 15, 26 and 27. GitHub has no macOS 14 any more, and the app has not been tried there yet.
 
 ## Before a pull request
 
