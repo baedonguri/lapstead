@@ -9,7 +9,7 @@ https://github.com/baedonguri/lapstead/releases/latest/download/Lapstead.dmg
 1. Start `release/0.2.0` from `develop`. Change `version` in `Cargo.toml`, the only place that has it. Run `cargo check` so `Cargo.lock` follows, then commit both.
 2. Merge the branch into `main` and into `develop`.
 3. Tag the merge on `main` and push the tag: `git tag v0.2.0 && git push origin v0.2.0`.
-4. The Release workflow builds and signs the installer and adds it to a **draft** release. Nobody else sees the draft.
+4. The Release workflow builds and signs the installer and adds it to a **draft** release. Nobody else sees the draft. The packages the app uses run only in the first job, which has neither the certificate nor the right to publish.
 5. Download the file from the draft, install it on a Mac, correct the notes, and publish.
 
 The licenses of everything in the app are collected by `scripts/licenses.mjs` and go into the app. Look at that list when a dependency is added: all of them allow this use now, and a new one has to.
@@ -31,7 +31,8 @@ Apple only approves ("notarizes") apps of paying members of its developer progra
 
 ```sh
 rustup target add aarch64-apple-darwin x86_64-apple-darwin
-scripts/build-release.sh
+app=$(scripts/build-release.sh | tail -1)
+scripts/sign-release.sh "$app"
 ```
 
 This makes the same installer, signed ad hoc. Don't publish it: every update would lose Accessibility access.
