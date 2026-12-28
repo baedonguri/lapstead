@@ -72,7 +72,7 @@ test("the first start goes from the language to saved windows", async () => {
   expect(title()).toBe("Your window positions are saved");
   await click("Continue");
   await act(async () => void fireEvent.click(screen.getByRole("radio", { name: /^Ask first/ })));
-  expect(localStorage.getItem("arrivals")).toBe("ask");
+  expect((await desk.ask({ type: "getState" })).state.settings.auto).toBe("ask");
   await act(async () => void fireEvent.click(screen.getByRole("switch", { name: "Open at login" })));
   expect(await desk.opensAtLogin()).toBe(true);
   await click("Get started");

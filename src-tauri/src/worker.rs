@@ -103,7 +103,7 @@ fn run(
             Ok(Message::Event(event)) => event,
             Ok(Message::Arrivals(new)) => {
                 arrivals = *new;
-                Event::Chosen { auto: arrivals.auto(), place: arrivals.place }
+                Event::ScreenReady
             }
             Err(RecvTimeoutError::Timeout) => Event::Waited,
             Err(RecvTimeoutError::Disconnected) => return,

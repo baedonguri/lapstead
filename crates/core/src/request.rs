@@ -1,7 +1,9 @@
 //! Everything the screen can ask of the app, as one type. A new request is a new variant here and
 //! its line in `carry_out`; its type for the screen is generated from this.
 
-use crate::{App, Desktop, Error, LayoutId, LayoutStore, Look, Origins, PinId, Rect, Restored, WindowId};
+use crate::{
+    App, Desktop, Error, LayoutId, LayoutStore, Look, Origins, PinId, Rect, Restored, Settings, SettingsStore, WindowId,
+};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -63,6 +65,13 @@ pub enum Request {
         layout: LayoutId,
     },
     Undo,
+    SetSettings {
+        settings: Settings,
+    },
+    /// Takes over what an older version kept in the screen, unless something was chosen since.
+    AdoptSettings {
+        settings: Settings,
+    },
 }
 
 /// What a [`Request`] answers with besides the new state. The screen gets the value inside.
@@ -94,12 +103,14 @@ impl Request {
             | Self::RenameLayout { .. }
             | Self::DeleteLayout { .. }
             | Self::Pin { .. }
-            | Self::Unpin { .. } => false,
+            | Self::Unpin { .. }
+            | Self::SetSettings { .. }
+            | Self::AdoptSettings { .. } => false,
         }
     }
 }
 
-impl<D: Desktop, S: LayoutStore> App<D, S> {
+impl<D: Desktop, S: LayoutStore + SettingsStore> App<D, S> {
     /// Carries out a request of the screen, and looks at the desktop again when it may have changed,
     /// also after a failure. [`App::state`] is the other half of the reply.
     pub fn handle(&mut self, request: Request) -> Result<Answer, Error> {
@@ -128,6 +139,8 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             Request::Arrange { layout, origins } => self.arrange(&layout, &origins).map(done),
             Request::Restore { layout } => self.restore(&layout).map(Answer::Restored),
             Request::Undo => self.undo().map(done),
+            Request::SetSettings { settings } => self.set_settings(settings).map(done),
+            Request::AdoptSettings { settings } => self.adopt_settings(settings).map(done),
         }
     }
 }

@@ -4,7 +4,7 @@
 use crate::matching::Match;
 use crate::monitors::misplaced;
 use crate::sight::TOLERANCE;
-use crate::{App, Desktop, Error, Layout, LayoutId, LayoutStore, Monitor, PinId, Rect, Window, WindowId};
+use crate::{App, Desktop, Error, Layout, LayoutId, LayoutStore, Monitor, PinId, Rect, Settings, Window, WindowId};
 use serde::Serialize;
 
 /// Everything the screen needs, sent as a whole. A higher `revision` is newer.
@@ -19,6 +19,7 @@ pub struct AppState {
     /// While displays are connected, at least one of these is for them.
     pub layouts: Vec<LayoutView>,
     pub can_undo: bool,
+    pub settings: Settings,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -107,6 +108,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             monitors: self.sight.monitors().iter().map(monitor_view).collect(),
             layouts: self.library.layouts().iter().chain(&self.drafts).map(|l| self.layout_view(l)).collect(),
             can_undo: !self.history.is_empty(),
+            settings: self.settings(),
         };
         if next != self.last || next.revision == 0 {
             next.revision += 1;

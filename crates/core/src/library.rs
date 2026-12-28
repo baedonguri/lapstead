@@ -1,6 +1,6 @@
-//! The saved layouts, and the one way to change them.
+//! What is saved, the layouts and the settings, and the one way to change either.
 
-use crate::{Error, Layout, LayoutStore};
+use crate::{Error, Layout, LayoutStore, Settings, SettingsStore};
 
 /// Memory and the store never disagree: a change is written first, and memory follows only if that worked.
 pub(crate) struct Library<S> {
@@ -8,15 +8,37 @@ pub(crate) struct Library<S> {
     layouts: Vec<Layout>,
     /// Why the store could not be read. Until it can, nothing is written, so nothing gets overwritten.
     error: Option<Error>,
+    /// `None` while the person has not chosen anything.
+    settings: Option<Settings>,
 }
 
-impl<S: LayoutStore> Library<S> {
-    pub fn open(store: S) -> Self {
-        let mut library = Self { store, layouts: vec![], error: None };
+impl<S: LayoutStore + SettingsStore> Library<S> {
+    pub fn open(mut store: S) -> Self {
+        // Settings that can't be read count as not chosen. Two choices are not worth refusing to start for.
+        let settings = store.load_settings().ok().flatten();
+        let mut library = Self { store, layouts: vec![], error: None, settings };
         library.load();
         library
     }
 
+    pub fn set_settings(&mut self, settings: Settings) -> Result<(), Error> {
+        self.store.save_settings(&settings)?;
+        self.settings = Some(settings);
+        Ok(())
+    }
+}
+
+impl<S> Library<S> {
+    pub fn settings(&self) -> Settings {
+        self.settings.unwrap_or_default()
+    }
+
+    pub fn has_settings(&self) -> bool {
+        self.settings.is_some()
+    }
+}
+
+impl<S: LayoutStore> Library<S> {
     fn load(&mut self) {
         match self.store.load() {
             Ok(layouts) => (self.layouts, self.error) = (layouts, None),

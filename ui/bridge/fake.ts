@@ -9,6 +9,7 @@ import type { OpenView } from "./types/OpenView";
 import type { LayoutView } from "./types/LayoutView";
 import type { Rect } from "./types/Rect";
 import type { Request } from "./types/Request";
+import type { Settings } from "./types/Settings";
 
 type Pin = { id: string; window: string; rect: Rect };
 type Layout = Look & { id: string; monitors: MonitorView[]; pins: Pin[] };
@@ -129,6 +130,8 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
   let connectedNow = options.has("new-displays") ? UNKNOWN : HOME;
   let displaysMoved = options.has("displays-moved");
   let revision = 0;
+  /** Null until something is chosen. */
+  let settings: Settings | null = null;
   let login = false;
   let next = 100;
   let docked: MonitorView[] | null = null;
@@ -197,6 +200,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
     monitors: connectedNow,
     layouts: [...layouts, ...drafts()].map(view),
     canUndo: past.length > 0,
+    settings: settings ?? { auto: "on", place: true },
   });
   const reply = async <T>(value: T): Promise<Reply<T>> => ({ state: state(), value });
   const change = <T>(edit: () => T): Promise<Reply<T>> => {
@@ -332,6 +336,8 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
       if (before) ({ layouts, wins, connectedNow } = before);
       return reply(null);
     },
+    setSettings: (request) => ((settings = request.settings), reply(null)),
+    adoptSettings: (request) => ((settings ??= request.settings), reply(null)),
   };
 
   return {
