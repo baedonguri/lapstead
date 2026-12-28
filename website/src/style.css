@@ -23,6 +23,8 @@
   /* Paper that is all but opaque. Under a fully opaque box Chromium leaves out the wrong end of the canvas. */
   --ground: color-mix(in srgb, var(--paper) 99.6%, transparent);
   --now: #ff7426;
+  /* The same on both sides of everything: the bar, the words, the desks and the page. */
+  --side: max(20px, 4vw, (100% - max(1760px, 76%)) / 2);
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -81,7 +83,7 @@ h2 {
   text-wrap: balance;
 }
 h1 {
-  font-size: clamp(38px, min(5.2vw, 9vh), 72px);
+  font-size: clamp(38px, min(5vw, 9vh), 104px);
 }
 h3 {
   font-size: 21px;
@@ -174,7 +176,7 @@ header {
   z-index: 4;
   inset: 0 0 auto;
   height: 64px;
-  padding-inline: max(20px, calc((100% - 1320px) / 2), 4vw);
+  padding-inline: var(--side);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -250,7 +252,7 @@ header a:hover {
   min-height: 100svh;
   background: var(--bg);
   color: var(--on);
-  padding: clamp(108px, 14vh, 150px) max(20px, calc((100% - 1320px) / 2), 4vw) 28px;
+  padding: clamp(108px, 14vh, 150px) var(--side) 28px;
   pointer-events: none;
   display: flex;
   flex-direction: column;
@@ -282,12 +284,13 @@ header a:hover {
   text-wrap: balance;
 }
 .say > p {
-  font-size: 19px;
+  font-size: clamp(19px, 1.15vw, 24px);
   line-height: 1.55;
   max-width: 24em;
 }
 #home .say > p {
-  max-width: 34vw;
+  max-width: min(34vw, 25em);
+  text-wrap: pretty;
 }
 #home small {
   max-width: 26vw;
@@ -297,16 +300,17 @@ header a:hover {
 #laptop .say {
   position: sticky;
   top: 20vh;
-  max-width: min(560px, 38vw);
+  max-width: 36vw;
 }
 #office h2,
 #laptop h2 {
-  font-size: clamp(32px, 3.8vw, 54px);
+  max-width: 10em;
+  font-size: clamp(32px, 3.6vw, 76px);
 }
 /* What the monitor is doing, and the one thing to do about it. */
 .state {
   --dot: #8a8f99;
-  margin: auto auto 0 calc(28vw - 40px);
+  margin: auto auto 0;
   width: min(520px, 100%);
   display: flex;
   align-items: center;
@@ -385,7 +389,7 @@ html:not(.live) .state {
   z-index: 2;
   background: var(--ground);
   color: var(--ink);
-  padding: clamp(72px, 9vw, 128px) max(20px, calc((100% - 1320px) / 2), 4vw) 40px;
+  padding: clamp(72px, 9vw, 128px) var(--side) 40px;
 }
 .page section + section,
 footer {
@@ -395,7 +399,7 @@ footer {
   scroll-margin-top: 104px;
 }
 .page h2 {
-  font-size: clamp(28px, 3vw, 40px);
+  font-size: clamp(28px, 2.6vw, 52px);
 }
 .page p {
   color: var(--soft);
@@ -403,7 +407,7 @@ footer {
 .lead {
   margin-top: 14px;
   font-size: 18px;
-  max-width: 42em;
+  max-width: 60em;
 }
 .three {
   display: grid;
@@ -482,7 +486,6 @@ footer {
 
 .faq {
   margin-top: 24px;
-  max-width: 760px;
 }
 .faq details {
   border-bottom: 1px solid var(--line);
@@ -515,6 +518,7 @@ footer {
   transform: translateY(4px) rotate(225deg);
 }
 .faq p {
+  max-width: 46em;
   padding: 0 0 22px;
 }
 footer {
@@ -532,11 +536,6 @@ footer .ask {
   color: var(--ink);
 }
 
-@media (max-width: 1200px) {
-  .state {
-    margin-left: auto;
-  }
-}
 @media (max-height: 720px) and (min-aspect-ratio: 1/1) {
   .place {
     padding-top: 92px;
@@ -613,9 +612,6 @@ footer .ask {
   }
   .live #home .say {
     margin-bottom: 50vw;
-  }
-  .state {
-    margin-inline: auto;
   }
 }
 @media (max-width: 600px) {

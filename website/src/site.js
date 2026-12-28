@@ -74,22 +74,37 @@ const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
       root.style.setProperty("--now", HUES[ORDER[Math.round(p)]].bg);
     };
     const fit = () => {
-      const w = innerWidth,
+      // Without the scroll bar, so that both margins are the same.
+      const w = canvas.clientWidth,
         tall = w / innerHeight < 1;
       // On a small phone the first place is taller than the window, and its desk scrolls along.
       canvas.style.height = tall && sections[0].offsetHeight > innerHeight + 100 ? `${sections[0].offsetHeight}px` : "";
-      const h = canvas.clientHeight;
-      // On a narrow window the words are on top and the desk is below them.
-      const top = $("#home").getBoundingClientRect().top,
-        from = ($("#home .say").getBoundingClientRect().bottom - top) / h,
-        to = (panel.getBoundingClientRect().top - top) / h;
-      stage.fit(
-        w,
-        h,
-        tall
-          ? { home: [-0.02, from, 1.04, to - from], office: [-0.05, 0.38, 1.1, 0.5], laptop: [0, 0.36, 1, 0.54] }
-          : null,
-      );
+      const h = canvas.clientHeight,
+        { top, left } = says[0].getBoundingClientRect(),
+        page = sections[0].getBoundingClientRect().top,
+        right = w - left;
+      if (tall) {
+        // Below the words, and exactly as wide as the page.
+        const box = (from, to) => ({ left, top: from, right, bottom: to });
+        stage.fit(w, h, {
+          home: box(says[0].getBoundingClientRect().bottom - page, panel.getBoundingClientRect().top - page),
+          office: box(0.38 * h, 0.88 * h),
+          laptop: box(0.36 * h, 0.9 * h),
+        });
+        panel.style.marginLeft = "";
+      } else {
+        // Beside the words. The desks end as far from the right edge of the window as the words begin from the left one.
+        const box = (from, y) => ({
+          left: left + from * (right - left),
+          top: top - page,
+          right,
+          bottom: h - 48,
+          x: 1,
+          y,
+        });
+        const [home] = stage.fit(w, h, { home: box(0.16, 1), office: box(0.2, 0.5), laptop: box(0.4, 0.5) });
+        panel.style.marginLeft = `${(home.left + home.right - panel.offsetWidth) / 2 - left}px`;
+      }
       scroll();
     };
     addEventListener("scroll", scroll, { passive: true });
