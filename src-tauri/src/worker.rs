@@ -1,17 +1,17 @@
 //! The thread that owns the data. It passes on what happens and waits; `Automation` in the core decides.
 
 use crate::arrivals::Arrivals;
-use crate::system::{self, System};
+use crate::system::{Host, HostDesktop};
 use crate::tray::Entry;
-use lapstead_core::{App, AppState, Automation, Effect, Error, Event, Press};
+use lapstead_core::{App, AppState, Automation, Effect, Error, Event, Platform, Press};
 use lapstead_store::JsonStore;
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::time::Instant;
 
 #[cfg(not(feature = "measure"))]
-pub type DeskApp = App<System, JsonStore>;
+pub type DeskApp = App<HostDesktop, JsonStore>;
 #[cfg(feature = "measure")]
-pub type DeskApp = App<crate::measure::Timed<System>, JsonStore>;
+pub type DeskApp = App<crate::measure::Timed<HostDesktop>, JsonStore>;
 type Job = Box<dyn FnOnce(&mut DeskApp) + Send>;
 
 enum Message {
@@ -111,10 +111,10 @@ fn run(
         let reaction = automation.on(&mut app, event, Instant::now());
         for effect in reaction.effects {
             match effect {
-                Effect::ClearNotices => system::clear_notice(),
+                Effect::ClearNotices => Host.clear_notice(),
                 effect => {
                     if let Some(notice) = arrivals.notice(effect) {
-                        system::show_notice(&notice);
+                        Host.show_notice(&notice);
                     }
                 }
             }

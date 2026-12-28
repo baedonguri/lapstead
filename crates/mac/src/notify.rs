@@ -1,6 +1,7 @@
 //! macOS notifications, one at a time: a new one replaces the one before.
 
 use block2::{DynBlock, RcBlock};
+use lapstead_core::Notice;
 use objc2::rc::Retained;
 use objc2::runtime::{Bool, NSObject, NSObjectProtocol, ProtocolObject};
 use objc2::{define_class, msg_send, AllocAnyThread, DefinedClass};
@@ -9,13 +10,6 @@ use objc2_user_notifications::*;
 
 /// Identifies both the notification and its set of buttons.
 const ID: &str = "arrival";
-
-pub struct Notice {
-    pub title: String,
-    pub body: String,
-    /// Id and label. A press reports the id.
-    pub buttons: Vec<(String, String)>,
-}
 
 type OnPress = Box<dyn Fn(Option<String>) + Send + Sync>;
 

@@ -1,7 +1,6 @@
 //! Turns what the core wants to tell into a notification, and its buttons back into requests.
 
-use crate::system::Notice;
-use lapstead_core::{Arrival, AutoRestore, Effect, Press};
+use lapstead_core::{Arrival, AutoRestore, Effect, Notice, Press};
 use serde::Deserialize;
 
 /// macOS shows at most this many buttons in full.
