@@ -48,7 +48,7 @@ async function link(lang) {
      .logo .mark { color: #fff; }
      .logo .pane { fill: #1b1310 !important; }
      nav, .acts, small, .state { display: none !important; }
-     #home h1 { font-size: 68px !important; }`,
+     #home h1 { font-size: 56px !important; }`,
   );
   await page.screenshot({ path: `${folder}/og${lang === "en" ? "" : `-${lang}`}.png` });
 }
