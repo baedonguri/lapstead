@@ -1,0 +1,19 @@
+# Checks the titles of a pull request and its commits. See Branches in CONTRIBUTING.md.
+name: Titles
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  titles:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: "${{ github.event.pull_request.head.sha }}", fetch-depth: 0 }
+      - run: scripts/check-titles.sh "$BASE"
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          PR_TITLE: ${{ github.event.pull_request.title }}

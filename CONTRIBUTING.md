@@ -28,6 +28,8 @@ The repository follows git flow:
 
 Merge with a merge commit, not by squashing, so the commits of a branch stay together.
 
+Titles of commits and pull requests follow [Conventional Commits](https://www.conventionalcommits.org): a type, a colon and what the change does, such as `fix: keep windows on their display`. The types are `feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `build`, `ci` and `chore`. Add `(website)` after the type for a change to the website alone. Merge commits keep the title git gives them. `scripts/check-titles.sh origin/develop` checks the commits of your branch, and GitHub checks the pull request too.
+
 ## Before a pull request
 
 ```sh
@@ -55,6 +57,7 @@ cargo clippy --workspace --all-targets -- -D warnings   # needs macOS
 - **A new setting** belongs in `Settings` (`crates/core/src/settings.rs`) when the app acts on it while no window is open, and in `ui/app/useSettings.ts` when it only changes how the screen looks.
 - **A change on screen** follows the [screen rules](docs/screen-rules.md).
 - **The website** is in [website](website/README.md), with its own packages. It repeats a few facts from the README: the macOS versions, the installation and the limits. Change both.
+- **The README** is there in English and [Korean](README.ko.md). Change both.
 
 ## Names and comments
 
@@ -67,6 +70,7 @@ cargo clippy --workspace --all-targets -- -D warnings   # needs macOS
 
 ## Good to know
 
+- Coding agents start with [AGENTS.md](AGENTS.md), a summary of this page. Change both when a rule there changes.
 - Be kind: the [code of conduct](CODE_OF_CONDUCT.md) is short.
 - A security problem doesn't belong in an issue, see [SECURITY.md](SECURITY.md).
 - What you contribute is published under the [MIT license](LICENSE), like the rest.
