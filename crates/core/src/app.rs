@@ -8,7 +8,7 @@ use crate::monitors::{land, successor};
 use crate::session::Session;
 use crate::sight::Sight;
 use crate::view::AppState;
-use crate::{Desktop, Error, Layout, LayoutId, LayoutStore, Look, Rect, SettingsStore, WindowId};
+use crate::{Desktop, Error, Layout, LayoutId, LayoutStore, Look, PinId, Rect, SettingsStore, WindowId};
 
 /// The single owner of the data. Every change goes through here.
 ///
@@ -57,8 +57,16 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     pub(crate) fn follow(&mut self) {
         self.library.retry();
         self.update_drafts();
-        self.sight.learn(self.library.layouts());
-        self.sight.learn(&self.drafts);
+        self.sight.learn(self.library.layouts().iter().chain(&self.drafts), self.library.marks());
+        self.library.remember(&self.sight.marks());
+    }
+
+    /// From now on these pins stand for these windows, whatever their titles become.
+    pub(crate) fn know(&mut self, pins: Vec<(PinId, WindowId)>) {
+        for (pin, window) in pins {
+            self.sight.know(pin, window);
+        }
+        self.library.remember(&self.sight.marks());
     }
 
     /// Displays moved a moment ago, so look again soon and call [`App::let_go`] when apps had their time.

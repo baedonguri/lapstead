@@ -1,11 +1,12 @@
-//! Saves layouts as one JSON file, and the settings as another next to it. Replace this crate to
-//! switch to a database.
+//! Saves layouts as one JSON file, with the settings and the marks of windows in files of their own next to
+//! it. Replace this crate to switch to a database.
 
 #![forbid(unsafe_code)]
 
-use lapstead_core::{Error, Layout, LayoutStore, Settings, SettingsStore};
+use lapstead_core::{Error, Layout, LayoutStore, PinId, Settings, SettingsStore, WindowMark};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use std::collections::HashMap;
 use std::fmt::Display;
 use std::fs::{self, DirBuilder, OpenOptions};
 use std::io::{ErrorKind, Write};
@@ -65,6 +66,10 @@ impl JsonStore {
 
     fn settings_path(&self) -> PathBuf {
         self.path.with_file_name("settings.json")
+    }
+
+    fn marks_path(&self) -> PathBuf {
+        self.path.with_file_name("windows.json")
     }
 }
 
@@ -149,6 +154,21 @@ impl LayoutStore for JsonStore {
         // JSON has no NaN: it would be written as null and lock the person out of every layout.
         serde_json::from_str::<LayoutsFile>(&text).map_err(|e| failed(&e))?;
         write(&self.path, &text).map_err(|e| failed(&e))
+    }
+
+    /// Any trouble with this file is an error the caller may ignore: it is written again as windows are seen.
+    fn load_marks(&mut self) -> Result<HashMap<PinId, WindowMark>, Error> {
+        let text = match fs::read_to_string(self.marks_path()) {
+            Ok(t) => t,
+            Err(e) if e.kind() == ErrorKind::NotFound => return Ok(HashMap::new()),
+            Err(e) => return Err(unreadable(&e)),
+        };
+        serde_json::from_str(&text).map_err(|e| unreadable(&e))
+    }
+
+    fn save_marks(&mut self, marks: &HashMap<PinId, WindowMark>) -> Result<(), Error> {
+        let text = serde_json::to_string_pretty(marks).map_err(|e| failed(&e))?;
+        write(&self.marks_path(), &text).map_err(|e| failed(&e))
     }
 }
 
@@ -321,5 +341,19 @@ mod tests {
 
         fs::write(dir.path().join("lapstead/settings.json"), r#"{ "version": 2, "auto": "later" }"#).unwrap();
         assert_eq!(s.load_settings(), Err(Error::BadVersion(2)));
+    }
+
+    #[test]
+    fn marks_are_kept_apart_from_the_layouts() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut s = JsonStore::new(dir.path().join("lapstead/layouts.json"));
+        assert_eq!(s.load_marks(), Ok(HashMap::new()), "no window seen yet");
+        let marks = HashMap::from([(PinId::from("w"), WindowMark::from("1-2-3".to_string()))]);
+        s.save_marks(&marks).unwrap();
+        assert_eq!(s.load_marks(), Ok(marks));
+        assert!(s.load().unwrap().is_empty(), "the layouts are untouched");
+
+        fs::write(dir.path().join("lapstead/windows.json"), "{").unwrap();
+        assert!(s.load_marks().is_err());
     }
 }

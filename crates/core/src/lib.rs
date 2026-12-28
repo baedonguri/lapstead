@@ -31,7 +31,7 @@ pub use arrival::{Arrival, AutoRestore};
 pub use automation::{Automation, Effect, Event, Press, Reaction};
 pub use error::Error;
 pub use geometry::Rect;
-pub use ids::{LayoutId, PinId, WindowId};
+pub use ids::{LayoutId, PinId, WindowId, WindowMark};
 pub use model::{Layout, Look, Pin, SavedMonitor};
 pub use monitors::{Display, Monitor, Origins};
 pub use platform::{Notice, Platform, Signal};
@@ -40,10 +40,14 @@ pub use restoring::Restored;
 pub use settings::{Settings, SettingsStore};
 pub use view::{AppState, LayoutView, MonitorView, OpenView, PinView, Status};
 
+use std::collections::HashMap;
+
 /// A window that is on screen right now. `id` stays the same for as long as the window exists.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Window {
     pub id: WindowId,
+    /// `None` when the system has none for it.
+    pub mark: Option<WindowMark>,
     pub bundle_id: String,
     pub app: String,
     pub title: String,
@@ -78,4 +82,7 @@ pub trait Desktop {
 pub trait LayoutStore {
     fn load(&mut self) -> Result<Vec<Layout>, Error>;
     fn save(&mut self, layouts: &[Layout]) -> Result<(), Error>;
+    /// The window each pin stood for when it was last seen.
+    fn load_marks(&mut self) -> Result<HashMap<PinId, WindowMark>, Error>;
+    fn save_marks(&mut self, marks: &HashMap<PinId, WindowMark>) -> Result<(), Error>;
 }

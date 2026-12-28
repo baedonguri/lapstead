@@ -1540,6 +1540,7 @@ dependencies = [
  "core-graphics",
  "dispatch2",
  "lapstead-core",
+ "libc",
  "objc2",
  "objc2-app-kit",
  "objc2-foundation",

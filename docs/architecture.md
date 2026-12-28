@@ -16,7 +16,7 @@ ui/design ← ui/app → ui/bridge  ⇄  src-tauri → crates/mac, crates/store 
 | `src-tauri`    | Starts the app, passes requests on                                    | everything below                    |
 | `crates/core`  | The rules: workspaces, pinning, restoring, undo, what it does unasked | nothing else here                   |
 | `crates/mac`   | macOS: windows, displays, notifications, opening at login             | `core`                              |
-| `crates/store` | Saves workspaces as one JSON file, the settings as another            | `core`                              |
+| `crates/store` | Saves workspaces, settings and window marks as JSON files             | `core`                              |
 
 An arrow points to what a layer uses; nothing else is allowed. `ui/layers.test.ts` checks that for the interface, and `Cargo.toml` of each crate decides it for Rust. In `src-tauri` only `system.rs` names the system it runs on, and everything asked of that system is a method of the `Platform` trait in `crates/core`.
 
@@ -26,13 +26,13 @@ Inside `ui/app`, `App.tsx` puts the parts of the window together. `useScreen.ts`
 
 ## Decisions
 
-Why the code is divided this way is written down one decision at a time in [docs/decisions](decisions/README.md): the rules know nothing about the system, one thread owns all data, the screen gets the whole state, an error is a code, positions are shares of a display, the file is written first, time is a value for the rules about waiting, every id has its type, the app is four parts behind one door, a system is one trait, a request is a value, the app keeps what it acts on, and a part of the screen names what it uses.
+Why the code is divided this way is written down one decision at a time in [docs/decisions](decisions/README.md): the rules know nothing about the system, one thread owns all data, the screen gets the whole state, an error is a code, positions are shares of a display, the file is written first, time is a value for the rules about waiting, every id has its type, the app is four parts behind one door, a system is one trait, a request is a value, the app keeps what it acts on, a part of the screen names what it uses, and a window is known by its mark.
 
 ## Behavior
 
 What the app does in the cases that are easy to get wrong, and why.
 
-- **A pinned window is found again in three steps:** the window seen earlier in this run, then the exact title, then the closest window of the same app. The last one is a guess. It is shown as such, and nothing may move it without being asked. One exception: when an app has just started, its only window belongs in its only saved position.
+- **A pinned window is found again in four steps:** the window seen last, also before a restart of Lapstead ([why](decisions/0014-a-window-is-known-by-its-mark.md)), then the exact title, then the same title with another count of unread messages in front, as in "(3) Inbox", then the closest window of the same app. The third one counts only when it fits a single window and a single saved position. The last one is a guess. It is shown as such, and nothing may move it without being asked. One exception: when an app has just started, its only window belongs in its only saved position.
 - **Displays are given three seconds to settle.** They come up one by one, and macOS moves windows itself meanwhile. Only a different set of displays counts as an arrival, so waking up moves nothing. Closing the window keeps the app running, since it can't notice displays otherwise. Being opened at login counts as an arrival too.
 - **Windows of an app that starts are looked for six times in 20 seconds,** because they appear late, and each is placed once, so nobody has to fight for a window. macOS says when an app starts; nothing is watched in between.
 - **Unknown displays are offered as a workspace only after windows were moved and then left alone for half a minute.** Asking at once would save the mess macOS made. It looks every ten seconds, for 15 minutes at most, and asks once.
@@ -47,7 +47,7 @@ Lapstead runs on macOS only. This is what a version for Windows would need:
 
 1. A crate next to `crates/mac` that implements `Desktop` for windows and displays, and `Platform` for everything else the app asks of its system: notifications, opening at login, app icons, permissions, and what the system reports by itself. The compiler lists what is missing.
 2. Its name in `src-tauri/src/system.rs`.
-3. In `src-tauri/src/main.rs`, a place for `layouts.json` and `settings.json` that is usual there, and another way to react to a second start than the macOS event `Reopen`.
+3. In `src-tauri/src/main.rs`, a place for `layouts.json`, `settings.json` and `windows.json` that is usual there, and another way to react to a second start than the macOS event `Reopen`.
 4. Its own settings in `src-tauri`: an icon, and a window without the macOS title bar options.
 5. Words in `ui/app/strings` that don't mention macOS or System Settings, and other keys than ⌘ in `useKeys.ts`.
 
