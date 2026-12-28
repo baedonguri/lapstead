@@ -1,23 +1,25 @@
 /**
  * Everything the site says. A new language is one more entry here: its page, links and sitemap line follow.
- * Titles are noun phrases. Words match the app: workspace, display, restore, position. A "monitor" is the external one you connect.
+ * The first title says what happens, the others are noun phrases. Words match the app: workspace, display, restore, position. A "monitor" is the external one you connect.
+ * Speak of laptops, and name macOS where it matters: next to the download, in the installation and for search engines.
  */
 export const text = {
   en: {
     name: "English",
     path: "",
     ogLocale: "en_US",
-    title: "Lapstead: automatic window layouts for Mac",
+    title: "Lapstead: automatic window layouts for laptops (macOS)",
     description:
-      "A free, open-source macOS app that saves window positions for each display setup and restores them when you connect a monitor.",
+      "Free, open-source app that saves window positions for each display setup and restores them when you connect a monitor. For Mac laptops, with a Windows version planned.",
     skip: "Skip to content",
     language: "Language",
     nav: { features: "Features", install: "Installation", faq: "FAQ" },
-    h1: "Automatic window layouts for Mac",
-    lead: "Restores saved window positions and sizes when you connect a monitor. A free, open-source macOS app.",
-    download: "Download",
+    h1: "Plug in. Your windows fall into place.",
+    lead: "Automatic window layouts for laptops. Restores saved positions and sizes. Free and open source.",
+    download: "Download for macOS",
     github: "GitHub",
     needs: "macOS 14 or later, Apple silicon and Intel",
+    next: "Windows version planned",
     scene: {
       label: "3D desk with a laptop, a monitor and five app windows",
       off: ["Monitor disconnected", "5 windows overlap on the laptop."],
@@ -41,11 +43,11 @@ export const text = {
     },
     why: {
       h: "Why Lapstead",
-      p: "macOS can change window positions and sizes when a monitor is connected or disconnected. Lapstead restores the layout you saved.",
+      p: "Window positions and sizes can change when a monitor is connected or disconnected. Lapstead restores the layout you saved.",
       items: [
         ["No manual rearranging", "You don't have to move windows one by one each time you connect a monitor."],
         ["All windows at once", "Windows from several apps return to their saved positions together."],
-        ["Local data only", "Layouts are stored only on your Mac. No account, no network requests."],
+        ["Local data only", "All data stays on your laptop and is never sent anywhere. No account is needed."],
       ],
     },
     features: {
@@ -62,7 +64,7 @@ export const text = {
       ],
     },
     install: {
-      h: "Installation",
+      h: "Installation on macOS",
       p: "Lapstead is not notarized by Apple, so macOS blocks it until you allow it once.",
       steps: [
         ["App install", "Open Lapstead.dmg and drag Lapstead to the Applications folder."],
@@ -85,7 +87,11 @@ export const text = {
           "Use of the Accessibility permission",
           "macOS requires this permission to move windows of other apps. Lapstead reads window titles, positions and sizes, never what is inside them.",
         ],
-        ["Current limitations", "Windows on other desktops (Spaces) are not moved. A version for Windows is planned."],
+        [
+          "Supported systems",
+          "Macs with macOS 14 or later, Apple silicon and Intel. A version for Microsoft Windows is planned, with no date yet.",
+        ],
+        ["Current limitations", "Windows on other desktops (Spaces) are not moved."],
         ["Price and license", "Free, with no paid version. The source code is available under the MIT license."],
       ],
     },
@@ -96,17 +102,18 @@ export const text = {
     name: "한국어",
     path: "ko/",
     ogLocale: "ko_KR",
-    title: "Lapstead: 맥 창 배치 자동 복원 앱",
+    title: "Lapstead: 노트북 창 배치 자동 복원 앱 (macOS)",
     description:
-      "디스플레이 구성별로 맥 창 위치와 크기를 저장하고, 모니터를 연결하면 자동으로 복원하는 무료 오픈소스 macOS 앱입니다.",
+      "노트북에 모니터를 연결하면 디스플레이 구성별로 저장한 창 위치와 크기를 자동으로 복원하는 무료 오픈소스 앱입니다. 맥(macOS)을 지원하며, Windows도 지원할 예정입니다.",
     skip: "본문으로 건너뛰기",
     language: "언어",
     nav: { features: "주요 기능", install: "설치 방법", faq: "자주 묻는 질문" },
-    h1: "맥 창 배치 자동 복원",
-    lead: "모니터를 연결하면 저장한 창 위치와 크기를 자동으로 복원합니다. 무료 오픈소스 macOS 앱입니다.",
-    download: "다운로드",
+    h1: "모니터를 연결하면,\n창이 제자리로",
+    lead: "노트북 창 배치 자동 복원 앱입니다. 저장한 위치와 크기로 창을 되돌리며, 무료 오픈소스입니다.",
+    download: "macOS용 다운로드",
     github: "GitHub",
-    needs: "macOS 14 이상, Apple silicon 및 Intel 지원",
+    needs: "macOS 14 이상, Apple silicon 및 Intel",
+    next: "Windows 지원 예정",
     scene: {
       label: "노트북, 모니터, 앱 창 다섯 개가 있는 3D 책상",
       off: ["모니터 연결 안 됨", "창 5개가 노트북 화면에 겹쳐 있습니다."],
@@ -127,11 +134,11 @@ export const text = {
     },
     why: {
       h: "Lapstead가 필요한 이유",
-      p: "macOS에서는 모니터를 연결하거나 해제할 때 창의 위치와 크기가 바뀔 수 있습니다. Lapstead는 저장한 배치로 복원합니다.",
+      p: "모니터를 연결하거나 해제하면 창의 위치와 크기가 바뀔 수 있습니다. Lapstead는 저장한 배치로 복원합니다.",
       items: [
         ["반복적인 창 정리 불필요", "모니터를 연결할 때마다 창을 하나씩 옮기지 않아도 됩니다."],
         ["전체 창 일괄 복원", "여러 앱의 창을 저장한 위치로 한 번에 복원합니다."],
-        ["로컬 데이터 저장", "배치 정보는 맥에만 저장됩니다. 계정과 네트워크 요청이 없습니다."],
+        ["로컬 데이터 저장", "모든 데이터는 노트북에만 저장되며 외부로 전송되지 않습니다. 계정도 필요 없습니다."],
       ],
     },
     features: {
@@ -144,7 +151,7 @@ export const text = {
       ],
     },
     install: {
-      h: "설치 방법",
+      h: "macOS 설치 방법",
       p: "Apple 공증을 받지 않은 앱이므로 처음 실행할 때 macOS에서 허용해야 합니다.",
       steps: [
         ["앱 설치", "Lapstead.dmg를 열고 Lapstead를 응용 프로그램 폴더로 드래그합니다."],
@@ -167,7 +174,11 @@ export const text = {
           "손쉬운 사용 권한이 필요한 이유",
           "macOS에서 다른 앱의 창을 옮기려면 이 권한이 필요합니다. 창의 제목, 위치, 크기만 읽고 창 안의 내용은 읽지 않습니다.",
         ],
-        ["현재 제한 사항", "다른 데스크탑(Spaces)에 있는 창은 옮기지 않습니다. Windows 버전은 개발 예정입니다."],
+        [
+          "지원 운영체제",
+          "macOS 14 이상의 맥(Apple silicon, Intel)을 지원합니다. Windows도 지원할 예정이며, 일정은 아직 정해지지 않았습니다.",
+        ],
+        ["현재 제한 사항", "다른 데스크탑(Spaces)에 있는 창은 옮기지 않습니다."],
         ["가격 및 라이선스", "무료이며 유료 버전은 없습니다. 소스 코드는 MIT 라이선스로 제공됩니다."],
       ],
     },

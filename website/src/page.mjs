@@ -99,10 +99,10 @@ ${head(lang, text, site)}
 <main id="main">
 ${place("home")}
   <div class="say">
-    <h1>${esc(t.h1)}</h1>
+    <h1>${esc(t.h1).replace("\n", "<br>")}</h1>
     <p>${esc(t.lead)}</p>
     <div class="acts">${repo("btn", t.download, INSTALLER)}${repo("btn line", t.github)}</div>
-    <small>${esc(t.needs)}</small>
+    <small>${esc(t.needs)}<br>${esc(t.next)}</small>
   </div>
   <div class="state" data-is="off">
     <div role="status"><strong id="state">${esc(scene.off[0])}</strong><span id="detail">${esc(scene.off[1])}</span></div>
@@ -187,6 +187,7 @@ export const llms = (text, site) => {
 
 - Price: free, MIT license
 - Needs: ${t.needs}
+- ${t.next}
 - Code: ${site.repo}
 
 ## What it does
