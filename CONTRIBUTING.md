@@ -28,6 +28,8 @@ The repository follows git flow:
 
 Merge with a merge commit, not by squashing, so the commits of a branch stay together.
 
+Titles of commits and pull requests follow [Conventional Commits](https://www.conventionalcommits.org): a type, a colon and what the change does, such as `fix: keep windows on their display`. The types are `feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `build`, `ci` and `chore`. Add `(website)` after the type for a change to the website alone. Merge commits keep the title git gives them.
+
 ## Before a pull request
 
 ```sh
