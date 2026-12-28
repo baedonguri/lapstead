@@ -34,6 +34,8 @@ cargo clippy --workspace --all-targets -- -D warnings   # needs macOS
 [Architecture](docs/architecture.md) shows the layers and what each one may use. A few habits follow from it:
 
 - **A rule belongs in `crates/core`,** with a test in `crates/core/tests/app.rs`. The interface shows the result and decides nothing.
+- **A rule about waiting** belongs in `Automation` (`crates/core/src/automation.rs`), with a test in `crates/core/tests/automation.rs`. The worker thread in `src-tauri` only passes events on.
+- **A decision about structure** gets a record in [docs/decisions](docs/decisions/README.md).
 - **`ui/design` gets values and reports clicks.** It never sees the state of the app or a word it wasn't given.
 - **A new request** needs a command in `src-tauri/src/commands.rs`, its name in `main.rs`, and the same method in `desk.ts`, `tauri.ts` and `fake.ts` of `ui/bridge`.
 - **A new error** is a variant of `Error` in `crates/core/src/error.rs`, never a sentence. Run `cargo test`, and TypeScript lists every language that misses it.
