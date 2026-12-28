@@ -9,7 +9,8 @@
   "scripts": {
     "build": "node build.mjs",
     "start": "node build.mjs && esbuild --servedir=dist --serve=8123",
-    "pictures": "node tools/pictures.mjs"
+    "pictures": "node tools/pictures.mjs",
+    "films": "node tools/films.mjs"
   },
   "devDependencies": {
     "@fontsource-variable/wanted-sans": "^6.0.0",

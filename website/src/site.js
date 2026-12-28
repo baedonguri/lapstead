@@ -1,4 +1,4 @@
-/** What the page does: the desk and its state, the language menu, and the pictures of the features. */
+/** What the page does: the desk and its state, the language menu, and the films of the features. */
 import { createStage } from "./stage.js";
 import { HUES, ORDER } from "./places.js";
 const $ = (s, el = document) => el.querySelector(s),
@@ -51,6 +51,7 @@ const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     $$(".again").forEach((b) => b.addEventListener("click", () => stage.restore()));
     const smooth = (k) => k * k * (3 - 2 * k),
       clamp = (v) => Math.min(1, Math.max(0, v));
+    let rests;
     // Every place rests while its words are read; the turn happens between them.
     const scroll = () => {
       const h = innerHeight,
@@ -62,8 +63,12 @@ const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
         Math.max(0, -sections[0].getBoundingClientRect().top),
       );
       canvas.style.transform = shift ? `translateY(${shift}px)` : "";
-      // Words show while their place is in front, so they never cross the windows flying by or stand on the wrong hue.
-      says.forEach((el, i) => (el.style.opacity = clamp((0.2 - Math.abs(p - i)) / 0.12)));
+      // Words show while their place is in front and once they have come to rest, so they never cross a desk or stand on
+      // the wrong hue.
+      says.forEach((el, i) => {
+        const way = i ? el.getBoundingClientRect().top - rests[i] : 0;
+        el.style.opacity = Math.min(clamp((0.2 - Math.abs(p - i)) / 0.12), clamp(1 - way / (0.06 * h)));
+      });
       const calm = clamp(1 - (-tops[0] - Math.max(0, canvas.clientHeight - h)) / (0.16 * h));
       panel.style.opacity = calm;
       panel.style.visibility = calm ? "" : "hidden";
@@ -74,22 +79,38 @@ const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
       root.style.setProperty("--now", HUES[ORDER[Math.round(p)]].bg);
     };
     const fit = () => {
-      const w = innerWidth,
+      // Without the scroll bar, so that both margins are the same.
+      const w = canvas.clientWidth,
         tall = w / innerHeight < 1;
       // On a small phone the first place is taller than the window, and its desk scrolls along.
       canvas.style.height = tall && sections[0].offsetHeight > innerHeight + 100 ? `${sections[0].offsetHeight}px` : "";
-      const h = canvas.clientHeight;
-      // On a narrow window the words are on top and the desk is below them.
-      const top = $("#home").getBoundingClientRect().top,
-        from = ($("#home .say").getBoundingClientRect().bottom - top) / h,
-        to = (panel.getBoundingClientRect().top - top) / h;
-      stage.fit(
-        w,
-        h,
-        tall
-          ? { home: [-0.02, from, 1.04, to - from], office: [-0.05, 0.38, 1.1, 0.5], laptop: [0, 0.36, 1, 0.54] }
-          : null,
-      );
+      const h = canvas.clientHeight,
+        { top, left } = says[0].getBoundingClientRect(),
+        page = sections[0].getBoundingClientRect().top,
+        right = w - left;
+      rests = says.map((el) => parseFloat(getComputedStyle(el).top));
+      if (tall) {
+        // Below the words, and exactly as wide as the page.
+        const box = (from, to) => ({ left, top: from, right, bottom: to });
+        stage.fit(w, h, {
+          home: box(says[0].getBoundingClientRect().bottom - page, panel.getBoundingClientRect().top - page),
+          office: box(0.38 * h, 0.88 * h),
+          laptop: box(0.36 * h, 0.9 * h),
+        });
+        panel.style.marginLeft = "";
+      } else {
+        // Beside the words. The desks end as far from the right edge of the window as the words begin from the left one.
+        const box = (from, y) => ({
+          left: left + from * (right - left),
+          top: top - page,
+          right,
+          bottom: h - 48,
+          x: 1,
+          y,
+        });
+        const [home] = stage.fit(w, h, { home: box(0.16, 1), office: box(0.2, 0.5), laptop: box(0.4, 0.5) });
+        panel.style.marginLeft = `${(home.left + home.right - panel.offsetWidth) / 2 - left}px`;
+      }
       scroll();
     };
     addEventListener("scroll", scroll, { passive: true });
@@ -119,12 +140,54 @@ const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   });
 }
 
-/* One picture of the app at a time: the one of the chosen feature. */
-$$(".tour button").forEach((b, i, all) =>
-  b.addEventListener("click", () =>
-    all.forEach((x, n) => {
-      x.setAttribute("aria-pressed", n === i);
-      x.closest("li").classList.toggle("on", n === i);
+/* One film of the app at a time: the one of the chosen feature, or on a phone the one on the screen. */
+{
+  const icons = { play: "M8 5v14l12-7z", pause: "M7 5h4v14H7zM14 5h4v14h-4z" };
+  const films = $$(".tour .film").map((box) => {
+    const button = $("button", box),
+      film = Object.assign(document.createElement("video"), { muted: true, loop: true, playsInline: true });
+    film.preload = "none";
+    film.setAttribute("aria-hidden", "true");
+    film.src = button.dataset.film;
+    $("img", box).after(film);
+    const label = () => {
+      const does = film.paused ? "play" : "pause";
+      button.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="${icons[does]}"/></svg>`;
+      button.setAttribute("aria-label", t[does]);
+    };
+    for (const event of ["play", "pause"]) film.addEventListener(event, label);
+    label();
+    button.hidden = false;
+    const it = { box, film, seen: false, wanted: !still };
+    button.addEventListener("click", () => {
+      it.wanted = film.paused;
+      run();
+    });
+    return it;
+  });
+  const run = () => {
+    for (const { box, film, seen, wanted } of films) {
+      // A browser that saves power may refuse. The picture stays then, and the button still plays it.
+      if (wanted && seen && getComputedStyle(box).visibility === "visible") film.play().catch(() => {});
+      else film.pause();
+    }
+  };
+  const look = new IntersectionObserver(
+    (changes) => {
+      for (const { target, isIntersecting } of changes) films.find((f) => f.box === target).seen = isIntersecting;
+      run();
+    },
+    { threshold: 0.5 },
+  );
+  for (const { box } of films) look.observe(box);
+  $$(".tour h3 button").forEach((b, i, all) =>
+    b.addEventListener("click", () => {
+      all.forEach((x, n) => {
+        x.setAttribute("aria-pressed", n === i);
+        x.closest("li").classList.toggle("on", n === i);
+      });
+      films[i].film.currentTime = 0;
+      run();
     }),
-  ),
-);
+  );
+}
