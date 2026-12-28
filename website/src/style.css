@@ -279,7 +279,7 @@ header a:hover {
 }
 #home h1 {
   max-width: 12.5em;
-  text-wrap: wrap;
+  text-wrap: balance;
 }
 .say > p {
   font-size: 19px;
@@ -291,7 +291,7 @@ header a:hover {
 }
 #home small {
   max-width: 26vw;
-  min-width: 300px;
+  text-wrap: balance;
 }
 #office .say,
 #laptop .say {
