@@ -4,6 +4,7 @@ import { ArrangeMap, LeavingWindow, MapWindow, MonitorMap, Overlay } from "../de
 import { mainOf } from "./arrange";
 import { ARROWS, monitorOf } from "./geometry";
 import { layoutItems, type Item } from "./items";
+import { isExternal } from "./setups";
 import type { Basics, Pins, Placing, Shown, Workspaces } from "./useScreen";
 
 /** `caption` is the line right under the displays. */
@@ -14,6 +15,7 @@ export function WindowMap({ screen, caption }: Props<Basics & Shown & Pins & Pla
   const { t, area, items, visible, drawn, shown, focus, isEmpty, icons, selected, hovered } = screen;
   const { map, fitRef, zoom, addDisplays, drag, toggle, remove, onWindowKey } = screen;
   const { live } = drag;
+  const { setHovered, preview } = screen;
   // A window dragged in from the list may not be on the map yet.
   const onMap = live && !live.outside ? items.filter((i) => visible.includes(i) || i.key === live.key) : visible;
   const isDragged = (w: Item) => live?.key === w.key && !live.outside;
@@ -27,8 +29,8 @@ export function WindowMap({ screen, caption }: Props<Basics & Shown & Pins & Pla
       monitors={shown.map((m) => ({
         key: m.key,
         name: m.name,
+        laptop: !isExternal(m),
         rect: m.frame,
-        visible: m.visible,
         size: `${m.frame.w} × ${m.frame.h}`,
         target: live?.target === m.key,
         hint: isEmpty ? t.addDisplays(drawn.length) : t.zoomIn(m.name),
@@ -61,6 +63,7 @@ export function WindowMap({ screen, caption }: Props<Basics & Shown & Pins & Pla
           detail={focus && `${Math.round(w.rect.w)} × ${Math.round(w.rect.h)}`}
           pinned={w.pinned}
           away={w.away}
+          moved={!!w.home}
           selected={w.key === selected || isDragged(w)}
           lit={w.key === hovered}
           dragging={isDragged(w)}
@@ -69,9 +72,11 @@ export function WindowMap({ screen, caption }: Props<Basics & Shown & Pins & Pla
           onMove={drag.move}
           onEnd={drag.end}
           onKey={(e) => onWindowKey(e, w)}
+          onHover={(on) => setHovered(on ? w.key : null)}
           onPin={() => (w.pinned ? remove(w) : toggle(w))}
         />
       ))}
+      {!live && preview.map((rect, i) => <Overlay key={i} kind="zone" area={area} rect={rect} />)}
       {live?.zone && <Overlay kind="zone" area={area} rect={live.zone} />}
       {live?.guides.map((g) => (
         <Overlay

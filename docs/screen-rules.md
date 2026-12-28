@@ -18,4 +18,6 @@ The first start is the one exception to the first rule: a dialog that goes from 
 
 `ui/app/App.test.tsx` checks the first six and the last three.
 
+A display on the map looks like the thing on the desk: a monitor on its stand, or a laptop. Windows are light sheets on it. One that is saved but not there is only an outline, never a dashed line. What is pointed at in the panel shows on the map: a window in the list lights up, and a position shows where the window would go. Things that move settle softly, and nothing moves for people who ask macOS for less motion. The colors, shadows and movements of all this are the variables at the top of `ui/design/design.css`, and nowhere else.
+
 What does the same looks the same. Tabs on the top line switch what is shown below them. Whatever sets something is a quiet gray field or button, 28 px high. Options stand side by side, and only a list as long as the languages opens as a menu. Small gray words name a group. Icons are 16 px next to words and 18 px in a square of their own.

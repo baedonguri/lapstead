@@ -1,7 +1,8 @@
 import { ArrowUUpLeftIcon, SidebarSimpleIcon } from "@phosphor-icons/react";
 import { Heading, Text, Theme } from "@radix-ui/themes";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { IconButton } from "./basics";
+import { useSlide } from "./slide";
 
 type ShellProps = { dark: boolean; top: ReactNode; left: ReactNode; right: ReactNode; children: ReactNode };
 
@@ -69,6 +70,7 @@ export function Panel({
   resting,
   head,
   footer,
+  picked,
   children,
 }: {
   side: "left" | "right";
@@ -78,8 +80,12 @@ export function Panel({
   /** Stays at the top while the rest scrolls. */
   head?: ReactNode;
   footer?: ReactNode;
+  /** The row that is open. Its background slides there from the last one. */
+  picked?: string;
   children: ReactNode;
 }) {
+  const scroll = useRef<HTMLDivElement>(null);
+  useSlide(scroll, ".row.active", picked);
   return (
     <aside className={`panel ${side}`} aria-label={label} inert={resting} data-tauri-drag-region>
       {head && (
@@ -87,7 +93,9 @@ export function Panel({
           {head}
         </div>
       )}
-      <div className="panel-scroll">{children}</div>
+      <div className="panel-scroll" ref={scroll}>
+        {children}
+      </div>
       {footer && <div className="panel-footer">{footer}</div>}
     </aside>
   );
