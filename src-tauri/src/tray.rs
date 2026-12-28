@@ -1,8 +1,8 @@
 //! The icon in the menu bar. It shows that the app is running and restores layouts without its window.
 
-use crate::arrivals::Press;
+use crate::arrivals::{press_from, press_id};
 use crate::worker::Worker;
-use lapstead_core::LayoutId;
+use lapstead_core::{LayoutId, Press};
 use serde::Deserialize;
 use std::sync::Mutex;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
@@ -50,7 +50,7 @@ pub fn create(app: &AppHandle) -> Result<()> {
             OPEN => crate::show(app),
             QUIT => app.exit(0),
             id => {
-                if let Some(press) = Press::from_id(id) {
+                if let Some(press) = press_from(id) {
                     app.state::<Worker>().press(press);
                 }
             }
@@ -87,7 +87,7 @@ fn menu(app: &AppHandle) -> Result<Menu<Wry>> {
     for (id, name, connected) in layouts {
         let name = if name.is_empty() { &words.laptop } else { &name };
         // An & would mark a keyboard shortcut.
-        menu.append(&line(&Press::Restore(id).id(), &name.replace('&', "&&"), connected)?)?;
+        menu.append(&line(&press_id(&Press::Restore(id)), &name.replace('&', "&&"), connected)?)?;
     }
     menu.append(&PredefinedMenuItem::separator(app)?)?;
     menu.append(&line(OPEN, &words.open, true)?)?;

@@ -5,6 +5,7 @@
 
 mod app;
 mod arrival;
+mod automation;
 mod drafts;
 mod error;
 mod geometry;
@@ -24,13 +25,13 @@ mod view;
 
 pub use app::App;
 pub use arrival::{Arrival, AutoRestore};
+pub use automation::{Automation, Effect, Event, Press, Reaction};
 pub use error::Error;
 pub use geometry::Rect;
 pub use ids::{LayoutId, PinId, WindowId};
 pub use model::{Layout, Look, Pin, SavedMonitor};
 pub use monitors::{Display, Monitor, Origins};
 pub use restoring::Restored;
-pub use unknown::{Patience, Wait};
 pub use view::{AppState, LayoutView, MonitorView, OpenView, PinView, Status};
 
 /// A window that is on screen right now. `id` stays the same for as long as the window exists.
