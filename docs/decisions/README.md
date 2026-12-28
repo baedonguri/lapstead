@@ -18,5 +18,6 @@ A decision is never rewritten. When one no longer holds, a new record says so an
 | 10  | [A system is one trait](0010-a-system-is-one-trait.md)                             |
 | 11  | [A request is a value](0011-a-request-is-a-value.md)                               |
 | 12  | [The app keeps what it acts on](0012-the-app-keeps-what-it-acts-on.md)             |
+| 13  | [A part of the screen names what it uses](0013-a-part-names-what-it-uses.md)       |
 
 To add one, copy the three headings of any record and take the next number.

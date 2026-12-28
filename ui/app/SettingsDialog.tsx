@@ -2,10 +2,10 @@ import { Button, Choice, Modal, Picker, Setting, Toggle } from "../design";
 import { languageNames, languages } from "./strings";
 import { errorText } from "./strings/errors";
 import { useLogin } from "./useLogin";
-import type { Screen } from "./useScreen";
+import type { Basics } from "./useScreen";
 
 type SettingsDialogProps = {
-  screen: Screen;
+  screen: Basics;
   open: boolean;
   onClose: () => void;
   /** Shows the first start again. */

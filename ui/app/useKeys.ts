@@ -1,9 +1,9 @@
 import { useEffect } from "react";
 import { ARROWS } from "./geometry";
-import type { Screen } from "./useScreen";
+import type { Basics, Placing, Shown, Workspaces } from "./useScreen";
 
 /** The keys that work anywhere in the window. */
-export function useKeys(screen: Screen, inDialog: boolean, openSettings: () => void) {
+export function useKeys(screen: Basics & Shown & Placing & Workspaces, inDialog: boolean, openSettings: () => void) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey && (e.key === "," || e.key === "n")) {

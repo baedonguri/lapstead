@@ -1,9 +1,9 @@
 import { AddButton, EmptyText, FixedRow, LayoutRow, Panel, PanelTitle, SettingsButton, Sortable } from "../design";
 import { detailOf } from "./setups";
-import type { Screen } from "./useScreen";
+import type { Basics, Shown, Workspaces } from "./useScreen";
 
 /** The left panel: the default layout, and below it the others in the order the person gave them. */
-export function LayoutList({ screen, onSettings }: { screen: Screen; onSettings: () => void }) {
+export function LayoutList({ screen, onSettings }: { screen: Basics & Shown & Workspaces; onSettings: () => void }) {
   const { t, desk, run, layout, standard, own, unsaved, dialog, open } = screen;
   const moveLayout = (from: number, to: number) => run(desk.ask({ type: "moveLayout", layout: own[from]!.id, to }));
   return (

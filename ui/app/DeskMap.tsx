@@ -4,13 +4,13 @@ import { ArrangeMap, LeavingWindow, MapWindow, MonitorMap, Overlay } from "../de
 import { mainOf } from "./arrange";
 import { ARROWS, monitorOf } from "./geometry";
 import { layoutItems, type Item } from "./items";
-import type { Screen } from "./useScreen";
+import type { Basics, Pins, Placing, Shown, Workspaces } from "./useScreen";
 
 /** `caption` is the line right under the displays. */
-type Props = { screen: Screen; caption: ReactNode };
+type Props<S> = { screen: S; caption: ReactNode };
 
 /** The displays with the windows on them. */
-export function WindowMap({ screen, caption }: Props) {
+export function WindowMap({ screen, caption }: Props<Basics & Shown & Pins & Placing & Workspaces>) {
   const { t, area, items, visible, drawn, shown, focus, isEmpty, icons, selected, hovered } = screen;
   const { map, fitRef, zoom, addDisplays, drag, toggle, remove, onWindowKey } = screen;
   const { live } = drag;
@@ -94,7 +94,7 @@ export function WindowMap({ screen, caption }: Props) {
 }
 
 /** The displays alone, to say where they stand. */
-export function DisplayMap({ screen, caption, layout }: Props & { layout: LayoutView }) {
+export function DisplayMap({ screen, caption, layout }: Props<Basics & Shown & Workspaces> & { layout: LayoutView }) {
   const { t, real, visible, icons, map, fitRef, arranging } = screen;
   /** The same windows where the displays really are, without the space for their names. */
   const leaving = layoutItems(

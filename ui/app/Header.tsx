@@ -1,9 +1,9 @@
 import type { LayoutView } from "../bridge";
 import { Button, Head, Views } from "../design";
 import { setups } from "./setups";
-import type { Screen } from "./useScreen";
+import type { Basics, Pins, Shown, Workspaces } from "./useScreen";
 
-type Props = { screen: Screen; layout: LayoutView };
+type Props = { screen: Basics & Shown & Pins & Workspaces; layout: LayoutView };
 
 /** The name of the layout, its two views, and what comes next. */
 export function Header({ screen, layout: l }: Props) {
