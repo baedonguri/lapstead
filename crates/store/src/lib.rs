@@ -4,13 +4,19 @@
 
 use lapstead_core::{Error, Layout, LayoutStore};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use std::fmt::Display;
 use std::fs::{self, DirBuilder, OpenOptions};
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
-/// Raise it when the shape of the file changes, and convert older files in `load`.
-const VERSION: u32 = 1;
+/// Turns a file of one version into the next. It gets everything in the file except `version`.
+type Step = fn(&mut Value) -> Result<(), String>;
+
+/// The way from every older version to this one: `STEPS[0]` reads version 1 and leaves version 2.
+/// When the shape of the file changes, add a step and a file like `tests/v1.json` for the version before.
+/// A step that was released stays as it is, because files of its version are out there.
+const STEPS: &[Step] = &[];
 
 /// Read first and alone, so a newer file is reported as newer, whatever else it holds.
 #[derive(Deserialize)]
@@ -26,11 +32,34 @@ struct LayoutsFile {
 
 pub struct JsonStore {
     path: PathBuf,
+    steps: &'static [Step],
 }
 
 impl JsonStore {
     pub fn new(path: PathBuf) -> Self {
-        Self { path }
+        Self { path, steps: STEPS }
+    }
+
+    /// The version this app writes.
+    fn version(&self) -> u32 {
+        self.steps.len() as u32 + 1
+    }
+
+    /// Brings an older file up to date, one version at a time. Answers whether anything changed.
+    fn convert(&self, file: &mut Value, from: u32) -> Result<bool, Error> {
+        if from == 0 || from > self.version() {
+            return Err(Error::BadVersion(from));
+        }
+        for step in &self.steps[from as usize - 1..] {
+            step(file).map_err(|e| unreadable(&e))?;
+        }
+        file["version"] = self.version().into();
+        Ok(from < self.version())
+    }
+
+    /// Where a file of an older version is kept once it was converted, so nothing is lost if a step was wrong.
+    fn kept(&self, version: u32) -> PathBuf {
+        self.path.with_extension(format!("v{version}.json"))
     }
 
     fn write(&self, text: &str) -> std::io::Result<()> {
@@ -99,15 +128,17 @@ impl LayoutStore for JsonStore {
             Err(e) => return Err(unreadable(&e)),
         };
         let FileVersion { version } = serde_json::from_str(&text).map_err(|e| unreadable(&e))?;
-        if version != VERSION {
-            return Err(Error::BadVersion(version));
+        let mut file: Value = serde_json::from_str(&text).map_err(|e| unreadable(&e))?;
+        if self.convert(&mut file, version)? {
+            // The next save replaces the file, so the old one is put aside first.
+            fs::copy(&self.path, self.kept(version)).map_err(|e| unreadable(&e))?;
         }
-        let file: LayoutsFile = serde_json::from_str(&text).map_err(|e| unreadable(&e))?;
+        let file: LayoutsFile = serde_json::from_value(file).map_err(|e| unreadable(&e))?;
         Ok(file.layouts)
     }
 
     fn save(&mut self, layouts: &[Layout]) -> Result<(), Error> {
-        let file = LayoutsFile { version: VERSION, layouts: layouts.to_vec() };
+        let file = LayoutsFile { version: self.version(), layouts: layouts.to_vec() };
         let text = serde_json::to_string_pretty(&file).map_err(|e| failed(&e))?;
         // JSON has no NaN: it would be written as null and lock the person out of every layout.
         serde_json::from_str::<LayoutsFile>(&text).map_err(|e| failed(&e))?;
@@ -164,7 +195,7 @@ mod tests {
         assert_eq!(JsonStore::new(path).load(), Err(Error::BadVersion(2)));
     }
 
-    /// The file people have on disk. If this fails, the format changed: raise `VERSION` and convert.
+    /// The file people have on disk. If this fails, the format changed: add a step to `STEPS`.
     #[test]
     fn version_1_files_stay_readable() {
         let dir = tempfile::tempdir().unwrap();
@@ -174,8 +205,53 @@ mod tests {
         let layouts = s.load().unwrap();
         assert_eq!((layouts[0].name.as_str(), layouts[0].pins[0].app.as_str()), ("Office", "Notes"));
         s.save(&layouts).unwrap();
-        let json = |text: &str| serde_json::from_str::<serde_json::Value>(text).unwrap();
+        let json = |text: &str| serde_json::from_str::<Value>(text).unwrap();
         assert_eq!(json(&fs::read_to_string(&path).unwrap()), json(include_str!("../tests/v1.json")));
+    }
+
+    /// What a later version could do: `name` becomes `title`, then every layout gets a color.
+    const LATER: &[Step] = &[
+        |file| {
+            for layout in file["layouts"].as_array_mut().ok_or("no layouts")? {
+                layout["title"] = layout["name"].take();
+            }
+            Ok(())
+        },
+        |file| {
+            for layout in file["layouts"].as_array_mut().ok_or("no layouts")? {
+                layout["color"] = "blue".into();
+            }
+            Ok(())
+        },
+    ];
+
+    #[test]
+    fn an_older_file_is_converted_step_by_step_and_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("layouts.json");
+        let later = JsonStore { path: path.clone(), steps: LATER };
+        let (v1, v2) =
+            (r#"{"version":1,"layouts":[{"name":"Office"}]}"#, r#"{"version":2,"layouts":[{"title":"Home"}]}"#);
+        for (text, version, title) in [(v1, 1, "Office"), (v2, 2, "Home")] {
+            let mut file: Value = serde_json::from_str(text).unwrap();
+            assert_eq!(later.convert(&mut file, version), Ok(true));
+            let layout = &file["layouts"][0];
+            assert_eq!(
+                (file["version"].as_u64(), layout["title"].as_str(), layout["color"].as_str()),
+                (Some(3), Some(title), Some("blue"))
+            );
+        }
+        let mut newest = serde_json::json!({ "version": 3, "layouts": [] });
+        assert_eq!(later.convert(&mut newest.clone(), 3), Ok(false));
+        assert_eq!(later.convert(&mut newest, 4), Err(Error::BadVersion(4)));
+        assert_eq!(later.convert(&mut newest, 0), Err(Error::BadVersion(0)));
+
+        // The layouts of version 1 can't be read as what this app saves, but the file was put aside before that.
+        fs::write(&path, v1).unwrap();
+        let mut later = later;
+        assert!(later.load().is_err());
+        assert_eq!(fs::read_to_string(dir.path().join("layouts.v1.json")).unwrap(), v1);
+        assert_eq!(fs::read_to_string(&path).unwrap(), v1);
     }
 
     #[test]

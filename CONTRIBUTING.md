@@ -38,7 +38,7 @@ cargo clippy --workspace --all-targets -- -D warnings   # needs macOS
 - **A new request** needs a command in `src-tauri/src/commands.rs`, its name in `main.rs`, and the same method in `desk.ts`, `tauri.ts` and `fake.ts` of `ui/bridge`.
 - **A new error** is a variant of `Error` in `crates/core/src/error.rs`, never a sentence. Run `cargo test`, and TypeScript lists every language that misses it.
 - **A new text** goes into every file of `ui/app/strings`, see [docs/languages.md](docs/languages.md).
-- **A new shape of `layouts.json`** needs a higher `VERSION` in `crates/store` and a conversion. People's files must stay readable.
+- **A new shape of `layouts.json`** needs a step in `STEPS` of `crates/store` that converts the version before, and a file of that version in its tests. People's files must stay readable.
 - **A change on screen** follows the [screen rules](docs/screen-rules.md).
 
 ## Names and comments
