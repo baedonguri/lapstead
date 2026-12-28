@@ -81,20 +81,7 @@ fn main() {
             _ => {}
         })
         .invoke_handler(tauri::generate_handler![
-            commands::get_state,
-            commands::create_layout,
-            commands::edit_layout,
-            commands::set_monitors,
-            commands::move_layout,
-            commands::rename_layout,
-            commands::delete_layout,
-            commands::pin,
-            commands::pin_at,
-            commands::unpin,
-            commands::set_pin_rects,
-            commands::arrange,
-            commands::restore,
-            commands::undo,
+            commands::ask,
             commands::set_arrivals,
             commands::set_menu_words,
             commands::opens_at_login,

@@ -13,11 +13,11 @@ const at = (revision: number): AppState => ({
   canUndo: true,
 });
 
-/** A desk that only answers `getState`, with whatever revision is current. */
+/** A desk that answers every request with whatever revision is current. */
 function setup() {
   const now = { revision: 1, push: (_: AppState) => {} };
   const desk = {
-    getState: async () => ({ state: at(now.revision), value: null }),
+    ask: async () => ({ state: at(now.revision), value: null }),
     onState: (listener: (state: AppState) => void) => ((now.push = listener), () => {}),
   } as unknown as Desk;
   return { now, ...renderHook(() => useDesk(desk)) };

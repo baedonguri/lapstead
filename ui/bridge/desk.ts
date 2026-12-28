@@ -1,12 +1,21 @@
-import type { LayoutId } from "./types/LayoutId";
-import type { Look } from "./types/Look";
-import type { PinId } from "./types/PinId";
 import type { AppState } from "./types/AppState";
+import type { LayoutId } from "./types/LayoutId";
+import type { Request } from "./types/Request";
 import type { Restored } from "./types/Restored";
-import type { Rect } from "./types/Rect";
-import type { WindowId } from "./types/WindowId";
 
 export type Reply<T = null> = { state: AppState; value: T };
+
+/** What a request answers with besides the state, as `carry_out` in `crates/core/src/request.rs` decides. */
+type Values = {
+  createLayout: LayoutId;
+  /** How many pinned windows changed display. */
+  setMonitors: number;
+  /** How many windows refused to move. */
+  setPinRects: number;
+  restore: Restored;
+};
+/** Null for a request that is not named in `Values`. */
+export type Value<R extends Request> = R["type"] extends keyof Values ? Values[R["type"]] : null;
 
 /** What to do when displays get connected, with the sentences for notifications, `{name}` and `{n}` to fill in. */
 export type Arrivals = {
@@ -39,24 +48,8 @@ export type MenuWords = { laptop: string; restore: string; noLayouts: string; op
 
 /** Everything the screen may ask for. Failures reject with a `DeskError`. */
 export interface Desk {
-  getState(): Promise<Reply>;
-  createLayout(look: Look): Promise<Reply<LayoutId>>;
-  editLayout(layout: LayoutId, look: Look): Promise<Reply>;
-  moveLayout(layout: LayoutId, to: number): Promise<Reply>;
-  /** The displays connected now, or those of another layout. Answers with how many pinned windows changed display. */
-  setMonitors(layout: LayoutId, from: LayoutId | null): Promise<Reply<number>>;
-  renameLayout(layout: LayoutId, name: string): Promise<Reply>;
-  deleteLayout(layout: LayoutId): Promise<Reply>;
-  pin(layout: LayoutId, windows: WindowId[]): Promise<Reply>;
-  /** Pins a window and moves it there, in one undo step. */
-  pinAt(layout: LayoutId, window: WindowId, rect: Rect): Promise<Reply>;
-  unpin(layout: LayoutId, pin: PinId): Promise<Reply>;
-  /** Several at once are one undo step. Answers with how many windows refused to move. */
-  setPinRects(layout: LayoutId, rects: [pin: PinId, rect: Rect][]): Promise<Reply<number>>;
-  /** The top left corner of each display, by key. Changes macOS too while they are connected. */
-  arrange(layout: LayoutId, origins: Record<string, [number, number]>): Promise<Reply>;
-  restore(layout: LayoutId): Promise<Reply<Restored>>;
-  undo(): Promise<Reply>;
+  /** Everything about workspaces and windows. `Request` is generated from the Rust type of the same name. */
+  ask<R extends Request>(request: R): Promise<Reply<Value<R>>>;
   setArrivals(arrivals: Arrivals): Promise<void>;
   setMenuWords(words: MenuWords): Promise<void>;
   /** Null when it was turned off in System Settings, which is then the only place to allow it. */
