@@ -16,7 +16,7 @@ It is in early development. Windows on other desktops (Spaces) are left alone fo
 
 ## Quick start
 
-Runs on macOS 14 or later, on Apple silicon and Intel.
+Runs on macOS 14 or later, on Apple silicon and Intel. It has not been tried on macOS 14 itself yet.
 
 1. Download [Lapstead.dmg](https://github.com/baedonguri/lapstead/releases/latest/download/Lapstead.dmg), open it and drag Lapstead into Applications.
 2. Open Lapstead. macOS blocks it, because it [isn't registered with Apple](docs/release.md#why-macos-blocks-the-first-start). Click Done, then **Open Anyway** in System Settings, Privacy & Security. A new download needs this again.
