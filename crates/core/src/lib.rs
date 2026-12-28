@@ -1,58 +1,81 @@
 //! The rules of Lapstead. Knows nothing about Tauri, macOS or files:
-//! the outside world comes in through the [`Desktop`] and [`LayoutStore`] traits.
+//! the outside world comes in through the [`Desktop`], [`LayoutStore`], [`SettingsStore`] and [`Platform`] traits.
+
+#![forbid(unsafe_code)]
 
 mod app;
 mod arrival;
+mod automation;
 mod drafts;
+mod error;
 mod geometry;
+mod history;
+mod ids;
+mod library;
 mod matching;
 mod model;
 mod monitors;
 mod opened;
+mod pinning;
+mod platform;
+mod request;
+mod restoring;
+mod session;
+mod settings;
+mod sight;
 mod unknown;
 mod view;
 
-pub use app::{App, Restored};
+pub use app::App;
 pub use arrival::{Arrival, AutoRestore};
+pub use automation::{Automation, Effect, Event, Press, Reaction};
+pub use error::Error;
 pub use geometry::Rect;
+pub use ids::{LayoutId, PinId, WindowId};
 pub use model::{Layout, Look, Pin, SavedMonitor};
 pub use monitors::{Display, Monitor, Origins};
-pub use unknown::{Patience, Wait};
+pub use platform::{Notice, Platform, Signal};
+pub use request::{Answer, Request};
+pub use restoring::Restored;
+pub use settings::{Settings, SettingsStore};
 pub use view::{AppState, LayoutView, MonitorView, OpenView, PinView, Status};
 
 /// A window that is on screen right now. `id` stays the same for as long as the window exists.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Window {
-    pub id: u32,
+    pub id: WindowId,
     pub bundle_id: String,
     pub app: String,
     pub title: String,
     pub frame: Rect,
 }
 
+/// One look at the desktop.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Scan {
     pub windows: Vec<Window>,
     /// Windows seen earlier that still exist but are not on screen (another desktop, minimized).
-    pub away: Vec<u32>,
+    pub away: Vec<WindowId>,
     /// Bundle IDs of running apps.
     pub running: Vec<String>,
 }
 
+/// The Mac as this crate needs it: its displays and the windows on them.
 pub trait Desktop {
     fn has_access(&self) -> bool;
     fn displays(&mut self) -> Vec<Display>;
     /// Changes how the displays are arranged, in the system too. Each one is named by its current frame.
     /// Returns once `displays` reports the change.
-    fn move_displays(&mut self, moves: &[(Rect, (f64, f64))]) -> Result<(), String>;
+    fn move_displays(&mut self, moves: &[(Rect, (f64, f64))]) -> Result<(), Error>;
     fn scan(&mut self) -> Scan;
     /// Moves and resizes a window, then returns the frame it really ended up with.
-    fn move_window(&mut self, id: u32, to: Rect) -> Result<Rect, String>;
+    fn move_window(&mut self, id: WindowId, to: Rect) -> Result<Rect, Error>;
     /// Starts an app without bringing it to the front.
-    fn open_app(&mut self, bundle_id: &str) -> Result<(), String>;
+    fn open_app(&mut self, bundle_id: &str) -> Result<(), Error>;
 }
 
+/// Where layouts are kept. [`SettingsStore`] is its other half.
 pub trait LayoutStore {
-    fn load(&mut self) -> Result<Vec<Layout>, String>;
-    fn save(&mut self, layouts: &[Layout]) -> Result<(), String>;
+    fn load(&mut self) -> Result<Vec<Layout>, Error>;
+    fn save(&mut self, layouts: &[Layout]) -> Result<(), Error>;
 }

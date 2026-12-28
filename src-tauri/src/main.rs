@@ -1,17 +1,16 @@
-#[cfg(not(target_os = "macos"))]
-compile_error!("Lapstead runs on macOS only.");
+//! Starts the app and connects its parts: window, menu bar, notifications and the worker thread.
 
 mod arrivals;
 mod commands;
 #[cfg(feature = "measure")]
 mod measure;
+mod system;
 mod tray;
 mod worker;
 
-use arrivals::Press;
-use lapstead_mac::Mac;
+use lapstead_core::{Platform, Signal};
 use lapstead_store::JsonStore;
-use objc2_foundation::MainThreadMarker;
+use system::Host;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, WindowEvent};
 use worker::Worker;
 
@@ -27,16 +26,15 @@ fn main() {
             let file = app.path().home_dir()?.join(".config").join(folder).join("layouts.json");
             #[cfg(feature = "measure")]
             let file = measure::layouts_file();
-            let main = MainThreadMarker::new().expect("setup runs on the main thread");
-            let at_login = lapstead_mac::started_at_login(main);
+            let at_login = Host.started_at_login();
             tray::create(app.handle())?;
             let handle = app.handle().clone();
             let menu = app.handle().clone();
-            // The accessibility elements in `Mac` must stay on the thread that made them.
+            // The desktop must stay on the thread that made it, so the worker makes it.
             #[cfg(not(feature = "measure"))]
-            let desktop = Mac::new;
+            let desktop = || Host.desktop();
             #[cfg(feature = "measure")]
-            let desktop = || measure::Timed(Mac::new());
+            let desktop = || measure::Timed(Host.desktop());
             let worker = Worker::start(
                 at_login,
                 move || lapstead_core::App::new(desktop(), JsonStore::new(file)),
@@ -47,21 +45,22 @@ fn main() {
             )?;
             app.manage(worker);
             let handle = app.handle().clone();
-            lapstead_mac::on_displays_changed(main, move || handle.state::<Worker>().displays_changed());
-            let handle = app.handle().clone();
-            lapstead_mac::on_app_started(main, move |id| handle.state::<Worker>().app_started(id));
-            let handle = app.handle().clone();
-            lapstead_mac::on_press(move |id| match id {
-                Some(id) => {
-                    if let Some(press) = Press::from_id(&id) {
-                        handle.state::<Worker>().press(press);
+            Host.listen(move |signal| {
+                let worker = handle.state::<Worker>();
+                match signal {
+                    Signal::DisplaysChanged => worker.displays_changed(),
+                    Signal::AppStarted(id) => worker.app_started(id),
+                    Signal::NoticePressed(Some(id)) => {
+                        if let Some(press) = arrivals::press_from(&id) {
+                            worker.press(press);
+                        }
                     }
+                    Signal::NoticePressed(None) => show(&handle),
                 }
-                None => show(&handle),
             });
             // At login it only waits for displays, so its window would be in the way.
+            // Access is asked for where the screen explains why.
             if !at_login {
-                lapstead_mac::request_access();
                 show(app.handle());
             }
             #[cfg(feature = "measure")]
@@ -82,20 +81,7 @@ fn main() {
             _ => {}
         })
         .invoke_handler(tauri::generate_handler![
-            commands::get_state,
-            commands::create_layout,
-            commands::edit_layout,
-            commands::set_monitors,
-            commands::move_layout,
-            commands::rename_layout,
-            commands::delete_layout,
-            commands::pin,
-            commands::unpin,
-            commands::set_pin_rects,
-            commands::arrange,
-            commands::move_open,
-            commands::restore,
-            commands::undo,
+            commands::ask,
             commands::set_arrivals,
             commands::set_menu_words,
             commands::opens_at_login,

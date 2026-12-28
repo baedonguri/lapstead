@@ -1,0 +1,28 @@
+name: Something doesn't work
+description: A window in the wrong place, a display that isn't recognized, a crash
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: If a window is involved, name its app. Leave out window titles you want to keep private.
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it too?
+      placeholder: |
+        1. Connect …
+        2. Click …
+  - type: input
+    id: versions
+    attributes:
+      label: Versions of Lapstead and macOS
+      placeholder: Lapstead 0.1.0, macOS 26.1, Apple silicon
+    validations: { required: true }
+  - type: input
+    id: displays
+    attributes:
+      label: Displays
+      placeholder: Built-in and one 27" 4K over USB-C

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
+import { errorText } from "./errors";
 import { languages, strings, systemLanguage, type Language } from ".";
 
 const others = languages.filter((l) => l !== "en");
@@ -11,26 +12,11 @@ const texts = (words: object, path = ""): [string, string][] =>
   );
 const marks = (text: string) => [...text.matchAll(/\{\w+\}/g)].map((m) => m[0]).sort();
 
-test("every error Rust can answer with is translated", () => {
-  const files = [
-    "crates/core/src/app.rs",
-    "crates/mac/src/apps.rs",
-    "crates/mac/src/lib.rs",
-    "crates/mac/src/login.rs",
-    "crates/store/src/lib.rs",
-    "src-tauri/src/worker.rs",
-  ];
-  const error =
-    /(?:Err\(|ok_or\(|ok_or_else\(\|\||map_err\(\|\w\||let unreadable = \|e\||(?:STOPPED|NO_ACCESS): &str =)\s*(?:format!\(\s*)?"([^"]+)"/g;
-  const found = files.flatMap((f) =>
-    [...readFileSync(f, "utf8").matchAll(error)].map((m) => m[1]!.replace(/\{\w*\}/g, "X")),
-  );
-  expect(found.length).toBeGreaterThan(15);
-  for (const l of others) expect([l, found.filter((e) => strings[l].error(e) === e)]).toEqual([l, []]);
-});
-
-test("a name in an error is kept as it is", () => {
-  expect(strings.fr.error("A workspace named $& $1 already exists.")).toContain("$& $1");
+test("a failure is told in the language of the app, with names as they are", () => {
+  expect(errorText(strings.ko.errors, { code: "windowClosed" })).toBe("이미 닫힌 창입니다.");
+  expect(errorText(strings.fr.errors, { code: "nameTaken", detail: "$& $1" })).toContain("$& $1");
+  expect(errorText(strings.de.errors, "invalid args")).toBe("invalid args");
+  expect(errorText(strings.de.errors, new Error("no answer"))).toBe("Error: no answer");
 });
 
 test("no text is empty, and {name} and {n} are where Rust fills them in", () => {
@@ -38,7 +24,7 @@ test("no text is empty, and {name} and {n} are where Rust fills them in", () => 
   for (const l of others)
     for (const [path, text] of texts(strings[l])) {
       expect([l, path, text.trim()]).not.toEqual([l, path, ""]);
-      expect([l, path, marks(text)]).toEqual([l, path, marks(en.get(path)!)]);
+      expect([l, path, marks(text)]).toEqual([l, path, marks(en.get(path) ?? "")]);
     }
 });
 
@@ -61,5 +47,5 @@ test("follows the language of macOS", () => {
 test("macOS knows every language of the app", () => {
   const plist = readFileSync("src-tauri/Info.plist", "utf8");
   const listed = /<array>([\s\S]*)<\/array>/.exec(plist)![1]!.matchAll(/<string>(.*)<\/string>/g);
-  expect([...listed].map((m) => m[1]).sort()).toEqual([...languages].sort());
+  expect([...listed].map((m) => m[1]!).sort()).toEqual([...languages].sort());
 });

@@ -1,15 +1,24 @@
-import type { Look } from "./types/Look";
 import type { AppState } from "./types/AppState";
+import type { LayoutId } from "./types/LayoutId";
+import type { Request } from "./types/Request";
 import type { Restored } from "./types/Restored";
-import type { Rect } from "./types/Rect";
 
 export type Reply<T = null> = { state: AppState; value: T };
 
-/** What to do when displays get connected, with the sentences for notifications, `{name}` and `{n}` to fill in. */
+/** What a request answers with besides the state, as `carry_out` in `crates/core/src/request.rs` decides. */
+type Values = {
+  createLayout: LayoutId;
+  /** How many pinned windows changed display. */
+  setMonitors: number;
+  /** How many windows refused to move. */
+  setPinRects: number;
+  restore: Restored;
+};
+/** Null for a request that is not named in `Values`. */
+export type Value<R extends Request> = R["type"] extends keyof Values ? Values[R["type"]] : null;
+
+/** The sentences for notifications, `{name}` and `{n}` to fill in. */
 export type Arrivals = {
-  auto: "on" | "ask" | "off";
-  /** Also put the windows of apps that start later in place. */
-  place: boolean;
   /** The name of the default layout, here and in the menu. */
   laptop: string;
   askTitle: string;
@@ -34,25 +43,11 @@ export type Arrivals = {
 /** The words of the menu in the menu bar. */
 export type MenuWords = { laptop: string; restore: string; noLayouts: string; open: string; quit: string };
 
-/** Everything the screen may ask for. Failures reject with a sentence to show. */
+/** Everything the screen may ask for. Failures reject with a `DeskError`. */
 export interface Desk {
-  getState(): Promise<Reply>;
-  createLayout(look: Look): Promise<Reply<string>>;
-  editLayout(layout: string, look: Look): Promise<Reply>;
-  moveLayout(layout: string, to: number): Promise<Reply>;
-  /** The displays connected now, or those of another layout. Answers with how many pinned windows changed display. */
-  setMonitors(layout: string, from: string | null): Promise<Reply<number>>;
-  renameLayout(layout: string, name: string): Promise<Reply>;
-  deleteLayout(layout: string): Promise<Reply>;
-  pin(layout: string, windows: number[]): Promise<Reply>;
-  unpin(layout: string, pin: string): Promise<Reply>;
-  /** Several at once are one undo step. Answers with how many windows refused to move. */
-  setPinRects(layout: string, rects: [pin: string, rect: Rect][]): Promise<Reply<number>>;
-  /** The top left corner of each display, by key. Changes macOS too while they are connected. */
-  arrange(layout: string, origins: Record<string, [number, number]>): Promise<Reply>;
-  moveOpen(window: number, rect: Rect): Promise<Reply>;
-  restore(layout: string): Promise<Reply<Restored>>;
-  undo(): Promise<Reply>;
+  /** Everything about workspaces and windows. `Request` is generated from the Rust type of the same name. */
+  ask<R extends Request>(request: R): Promise<Reply<Value<R>>>;
+  /** Started at login, the app does nothing by itself before the first of these. */
   setArrivals(arrivals: Arrivals): Promise<void>;
   setMenuWords(words: MenuWords): Promise<void>;
   /** Null when it was turned off in System Settings, which is then the only place to allow it. */

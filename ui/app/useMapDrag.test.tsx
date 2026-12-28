@@ -6,7 +6,7 @@ import { useMapDrag } from "./useMapDrag";
 
 const area = { x: 0, y: 0, w: 1000, h: 1000 };
 const monitors = [{ key: "m", name: "M", frame: area, visible: area }];
-const commit = vi.fn(async () => {});
+const commit = vi.fn<() => Promise<void>>(async () => {});
 
 function Map({ windows }: { windows: string[] }) {
   const map = useRef<HTMLDivElement>(null);

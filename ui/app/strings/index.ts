@@ -40,3 +40,8 @@ export function systemLanguage(preferred: readonly string[]): Language {
   }
   return "en";
 }
+
+/** English first, then the language of macOS, so most people find theirs without reading the whole list. */
+export function languagesFor(preferred: readonly string[]): Language[] {
+  return [...new Set<Language>(["en", systemLanguage(preferred), ...languages])];
+}

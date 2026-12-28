@@ -1,12 +1,14 @@
-use crate::Rect;
+//! What gets saved.
+
+use crate::{LayoutId, PinId, Rect};
 use serde::{Deserialize, Serialize};
 
-/// What gets saved. A layout is a monitor setup and the windows pinned on it.
+/// A monitor setup and the windows pinned on it.
 /// A new one has no monitors until the person adds them.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Layout {
-    pub id: String,
+    pub id: LayoutId,
     /// Empty for the default layout, see [`Layout::is_default`].
     pub name: String,
     /// The name of an icon in the interface. Missing means the standard one.
@@ -41,7 +43,7 @@ pub struct SavedMonitor {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Pin {
-    pub id: String,
+    pub id: PinId,
     pub bundle_id: String,
     pub app: String,
     pub title: String,

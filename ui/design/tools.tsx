@@ -46,7 +46,14 @@ export const Notice = ({ text, children }: { text: string; children: ReactNode }
   </div>
 );
 
-type TileButton = { name: string; parts: Rect[]; active: boolean; onPick: () => void };
+type TileButton = {
+  name: string;
+  parts: Rect[];
+  active: boolean;
+  onPick: () => void;
+  /** Pointed at, or not any more: the map shows what it would do. */
+  onPreview: (on: boolean) => void;
+};
 
 /** Pictures of places with their names, so nobody has to guess what a picture means. */
 export const Tiles = ({ tiles }: { tiles: TileButton[] }) => (
@@ -57,7 +64,12 @@ export const Tiles = ({ tiles }: { tiles: TileButton[] }) => (
         type="button"
         className={t.active ? "tile active" : "tile"}
         aria-pressed={t.active}
-        onClick={t.onPick}
+        onPointerEnter={() => t.onPreview(true)}
+        onPointerLeave={() => t.onPreview(false)}
+        onClick={() => {
+          t.onPreview(false);
+          t.onPick();
+        }}
       >
         <TileIcon parts={t.parts} />
         <span>{t.name}</span>

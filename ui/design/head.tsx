@@ -1,6 +1,7 @@
 import { LayoutIcon, ListBulletsIcon, MonitorIcon, SlidersHorizontalIcon, type Icon } from "@phosphor-icons/react";
 import { Heading, Tabs, Text } from "@radix-ui/themes";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
+import { useSlide } from "./slide";
 
 type View = "windows" | "displays" | "list" | "details";
 const MARKS: Record<View, Icon> = {
@@ -18,21 +19,26 @@ type ViewsProps<V> = {
 };
 
 /** Switches what is shown below it, always as tabs on the line at the top. A `Choice` sets a value instead. */
-export const Views = <V extends View>({ label, view, views, disabled, onPick }: ViewsProps<V>) => (
-  <Tabs.Root className="views" value={view} onValueChange={(v) => onPick(v as V)}>
-    <Tabs.List aria-label={label}>
-      {views.map(([key, name]) => {
-        const Mark: Icon = MARKS[key];
-        return (
-          <Tabs.Trigger key={key} value={key} disabled={disabled}>
-            <Mark size={16} />
-            {name}
-          </Tabs.Trigger>
-        );
-      })}
-    </Tabs.List>
-  </Tabs.Root>
-);
+export function Views<V extends View>({ label, view, views, disabled, onPick }: ViewsProps<V>) {
+  const ref = useRef<HTMLDivElement>(null);
+  useSlide(ref, view);
+  return (
+    <Tabs.Root ref={ref} className="views" value={view} onValueChange={(v) => onPick(v as V)}>
+      <Tabs.List aria-label={label}>
+        {views.map(([key, name]) => {
+          const Mark: Icon = MARKS[key];
+          return (
+            <Tabs.Trigger key={key} value={key} disabled={disabled}>
+              <Mark size={16} />
+              {name}
+              {key === view && <i className="slide" />}
+            </Tabs.Trigger>
+          );
+        })}
+      </Tabs.List>
+    </Tabs.Root>
+  );
+}
 
 type HeadProps = {
   title: string;
