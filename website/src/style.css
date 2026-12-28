@@ -237,10 +237,12 @@ header nav {
 header a:hover {
   text-decoration: underline;
 }
-.brand {
-  font-weight: 850;
-  font-size: 21px;
-  letter-spacing: -0.03em;
+.logo {
+  display: block;
+  height: 28px;
+}
+.logo .pane {
+  fill: light-dark(#ff6614, #ff7e33);
 }
 .place {
   position: relative;
