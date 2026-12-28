@@ -1,6 +1,10 @@
-//! What the screen gets to see. `cargo test` turns these types into `ui/bridge/types`.
+//! What the screen gets to see, and how it is put together from the parts of the app.
+//! `cargo test` turns these types into `ui/bridge/types`.
 
-use crate::{Error, Rect};
+use crate::matching::Match;
+use crate::monitors::misplaced;
+use crate::sight::TOLERANCE;
+use crate::{App, Desktop, Error, Layout, LayoutId, LayoutStore, Monitor, PinId, Rect, Window, WindowId};
 use serde::Serialize;
 
 /// Everything the screen needs, sent as a whole. A higher `revision` is newer.
@@ -32,7 +36,7 @@ pub struct MonitorView {
 #[cfg_attr(test, derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct LayoutView {
-    pub id: String,
+    pub id: LayoutId,
     pub name: String,
     pub icon: Option<String>,
     pub open_apps: bool,
@@ -55,7 +59,7 @@ pub struct LayoutView {
 #[cfg_attr(test, derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct PinView {
-    pub id: String,
+    pub id: PinId,
     pub bundle_id: String,
     pub app: String,
     pub title: String,
@@ -73,7 +77,7 @@ pub struct PinView {
 #[cfg_attr(test, derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct OpenView {
-    pub id: u32,
+    pub id: WindowId,
     pub bundle_id: String,
     pub app: String,
     pub title: String,
@@ -91,4 +95,105 @@ pub enum Status {
     NotRunning,
     /// The layout is not connected, or there is no permission to look.
     Unknown,
+}
+
+impl<D: Desktop, S: LayoutStore> App<D, S> {
+    /// The current state. The revision goes up only when something changed.
+    pub fn state(&mut self) -> AppState {
+        let mut next = AppState {
+            revision: self.last.revision,
+            has_access: self.sight.has_access(),
+            store_error: self.library.error().cloned(),
+            monitors: self.sight.monitors().iter().map(monitor_view).collect(),
+            layouts: self.library.layouts().iter().chain(&self.drafts).map(|l| self.layout_view(l)).collect(),
+            can_undo: !self.history.is_empty(),
+        };
+        if next != self.last || next.revision == 0 {
+            next.revision += 1;
+            self.last = next;
+        }
+        self.last.clone()
+    }
+
+    fn layout_view(&self, l: &Layout) -> LayoutView {
+        let connected = self.sight.is_connected(l);
+        let matches = self.sight.matches(l);
+        let pins = self
+            .sight
+            .targets(l)
+            .into_iter()
+            .zip(&matches)
+            .map(|((pin, target), m)| {
+                let (status, title) = match m {
+                    _ if !connected || !self.sight.has_access() => (Status::Unknown, &pin.title),
+                    Match::On(i) | Match::Guess(i) => {
+                        let w = &self.sight.windows()[*i];
+                        let there = w.frame.near(&target, TOLERANCE);
+                        (if there { Status::InPlace } else { Status::Moved }, &w.title)
+                    }
+                    _ if self.sight.is_running(pin) => (Status::NotVisible, &pin.title),
+                    _ => (Status::NotRunning, &pin.title),
+                };
+                let now = match m {
+                    Match::On(i) | Match::Guess(i) if status != Status::Unknown => {
+                        Some(open_view(&self.sight.windows()[*i]))
+                    }
+                    _ => None,
+                };
+                PinView {
+                    id: pin.id.clone(),
+                    bundle_id: pin.bundle_id.clone(),
+                    app: pin.app.clone(),
+                    title: title.clone(),
+                    rect: target,
+                    now,
+                    guessed: matches!(m, Match::Guess(_)),
+                    status,
+                }
+            })
+            .collect();
+        let monitors = self.sight.monitors_of(l);
+        let open = self.open_windows(l);
+        LayoutView {
+            id: l.id.clone(),
+            name: l.name.clone(),
+            icon: l.icon.clone(),
+            open_apps: l.open_apps,
+            is_default: l.is_default(),
+            saved: self.library.layouts().iter().any(|saved| saved.id == l.id),
+            connected,
+            monitors: monitors.iter().map(monitor_view).collect(),
+            displays_moved: misplaced(&l.monitors, self.sight.monitors()).is_some(),
+            pins,
+            open,
+        }
+    }
+
+    /// The windows that could still be pinned, each where it would go.
+    fn open_windows(&self, l: &Layout) -> Vec<OpenView> {
+        let monitors = self.sight.monitors_of(l);
+        let connected = self.sight.is_connected(l);
+        let mut open: Vec<OpenView> = self
+            .sight
+            .loose(l)
+            .into_iter()
+            .filter_map(|i| {
+                let w = &self.sight.windows()[i];
+                let (m, share) = self.sight.place(w, monitors)?;
+                let rect = if connected { w.frame } else { share.from_ratio(&m.visible) };
+                Some(OpenView { rect, ..open_view(w) })
+            })
+            .collect();
+        // Ids grow in the order windows were first seen, so a new one never pushes the others down.
+        open.sort_by_key(|w| w.id);
+        open
+    }
+}
+
+fn monitor_view(m: &Monitor) -> MonitorView {
+    MonitorView { key: m.key.clone(), name: m.name.clone(), frame: m.frame, visible: m.visible }
+}
+
+fn open_view(w: &Window) -> OpenView {
+    OpenView { id: w.id, bundle_id: w.bundle_id.clone(), app: w.app.clone(), title: w.title.clone(), rect: w.frame }
 }
