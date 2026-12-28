@@ -55,6 +55,7 @@ cargo clippy --workspace --all-targets -- -D warnings   # needs macOS
 - **A new setting** belongs in `Settings` (`crates/core/src/settings.rs`) when the app acts on it while no window is open, and in `ui/app/useSettings.ts` when it only changes how the screen looks.
 - **A change on screen** follows the [screen rules](docs/screen-rules.md).
 - **The website** is in [website](website/README.md), with its own packages. It repeats a few facts from the README: the macOS versions, the installation and the limits. Change both.
+- **The README** is there in English and [Korean](README.ko.md). Change both.
 
 ## Names and comments
 
