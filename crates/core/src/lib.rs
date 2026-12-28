@@ -18,6 +18,7 @@ mod monitors;
 mod opened;
 mod pinning;
 mod platform;
+mod request;
 mod restoring;
 mod session;
 mod sight;
@@ -33,6 +34,7 @@ pub use ids::{LayoutId, PinId, WindowId};
 pub use model::{Layout, Look, Pin, SavedMonitor};
 pub use monitors::{Display, Monitor, Origins};
 pub use platform::{Notice, Platform, Signal};
+pub use request::{Answer, Request};
 pub use restoring::Restored;
 pub use view::{AppState, LayoutView, MonitorView, OpenView, PinView, Status};
 

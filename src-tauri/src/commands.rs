@@ -1,125 +1,31 @@
-//! The requests the screen can make. Each one answers with the whole new state.
+//! What the screen can ask for: one command for every request to the core, which answers with the
+//! whole new state, and a few about the app itself and the system.
 
 use crate::arrivals::Arrivals;
 use crate::system::Host;
 use crate::tray::{self, Words};
-use crate::worker::{DeskApp, Worker};
-use lapstead_core::{AppState, Error, LayoutId, Look, Origins, PinId, Platform, Rect, Restored, WindowId};
+use crate::worker::Worker;
+use lapstead_core::{Answer, AppState, Error, Platform, Request};
 use serde::Serialize;
 use tauri::{AppHandle, State};
 
 #[derive(Serialize)]
-pub struct Reply<T> {
+pub struct Reply {
     pub state: AppState,
-    pub value: T,
+    pub value: Answer,
 }
 
-/// For requests that move windows: looks at the desktop again before answering.
-async fn run<T: Send + 'static>(
-    worker: State<'_, Worker>,
-    job: impl FnOnce(&mut DeskApp) -> Result<T, Error> + Send + 'static,
-) -> Result<Reply<T>, Error> {
-    edit(worker, |app| {
-        let result = job(app);
-        app.refresh();
-        result
-    })
-    .await
-}
-
-/// For requests that only change what is saved. Looking again means asking every open app about
-/// its windows, by far the slowest part, and nothing there has changed.
-async fn edit<T: Send + 'static>(
-    worker: State<'_, Worker>,
-    job: impl FnOnce(&mut DeskApp) -> Result<T, Error> + Send + 'static,
-) -> Result<Reply<T>, Error> {
-    worker.call(|app| job(app).map(|value| Reply { state: app.state(), value })).await?
-}
-
+/// Every request about layouts and windows comes through here; `Request` in the core lists them.
 #[tauri::command]
-pub async fn get_state(worker: State<'_, Worker>) -> Result<Reply<()>, Error> {
-    let reply = run(worker, |_| Ok(())).await;
+pub async fn ask(worker: State<'_, Worker>, request: Request) -> Result<Reply, Error> {
     #[cfg(feature = "measure")]
-    crate::measure::first_state();
+    let first = request == Request::GetState;
+    let reply = worker.call(|app| app.handle(request).map(|value| Reply { state: app.state(), value })).await?;
+    #[cfg(feature = "measure")]
+    if first {
+        crate::measure::first_state();
+    }
     reply
-}
-
-#[tauri::command]
-pub async fn create_layout(worker: State<'_, Worker>, look: Look) -> Result<Reply<LayoutId>, Error> {
-    edit(worker, move |app| app.create_layout(look)).await
-}
-
-#[tauri::command]
-pub async fn edit_layout(worker: State<'_, Worker>, layout: LayoutId, look: Look) -> Result<Reply<()>, Error> {
-    edit(worker, move |app| app.edit_layout(&layout, look)).await
-}
-
-#[tauri::command]
-pub async fn set_monitors(
-    worker: State<'_, Worker>,
-    layout: LayoutId,
-    from: Option<LayoutId>,
-) -> Result<Reply<u32>, Error> {
-    run(worker, move |app| app.set_monitors(&layout, from.as_ref())).await
-}
-
-#[tauri::command]
-pub async fn move_layout(worker: State<'_, Worker>, layout: LayoutId, to: usize) -> Result<Reply<()>, Error> {
-    edit(worker, move |app| app.move_layout(&layout, to)).await
-}
-
-#[tauri::command]
-pub async fn rename_layout(worker: State<'_, Worker>, layout: LayoutId, name: String) -> Result<Reply<()>, Error> {
-    edit(worker, move |app| app.rename_layout(&layout, &name)).await
-}
-
-#[tauri::command]
-pub async fn delete_layout(worker: State<'_, Worker>, layout: LayoutId) -> Result<Reply<()>, Error> {
-    edit(worker, move |app| app.delete_layout(&layout)).await
-}
-
-#[tauri::command]
-pub async fn pin(worker: State<'_, Worker>, layout: LayoutId, windows: Vec<WindowId>) -> Result<Reply<()>, Error> {
-    edit(worker, move |app| app.pin(&layout, &windows)).await
-}
-
-#[tauri::command]
-pub async fn pin_at(
-    worker: State<'_, Worker>,
-    layout: LayoutId,
-    window: WindowId,
-    rect: Rect,
-) -> Result<Reply<()>, Error> {
-    run(worker, move |app| app.pin_at(&layout, window, rect)).await
-}
-
-#[tauri::command]
-pub async fn unpin(worker: State<'_, Worker>, layout: LayoutId, pin: PinId) -> Result<Reply<()>, Error> {
-    edit(worker, move |app| app.unpin(&layout, &pin)).await
-}
-
-#[tauri::command]
-pub async fn set_pin_rects(
-    worker: State<'_, Worker>,
-    layout: LayoutId,
-    rects: Vec<(PinId, Rect)>,
-) -> Result<Reply<u32>, Error> {
-    run(worker, move |app| app.set_pin_rects(&layout, &rects)).await
-}
-
-#[tauri::command]
-pub async fn arrange(worker: State<'_, Worker>, layout: LayoutId, origins: Origins) -> Result<Reply<()>, Error> {
-    run(worker, move |app| app.arrange(&layout, &origins)).await
-}
-
-#[tauri::command]
-pub async fn restore(worker: State<'_, Worker>, layout: LayoutId) -> Result<Reply<Restored>, Error> {
-    run(worker, move |app| app.restore(&layout)).await
-}
-
-#[tauri::command]
-pub async fn undo(worker: State<'_, Worker>) -> Result<Reply<()>, Error> {
-    run(worker, |app| app.undo()).await
 }
 
 #[tauri::command]

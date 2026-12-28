@@ -5,7 +5,7 @@ import type { Screen } from "./useScreen";
 /** The left panel: the default layout, and below it the others in the order the person gave them. */
 export function LayoutList({ screen, onSettings }: { screen: Screen; onSettings: () => void }) {
   const { t, desk, run, layout, standard, own, unsaved, dialog, open } = screen;
-  const moveLayout = (from: number, to: number) => run(desk.moveLayout(own[from]!.id, to));
+  const moveLayout = (from: number, to: number) => run(desk.ask({ type: "moveLayout", layout: own[from]!.id, to }));
   return (
     <Panel side="left" label={t.layouts} footer={<SettingsButton label={t.settings} onClick={onSettings} />}>
       {standard && (
@@ -59,7 +59,7 @@ export function LayoutList({ screen, onSettings }: { screen: Screen; onSettings:
               onEdit={() => dialog.startEdit(p)}
               onDisplays={() => (p.monitors.length ? screen.setChanging(p.id) : open(p.id))}
               onSelect={() => open(p.id)}
-              onRename={(to) => run(desk.renameLayout(p.id, to))}
+              onRename={(to) => run(desk.ask({ type: "renameLayout", layout: p.id, name: to }))}
               onDelete={() => screen.setDeleting(p.id)}
             />
           );

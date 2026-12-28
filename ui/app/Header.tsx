@@ -72,7 +72,7 @@ function Next({ screen, layout: l }: Props) {
           <Button
             primary
             disabled={busy || blocked || !canRestore}
-            onClick={() => void run(desk.restore(l.id), { say: t.restored })}
+            onClick={() => void run(desk.ask({ type: "restore", layout: l.id }), { say: t.restored })}
           >
             {moved.length ? t.restoreCount(moved.length) : canRestore || blocked ? t.restore : t.nothingToRestore}
           </Button>

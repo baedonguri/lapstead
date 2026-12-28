@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { fakeDesk } from "../bridge/fake";
+import type { Desk } from "../bridge";
 import { App } from "./App";
 
 beforeEach(() => {
@@ -104,16 +105,17 @@ test("deleting a workspace asks first, and starts on the answer that keeps it", 
 
 test("a dropped display is saved at once, a burst of arrow keys once", async () => {
   const desk = fakeDesk(new URLSearchParams());
-  const arrange = vi.spyOn(desk, "arrange");
+  const ask = vi.spyOn(desk, "ask");
+  const arranged = () => ask.mock.calls.filter(([request]) => request.type === "arrange").length;
   render(<App desk={desk} />);
   await act(async () => {});
   await view("Arrange displays");
   const display = () => document.querySelector('.display[data-display="builtin"]')!;
   fireEvent.keyDown(display(), { key: "ArrowUp" });
   fireEvent.keyDown(display(), { key: "ArrowUp" });
-  expect(arrange).not.toHaveBeenCalled();
+  expect(arranged()).toBe(0);
   await view("Position windows");
-  expect(arrange).toHaveBeenCalledTimes(1);
+  expect(arranged()).toBe(1);
 });
 
 test("saved windows are on top, display by display, and a switch moves a window between the two groups", async () => {
@@ -251,7 +253,9 @@ test("a window taken off a new layout is not saved with the others", async () =>
 test("a failed request says why, in the language of the app", async () => {
   localStorage.setItem("language", "ko");
   const desk = fakeDesk(new URLSearchParams());
-  render(<App desk={{ ...desk, restore: () => Promise.reject({ code: "notConnected", detail: "Home" }) }} />);
+  const ask: Desk["ask"] = (request) =>
+    request.type === "restore" ? Promise.reject({ code: "notConnected", detail: "Home" }) : desk.ask(request);
+  render(<App desk={{ ...desk, ask }} />);
   await act(async () => {});
   await click(/복원$/);
   expect(status()).toBe("'Home' 작업 공간의 디스플레이가 연결되어 있지 않습니다.");

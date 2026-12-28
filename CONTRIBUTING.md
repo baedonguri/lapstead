@@ -37,7 +37,7 @@ cargo clippy --workspace --all-targets -- -D warnings   # needs macOS
 - **A rule about waiting** belongs in `Automation` (`crates/core/src/automation.rs`), with a test in `crates/core/tests/automation.rs`. The worker thread in `src-tauri` only passes events on.
 - **A decision about structure** gets a record in [docs/decisions](docs/decisions/README.md).
 - **`ui/design` gets values and reports clicks.** It never sees the state of the app or a word it wasn't given.
-- **A new request** needs a command in `src-tauri/src/commands.rs`, its name in `main.rs`, and the same method in `desk.ts`, `tauri.ts` and `fake.ts` of `ui/bridge`.
+- **A new request** about workspaces or windows is a variant of `Request` in `crates/core/src/request.rs` and its line in `carry_out` there. `cargo test` writes its type for the screen, and TypeScript then asks for it in `ui/bridge/fake.ts`. When it answers with a value, name that in `Values` in `ui/bridge/desk.ts`.
 - **A new error** is a variant of `Error` in `crates/core/src/error.rs`, never a sentence. Run `cargo test`, and TypeScript lists every language that misses it.
 - **A new text** goes into every file of `ui/app/strings`, see [docs/languages.md](docs/languages.md).
 - **A new shape of `layouts.json`** needs a step in `STEPS` of `crates/store` that converts the version before, and a file of that version in its tests. People's files must stay readable.

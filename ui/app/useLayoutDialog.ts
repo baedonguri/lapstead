@@ -21,8 +21,8 @@ export function useLayoutDialog(
 
   const save = async () => {
     setOpen(false);
-    if (edit) return void run(desk.editLayout(edit.id, look));
-    const id = await run(desk.createLayout(look));
+    if (edit) return void run(desk.ask({ type: "editLayout", layout: edit.id, look }));
+    const id = await run(desk.ask({ type: "createLayout", look }));
     if (!id) return;
     setDraft(BLANK);
     onCreated(id);
