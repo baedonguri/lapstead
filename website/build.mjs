@@ -23,6 +23,9 @@ write("sitemap.xml", sitemap(text, site));
 write("llms.txt", llms(text, site));
 // Only read at the root of a host: it does nothing under github.io/lapstead/ and counts with a domain of its own.
 write("robots.txt", `User-agent: *\nAllow: /\n\nSitemap: ${site.url}sitemap.xml\n`);
+// Google Search Console looks for this file again and again, so it has to stay.
+const google = "googlef2d12aa99c24308f.html";
+write(google, `google-site-verification: ${google}`);
 
 // The Korean part of the font is a megabyte, so it is cut down to the letters the site uses.
 const font = "node_modules/@fontsource-variable/wanted-sans";
