@@ -1,9 +1,9 @@
 import { Confirm, LayoutDialog, Modal, SetupList } from "../design";
 import { setups } from "./setups";
-import type { Screen } from "./useScreen";
+import type { Basics, Shown, Workspaces } from "./useScreen";
 
 /** What is asked about a layout: its name and icon, other displays for it, and whether to delete it. */
-export function LayoutDialogs({ screen }: { screen: Screen }) {
+export function LayoutDialogs({ screen }: { screen: Basics & Shown & Workspaces }) {
   const { t, desk, state, run, busy, locked, own, dialog } = screen;
   const { toChange, setChanging, setDisplays, toDelete, setDeleting } = screen;
   const options = toChange ? setups(t, toChange.monitors, state.monitors, own) : [];
