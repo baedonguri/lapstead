@@ -64,13 +64,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             self.windows_moved(); // Where they are now is what later looks compare with.
             return Arrival::Unknown;
         }
-        let layouts: Vec<(LayoutId, String)> = self
-            .library
-            .layouts()
-            .iter()
-            .filter(|l| !l.pins.is_empty() && same_setup(&l.monitors, self.sight.monitors()))
-            .map(|l| (l.id.clone(), l.name.clone()))
-            .collect();
+        let layouts: Vec<_> = self.ready_layouts().map(|l| (l.id.clone(), l.name.clone())).collect();
         match layouts.as_slice() {
             [(id, _)] if auto == AutoRestore::On => self.restore_arrived(id),
             // Several layouts for the same displays: only the person knows which one.
@@ -81,7 +75,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     /// Restores one layout, also as the answer to [`Arrival::Ask`]. Too late an answer does nothing.
     pub fn restore_arrived(&mut self, id: &LayoutId) -> Arrival {
         let Ok(result) = self.restore_certain(id) else { return Arrival::Nothing };
-        let name = self.library.layouts().iter().find(|l| l.id == *id).map(|l| l.name.clone()).unwrap_or_default();
+        let name = self.layout(id).map(|l| l.name.clone()).unwrap_or_default();
         if result.interrupted {
             // The displays changed again, so whatever settles next is an arrival, even these.
             self.session.settled = Some(vec![]);

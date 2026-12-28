@@ -55,6 +55,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         self.library.retry();
         self.update_drafts();
         self.sight.learn(self.library.layouts());
+        self.sight.learn(&self.drafts);
     }
 
     /// Displays moved a moment ago, so look again soon and call [`App::let_go`] when apps had their time.
@@ -155,10 +156,11 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         self.commit(layouts, vec![])
     }
 
-    /// Id, name, and whether its displays are connected, for each saved layout.
+    /// Id, name, and whether its displays are connected, for each layout with something to restore or saved.
     pub fn layout_names(&self) -> Vec<(LayoutId, String, bool)> {
         let entry = |l: &Layout| (l.id.clone(), l.name.clone(), self.sight.is_connected(l));
-        self.library.layouts().iter().map(entry).collect()
+        let borrowed = self.drafts.iter().filter(|l| !l.pins.is_empty());
+        borrowed.chain(self.library.layouts()).map(entry).collect()
     }
 
     /// A layout, saved or not.

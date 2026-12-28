@@ -919,3 +919,93 @@ fn unplugging_restores_a_layout_for_the_laptop_alone() {
     assert_eq!((name.as_str(), result.moved), ("Laptop", 1));
     assert_eq!(frames(&w)[0], two_monitors().windows[0].frame);
 }
+
+/// The second display of the office, as another one of the same model.
+fn another_desk() -> Display {
+    Display { serial: 9, ..two_monitors().displays[1].clone() }
+}
+
+#[test]
+fn another_desk_with_the_same_displays_borrows_the_saved_positions() {
+    let (w, mut app, office) = away_from_office();
+    w.borrow_mut().displays.push(another_desk());
+    let Arrival::Restored { name, result, layout, change, .. } = app.displays_settled(AutoRestore::On) else {
+        panic!()
+    };
+    assert_eq!((name.as_str(), result.moved), ("Office 2", 3));
+    assert_eq!(frames(&w), two_monitors().windows.iter().map(|w| w.frame).collect::<Vec<_>>());
+    assert!(!app.is_unknown(), "there is nothing to offer");
+    let here = drafts(&mut app).pop().unwrap();
+    assert_eq!((here.id, here.borrowed_from.as_deref()), (layout.clone(), Some("Office")));
+    assert_eq!(app.layout_names()[0], (layout.clone(), "Office 2".into(), true));
+    assert_eq!(w.borrow().saved.len(), 1, "borrowing stores nothing");
+    app.undo_change(change.unwrap()).unwrap();
+
+    // The first change makes it a layout of its own, and the other one stays as it was.
+    let before = w.borrow().saved[0].clone();
+    let pin = app.state().layouts.iter().find(|l| l.id == layout).unwrap().pins[2].id.clone();
+    app.unpin(&layout, &pin).unwrap();
+    assert_eq!(w.borrow().saved.iter().map(|l| l.pins.len()).collect::<Vec<_>>(), [2, 3]);
+    assert_eq!(w.borrow().saved[1], before);
+    assert_eq!(before.id, office);
+    assert!(app.state().layouts.iter().all(|l| l.borrowed_from.is_none()));
+
+    w.borrow_mut().displays[1].serial = 10;
+    app.refresh();
+    let third = drafts(&mut app).pop().unwrap();
+    assert_eq!((third.name.as_str(), third.borrowed_from.as_deref()), ("Office 3", Some("Office 2")));
+}
+
+#[test]
+fn with_the_lid_closed_only_windows_of_the_other_displays_are_restored() {
+    let (w, mut app, _) = office();
+    app.displays_settled(AutoRestore::On);
+    let external = Display {
+        frame: Rect::new(0., 0., 3840., 2160.),
+        visible: Rect::new(0., 25., 3840., 2135.),
+        ..two_monitors().displays[1].clone()
+    };
+    w.borrow_mut().displays = vec![external];
+    scatter(&w);
+    let scattered = frames(&w);
+    let Arrival::Restored { result, .. } = app.displays_settled(AutoRestore::On) else { panic!() };
+    assert_eq!(result.moved, 2);
+    assert_eq!(frames(&w)[0], scattered[0], "its display is not there");
+    assert_eq!(frames(&w)[1], Rect::new(158., 160., 600., 400.));
+}
+
+#[test]
+fn the_very_same_displays_win_over_the_same_model() {
+    let mut world = two_monitors();
+    world.displays[1] = another_desk();
+    let (w, mut app) = start(world);
+    make(&mut app, "Other desk", &[1, 2]).unwrap();
+    w.borrow_mut().displays = two_monitors().displays;
+    app.refresh();
+    make(&mut app, "Office", &[2, 3]).unwrap();
+    w.borrow_mut().displays.remove(0);
+    app.refresh();
+    assert_eq!(drafts(&mut app).pop().unwrap().borrowed_from.as_deref(), Some("Office"));
+}
+
+#[test]
+fn nothing_is_borrowed_when_only_the_person_knows_from_where() {
+    let (w, mut app, _) = office();
+    make(&mut app, "Meeting", &[1]).unwrap();
+    app.displays_settled(AutoRestore::On);
+    w.borrow_mut().displays[1] = another_desk();
+    assert_eq!(app.displays_settled(AutoRestore::On), Arrival::Unknown);
+    assert!(drafts(&mut app).pop().unwrap().pins.is_empty());
+}
+
+#[test]
+fn an_app_that_starts_goes_to_its_borrowed_position() {
+    let (w, mut app, _) = office();
+    close(&w, "slack");
+    w.borrow_mut().displays[1] = another_desk();
+    app.displays_settled(AutoRestore::On);
+    open(&w, vec![window(9, "slack", "general", 0., 100.)]);
+    assert!(app.app_started("slack", true));
+    app.place_starting();
+    assert_eq!(frame(&w, 9), two_monitors().windows[2].frame);
+}

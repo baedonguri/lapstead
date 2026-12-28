@@ -1,8 +1,12 @@
 //! Layouts that are there without being saved: the default one, for the laptop on its own, and one for
 //! the connected displays while no other is for them. The first change to one of them saves it.
+//!
+//! When a saved layout has displays of the same models, the one for the connected displays borrows its positions:
+//! another desk at the office, or the same desk with the lid closed, needs no setting up.
 
-use crate::monitors::{same_setup, BUILTIN};
-use crate::{App, Desktop, Layout, LayoutId, LayoutStore, Monitor, Rect};
+use crate::monitors::{same_setup, stand_ins, BUILTIN};
+use crate::{App, Desktop, Layout, LayoutId, LayoutStore, Monitor, Pin, Rect};
+use std::cmp::Reverse;
 
 /// The id of the default layout. Its name stays empty, because the interface has a word for it.
 pub(crate) const DEFAULT: &str = "laptop";
@@ -31,12 +35,48 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         if self.library.layouts().iter().any(|l| self.sight.is_connected(l)) {
             return;
         }
-        if let Some(name) = self.desktop_name() {
-            // It keeps its id for as long as the displays stay, so it can stay open on the screen.
-            let same = before.into_iter().find(|l| !l.is_default() && same_setup(&l.monitors, self.sight.monitors()));
-            let id = same.map_or_else(LayoutId::random, |l| l.id);
-            self.drafts.push(Layout::draft(id, name, self.sight.monitors().to_vec()));
+        let Some(display) = self.largest_external() else { return };
+        // It keeps its id for as long as the displays stay, so it can stay open on the screen.
+        let same = before.into_iter().find(|l| !l.is_default() && same_setup(&l.monitors, self.sight.monitors()));
+        let id = same.map_or_else(LayoutId::random, |l| l.id);
+        let monitors = self.sight.monitors().to_vec();
+        let draft = match self.lender() {
+            Some((lender, pins)) => {
+                let name = self.numbered(&lender.name);
+                Layout { id, name, monitors, pins, ..lender.clone() }
+            }
+            None => Layout::draft(id, self.numbered(display.name.trim()), monitors),
+        };
+        self.drafts.push(draft);
+    }
+
+    /// The saved layout whose positions fit the connected displays, and its pins on these: the one with the most
+    /// of the very same displays, or else the first in the list. A pin whose display has no stand-in is left out.
+    /// `None` as well when several layouts are for the displays of that one: only the person knows which.
+    pub(crate) fn lender(&self) -> Option<(&Layout, Vec<Pin>)> {
+        let monitors = self.sight.monitors();
+        let (lender, pairs) = self
+            .pinned_layouts()
+            .filter_map(|l| Some((l, stand_ins(&l.monitors, monitors)?)))
+            .min_by_key(|(_, pairs)| Reverse(pairs.iter().filter(|(old, new)| old == new).count()))?;
+        if self.pinned_layouts().filter(|l| same_setup(&l.monitors, &lender.monitors)).count() > 1 {
+            return None;
         }
+        let moved = |pin: &Pin| Some(Pin { monitor: pairs.get(&pin.monitor)?.clone(), ..pin.clone() });
+        let pins: Vec<Pin> = lender.pins.iter().filter_map(moved).collect();
+        (!pins.is_empty()).then_some((lender, pins))
+    }
+
+    /// The saved layouts that have a position for any window.
+    fn pinned_layouts(&self) -> impl Iterator<Item = &Layout> {
+        self.library.layouts().iter().filter(|l| !l.pins.is_empty())
+    }
+
+    /// Every layout that could be restored now, saved or with borrowed positions.
+    pub(crate) fn ready_layouts(&self) -> impl Iterator<Item = &Layout> {
+        self.pinned_layouts()
+            .chain(self.drafts.iter().filter(|l| !l.pins.is_empty()))
+            .filter(|l| self.sight.is_connected(l))
     }
 
     /// The layout for the connected displays, as long as it is not saved. `None` for the laptop on its own.
@@ -44,15 +84,21 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         self.drafts.iter().find(|l| !l.is_default())
     }
 
-    /// The name of the largest external display, with a number if that is taken.
-    fn desktop_name(&self) -> Option<String> {
+    fn largest_external(&self) -> Option<&Monitor> {
+        let area = |m: &Monitor| m.frame.w * m.frame.h;
         let external = self.sight.monitors().iter().filter(|m| m.key != BUILTIN);
-        let largest = external.max_by(|a, b| (a.frame.w * a.frame.h).total_cmp(&(b.frame.w * b.frame.h)))?;
-        let base = largest.name.trim();
+        external.max_by(|a, b| area(a).total_cmp(&area(b)))
+    }
+
+    /// The name, with a number if a saved layout has it. After "Office 2" comes "Office 3".
+    fn numbered(&self, name: &str) -> String {
         let is_taken = |name: &str| self.library.layouts().iter().any(|l| l.name.to_lowercase() == name.to_lowercase());
-        std::iter::once(base.to_string())
+        let base = name.rsplit_once(' ').filter(|(base, n)| n.parse::<u32>().is_ok() && is_taken(base));
+        let base = base.map_or(name, |(base, _)| base);
+        std::iter::once(name.to_string())
             .chain((2..).map(|n| format!("{base} {n}")))
-            .find(|name| !name.is_empty() && !is_taken(name))
+            .find(|name| !name.trim().is_empty() && !is_taken(name))
+            .expect("one of the numbers is free")
     }
 }
 

@@ -40,6 +40,10 @@ const STUDIO = [
 /** Displays no layout is for. */
 const UNKNOWN = [monitor("s", "LS32A70", HOME[0]!.frame), HOME[1]!];
 
+/** The displays at home, but another one of the same model, and the layout they borrow from. */
+const ANOTHER_DESK = [{ ...HOME[0]!, key: "benq-2" }, HOME[1]!];
+const LENDER = "Home";
+
 const LAPTOP = monitor("builtin", "Built-in", r(0, 0, 1512, 982));
 
 const APPS = [
@@ -127,7 +131,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
     : null;
   let layouts = options.has("empty") ? [] : LAYOUTS();
   let wins = windows();
-  let connectedNow = options.has("new-displays") ? UNKNOWN : HOME;
+  let connectedNow = options.has("new-displays") ? UNKNOWN : options.has("another-desk") ? ANOTHER_DESK : HOME;
   let displaysMoved = options.has("displays-moved");
   let revision = 0;
   /** Null until something is chosen. */
@@ -155,11 +159,16 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
     const draft = (id: string, name: string, monitors: MonitorView[]): Layout[] => [
       { id, name, icon: null, openApps: false, monitors, pins: [] },
     ];
-    const external = connectedNow.find((m) => m.key !== "builtin");
-    return [
-      ...(layouts.some((l) => l.id === DEFAULT) ? [] : draft(DEFAULT, "", [LAPTOP])),
-      ...(!external || layouts.some(isConnected) ? [] : draft(keys(connectedNow), external.name, connectedNow)),
-    ];
+    /** The one for the connected displays. */
+    const here = (): Layout[] => {
+      const external = connectedNow.find((m) => m.key !== "builtin");
+      if (!external || layouts.some(isConnected)) return [];
+      const id = keys(connectedNow);
+      const lender = connectedNow === ANOTHER_DESK && layouts.find((l) => l.name === LENDER);
+      if (!lender) return draft(id, external.name, connectedNow);
+      return [structuredClone({ ...lender, id, name: `${LENDER} 2`, monitors: connectedNow })];
+    };
+    return [...(layouts.some((l) => l.id === DEFAULT) ? [] : draft(DEFAULT, "", [LAPTOP])), ...here()];
   };
   const view = (l: Layout): LayoutView => {
     const connected = isConnected(l);
@@ -186,6 +195,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
       openApps: l.openApps,
       isDefault: l.id === DEFAULT,
       saved: layouts.includes(l),
+      borrowedFrom: !layouts.includes(l) && l.pins.length ? LENDER : null,
       connected,
       monitors: l.monitors,
       displaysMoved: connected && displaysMoved,

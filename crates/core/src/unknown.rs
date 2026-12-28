@@ -40,10 +40,11 @@ impl Patience {
 }
 
 impl<D: Desktop, S: LayoutStore> App<D, S> {
-    /// Whether to offer a layout for the connected displays. A laptop on its own is no place to remember.
+    /// Whether to offer a layout for the connected displays. A laptop on its own is no place to remember,
+    /// and with borrowed positions there is one that works already.
     pub fn is_unknown(&self) -> bool {
         self.sight.has_access()
-            && self.unsaved().is_some()
+            && self.unsaved().is_some_and(|l| l.pins.is_empty())
             && !self.session.asked.iter().any(|m| same_setup(m, self.sight.monitors()))
     }
 

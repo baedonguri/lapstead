@@ -197,6 +197,8 @@ export const en = {
     if (!p.pins.length && p.isDefault && !p.connected)
       return "Where windows go when only the laptop is left. Drag them, or save all of them as they are.";
     if (!p.pins.length) return "Turn on the windows whose position you want to save, or save all of them.";
+    if (p.borrowedFrom)
+      return `These positions come from ${p.borrowedFrom}, which has the same displays. What you change here is saved apart from it.`;
     if (p.connected)
       return p.displaysMoved ? "Displays are arranged differently in macOS. Restoring changes that too." : "";
     const when = missing.length ? `Connect ${missing.join(", ")}` : "Disconnect the other displays";

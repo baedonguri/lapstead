@@ -45,6 +45,8 @@ pub struct LayoutView {
     pub is_default: bool,
     /// The person changed something in it. Until then nothing about it is stored.
     pub saved: bool,
+    /// The name of the saved layout whose positions this one shows, as long as it is not saved itself.
+    pub borrowed_from: Option<String>,
     /// The monitors of this layout are the ones connected now.
     pub connected: bool,
     pub monitors: Vec<MonitorView>,
@@ -156,13 +158,16 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             .collect();
         let monitors = self.sight.monitors_of(l);
         let open = self.open_windows(l);
+        let saved = self.library.layouts().iter().any(|saved| saved.id == l.id);
+        let lender = if saved || l.pins.is_empty() { None } else { self.lender() };
         LayoutView {
             id: l.id.clone(),
             name: l.name.clone(),
             icon: l.icon.clone(),
             open_apps: l.open_apps,
             is_default: l.is_default(),
-            saved: self.library.layouts().iter().any(|saved| saved.id == l.id),
+            saved,
+            borrowed_from: lender.map(|(lender, _)| lender.name.clone()),
             connected,
             monitors: monitors.iter().map(monitor_view).collect(),
             displays_moved: misplaced(&l.monitors, self.sight.monitors()).is_some(),

@@ -4,7 +4,7 @@ Bug reports, corrections of a translation and small fixes are welcome right away
 
 ## Set up
 
-To work on the interface, on any system, run `npm ci && npm run dev` and open http://localhost:5173. It uses sample data and never touches your windows. Add `?no-access`, `?store-error`, `?guess`, `?new-displays` or `?empty` to see those states.
+To work on the interface, on any system, run `npm ci && npm run dev` and open http://localhost:5173. It uses sample data and never touches your windows. Add `?no-access`, `?store-error`, `?guess`, `?new-displays`, `?another-desk` or `?empty` to see those states.
 
 To build the app you need a Mac with [Rust](https://rustup.rs) 1.92, [Node.js](https://nodejs.org) 22 and the Xcode command line tools:
 

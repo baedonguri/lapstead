@@ -154,6 +154,7 @@ export const zhHans: Strings = {
     if (!p.pins.length && p.isDefault && !p.connected)
       return "只使用笔记本时的窗口位置。请拖移窗口，或按现在的样子全部保存。";
     if (!p.pins.length) return "打开要保存位置的窗口的开关，或全部保存。";
+    if (p.borrowedFrom) return `这些位置来自显示器相同的工作区“${p.borrowedFrom}”。在这里所做的更改会单独保存。`;
     if (p.connected) return p.displaysMoved ? "macOS 中的显示器排列与保存的不同。恢复时会一并更改。" : "";
     const when = missing.length ? `连接 ${missing.join("、")} 后，` : "断开其他显示器后，";
     return {

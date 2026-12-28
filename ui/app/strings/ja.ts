@@ -160,6 +160,8 @@ export const ja: Strings = {
     if (!p.pins.length && p.isDefault && !p.connected)
       return "ノートだけで使うときのウインドウの位置です。ドラッグして置くか、今のまますべて保存してください。";
     if (!p.pins.length) return "位置を保存したいウインドウをオンにするか、すべて保存してください。";
+    if (p.borrowedFrom)
+      return `同じディスプレイのワークスペース「${p.borrowedFrom}」の位置を使っています。ここでの変更は別に保存されます。`;
     if (p.connected)
       return p.displaysMoved ? "macOSのディスプレイの配置が保存したものと違います。復元すると一緒に変わります。" : "";
     const when = missing.length ? `${missing.join("、")}を接続すると、` : "ほかのディスプレイを外すと、";

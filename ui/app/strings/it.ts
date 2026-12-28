@@ -169,6 +169,8 @@ export const it: Strings = {
     if (!p.pins.length && p.isDefault && !p.connected)
       return "Dove vanno le finestre quando resta solo il portatile. Trascinale, oppure salvale tutte così come sono.";
     if (!p.pins.length) return "Attiva le finestre di cui vuoi salvare la posizione, oppure salvale tutte.";
+    if (p.borrowedFrom)
+      return `Queste posizioni vengono da ${p.borrowedFrom}, che ha gli stessi monitor. Le modifiche fatte qui vengono salvate a parte.`;
     if (p.connected)
       return p.displaysMoved ? "In macOS i monitor sono disposti diversamente. Il ripristino cambia anche questo." : "";
     const when = missing.length ? `Collega ${missing.join(", ")}` : "Scollega gli altri monitor";
