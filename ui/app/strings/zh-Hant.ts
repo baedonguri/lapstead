@@ -153,6 +153,7 @@ export const zhHant: Strings = {
     if (!p.pins.length && p.isDefault && !p.connected)
       return "只使用筆電時的視窗位置。請拖移視窗，或照現在的樣子全部儲存。";
     if (!p.pins.length) return "開啟要儲存位置的視窗的開關，或全部儲存。";
+    if (p.borrowedFrom) return `這些位置來自顯示器相似的工作區「${p.borrowedFrom}」。在這裡所做的更改會分開儲存。`;
     if (p.connected) return p.displaysMoved ? "macOS 中的顯示器排列與儲存的不同。恢復時會一併更改。" : "";
     const when = missing.length ? `連接 ${missing.join("、")} 後，` : "中斷連接其他顯示器後，";
     return {

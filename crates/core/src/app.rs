@@ -19,6 +19,8 @@ pub struct App<D, S> {
     pub(crate) library: Library<S>,
     /// See [`App::update_drafts`].
     pub(crate) drafts: Vec<Layout>,
+    /// The name of the saved layout whose positions one of the drafts has.
+    pub(crate) borrowed_from: Option<String>,
     pub(crate) history: History,
     pub(crate) session: Session,
     pub(crate) last: AppState,
@@ -30,6 +32,7 @@ impl<D: Desktop, S: LayoutStore + SettingsStore> App<D, S> {
             sight: Sight::new(desktop),
             library: Library::open(store),
             drafts: vec![],
+            borrowed_from: None,
             history: History::default(),
             session: Session::default(),
             last: AppState::default(),
@@ -55,6 +58,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         self.library.retry();
         self.update_drafts();
         self.sight.learn(self.library.layouts());
+        self.sight.learn(&self.drafts);
     }
 
     /// Displays moved a moment ago, so look again soon and call [`App::let_go`] when apps had their time.
@@ -155,10 +159,12 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         self.commit(layouts, vec![])
     }
 
-    /// Id, name, and whether its displays are connected, for each saved layout.
+    /// Id, name, and whether its displays are connected, for each layout to choose from: one with borrowed
+    /// positions first, then the saved ones.
     pub fn layout_names(&self) -> Vec<(LayoutId, String, bool)> {
         let entry = |l: &Layout| (l.id.clone(), l.name.clone(), self.sight.is_connected(l));
-        self.library.layouts().iter().map(entry).collect()
+        let borrowed = self.drafts.iter().filter(|l| !l.pins.is_empty());
+        borrowed.chain(self.library.layouts()).map(entry).collect()
     }
 
     /// A layout, saved or not.

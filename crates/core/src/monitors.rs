@@ -74,6 +74,44 @@ pub fn same_setup(a: &[Monitor], b: &[Monitor]) -> bool {
     !a.is_empty() && keys(a) == keys(b)
 }
 
+/// The part of the key of an external monitor that all of its model share. The rest is the serial number.
+fn model(key: &str) -> &str {
+    key.rsplit_once(':').map_or(key, |(model, _)| model)
+}
+
+/// Whether the display of the laptop is among them, so its lid is open.
+pub fn has_builtin(monitors: &[Monitor]) -> bool {
+    monitors.iter().any(|m| m.key == BUILTIN)
+}
+
+/// Pairs the monitors of `old` with those of `new` that take their place: the same external models on another
+/// desk, or on this one with the lid of the laptop closed or opened.
+/// The very same monitor stands in for itself, the others of one model pair up from the left.
+/// The map goes from old to new keys; the display of a laptop is only in it while both have one.
+/// `None` when the external monitors differ, or there are none.
+pub fn stand_ins(old: &[Monitor], new: &[Monitor]) -> Option<HashMap<String, String>> {
+    let external = |monitors: &[Monitor]| {
+        let mut m: Vec<Monitor> = monitors.iter().filter(|m| m.key != BUILTIN).cloned().collect();
+        m.sort_by(|a, b| a.frame.x.total_cmp(&b.frame.x).then(a.frame.y.total_cmp(&b.frame.y)));
+        m
+    };
+    let (old_external, mut free) = (external(old), external(new));
+    if old_external.is_empty() || old_external.len() != free.len() {
+        return None;
+    }
+    let (same, others): (Vec<_>, Vec<_>) = old_external.into_iter().partition(|m| free.iter().any(|n| n.key == m.key));
+    free.retain(|n| !same.iter().any(|m| m.key == n.key));
+    let mut pairs: HashMap<_, _> = same.into_iter().map(|m| (m.key.clone(), m.key)).collect();
+    for m in others {
+        let i = free.iter().position(|n| model(&n.key) == model(&m.key))?;
+        pairs.insert(m.key, free.remove(i).key);
+    }
+    if has_builtin(old) && has_builtin(new) {
+        pairs.insert(BUILTIN.into(), BUILTIN.into());
+    }
+    Some(pairs)
+}
+
 /// The monitors at new origins. macOS wants the main one at 0, 0, so everything shifts to keep it there.
 pub fn rearrange(monitors: &[Monitor], origins: &Origins) -> Vec<Monitor> {
     let origin = |m: &Monitor| origins.get(&m.key).copied().unwrap_or((m.frame.x, m.frame.y));
@@ -216,6 +254,27 @@ mod tests {
         assert_eq!(m.len(), 1);
         assert!(owner(&Rect::new(1100., 10., 300., 300.), &m, &displays).is_none());
         assert!(owner(&Rect::new(10., 10., 300., 300.), &m, &displays).is_some());
+    }
+
+    #[test]
+    fn monitors_of_the_same_models_stand_in_for_each_other() {
+        let laptop = |x| Display { builtin: true, ..d(0, 0, x) };
+        let here = identify(&[laptop(0.), d(7, 1, 1000.), d(7, 2, 2000.), d(8, 3, 3000.)]);
+        let there = identify(&[d(8, 9, 0.), d(7, 5, 1000.), d(7, 4, 2000.)]);
+        let pairs = stand_ins(&here, &there).unwrap();
+        let expected = [("1:7:1", "1:7:5"), ("1:7:2", "1:7:4"), ("1:8:3", "1:8:9")];
+        assert_eq!(pairs, expected.map(|(a, b)| (a.to_string(), b.to_string())).into());
+        assert_eq!(stand_ins(&there, &here).unwrap().len(), 3);
+
+        let swapped = identify(&[d(7, 2, 0.), d(7, 3, 1000.)]);
+        let pairs = stand_ins(&here[1..3], &swapped).unwrap();
+        assert_eq!((&*pairs["1:7:2"], &*pairs["1:7:1"]), ("1:7:2", "1:7:3"), "the very same one first");
+
+        let twins = identify(&[d(7, 0, 0.), d(7, 0, 1000.)]);
+        assert_eq!(stand_ins(&twins, &here[1..3]).unwrap()["1:7:0#2"], "1:7:2");
+        assert!(stand_ins(&here, &here[..3]).is_none(), "one is missing");
+        assert!(stand_ins(&here[..1], &here[..1]).is_none(), "a laptop on its own is only itself");
+        assert!(stand_ins(&twins[..1], &there[..1]).is_none(), "another model");
     }
 
     #[test]

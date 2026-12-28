@@ -168,6 +168,8 @@ export const es: Strings = {
     if (!p.pins.length && p.isDefault && !p.connected)
       return "Dónde van las ventanas cuando solo queda el portátil. Arrástralas o guárdalas todas como están.";
     if (!p.pins.length) return "Activa las ventanas cuya posición quieras guardar, o guárdalas todas.";
+    if (p.borrowedFrom)
+      return `Estas posiciones vienen de ${p.borrowedFrom}, que tiene pantallas similares. Lo que cambies aquí se guarda por separado.`;
     if (p.connected)
       return p.displaysMoved
         ? "Las pantallas están colocadas de otra forma en macOS. Al restaurar también cambiará eso."

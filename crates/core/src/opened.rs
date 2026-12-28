@@ -77,8 +77,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
 
     /// The layout for the connected displays. Of several, the one restored last.
     fn layout_in_use(&self) -> Option<&Layout> {
-        let connected: Vec<&Layout> =
-            self.library.layouts().iter().filter(|l| !l.pins.is_empty() && self.sight.is_connected(l)).collect();
+        let connected: Vec<&Layout> = self.ready_layouts().collect();
         match connected.as_slice() {
             [only] => Some(only),
             several => several.iter().find(|l| self.session.active.as_ref() == Some(&l.id)).copied(),
