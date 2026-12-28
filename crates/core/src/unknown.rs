@@ -57,7 +57,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     /// switching desktops changes those.
     pub fn windows_moved(&mut self) -> bool {
         self.refresh();
-        let now: Vec<_> = self.sight.windows().iter().map(|w| (w.id, w.frame)).collect();
+        let now = self.sight.frames();
         let before = std::mem::replace(&mut self.session.looked, now);
         self.session.looked.iter().any(|(id, frame)| before.iter().any(|(old, was)| old == id && was != frame))
     }

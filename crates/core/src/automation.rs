@@ -2,7 +2,7 @@
 //! person comes out, so every rule about waiting is tested with a clock that is only a number.
 
 use crate::unknown::{Patience, Wait};
-use crate::{App, Arrival, AutoRestore, Desktop, LayoutId, LayoutStore};
+use crate::{App, Arrival, AutoRestore, Desktop, LayoutId, LayoutStore, Power, PutBack};
 use std::time::{Duration, Instant};
 
 /// How often to look at the windows while the person can see them.
@@ -17,6 +17,11 @@ const STARTING: [u64; 6] = [1, 1, 2, 3, 5, 8];
 /// a little later, and their windows are put back each time. The last look lets go of them.
 const HOLDING: [u64; 4] = [300, 700, 1000, 500];
 
+/// How long the displays from before may take to come back after waking up, or after unlocking the screen.
+const BACK: Duration = Duration::from_secs(120);
+/// When to look for windows of apps that did not answer right after waking up, in seconds after the look before.
+const WAKING: [u64; 3] = [5, 10, 20];
+
 /// Something that happened outside.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Event {
@@ -26,6 +31,8 @@ pub enum Event {
     Watching(bool),
     /// The system reported a display that came, went or changed.
     DisplaysChanged,
+    /// The displays or the computer sleep or wake up, or the screen is locked or unlocked.
+    Power(Power),
     /// An app started, named by its bundle ID.
     AppStarted(String),
     /// The screen is loaded and has sent the sentences for notifications. Started at login, nothing
@@ -47,6 +54,8 @@ pub enum Press {
     Open(LayoutId),
     /// Save the displays and windows as they are now.
     Save,
+    /// Put the windows back to where they were before sleeping.
+    PutBack,
 }
 
 /// Something to tell the person. Its words are not decided here.
@@ -58,6 +67,10 @@ pub enum Effect {
     ClearNotices,
     /// The displays have no layout and the windows look arranged: offer to save them.
     OfferToSave,
+    /// Sleeping mixed up the windows: offer to put them back.
+    OfferToPutBack,
+    /// Windows are back where they were before sleeping.
+    PutBack(PutBack),
     Saved {
         /// The name of the new layout.
         name: String,
@@ -65,6 +78,16 @@ pub enum Effect {
         /// Takes it back, see [`App::undo_change`].
         change: Option<u64>,
     },
+}
+
+/// Whether windows may be mixed up from sleeping.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Rest {
+    Awake,
+    Asleep,
+    /// Awake again, and windows may still wait for their place from before. Without a locked screen
+    /// that ends at this time.
+    Waking(Instant),
 }
 
 /// The answer to an [`Event`].
@@ -88,6 +111,10 @@ pub struct Automation {
     starting: Option<(Instant, usize)>,
     /// The next look after displays moved, and which one of `HOLDING` it is.
     holding: Option<(Instant, usize)>,
+    rest: Rest,
+    locked: bool,
+    /// The next look for windows that did not answer after waking up, and which one of `WAKING` it is.
+    waking: Option<(Instant, usize)>,
 }
 
 impl Automation {
@@ -105,6 +132,9 @@ impl Automation {
             unknown: None,
             starting: None,
             holding: None,
+            rest: Rest::Awake,
+            locked: false,
+            waking: None,
         }
     }
 
@@ -113,7 +143,12 @@ impl Automation {
         let look = self.unknown.as_ref().map(|(at, _)| *at);
         let start = self.starting.map(|(at, _)| at);
         let hold = self.holding.map(|(at, _)| at);
-        let next = [self.settle_at, look, start, hold].into_iter().flatten().min();
+        let wake = self.waking.map(|(at, _)| at);
+        let back = match self.rest {
+            Rest::Waking(until) if !self.locked => Some(until),
+            _ => None,
+        };
+        let next = [self.settle_at, look, start, hold, wake, back].into_iter().flatten().min();
         let next = next.map(|at| at.saturating_duration_since(now));
         if self.watching {
             Some(next.map_or(EVERY, |n| n.min(EVERY)))
@@ -128,6 +163,7 @@ impl Automation {
             // The reply to the request carries the new state.
             Event::Requested => {
                 self.holding = None; // It may have moved displays again.
+                self.person_is_here(app);
                 false
             }
             Event::Watching(on) => {
@@ -138,6 +174,10 @@ impl Automation {
                 if !self.waiting {
                     self.settle_at = Some(now + SETTLE);
                 }
+                false
+            }
+            Event::Power(power) => {
+                self.on_power(app, power, now);
                 false
             }
             Event::AppStarted(id) => {
@@ -153,6 +193,10 @@ impl Automation {
                 false
             }
             Event::Pressed(press) => {
+                self.person_is_here(app);
+                if press != Press::PutBack {
+                    app.forget_sleep(); // What the person asks for counts more than where windows were.
+                }
                 effects.extend(press_effect(app, press));
                 true
             }
@@ -167,16 +211,62 @@ impl Automation {
         Reaction { effects, look }
     }
 
+    fn on_power<D: Desktop, S: LayoutStore>(&mut self, app: &mut App<D, S>, power: Power, now: Instant) {
+        match power {
+            // Only the first report comes before macOS moves windows.
+            Power::Sleeping if self.rest != Rest::Asleep => {
+                if !app.fall_asleep() && self.rest == Rest::Awake {
+                    app.forget_sleep(); // Nobody can tell whether the windows were moved since then.
+                }
+                (self.rest, self.waking) = (Rest::Asleep, None);
+            }
+            Power::Sleeping => {}
+            Power::Woke | Power::Unlocked => {
+                self.locked &= power != Power::Unlocked;
+                if self.rest != Rest::Awake && !self.waiting {
+                    self.rest = Rest::Waking(now + BACK);
+                    self.settle_at = Some(now + SETTLE);
+                }
+            }
+            Power::Locked => self.locked = true,
+        }
+    }
+
+    /// Someone uses the app, so a report of waking up or unlocking that is still missing won't come. Without this
+    /// the next sleep would count as part of the last one, with its outdated places.
+    fn person_is_here<D: Desktop, S: LayoutStore>(&mut self, app: &mut App<D, S>) {
+        self.locked = false;
+        if self.rest == Rest::Asleep {
+            app.forget_sleep();
+            self.end_sleep();
+        }
+    }
+
+    /// Nothing more is put back by itself.
+    fn end_sleep(&mut self) {
+        (self.rest, self.waking) = (Rest::Awake, None);
+    }
+
     fn on_time<D: Desktop, S: LayoutStore>(&mut self, app: &mut App<D, S>, now: Instant, effects: &mut Vec<Effect>) {
         if self.settle_at.is_some_and(|at| at <= now) {
             self.settle_at = None;
-            let arrival = app.displays_settled(app.settings().auto);
-            // Restoring moves displays too, which must not clear its own notification.
-            if arrival != Arrival::Same {
-                effects.push(Effect::ClearNotices);
-                self.unknown = (arrival == Arrival::Unknown).then(|| (now + LOOK, Patience::default()));
+            self.on_settled(app, now, effects);
+        }
+        if let Some((_, step)) = self.waking.filter(|(at, _)| *at <= now) {
+            effects.extend(app.put_back().map(Effect::PutBack));
+            self.waking = WAKING.get(step).map(|s| (now + Duration::from_secs(*s), step + 1));
+            if !app.remembers_sleep() {
+                self.end_sleep();
+            } else if !app.is_back_from_sleep() {
+                self.waking = None; // Displays that settle later start again.
+            } else if self.waking.is_none() && !self.locked {
+                app.forget_sleep();
+                self.end_sleep();
             }
-            effects.extend(news(arrival));
+        }
+        if matches!(self.rest, Rest::Waking(until) if until <= now && !self.locked) {
+            app.forget_sleep();
+            self.end_sleep();
         }
         if self.unknown.as_ref().is_some_and(|(at, _)| *at <= now) {
             effects.extend(self.look_at_unknown(app, now));
@@ -192,6 +282,43 @@ impl Automation {
             self.starting = STARTING.get(step + 1).map(|s| (now + Duration::from_secs(*s), step + 1));
             if self.starting.is_none() {
                 app.all_started();
+            }
+        }
+    }
+
+    fn on_settled<D: Desktop, S: LayoutStore>(&mut self, app: &mut App<D, S>, now: Instant, effects: &mut Vec<Effect>) {
+        if matches!(self.rest, Rest::Waking(_)) && app.is_back_from_sleep() {
+            return self.on_back(app, now, effects);
+        }
+        let arrival = app.displays_settled(app.settings().auto);
+        // Restoring moves displays too, which must not clear its own notification.
+        if arrival != Arrival::Same {
+            effects.push(Effect::ClearNotices);
+            self.unknown = (arrival == Arrival::Unknown).then(|| (now + LOOK, Patience::default()));
+            if self.rest == Rest::Awake {
+                app.forget_sleep(); // An offer to put windows back is about other displays.
+            }
+        }
+        effects.extend(news(arrival));
+    }
+
+    /// The displays from before sleeping get their windows from before, not those of their layout.
+    fn on_back<D: Desktop, S: LayoutStore>(&mut self, app: &mut App<D, S>, now: Instant, effects: &mut Vec<Effect>) {
+        if app.settle_after_sleep() {
+            self.unknown = None;
+            effects.push(Effect::ClearNotices);
+        }
+        match app.settings().auto {
+            AutoRestore::On => self.waking = Some((now, 0)),
+            AutoRestore::Ask => {
+                effects.extend(app.is_mixed_up().then_some(Effect::OfferToPutBack));
+                if !self.locked {
+                    self.end_sleep(); // The answer can come any time later.
+                }
+            }
+            AutoRestore::Off => {
+                app.forget_sleep();
+                self.end_sleep();
             }
         }
     }
@@ -231,6 +358,7 @@ fn press_effect<D: Desktop, S: LayoutStore>(app: &mut App<D, S>, press: Press) -
             let (name, windows) = app.save_desktop().ok()??;
             Some(Effect::Saved { name, windows, change: app.last_change() })
         }
+        Press::PutBack => app.put_back().map(Effect::PutBack),
     }
 }
 

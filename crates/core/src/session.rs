@@ -1,5 +1,6 @@
 //! What the app noticed since it started. None of it is saved.
 
+use crate::sleep::Slept;
 use crate::{LayoutId, Monitor, Rect, WindowId};
 use std::collections::{HashMap, HashSet};
 
@@ -17,4 +18,6 @@ pub(crate) struct Session {
     pub asked: Vec<Vec<Monitor>>,
     /// Where the windows were at the last look, see `App::windows_moved`.
     pub looked: Vec<(WindowId, Rect)>,
+    /// What the computer looked like before it slept, until its windows are back in place.
+    pub slept: Option<Slept>,
 }

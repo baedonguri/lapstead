@@ -8,6 +8,7 @@ mod login;
 mod notify;
 mod platform;
 mod screens;
+mod sleep;
 
 pub use platform::MacPlatform;
 

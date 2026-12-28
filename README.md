@@ -17,6 +17,7 @@ macOS scatters your windows when you connect or disconnect a display. Lapstead k
 
 - **Automatic restore:** when the displays are connected, after a notification, or only on a click
 - **Similar displays:** another desk with the same monitors, or a closed lid, uses the positions you already saved
+- **After sleep:** windows return to where they were before the displays went dark
 - **Visual editor:** a preview of your displays, with dragging and snapping to halves and thirds
 - **App launch:** can open the apps of a workspace, and places their windows
 - **Display arrangement:** saved and restored together with the windows

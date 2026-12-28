@@ -51,6 +51,7 @@ fn main() {
                 let worker = handle.state::<Worker>();
                 match signal {
                     Signal::DisplaysChanged => worker.displays_changed(),
+                    Signal::Power(power) => worker.power(power),
                     Signal::AppStarted(id) => worker.app_started(id),
                     Signal::NoticePressed(Some(id)) => {
                         if let Some(press) = arrivals::press_from(&id) {

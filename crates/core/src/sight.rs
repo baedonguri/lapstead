@@ -1,7 +1,7 @@
 //! What is on the desktop right now: the displays, the windows, and which window a pin stands for.
 
 use crate::matching::{match_windows, Match};
-use crate::monitors::{identify, owner, rearrange, renumber, same_setup, Display, Monitor, Origins};
+use crate::monitors::{carry, identify, owner, rearrange, renumber, same_setup, Display, Monitor, Origins};
 use crate::{Desktop, Error, Layout, Pin, PinId, Rect, Scan, Window, WindowId, WindowMark};
 use std::collections::HashMap;
 
@@ -63,6 +63,11 @@ impl<D: Desktop> Sight<D> {
         &self.scan.windows
     }
 
+    /// Where every window is.
+    pub fn frames(&self) -> Vec<(WindowId, Rect)> {
+        self.scan.windows.iter().map(|w| (w.id, w.frame)).collect()
+    }
+
     pub fn window(&self, id: WindowId) -> Option<&Window> {
         self.scan.windows.iter().find(|w| w.id == id)
     }
@@ -113,6 +118,16 @@ impl<D: Desktop> Sight<D> {
     pub fn put(&mut self, id: WindowId, to: Rect) -> Result<Rect, Error> {
         let got = self.desktop.move_window(id, to)?;
         self.held.entry(id).and_modify(|held| *held = got);
+        Ok(got)
+    }
+
+    /// Moves a window and puts it there again if its app reacts late, until [`Sight::let_go`].
+    pub fn put_and_hold(&mut self, id: WindowId, to: Rect) -> Result<Rect, Error> {
+        let got = self.desktop.move_window(id, to)?;
+        self.held.insert(id, got);
+        if let Some(w) = self.scan.windows.iter_mut().find(|w| w.id == id) {
+            w.frame = got;
+        }
         Ok(got)
     }
 
@@ -211,6 +226,12 @@ impl<D: Desktop> Sight<D> {
         self.monitors.iter().find(|m| m.key == pin.monitor).map(|m| m.visible)
     }
 
+    /// Every window on screen with its frame and its monitor. Those on virtual displays are left out.
+    pub fn windows_by_monitor(&self) -> Vec<(WindowId, Rect, Monitor)> {
+        let on = |w: &Window| Some((w.id, w.frame, owner(&w.frame, &self.monitors, &self.displays)?.clone()));
+        self.scan.windows.iter().filter_map(on).collect()
+    }
+
     /// Where a window on screen goes on `monitors`, as a share of the usable area. A monitor that is
     /// not connected now stands in for another one: the first gets the windows of all others.
     pub fn place<'a>(&self, w: &Window, monitors: &'a [Monitor]) -> Option<(&'a Monitor, Rect)> {
@@ -257,8 +278,7 @@ impl<D: Desktop> Sight<D> {
         if before == after {
             return Ok(None);
         }
-        let on = |w: &Window| Some((w.id, w.frame, owner(&w.frame, &before, &self.displays)?.clone()));
-        let windows: Vec<(WindowId, Rect, Monitor)> = self.scan.windows.iter().filter_map(on).collect();
+        let windows = self.windows_by_monitor();
         self.desktop.move_displays(&moves)?;
         self.read_monitors();
         if self.monitors == before {
@@ -267,9 +287,9 @@ impl<D: Desktop> Sight<D> {
         let (_, keys) = renumber(after);
         self.held.clear();
         for (id, frame, was) in windows {
-            if let Some(m) = self.monitors.iter().find(|m| m.key == keys[&was.key]) {
-                let (dx, dy) = (m.frame.x - was.frame.x, m.frame.y - was.frame.y);
-                self.held.insert(id, Rect { x: frame.x + dx, y: frame.y + dy, ..frame });
+            let was = Monitor { key: keys[&was.key].clone(), ..was };
+            if let Some(to) = carry(&frame, &was, &self.monitors) {
+                self.held.insert(id, to);
             }
         }
         self.look();

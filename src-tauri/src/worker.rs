@@ -3,7 +3,7 @@
 use crate::arrivals::Arrivals;
 use crate::system::{Host, HostDesktop};
 use crate::tray::Entry;
-use lapstead_core::{App, AppState, Automation, Effect, Error, Event, Platform, Press};
+use lapstead_core::{App, AppState, Automation, Effect, Error, Event, Platform, Power, Press};
 use lapstead_store::JsonStore;
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::time::Instant;
@@ -50,6 +50,10 @@ impl Worker {
 
     pub fn displays_changed(&self) {
         self.tell(Event::DisplaysChanged);
+    }
+
+    pub fn power(&self, power: Power) {
+        self.tell(Event::Power(power));
     }
 
     pub fn app_started(&self, bundle_id: String) {

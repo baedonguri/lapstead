@@ -36,6 +36,10 @@ export type Arrivals = {
   save: string;
   savedTitle: string;
   savedText: string;
+  /** After sleeping. */
+  backTitle: string;
+  askBackTitle: string;
+  askBackText: string;
   restore: string;
   undo: string;
 };

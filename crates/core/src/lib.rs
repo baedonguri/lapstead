@@ -23,6 +23,7 @@ mod restoring;
 mod session;
 mod settings;
 mod sight;
+mod sleep;
 mod unknown;
 mod view;
 
@@ -38,6 +39,7 @@ pub use platform::{Notice, Platform, Signal};
 pub use request::{Answer, Request};
 pub use restoring::Restored;
 pub use settings::{Settings, SettingsStore};
+pub use sleep::{Power, PutBack};
 pub use view::{AppState, LayoutView, MonitorView, OpenView, PinView, Status};
 
 use std::collections::HashMap;

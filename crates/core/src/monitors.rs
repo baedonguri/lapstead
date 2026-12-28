@@ -196,6 +196,15 @@ pub fn owner<'a>(frame: &Rect, monitors: &'a [Monitor], displays: &[Display]) ->
         .max_by(|a, b| frame.overlap(&a.frame).total_cmp(&frame.overlap(&b.frame)))
 }
 
+/// The same place on a monitor that moved since: `was` is the monitor as it was with this frame, `now` are
+/// all monitors by now. `None` when it is gone. Only a monitor that changed its size changes the frame itself.
+pub fn carry(frame: &Rect, was: &Monitor, now: &[Monitor]) -> Option<Rect> {
+    let m = now.iter().find(|m| m.key == was.key)?;
+    let moved = Rect { x: frame.x + m.frame.x - was.frame.x, y: frame.y + m.frame.y - was.frame.y, ..*frame };
+    let same_size = (m.frame.w, m.frame.h) == (was.frame.w, was.frame.h);
+    Some(if same_size { moved } else { moved.fit_into(&m.visible) })
+}
+
 /// Where a rect dropped on the map belongs: the monitor under its center, or the one it overlaps most.
 pub fn land(rect: Rect, monitors: &[Monitor]) -> Result<(Monitor, Rect), Error> {
     if !rect.is_usable() {
@@ -275,6 +284,19 @@ mod tests {
         assert!(stand_ins(&here, &here[..3]).is_none(), "one is missing");
         assert!(stand_ins(&here[..1], &here[..1]).is_none(), "a laptop on its own is only itself");
         assert!(stand_ins(&twins[..1], &there[..1]).is_none(), "another model");
+    }
+
+    #[test]
+    fn a_window_goes_along_with_its_monitor_and_shrinks_only_if_that_did() {
+        let was = identify(&[d(7, 0, 0.), d(8, 0, 1000.)]);
+        let window = Rect::new(1900., 100., 300., 300.); // Partly beyond the edge.
+        let moved = identify(&[d(7, 0, 0.), d(8, 0, -1000.)]);
+        assert_eq!(carry(&window, &was[1], &moved), Some(Rect::new(-100., 100., 300., 300.)));
+        let mut small = was.clone();
+        small[1].frame.w = 500.;
+        small[1].visible.w = 500.;
+        assert_eq!(carry(&window, &was[1], &small), Some(Rect::new(1200., 100., 300., 300.)));
+        assert_eq!(carry(&window, &was[1], &was[..1]), None);
     }
 
     #[test]

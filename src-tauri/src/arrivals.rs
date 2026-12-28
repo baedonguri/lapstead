@@ -1,6 +1,6 @@
 //! Turns what the core wants to tell into a notification, and its buttons back into requests.
 
-use lapstead_core::{Arrival, Effect, Notice, Press};
+use lapstead_core::{Arrival, Effect, Notice, Press, PutBack};
 use serde::Deserialize;
 
 /// macOS shows at most this many buttons in full.
@@ -31,6 +31,10 @@ pub struct Arrivals {
     /// `{name}` stands for the new layout, `{n}` for a number of windows.
     saved_title: String,
     saved_text: String,
+    /// After sleeping.
+    back_title: String,
+    ask_back_title: String,
+    ask_back_text: String,
     restore: String,
     undo: String,
 }
@@ -42,6 +46,7 @@ pub fn press_id(press: &Press) -> String {
         Press::Undo(change) => format!("undo {change}"),
         Press::Open(layout) => format!("open {layout}"),
         Press::Save => "save desktop".into(),
+        Press::PutBack => "back sleep".into(),
     }
 }
 
@@ -50,6 +55,7 @@ pub fn press_from(id: &str) -> Option<Press> {
         ("restore", layout) => Some(Press::Restore(layout.into())),
         ("open", layout) => Some(Press::Open(layout.into())),
         ("save", _) => Some(Press::Save),
+        ("back", _) => Some(Press::PutBack),
         ("undo", change) => change.parse().ok().map(Press::Undo),
         _ => None,
     }
@@ -70,6 +76,8 @@ impl Arrivals {
             Effect::ClearNotices => None,
             Effect::Arrived(arrival) => self.arrived(arrival),
             Effect::OfferToSave => Some(self.offer()),
+            Effect::OfferToPutBack => Some(self.offer_to_put_back()),
+            Effect::PutBack(done) => Some(self.put_back(&done)),
             Effect::Saved { name, windows, change } => Some(self.saved(&name, windows, change)),
         }
     }
@@ -118,6 +126,22 @@ impl Arrivals {
             title: self.save_title.clone(),
             body: self.save_text.clone(),
             buttons: vec![(press_id(&Press::Save), self.save.clone())],
+        }
+    }
+
+    fn offer_to_put_back(&self) -> Notice {
+        Notice {
+            title: self.ask_back_title.clone(),
+            body: self.ask_back_text.clone(),
+            buttons: vec![(press_id(&Press::PutBack), self.restore.clone())],
+        }
+    }
+
+    fn put_back(&self, done: &PutBack) -> Notice {
+        Notice {
+            title: self.back_title.clone(),
+            body: count(&self.moved, done.windows).unwrap_or_default(),
+            buttons: vec![(press_id(&Press::Undo(done.change)), self.undo.clone())],
         }
     }
 

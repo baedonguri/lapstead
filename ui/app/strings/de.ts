@@ -20,7 +20,7 @@ export const de: Strings = {
   arrivalsAsk: "Fragen",
   arrivalsOff: "Aus",
   arrivalsHint: {
-    on: "Stellt den Arbeitsbereich für die verbundenen Displays wieder her. Passen mehrere oder gibt es noch keinen, fragt eine Mitteilung.",
+    on: "Stellt den Arbeitsbereich für die verbundenen Displays wieder her. Passen mehrere oder gibt es noch keinen, fragt eine Mitteilung. Nach dem Ruhezustand kommen Fenster dorthin zurück, wo sie vorher waren.",
     ask: "Eine Mitteilung fragt vor dem Wiederherstellen. Mitteilungen müssen in macOS erlaubt sein.",
     off: "Beim Verbinden oder Trennen von Displays werden keine Fenster bewegt.",
   },
@@ -51,6 +51,9 @@ export const de: Strings = {
     save: "Sichern",
     savedTitle: "Arbeitsbereich „{name}“ gesichert",
     savedText: "Gesicherte Fensterpositionen: {n}. Den Namen kannst du in Lapstead ändern.",
+    backTitle: "Fenster sind wieder dort, wo sie vor dem Ruhezustand waren",
+    askBackTitle: "Fenster dorthin zurückbewegen, wo sie vor dem Ruhezustand waren?",
+    askBackText: "Einige haben sich bewegt, während das Display aus war.",
     restore: "Wiederherstellen",
     undo: "Widerrufen",
   },
