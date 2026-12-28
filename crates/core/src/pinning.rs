@@ -127,12 +127,6 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         self.history.push(layouts, vec![(window, before)], None);
         Ok(())
     }
-
-    fn know(&mut self, pins: Vec<(PinId, WindowId)>) {
-        for (pin, window) in pins {
-            self.sight.know(pin, window);
-        }
-    }
 }
 
 fn new_pin(w: &Window, on: &Monitor, rect: Rect) -> Pin {

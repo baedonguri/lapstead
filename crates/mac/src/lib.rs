@@ -13,7 +13,7 @@ pub use platform::MacPlatform;
 
 use ax::Element;
 use dispatch2::run_on_main;
-use lapstead_core::{Desktop, Display, Error, Rect, Scan, Window, WindowId};
+use lapstead_core::{Desktop, Display, Error, Rect, Scan, Window, WindowId, WindowMark};
 use objc2_app_kit::{NSApplicationActivationPolicy, NSWorkspace};
 use objc2_foundation::MainThreadMarker;
 use std::collections::{HashMap, HashSet};
@@ -28,10 +28,13 @@ struct Known {
     id: WindowId,
     pid: i32,
     element: Element,
+    mark: Option<WindowMark>,
 }
 
 struct RunningApp {
     pid: i32,
+    /// In seconds since 1970. `None` when the app was not started the usual way.
+    started: Option<i64>,
     bundle_id: String,
     name: String,
     hidden: bool,
@@ -51,14 +54,19 @@ impl Mac {
     }
 
     /// The same window keeps its id, so the rest of the app never sees an accessibility element.
-    fn id_for(&mut self, pid: i32, element: Element) -> WindowId {
-        if let Some(k) = self.known.iter().find(|k| k.pid == pid && k.element.same_as(&element)) {
-            return k.id;
+    fn known(&mut self, app: &RunningApp, element: Element) -> &Known {
+        if let Some(i) = self.known.iter().position(|k| k.pid == app.pid && k.element.same_as(&element)) {
+            let known = &mut self.known[i];
+            if known.mark.is_none() {
+                known.mark = mark_of(app, &known.element);
+            }
+            return known;
         }
         let id = WindowId(self.next_id);
         self.next_id += 1;
-        self.known.push(Known { id, pid, element });
-        id
+        let mark = mark_of(app, &element);
+        self.known.push(Known { id, pid: app.pid, element, mark });
+        &self.known[self.known.len() - 1]
     }
 }
 
@@ -117,9 +125,10 @@ impl Desktop for Mac {
             for element in elements {
                 match element.describe() {
                     Ok(Some((title, frame))) => {
-                        let id = self.id_for(app.pid, element);
+                        let known = self.known(app, element);
                         windows.push(Window {
-                            id,
+                            id: known.id,
+                            mark: known.mark.clone(),
                             bundle_id: app.bundle_id.clone(),
                             app: app.name.clone(),
                             title,
@@ -163,6 +172,12 @@ impl Desktop for Mac {
     }
 }
 
+/// macOS uses the number of a window again after a login, and the one of a process sooner than that. Together
+/// with the time the app started they are unique.
+fn mark_of(app: &RunningApp, window: &Element) -> Option<WindowMark> {
+    Some(format!("{}-{}-{}", app.started?, app.pid, window.number()?).into())
+}
+
 /// AppKit tells these things only to the main thread.
 fn on_main() -> MainThreadMarker {
     MainThreadMarker::new().expect("called on the main thread")
@@ -179,6 +194,7 @@ fn running_apps() -> Vec<RunningApp> {
             .filter_map(|a| {
                 Some(RunningApp {
                     pid: a.processIdentifier(),
+                    started: a.launchDate().map(|date| date.timeIntervalSince1970() as i64),
                     bundle_id: a.bundleIdentifier()?.to_string(),
                     name: a.localizedName()?.to_string(),
                     hidden: a.isHidden(),

@@ -1049,3 +1049,109 @@ fn an_app_that_starts_goes_to_its_borrowed_position() {
     app.place_starting();
     assert_eq!(frame(&w, 9), two_monitors().windows[2].frame);
 }
+
+#[test]
+fn a_window_with_another_title_is_still_known_after_a_restart() {
+    let (w, _, _) = office();
+    let before = frames(&w);
+    w.borrow_mut().displays.pop();
+    let mut app = restart(&w);
+    app.displays_settled(AutoRestore::On);
+    scatter(&w);
+    // Two windows of one app, both showing something else than when they were pinned.
+    w.borrow_mut().windows[0].title = "News".into();
+    w.borrow_mut().windows[1].title = "Mail".into();
+    plug_in(&w);
+    let Arrival::Restored { result, .. } = app.displays_settled(AutoRestore::On) else { panic!() };
+    assert_eq!((result.moved, result.unsure), (3, 0));
+    assert_eq!(frames(&w), before);
+}
+
+#[test]
+fn the_window_seen_last_wins_over_an_exact_title_after_a_restart() {
+    let (w, _, _) = office();
+    w.borrow_mut().windows[0].title = "Docs".into();
+    w.borrow_mut().windows[1].title = "Mail".into();
+    let mut app = restart(&w);
+    let now: Vec<u32> = app.state().layouts[0].pins.iter().map(|p| p.now.as_ref().unwrap().id.0).collect();
+    assert_eq!(now, [101, 102, 103]);
+}
+
+#[test]
+fn a_new_window_never_inherits_the_mark_of_a_closed_one() {
+    let (w, _, _) = office();
+    w.borrow_mut().windows[2] = window(4, "slack", "Another title", 0., 100.);
+    let mut app = restart(&w);
+    let slack = app.state().layouts[0].pins[2].clone();
+    assert!(slack.guessed);
+}
+
+#[test]
+fn choosing_a_window_the_system_cannot_name_forgets_the_old_one() {
+    let (w, mut app) = start(two_monitors());
+    let id = make(&mut app, "Office", &[1]).unwrap();
+    let mail = w.borrow_mut().windows.remove(0);
+    w.borrow_mut().windows[0].mark = None;
+    let mut app = restart(&w);
+    let pin = app.state().layouts[0].pins[0].id.clone();
+    assert_eq!(w.borrow().marks.len(), 1, "the window may only be out of sight");
+    app.set_pin_rects(&id, &[(pin, Rect::new(10., 40., 600., 400.))]).unwrap();
+    assert!(w.borrow().marks.is_empty());
+    w.borrow_mut().windows.push(Window { title: "News".into(), ..mail });
+    let pin = restart(&w).state().layouts[0].pins[0].clone();
+    assert!(pin.guessed);
+}
+
+#[test]
+fn marks_are_written_only_when_they_change_and_go_with_their_pin() {
+    let (w, mut app, id) = office();
+    let (saved, all) = (w.borrow().marks_saved, w.borrow().marks.clone());
+    assert_eq!(all.len(), 3);
+    w.borrow_mut().windows[0].title = "News".into();
+    scatter(&w);
+    app.refresh();
+    assert_eq!(w.borrow().marks_saved, saved);
+
+    let pin = app.state().layouts[0].pins[2].id.clone();
+    app.unpin(&id, &pin).unwrap();
+    app.refresh();
+    assert_eq!(w.borrow().marks.len(), 2);
+    app.undo().unwrap();
+    app.refresh();
+    assert_eq!(w.borrow().marks, all);
+}
+
+#[test]
+fn an_unreadable_file_of_layouts_costs_no_marks() {
+    let (w, _, _) = office();
+    let all = w.borrow().marks.clone();
+    w.borrow_mut().unreadable = true;
+    let mut app = restart(&w);
+    assert_eq!(w.borrow().marks, all);
+    w.borrow_mut().unreadable = false;
+    w.borrow_mut().windows[0].title = "News".into();
+    app.refresh();
+    assert!(!app.state().layouts[0].pins[0].guessed);
+}
+
+#[test]
+fn another_document_with_a_similar_title_is_not_moved_on_its_own() {
+    let (w, mut app) = start(two_monitors());
+    let id = make(&mut app, "Office", &[3]).unwrap();
+    w.borrow_mut().saved[0].pins[0].title = "Budget (2024) - Excel".into();
+    w.borrow_mut().windows[2] = window(4, "slack", "Budget (2025) - Excel", 700., 500.);
+    let done = restart(&w).restore_certain(&id).unwrap();
+    assert_eq!((done.moved, done.unsure), (0, 1));
+}
+
+#[test]
+fn a_borrowed_layout_knows_its_windows_after_a_restart_too() {
+    let (w, _, _) = office();
+    let saved = w.borrow().marks.clone();
+    w.borrow_mut().displays[1] = another_desk();
+    w.borrow_mut().windows[0].title = "News".into();
+    let mut app = restart(&w);
+    let here = drafts(&mut app).pop().unwrap();
+    assert!(here.borrowed_from.is_some() && here.pins.iter().all(|p| !p.guessed));
+    assert_eq!(w.borrow().marks, saved);
+}

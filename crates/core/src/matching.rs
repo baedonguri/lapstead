@@ -134,7 +134,14 @@ mod tests {
         }
     }
     fn win(id: u32, title: &str, x: f64) -> Window {
-        Window { id: WindowId(id), bundle_id: "app".into(), app: "App".into(), title: title.into(), frame: at(x) }
+        Window {
+            id: WindowId(id),
+            mark: None,
+            bundle_id: "app".into(),
+            app: "App".into(),
+            title: title.into(),
+            frame: at(x),
+        }
     }
     fn at(x: f64) -> Rect {
         Rect::new(x, 0., 100., 100.)

@@ -53,6 +53,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         self.refresh();
         let Some(l) = self.layout_in_use().cloned() else { return };
         let targets = self.sight.targets(&l);
+        let mut placed_now = vec![];
         for ((pin, target), m) in targets.into_iter().zip(self.sight.matches(&l)) {
             let Some(placed) = self.session.starting.get(&pin.bundle_id) else { continue };
             let Some(w) = m.window().map(|i| self.sight.windows()[i].clone()) else { continue };
@@ -65,9 +66,10 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             let area = self.sight.monitors().iter().find(|m| m.key == pin.monitor).map_or(target, |m| m.visible);
             if w.frame.near(&target, TOLERANCE) || self.sight.move_inside(w.id, target, &area).is_ok() {
                 self.session.starting.entry(pin.bundle_id.clone()).or_default().push(w.id);
-                self.sight.know(pin.id.clone(), w.id);
+                placed_now.push((pin.id.clone(), w.id));
             }
         }
+        self.know(placed_now);
     }
 
     /// The starting apps had their time.
