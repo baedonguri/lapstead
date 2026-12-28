@@ -51,6 +51,7 @@ const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     $$(".again").forEach((b) => b.addEventListener("click", () => stage.restore()));
     const smooth = (k) => k * k * (3 - 2 * k),
       clamp = (v) => Math.min(1, Math.max(0, v));
+    let rests;
     // Every place rests while its words are read; the turn happens between them.
     const scroll = () => {
       const h = innerHeight,
@@ -62,8 +63,12 @@ const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
         Math.max(0, -sections[0].getBoundingClientRect().top),
       );
       canvas.style.transform = shift ? `translateY(${shift}px)` : "";
-      // Words show while their place is in front, so they never cross the windows flying by or stand on the wrong hue.
-      says.forEach((el, i) => (el.style.opacity = clamp((0.2 - Math.abs(p - i)) / 0.12)));
+      // Words show while their place is in front and once they have come to rest, so they never cross a desk or stand on
+      // the wrong hue.
+      says.forEach((el, i) => {
+        const way = i ? el.getBoundingClientRect().top - rests[i] : 0;
+        el.style.opacity = Math.min(clamp((0.2 - Math.abs(p - i)) / 0.12), clamp(1 - way / (0.06 * h)));
+      });
       const calm = clamp(1 - (-tops[0] - Math.max(0, canvas.clientHeight - h)) / (0.16 * h));
       panel.style.opacity = calm;
       panel.style.visibility = calm ? "" : "hidden";
@@ -83,6 +88,7 @@ const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
         { top, left } = says[0].getBoundingClientRect(),
         page = sections[0].getBoundingClientRect().top,
         right = w - left;
+      rests = says.map((el) => parseFloat(getComputedStyle(el).top));
       if (tall) {
         // Below the words, and exactly as wide as the page.
         const box = (from, to) => ({ left, top: from, right, bottom: to });
