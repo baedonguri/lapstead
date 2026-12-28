@@ -423,7 +423,133 @@ footer {
   font-size: 15px;
 }
 
-/* The features on the left choose the picture on the right. */
+/* How to install it, step by step. */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 36px 32px;
+  margin-top: 40px;
+}
+.steps p {
+  margin-top: 6px;
+  font-size: 16px;
+}
+.drawn {
+  display: block;
+  width: 100%;
+  margin-bottom: 18px;
+  border-radius: 14px;
+  background: light-dark(#f1f2f5, #1d1f24);
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  fill: var(--ink);
+}
+.drawn .window {
+  fill: light-dark(#ffffff, #2a2d34);
+  stroke: var(--line);
+}
+.drawn .line {
+  fill: light-dark(#dfe1e6, #474b55);
+}
+.drawn .edge {
+  stroke: var(--line);
+}
+.drawn .lights {
+  stroke: light-dark(#cfd2d8, #565b66);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+.drawn .press {
+  fill: #ff7426;
+}
+.drawn .on-press {
+  fill: #1a0d05;
+}
+.drawn .other {
+  fill: light-dark(#eceef1, #3a3e47);
+}
+.drawn .on-other {
+  fill: var(--soft);
+}
+.drawn .knob {
+  fill: #ffffff;
+}
+.drawn .folder {
+  fill: light-dark(#7db4ea, #5b93cc);
+}
+.drawn .way {
+  fill: none;
+  stroke: #ff7426;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.drawn .warn {
+  fill: #ffcc33;
+  stroke: #ffcc33;
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+.drawn .mark {
+  stroke: #1a0d05;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.drawn .pointer {
+  fill: #131417;
+  stroke: #ffffff;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+/* The same rows for every app. */
+table {
+  width: 100%;
+  margin-top: 32px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 16px;
+}
+th,
+td {
+  padding: 15px 16px;
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+}
+tr > :first-child {
+  width: 32%;
+  padding-left: 0;
+  text-align: left;
+}
+thead th {
+  font-size: 18px;
+  font-weight: 700;
+}
+tbody th {
+  font-weight: 450;
+}
+tr > :nth-child(2) {
+  background: light-dark(#fff1e8, #2b1d14);
+  font-weight: 650;
+}
+thead th:nth-child(2) {
+  border-radius: 14px 14px 0 0;
+}
+tbody tr:last-child td:nth-child(2) {
+  border-radius: 0 0 14px 14px;
+}
+tbody tr:last-child > * {
+  border-bottom: 0;
+}
+td svg {
+  vertical-align: -4px;
+}
+td.none {
+  color: var(--soft);
+}
+
+/* The features on the left choose the film on the right. */
 .tour {
   position: relative;
   display: grid;
@@ -432,19 +558,19 @@ footer {
   margin-top: 40px;
   aspect-ratio: 1320 / 580;
 }
-.tour li > div {
+.tour li > :first-child {
   position: relative;
   width: 31%;
   padding: 18px 20px;
   border-radius: 14px;
 }
-.tour li:not(.on) > div:hover {
+.tour li:not(.on) > :first-child:hover {
   background: light-dark(#f7f8fa, #17191d);
 }
-.tour .on > div {
+.tour .on > :first-child {
   background: light-dark(#f1f2f5, #1d1f24);
 }
-.tour button {
+.tour h3 button {
   padding: 0;
   border: 0;
   background: none;
@@ -453,16 +579,16 @@ footer {
   letter-spacing: inherit;
   text-align: left;
 }
-.tour button::after {
+.tour h3 button::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: 14px;
 }
-.tour button:focus-visible {
+.tour h3 button:focus-visible {
   outline: none;
 }
-.tour button:focus-visible::after {
+.tour h3 button:focus-visible::after {
   outline: 3px solid currentColor;
   outline-offset: 2px;
 }
@@ -470,18 +596,46 @@ footer {
   margin-top: 4px;
   font-size: 16px;
 }
-.tour img {
+.film {
   position: absolute;
   right: 0;
   top: 0;
   width: 66%;
-  height: auto;
   border-radius: 12px;
   border: 1px solid var(--line);
+  overflow: hidden;
   visibility: hidden;
 }
-.tour .on img {
+.tour .on .film {
   visibility: visible;
+}
+.film img,
+.film video {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.film video {
+  position: absolute;
+  inset: 0;
+}
+.film button {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  /* Smaller to look at than to press. */
+  border: 6px solid transparent;
+  border-radius: 50%;
+  background: rgb(19 20 23 / 0.62) padding-box;
+  color: #ffffff;
+}
+.film button[hidden] {
+  display: none;
 }
 
 .faq {
@@ -555,6 +709,11 @@ footer .ask {
     font-size: 16px;
   }
 }
+@media (max-width: 1100px) {
+  .steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 @media (max-width: 820px) {
   .three {
     grid-template-columns: minmax(0, 1fr);
@@ -564,17 +723,16 @@ footer .ask {
     aspect-ratio: auto;
     gap: 40px;
   }
-  .tour li > div {
+  .tour li > :first-child {
     width: auto;
     padding: 0;
     background: none !important;
   }
-  .tour button {
+  .tour h3 button {
     pointer-events: none;
   }
-  .tour img {
-    position: static;
-    display: block;
+  .film {
+    position: relative;
     width: 100%;
     margin-top: 16px;
     visibility: visible;
@@ -615,6 +773,35 @@ footer .ask {
   }
 }
 @media (max-width: 600px) {
+  .steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* What a row is about stands above it, so four apps fit side by side. */
+  table {
+    font-size: 14px;
+  }
+  tr {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  th,
+  td {
+    padding: 8px 2px 12px;
+  }
+  tr > :first-child {
+    grid-column: 1 / -1;
+    width: auto;
+    padding: 12px 0 2px;
+    border: 0;
+    color: var(--soft);
+  }
+  thead td {
+    display: none;
+  }
+  thead th {
+    align-content: end;
+    font-size: 14px;
+  }
   h1 {
     font-size: clamp(32px, 9.4vw, 44px);
   }

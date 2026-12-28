@@ -28,7 +28,13 @@ write("robots.txt", `User-agent: *\nAllow: /\n\nSitemap: ${site.url}sitemap.xml\
 const font = "node_modules/@fontsource-variable/wanted-sans";
 const part = (name) => readFileSync(`${font}/files/wanted-sans-${name}-wght-normal.woff2`);
 const letters = (x) =>
-  typeof x === "string" ? x : typeof x === "function" ? String(x) : Object.values(x).map(letters).join("");
+  typeof x === "string"
+    ? x
+    : typeof x === "function"
+      ? String(x)
+      : Object.values(x ?? {})
+          .map(letters)
+          .join("");
 write("font/latin.woff2", part("latin"));
 write("font/korean.woff2", await subset(part("korean"), letters(text), { targetFormat: "woff2" }));
 write("font/LICENSE.txt", readFileSync(`${font}/LICENSE`));
