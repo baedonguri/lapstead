@@ -52,7 +52,7 @@ jobs:
         with: { name: app, path: app.zip }
       - run: cargo clippy --workspace --all-targets -- -D warnings
 
-  # GitHub has no macOS 14 any more, so that one is checked by hand before a release.
+  # GitHub has no macOS 14 any more, and the app has not been tried there yet.
   launch:
     needs: app
     strategy:
