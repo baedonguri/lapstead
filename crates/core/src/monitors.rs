@@ -1,6 +1,6 @@
 //! Which monitors are connected, how they stand, and whether two sets of them are the same.
 
-use crate::{Rect, SavedMonitor};
+use crate::{Error, Rect, SavedMonitor};
 use std::collections::HashMap;
 
 /// A display as the system reports it.
@@ -156,6 +156,41 @@ pub fn owner<'a>(frame: &Rect, monitors: &'a [Monitor], displays: &[Display]) ->
         .iter()
         .filter(|m| frame.overlap(&m.frame) > 0.)
         .max_by(|a, b| frame.overlap(&a.frame).total_cmp(&frame.overlap(&b.frame)))
+}
+
+/// Where a rect dropped on the map belongs: the monitor under its center, or the one it overlaps most.
+pub fn land(rect: Rect, monitors: &[Monitor]) -> Result<(Monitor, Rect), Error> {
+    if !rect.is_usable() {
+        return Err(Error::BadSize);
+    }
+    let monitor = monitors
+        .iter()
+        .find(|m| m.frame.contains(rect.center()))
+        .or_else(|| owner(&rect, monitors, &[]))
+        .or_else(|| monitors.iter().min_by(|a, b| a.frame.distance(&rect).total_cmp(&b.frame.distance(&rect))))
+        .ok_or(Error::NoDisplay)?;
+    let r = Rect::new(rect.x.round(), rect.y.round(), rect.w.round(), rect.h.round());
+    Ok((monitor.clone(), r.fit_into(&monitor.visible)))
+}
+
+/// The monitor in `new` that takes over the windows of `key`: the same one if it is still there.
+/// Otherwise removed and added monitors pair up from the left, and the largest one takes the rest.
+pub fn successor(key: &str, old: &[Monitor], new: &[Monitor]) -> String {
+    let only_in = |these: &[Monitor], others: &[Monitor]| {
+        let mut only: Vec<Monitor> =
+            these.iter().filter(|m| !others.iter().any(|other| other.key == m.key)).cloned().collect();
+        only.sort_by(|a, b| a.frame.x.total_cmp(&b.frame.x).then(a.frame.y.total_cmp(&b.frame.y)));
+        only
+    };
+    if new.iter().any(|m| m.key == key) {
+        return key.into();
+    }
+    let place = only_in(old, new).iter().position(|m| m.key == key);
+    let area = |m: &Monitor| m.visible.w * m.visible.h;
+    place
+        .and_then(|i| only_in(new, old).get(i).cloned())
+        .or_else(|| new.iter().max_by(|a, b| area(a).total_cmp(&area(b))).cloned())
+        .map_or(key.into(), |m| m.key)
 }
 
 #[cfg(test)]

@@ -42,21 +42,23 @@ impl Patience {
 impl<D: Desktop, S: LayoutStore> App<D, S> {
     /// Whether to offer a layout for the connected displays. A laptop on its own is no place to remember.
     pub fn is_unknown(&self) -> bool {
-        self.has_access && self.unsaved().is_some() && !self.asked.iter().any(|m| same_setup(m, &self.monitors))
+        self.sight.has_access()
+            && self.unsaved().is_some()
+            && !self.session.asked.iter().any(|m| same_setup(m, self.sight.monitors()))
     }
 
     /// Remembers the question, so it comes up once for the same displays.
     pub fn asked_to_save(&mut self) {
-        self.asked.push(self.monitors.clone());
+        self.session.asked.push(self.sight.monitors().to_vec());
     }
 
     /// Whether a window is somewhere else than at the last call. Windows that came or went don't count:
     /// switching desktops changes those.
     pub fn windows_moved(&mut self) -> bool {
         self.refresh();
-        let now: Vec<_> = self.scan.windows.iter().map(|w| (w.id, w.frame)).collect();
-        let before = std::mem::replace(&mut self.looked, now);
-        self.looked.iter().any(|(id, frame)| before.iter().any(|(old, was)| old == id && was != frame))
+        let now: Vec<_> = self.sight.windows().iter().map(|w| (w.id, w.frame)).collect();
+        let before = std::mem::replace(&mut self.session.looked, now);
+        self.session.looked.iter().any(|(id, frame)| before.iter().any(|(old, was)| old == id && was != frame))
     }
 
     /// Saves the connected displays and every window on screen as a new layout, in one undo step.
@@ -64,7 +66,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     /// displays by now, or no window.
     pub fn save_desktop(&mut self) -> Result<Option<(String, u32)>, Error> {
         self.refresh();
-        let windows: Vec<WindowId> = self.scan.windows.iter().map(|w| w.id).collect();
+        let windows: Vec<WindowId> = self.sight.windows().iter().map(|w| w.id).collect();
         let Some(l) = self.unsaved().filter(|_| !windows.is_empty()) else { return Ok(None) };
         let (id, name) = (l.id.clone(), l.name.clone());
         self.pin(&id, &windows)?;

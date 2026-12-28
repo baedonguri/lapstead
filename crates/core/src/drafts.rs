@@ -21,21 +21,21 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     /// Call this when the monitors or the saved layouts changed.
     pub(crate) fn update_drafts(&mut self) {
         let before = std::mem::take(&mut self.drafts);
-        if !self.layouts.iter().any(Layout::is_default) {
+        if !self.library.layouts().iter().any(Layout::is_default) {
             // With the lid closed, others still know what the display of the laptop is like.
-            let known = self.layouts.iter().chain(&before).flat_map(|l| &l.monitors);
-            if let Some(m) = self.monitors.iter().chain(known).find(|m| m.key == BUILTIN) {
+            let known = self.library.layouts().iter().chain(&before).flat_map(|l| &l.monitors);
+            if let Some(m) = self.sight.monitors().iter().chain(known).find(|m| m.key == BUILTIN) {
                 self.drafts.push(Layout::draft(DEFAULT.into(), String::new(), vec![alone(m)]));
             }
         }
-        if self.layouts.iter().any(|l| self.is_connected(l)) {
+        if self.library.layouts().iter().any(|l| self.sight.is_connected(l)) {
             return;
         }
         if let Some(name) = self.desktop_name() {
             // It keeps its id for as long as the displays stay, so it can stay open on the screen.
-            let same = before.into_iter().find(|l| !l.is_default() && same_setup(&l.monitors, &self.monitors));
+            let same = before.into_iter().find(|l| !l.is_default() && same_setup(&l.monitors, self.sight.monitors()));
             let id = same.map_or_else(LayoutId::random, |l| l.id);
-            self.drafts.push(Layout::draft(id, name, self.monitors.clone()));
+            self.drafts.push(Layout::draft(id, name, self.sight.monitors().to_vec()));
         }
     }
 
@@ -46,10 +46,10 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
 
     /// The name of the largest external display, with a number if that is taken.
     fn desktop_name(&self) -> Option<String> {
-        let external = self.monitors.iter().filter(|m| m.key != BUILTIN);
+        let external = self.sight.monitors().iter().filter(|m| m.key != BUILTIN);
         let largest = external.max_by(|a, b| (a.frame.w * a.frame.h).total_cmp(&(b.frame.w * b.frame.h)))?;
         let base = largest.name.trim();
-        let is_taken = |name: &str| self.layouts.iter().any(|l| l.name.to_lowercase() == name.to_lowercase());
+        let is_taken = |name: &str| self.library.layouts().iter().any(|l| l.name.to_lowercase() == name.to_lowercase());
         std::iter::once(base.to_string())
             .chain((2..).map(|n| format!("{base} {n}")))
             .find(|name| !name.is_empty() && !is_taken(name))
