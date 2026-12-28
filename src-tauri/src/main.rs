@@ -8,7 +8,6 @@ mod system;
 mod tray;
 mod worker;
 
-use arrivals::Press;
 use lapstead_store::JsonStore;
 use system::System;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, WindowEvent};
@@ -51,7 +50,7 @@ fn main() {
             let handle = app.handle().clone();
             system::on_press(move |id| match id {
                 Some(id) => {
-                    if let Some(press) = Press::from_id(&id) {
+                    if let Some(press) = arrivals::press_from(&id) {
                         handle.state::<Worker>().press(press);
                     }
                 }

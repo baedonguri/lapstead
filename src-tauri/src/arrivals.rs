@@ -1,7 +1,7 @@
-//! Turns what happened when displays were connected into a notification, and its buttons back into requests.
+//! Turns what the core wants to tell into a notification, and its buttons back into requests.
 
 use crate::system::Notice;
-use lapstead_core::{Arrival, AutoRestore, LayoutId};
+use lapstead_core::{Arrival, AutoRestore, Effect, Press};
 use serde::Deserialize;
 
 /// macOS shows at most this many buttons in full.
@@ -39,33 +39,23 @@ pub struct Arrivals {
     undo: String,
 }
 
-pub enum Press {
-    Restore(LayoutId),
-    Undo(u64),
-    /// Start the closed apps of a layout.
-    Open(LayoutId),
-    /// Save the displays and windows as they are now.
-    Save,
+/// The name a button or a menu entry carries, so the press finds its way back.
+pub fn press_id(press: &Press) -> String {
+    match press {
+        Press::Restore(layout) => format!("restore {layout}"),
+        Press::Undo(change) => format!("undo {change}"),
+        Press::Open(layout) => format!("open {layout}"),
+        Press::Save => "save desktop".into(),
+    }
 }
 
-impl Press {
-    pub fn id(&self) -> String {
-        match self {
-            Press::Restore(layout) => format!("restore {layout}"),
-            Press::Undo(change) => format!("undo {change}"),
-            Press::Open(layout) => format!("open {layout}"),
-            Press::Save => "save desktop".into(),
-        }
-    }
-
-    pub fn from_id(id: &str) -> Option<Self> {
-        match id.split_once(' ')? {
-            ("restore", layout) => Some(Press::Restore(layout.into())),
-            ("open", layout) => Some(Press::Open(layout.into())),
-            ("save", _) => Some(Press::Save),
-            ("undo", change) => change.parse().ok().map(Press::Undo),
-            _ => None,
-        }
+pub fn press_from(id: &str) -> Option<Press> {
+    match id.split_once(' ')? {
+        ("restore", layout) => Some(Press::Restore(layout.into())),
+        ("open", layout) => Some(Press::Open(layout.into())),
+        ("save", _) => Some(Press::Save),
+        ("undo", change) => change.parse().ok().map(Press::Undo),
+        _ => None,
     }
 }
 
@@ -86,14 +76,24 @@ impl Arrivals {
         }
     }
 
-    pub fn notice(&self, arrival: Arrival) -> Option<Notice> {
+    /// The notification for something the core wants to tell, in the language of the screen.
+    pub fn notice(&self, effect: Effect) -> Option<Notice> {
+        match effect {
+            Effect::ClearNotices => None,
+            Effect::Arrived(arrival) => self.arrived(arrival),
+            Effect::OfferToSave => Some(self.offer()),
+            Effect::Saved { name, windows, change } => Some(self.saved(&name, windows, change)),
+        }
+    }
+
+    fn arrived(&self, arrival: Arrival) -> Option<Notice> {
         match arrival {
             Arrival::Same | Arrival::Nothing | Arrival::Unknown => None,
             Arrival::Ask(layouts) => Some(match layouts.as_slice() {
                 [(id, name)] => Notice {
                     title: self.ask_title.replace("{name}", self.name(name)),
                     body: self.ask_text.clone(),
-                    buttons: vec![(Press::Restore(id.clone()).id(), self.restore.clone())],
+                    buttons: vec![(press_id(&Press::Restore(id.clone())), self.restore.clone())],
                 },
                 _ => Notice {
                     title: self.ask_many_title.clone(),
@@ -101,7 +101,7 @@ impl Arrivals {
                     buttons: layouts
                         .into_iter()
                         .take(BUTTONS)
-                        .map(|(id, name)| (Press::Restore(id).id(), self.name(&name).into()))
+                        .map(|(id, name)| (press_id(&Press::Restore(id)), self.name(&name).into()))
                         .collect(),
                 },
             }),
@@ -113,8 +113,8 @@ impl Arrivals {
                     count(&self.opening, result.opened),
                     count(&self.closed, closed),
                 ];
-                let open = count(&self.open, closed).map(|label| (Press::Open(layout).id(), label));
-                let undo = change.map(|c| (Press::Undo(c).id(), self.undo.clone()));
+                let open = count(&self.open, closed).map(|label| (press_id(&Press::Open(layout)), label));
+                let undo = change.map(|c| (press_id(&Press::Undo(c)), self.undo.clone()));
                 Some(Notice {
                     title: self.done_title.replace("{name}", self.name(&name)),
                     body: lines.into_iter().flatten().collect::<Vec<_>>().join(" "),
@@ -125,19 +125,19 @@ impl Arrivals {
     }
 
     /// Offers to save displays that no layout is for.
-    pub fn offer(&self) -> Notice {
+    fn offer(&self) -> Notice {
         Notice {
             title: self.save_title.clone(),
             body: self.save_text.clone(),
-            buttons: vec![(Press::Save.id(), self.save.clone())],
+            buttons: vec![(press_id(&Press::Save), self.save.clone())],
         }
     }
 
-    pub fn saved(&self, name: &str, windows: u32, change: Option<u64>) -> Notice {
+    fn saved(&self, name: &str, windows: u32, change: Option<u64>) -> Notice {
         Notice {
             title: self.saved_title.replace("{name}", name),
             body: count(&self.saved_text, windows).unwrap_or_default(),
-            buttons: change.map(|c| (Press::Undo(c).id(), self.undo.clone())).into_iter().collect(),
+            buttons: change.map(|c| (press_id(&Press::Undo(c)), self.undo.clone())).into_iter().collect(),
         }
     }
 }

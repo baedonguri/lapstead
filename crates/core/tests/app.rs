@@ -1,172 +1,8 @@
+mod common;
+
+use common::*;
 use lapstead_core::*;
 use std::{cell::RefCell, rc::Rc};
-
-#[derive(Default)]
-struct World {
-    displays: Vec<Display>,
-    windows: Vec<Window>,
-    away: Vec<u32>,
-    running: Vec<String>,
-    min_width: f64,
-    stuck: Vec<u32>,
-    /// Unplug the last display after this many moves.
-    unplug_after: Option<usize>,
-    moves: usize,
-    /// Windows that stay behind when their display moves.
-    lazy: Vec<u32>,
-    /// macOS silently keeps the arrangement as it is.
-    fixed_displays: bool,
-    saved: Vec<Layout>,
-    unreadable: bool,
-    disk_full: bool,
-    opened: Vec<String>,
-}
-
-#[derive(Clone)]
-struct Fake(Rc<RefCell<World>>);
-
-impl Desktop for Fake {
-    fn has_access(&self) -> bool {
-        true
-    }
-    fn displays(&mut self) -> Vec<Display> {
-        self.0.borrow().displays.clone()
-    }
-    fn move_displays(&mut self, moves: &[(Rect, (f64, f64))]) -> Result<(), Error> {
-        let mut w = self.0.borrow_mut();
-        if w.fixed_displays {
-            return Ok(());
-        }
-        let w = &mut *w;
-        // Like macOS: windows keep their place on their display, most of them.
-        for window in w.windows.iter_mut().filter(|window| !w.lazy.contains(&window.id.0)) {
-            if let Some((from, (x, y))) = moves.iter().find(|(from, _)| from.contains(window.frame.center())) {
-                (window.frame.x, window.frame.y) = (window.frame.x + x - from.x, window.frame.y + y - from.y);
-            }
-        }
-        for d in &mut w.displays {
-            if let Some((from, (x, y))) = moves.iter().find(|(from, _)| *from == d.frame) {
-                (d.visible.x, d.visible.y) = (d.visible.x + x - from.x, d.visible.y + y - from.y);
-                (d.frame.x, d.frame.y) = (*x, *y);
-            }
-        }
-        Ok(())
-    }
-    fn scan(&mut self) -> Scan {
-        let w = self.0.borrow();
-        Scan { windows: w.windows.clone(), away: ids(&w.away), running: w.running.clone() }
-    }
-    fn move_window(&mut self, id: WindowId, to: Rect) -> Result<Rect, Error> {
-        let mut w = self.0.borrow_mut();
-        if w.stuck.contains(&id.0) {
-            return Err(Error::MoveRefused);
-        }
-        w.moves += 1;
-        if w.unplug_after == Some(w.moves) {
-            w.displays.pop();
-        }
-        let min = w.min_width;
-        let win = w.windows.iter_mut().find(|x| x.id == id).ok_or(Error::WindowClosed)?;
-        win.frame = Rect { w: to.w.max(min), ..to };
-        Ok(win.frame)
-    }
-    fn open_app(&mut self, bundle_id: &str) -> Result<(), Error> {
-        self.0.borrow_mut().opened.push(bundle_id.into());
-        Ok(())
-    }
-}
-impl LayoutStore for Fake {
-    fn load(&mut self) -> Result<Vec<Layout>, Error> {
-        let w = self.0.borrow();
-        if w.unreadable {
-            Err(Error::Unreadable("broken".into()))
-        } else {
-            Ok(w.saved.clone())
-        }
-    }
-    fn save(&mut self, layouts: &[Layout]) -> Result<(), Error> {
-        let mut w = self.0.borrow_mut();
-        if w.disk_full {
-            return Err(Error::SaveFailed("disk full".into()));
-        }
-        w.saved = layouts.to_vec();
-        Ok(())
-    }
-}
-
-fn display(model: u32, x: f64, y: f64, w: f64, h: f64) -> Display {
-    Display {
-        vendor: 1,
-        model,
-        serial: 0,
-        builtin: model == 0,
-        name: format!("M{model}"),
-        frame: Rect::new(x, y, w, h),
-        visible: Rect::new(x, y + 25., w, h - 25.),
-    }
-}
-fn window(id: u32, app: &str, title: &str, x: f64, y: f64) -> Window {
-    Window {
-        id: WindowId(id),
-        bundle_id: app.into(),
-        app: app.into(),
-        title: title.into(),
-        frame: Rect::new(x, y, 600., 400.),
-    }
-}
-
-type Desk = (Rc<RefCell<World>>, App<Fake, Fake>);
-fn start(world: World) -> Desk {
-    let w = Rc::new(RefCell::new(world));
-    let mut app = App::new(Fake(w.clone()), Fake(w.clone()));
-    app.refresh();
-    (w, app)
-}
-fn two_monitors() -> World {
-    World {
-        displays: vec![display(0, 0., 0., 1512., 982.), display(1, -1158., -2160., 3840., 2160.)],
-        windows: vec![
-            window(1, "chrome", "Mail", 100., 100.),
-            window(2, "chrome", "Docs", -1000., -2000.),
-            window(3, "slack", "general", 50., -1500.),
-        ],
-        running: vec!["chrome".into(), "slack".into()],
-        ..World::default()
-    }
-}
-fn ids(windows: &[u32]) -> Vec<WindowId> {
-    windows.iter().copied().map(WindowId).collect()
-}
-fn look(name: &str) -> Look {
-    Look { name: name.into(), ..Look::default() }
-}
-/// The names of the saved layouts, in their order.
-fn names(app: &mut App<Fake, Fake>) -> Vec<String> {
-    app.state().layouts.into_iter().filter(|l| l.saved).map(|l| l.name).collect()
-}
-/// A layout with the monitors connected now and the given windows pinned.
-fn make(app: &mut App<Fake, Fake>, name: &str, windows: &[u32]) -> Result<LayoutId, Error> {
-    let id = app.create_layout(look(name))?;
-    app.set_monitors(&id, None)?;
-    if !windows.is_empty() {
-        app.pin(&id, &ids(windows))?;
-    }
-    Ok(id)
-}
-fn office() -> (Rc<RefCell<World>>, App<Fake, Fake>, LayoutId) {
-    let (w, mut app) = start(two_monitors());
-    let id = make(&mut app, "Office", &[]).unwrap();
-    app.pin(&id, &ids(&[1, 2, 3])).unwrap();
-    (w, app, id)
-}
-fn frames(w: &Rc<RefCell<World>>) -> Vec<Rect> {
-    w.borrow().windows.iter().map(|w| w.frame).collect()
-}
-fn scatter(w: &Rc<RefCell<World>>) {
-    for (i, x) in w.borrow_mut().windows.iter_mut().enumerate() {
-        x.frame = Rect::new(200. + 10. * i as f64, 200., 500., 300.);
-    }
-}
 
 #[test]
 fn open_windows_keep_their_order_and_new_ones_go_last() {
@@ -592,14 +428,6 @@ fn a_window_never_lands_on_a_display_that_was_just_unplugged() {
     assert_eq!(frames(&w)[0], Rect::new(0., 25., 600., 400.));
 }
 
-fn origin(w: &Rc<RefCell<World>>, display: usize) -> (f64, f64) {
-    let f = w.borrow().displays[display].frame;
-    (f.x, f.y)
-}
-fn origins(places: &[(&str, f64, f64)]) -> Origins {
-    places.iter().map(|(key, x, y)| (key.to_string(), (*x, *y))).collect()
-}
-
 #[test]
 fn several_windows_are_placed_as_one_undo_step() {
     let (w, mut app, id) = office();
@@ -774,19 +602,6 @@ fn swapping_identical_displays_keeps_each_window_on_its_own() {
     assert_eq!(app.state().layouts[0].pins[0].status, Status::InPlace);
 }
 
-/// Office is saved and settled, then its second display is unplugged and the windows get mixed up.
-fn away_from_office() -> (Rc<RefCell<World>>, App<Fake, Fake>, LayoutId) {
-    let (w, mut app, id) = office();
-    app.displays_settled(AutoRestore::On);
-    w.borrow_mut().displays.pop();
-    app.displays_settled(AutoRestore::On);
-    scatter(&w);
-    (w, app, id)
-}
-fn plug_in(w: &Rc<RefCell<World>>) {
-    w.borrow_mut().displays = two_monitors().displays;
-}
-
 #[test]
 fn connecting_the_displays_restores_their_layout() {
     let (w, mut app, _) = away_from_office();
@@ -899,20 +714,6 @@ fn connecting_the_displays_arranges_them_too() {
     assert_eq!(origin(&w, 1), (-1158., -2160.));
     // macOS reports the change it was asked for.
     assert_eq!(app.displays_settled(AutoRestore::On), Arrival::Same);
-}
-
-/// Closes an app; `open` gives it one new window again.
-fn close(w: &Rc<RefCell<World>>, bundle: &str) {
-    w.borrow_mut().windows.retain(|x| x.bundle_id != bundle);
-    w.borrow_mut().running.retain(|b| b != bundle);
-}
-fn open(w: &Rc<RefCell<World>>, windows: Vec<Window>) {
-    let mut w = w.borrow_mut();
-    w.running.push(windows[0].bundle_id.clone());
-    w.windows.extend(windows);
-}
-fn frame(w: &Rc<RefCell<World>>, id: u32) -> Rect {
-    w.borrow().windows.iter().find(|x| x.id.0 == id).unwrap().frame
 }
 
 #[test]
