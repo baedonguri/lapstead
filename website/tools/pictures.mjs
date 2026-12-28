@@ -45,6 +45,8 @@ async function link(lang) {
     1200,
     630,
     `header { background: none !important; border: 0 !important; color: #1a0d05 !important; }
+     .logo .mark { color: #fff; }
+     .logo .pane { fill: #1b1310 !important; }
      nav, .acts, small, .state { display: none !important; }
      #home h1 { font-size: 68px !important; }`,
   );
