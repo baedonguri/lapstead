@@ -39,7 +39,7 @@ export function LayoutMark({ icon }: { icon: string | null }) {
   const Mark = (icon && ICONS[icon]) || MonitorIcon;
   return (
     <span className="mark" aria-hidden>
-      <Mark size={18} />
+      <Mark size={20} weight="duotone" />
     </span>
   );
 }

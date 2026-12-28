@@ -12,7 +12,7 @@ export const keys = (monitors: MonitorView[]) =>
     .sort()
     .join();
 
-const isExternal = (m: MonitorView) => m.key !== "builtin";
+export const isExternal = (m: { key: string }) => m.key !== "builtin";
 
 /** What tells one set of displays from another. The laptop's own is almost always there, so it only counts alone. */
 const namesOf = (monitors: MonitorView[]) =>

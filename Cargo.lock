@@ -1515,7 +1515,6 @@ dependencies = [
  "lapstead-core",
  "lapstead-mac",
  "lapstead-store",
- "objc2-foundation",
  "serde",
  "serde_json",
  "tauri",
@@ -1527,6 +1526,7 @@ name = "lapstead-core"
 version = "0.1.0"
 dependencies = [
  "serde",
+ "serde_json",
  "ts-rs",
  "uuid",
 ]

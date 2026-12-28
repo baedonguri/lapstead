@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { fakeDesk } from "../bridge/fake";
+import type { Desk } from "../bridge";
 import { App } from "./App";
 
 beforeEach(() => {
@@ -16,6 +17,7 @@ beforeEach(() => {
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
   localStorage.clear();
   localStorage.setItem("language", "en");
+  localStorage.setItem("welcome", "done");
 });
 afterEach(() => {
   cleanup();
@@ -35,7 +37,7 @@ const view = (name: string) => {
 const status = () => document.querySelector(".status")?.textContent;
 const primaries = () => [...document.querySelectorAll("main .rt-variant-solid")];
 
-/** The rules under "Screen rules" in README.md. */
+/** The rules in docs/screen-rules.md. */
 const check = () => {
   expect(primaries().length).toBeLessThanOrEqual(1);
   for (const button of primaries()) expect(button.closest("header, .start")).toBeTruthy();
@@ -103,16 +105,17 @@ test("deleting a workspace asks first, and starts on the answer that keeps it", 
 
 test("a dropped display is saved at once, a burst of arrow keys once", async () => {
   const desk = fakeDesk(new URLSearchParams());
-  const arrange = vi.spyOn(desk, "arrange");
+  const ask = vi.spyOn(desk, "ask");
+  const arranged = () => ask.mock.calls.filter(([request]) => request.type === "arrange").length;
   render(<App desk={desk} />);
   await act(async () => {});
   await view("Arrange displays");
   const display = () => document.querySelector('.display[data-display="builtin"]')!;
   fireEvent.keyDown(display(), { key: "ArrowUp" });
   fireEvent.keyDown(display(), { key: "ArrowUp" });
-  expect(arrange).not.toHaveBeenCalled();
+  expect(arranged()).toBe(0);
   await view("Position windows");
-  expect(arrange).toHaveBeenCalledTimes(1);
+  expect(arranged()).toBe(1);
 });
 
 test("saved windows are on top, display by display, and a switch moves a window between the two groups", async () => {
@@ -140,6 +143,25 @@ test("choosing a place for a window that had none saves it", async () => {
   expect(place()).toContain("Left half, BenQ");
   await click("Built-in");
   expect(place()).toContain("Left half, Built-in");
+  // Two choices, two steps back: the first one saved the window and moved it at once.
+  await click(/Undo/);
+  await click(/Undo/);
+  expect(screen.getByRole("switch", { name: "Save position of Figma" }).getAttribute("aria-checked")).toBe("false");
+});
+
+test("pointing at a position shows on the map where the window would go, and saves nothing", async () => {
+  await start();
+  const zones = () => document.querySelectorAll(".overlay.zone").length;
+  await click(/^Chrome ?Left/);
+  const tile = () => screen.getByRole("button", { name: "Right half" });
+  await act(async () => void fireEvent.pointerEnter(tile()));
+  expect([zones(), tile().getAttribute("aria-pressed")]).toEqual([1, "false"]);
+  await act(async () => void fireEvent.pointerLeave(tile()));
+  expect(zones()).toBe(0);
+  // The buttons can go away under the pointer, which then never leaves them.
+  await act(async () => void fireEvent.pointerEnter(tile()));
+  await act(async () => void fireEvent.keyDown(window, { key: "Escape" }));
+  expect(zones()).toBe(0);
 });
 
 test("the right panel shows the details of what was clicked, and the list when nothing is", async () => {
@@ -241,4 +263,29 @@ test("a window taken off a new layout is not saved with the others", async () =>
   await act(async () => void fireEvent.keyDown(document.body, { key: "Delete" }));
   expect(document.querySelectorAll(".window").length).toBe(4);
   expect(primaries()[0]!.textContent).toBe("Save 4 windows");
+});
+
+test("a failed request says why, in the language of the app", async () => {
+  localStorage.setItem("language", "ko");
+  const desk = fakeDesk(new URLSearchParams());
+  const ask: Desk["ask"] = (request) =>
+    request.type === "restore" ? Promise.reject({ code: "notConnected", detail: "Home" }) : desk.ask(request);
+  render(<App desk={{ ...desk, ask }} />);
+  await act(async () => {});
+  await click(/복원$/);
+  expect(status()).toBe("'Home' 작업 공간의 디스플레이가 연결되어 있지 않습니다.");
+});
+
+test("choices an older version kept in the screen are handed to the app once, before it may act by itself", async () => {
+  localStorage.setItem("arrivals", "ask");
+  localStorage.setItem("placing", "off");
+  const desk = fakeDesk(new URLSearchParams());
+  const order: string[] = [];
+  const ask: Desk["ask"] = (request) => (order.push(request.type), desk.ask(request));
+  const setArrivals = async () => void order.push("words");
+  render(<App desk={{ ...desk, ask, setArrivals }} />);
+  await act(async () => {});
+  expect((await desk.ask({ type: "getState" })).state.settings).toEqual({ auto: "ask", place: false });
+  expect(order.indexOf("adoptSettings")).toBeLessThan(order.indexOf("words"));
+  expect([localStorage.getItem("arrivals"), localStorage.getItem("placing")]).toEqual([null, null]);
 });

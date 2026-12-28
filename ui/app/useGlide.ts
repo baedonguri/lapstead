@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 
-const MOVE: KeyframeAnimationOptions = { duration: 280, easing: "cubic-bezier(0.2, 0, 0, 1)" };
+const MOVE: KeyframeAnimationOptions = { duration: 380, easing: "cubic-bezier(0.22, 1, 0.36, 1)" };
 /** Windows are gone before the names of the displays take their place. */
 const FADE = 140;
 type Box = { x: number; y: number; w: number };
@@ -30,19 +30,34 @@ const glide = (el: HTMLElement, now: Box, before: Box) => {
   el.animate([from, { transformOrigin: "0 0", transform: "none" }], MOVE);
 };
 
+/** Another layout opens: its displays come up one after the other, then the windows on them. */
+const enter = (map: HTMLElement) => {
+  const rise = (parts: HTMLElement[], from: Keyframe, wait: number, step: number) =>
+    parts.forEach((el, i) =>
+      el.animate([{ opacity: 0, ...from }, {}], { ...MOVE, delay: wait + i * step, fill: "backwards" }),
+    );
+  rise(displaysIn(map), { transform: "translateY(14px) scale(0.98)" }, 0, 50);
+  rise(windowsIn(map), { transform: "scale(0.9)" }, 90, 28);
+};
+
 /**
  * Displays keep their identity between views: zooming in, going back and arranging all start from where
  * the display just was, and its windows (`data-on`) stay on it. `scope` is what must stay the same,
  * `view` what changes.
  */
 export function useGlide(map: RefObject<HTMLDivElement | null>, scope: string, view: string) {
-  const last = useRef({ scope, view });
+  const last = useRef({ scope: "", view });
+  /* oxlint-disable react/refs -- only this moment knows where the old view is, and nothing rendered depends on it */
   // The old view is still there while the new one renders. It may be moving, if the last change was just now.
   const isNew = last.current.scope === scope && last.current.view !== view;
   const before = isNew && map.current ? lookAt(map.current) : null;
+  /* oxlint-enable react/refs */
   useLayoutEffect(() => {
+    const isOther = last.current.scope !== scope;
     last.current = { scope, view };
     const el = map.current;
+    if (isOther && el?.animate && !document.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return enter(el);
     if (!before || !el?.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const { boxes, seen } = lookAt(el);
     const shared = [...boxes.keys()].filter((key) => before.boxes.has(key));

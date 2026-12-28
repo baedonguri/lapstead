@@ -41,12 +41,86 @@ img {
   flex: none;
 }
 
+/* The few things Radix has no value for: two surfaces, one line, what a display is made of, and how things move. */
+.radix-themes.radix-themes {
+  --side: #f1f1f3;
+  --page: #fdfdfd;
+  --line: rgb(0 0 0 / 0.075);
+  --accent-9: #0a72ef;
+  --accent-10: #0565da;
+  --accent-indicator: #0a72ef;
+  --accent-track: #0a72ef;
+  --focus-8: #7db4f8;
+  --bezel: #1d1d20;
+  --bezel-edge: #4b4b51;
+  --metal: linear-gradient(#e4e4e8, #b9b9c0);
+  --metal-dark: linear-gradient(#a9a9b1, #d2d2d8);
+  --wallpaper:
+    radial-gradient(90% 110% at 100% 100%, #ff9d66, transparent 70%),
+    radial-gradient(80% 90% at 0% 100%, #f8bfa6, transparent 70%), linear-gradient(#fdebdc, #fbd6b9);
+  --pane: rgb(255 255 255 / 0.95);
+  --pane-loose: rgb(255 243 234 / 0.92);
+  --pane-away: rgb(255 255 255 / 0.22);
+  --pane-edge: rgb(255 255 255 / 0.9);
+  --pane-rim: 0 0 0 0.5px rgb(140 60 20 / 0.35);
+  --lift-1: 0 0 0 0.5px rgb(60 20 0 / 0.16), 0 1px 2px rgb(60 20 0 / 0.1), 0 6px 14px -6px rgb(60 20 0 / 0.22);
+  --lift-2: 0 0 0 0.5px rgb(60 20 0 / 0.2), 0 3px 6px rgb(60 20 0 / 0.1), 0 14px 28px -8px rgb(60 20 0 / 0.36);
+  --lift-3: 0 0 0 0.5px rgb(60 20 0 / 0.2), 0 8px 16px rgb(60 20 0 / 0.14), 0 28px 48px -12px rgb(60 20 0 / 0.45);
+  --raised: 0 0 0 0.5px rgb(0 0 0 / 0.08), 0 1px 2px rgb(0 0 0 / 0.07), 0 2px 6px -2px rgb(0 0 0 / 0.08);
+  --row-on: #fff;
+  --soft: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Goes a little too far and comes back, like something that is set down. */
+  --settle: cubic-bezier(0.3, 1.22, 0.4, 1);
+}
+.radix-themes.dark {
+  --side: #232327;
+  --page: #18181b;
+  --line: rgb(255 255 255 / 0.08);
+  --accent-9: #2b86fb;
+  --accent-10: #4a98ff;
+  --accent-indicator: #4a98ff;
+  --accent-track: #2b86fb;
+  --focus-8: #2b66b5;
+  --bezel: #050506;
+  --bezel-edge: #55555c;
+  --metal: linear-gradient(#5b5b62, #3a3a40);
+  --metal-dark: linear-gradient(#2c2c31, #46464c);
+  --wallpaper:
+    radial-gradient(90% 110% at 100% 100%, #a3481c, transparent 70%),
+    radial-gradient(80% 90% at 0% 100%, #5c2a20, transparent 70%), linear-gradient(#2b1d1a, #3b2119);
+  --pane: rgb(42 40 41 / 0.95);
+  --pane-loose: rgb(58 40 35 / 0.94);
+  --pane-away: rgb(255 255 255 / 0.05);
+  --pane-edge: rgb(255 255 255 / 0.32);
+  --pane-rim: 0 0 0 0.5px rgb(0 0 0 / 0.4);
+  --lift-1: 0 0 0 0.5px rgb(255 255 255 / 0.14), 0 6px 14px -6px rgb(0 0 0 / 0.6);
+  --lift-2: 0 0 0 0.5px rgb(255 255 255 / 0.22), 0 14px 28px -8px rgb(0 0 0 / 0.8);
+  --lift-3: 0 0 0 0.5px rgb(255 255 255 / 0.24), 0 28px 48px -12px rgb(0 0 0 / 0.9);
+  --raised: 0 0 0 0.5px rgb(255 255 255 / 0.08), 0 1px 3px rgb(0 0 0 / 0.4);
+  --row-on: #323237;
+}
 .shell {
   height: 100%;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  background: var(--gray-1);
+  background: var(--side);
+}
+/* Everything that can be pressed gives a little. */
+.radix-themes :is(.rt-Button, .rt-IconButton, .tile, .pick, .more) {
+  transition:
+    background 0.15s,
+    color 0.15s,
+    scale 0.25s var(--settle);
+}
+.radix-themes :is(.rt-Button, .rt-IconButton, .tile, .pick, .more):active:enabled {
+  scale: 0.96;
+}
+.radix-themes .rt-Button.rt-variant-solid:enabled {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    0 1px 2px rgb(0 0 0 / 0.16),
+    0 4px 10px -4px var(--accent-a9);
 }
 .body {
   flex: 1;
@@ -59,7 +133,15 @@ main {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  background: var(--gray-3);
+  background: var(--page);
+}
+/* The page lies on the list of workspaces. */
+.panel.left + main {
+  z-index: 1;
+  border-radius: 12px 0 0 12px;
+  box-shadow:
+    0 0 0 0.5px var(--line),
+    -4px 0 18px -8px rgb(0 0 0 / 0.14);
 }
 /* As high as the first row of the panels. The line tells it from the map. */
 header {
@@ -70,7 +152,7 @@ header {
   align-items: center;
   gap: 0 8px;
   padding: 0 16px 0 20px;
-  border-bottom: 1px solid var(--gray-a5);
+  border-bottom: 1px solid var(--line);
 }
 header:not(:has(.views)) {
   grid-template-columns: minmax(0, 1fr) auto;
@@ -95,6 +177,17 @@ header:not(:has(.views)) {
 .views button {
   padding-bottom: 2px;
 }
+.radix-themes .views button::before {
+  display: none;
+}
+/* Inside the words, which are in the middle of the tab, but as wide as the tab and at its end. */
+.views .slide {
+  position: absolute;
+  inset: auto calc(-1 * var(--tab-padding-x)) calc(50% - var(--tab-height) / 2 - 1px);
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--accent-indicator);
+}
 .views svg {
   flex: none;
   margin-right: 6px;
@@ -105,7 +198,8 @@ header:not(:has(.views)) {
     display: none;
   }
 }
-@container (max-width: 500px) {
+/* No room for the name next to the tabs, so they get a line of their own. */
+@container (max-width: 640px) {
   header:has(.views) {
     grid-template: 48px 36px / minmax(0, 1fr) auto;
   }
@@ -114,6 +208,19 @@ header:not(:has(.views)) {
     margin-left: -8px;
   }
   .radix-themes .views > * {
+    --tab-height: 36px;
+  }
+}
+/* Without the left panel the name also makes room for the buttons in the corner. */
+@container (max-width: 740px) {
+  .body:not(:has(> .panel.left)) header:has(.views) {
+    grid-template: 48px 36px / minmax(0, 1fr) auto;
+  }
+  .body:not(:has(> .panel.left)) .views {
+    grid-area: 2 / 1 / 3 / 3;
+    margin-left: -8px;
+  }
+  .radix-themes .body:not(:has(> .panel.left)) .views > * {
     --tab-height: 36px;
   }
 }
@@ -131,6 +238,10 @@ header:not(:has(.views)) {
 .map-fit > .status {
   --height: min(100cqh, 100cqw / var(--ratio));
   inset: calc(50% + var(--height) * (0.5 - var(--free, 0)) + 22px) 0 auto;
+}
+/* Below what the displays stand on. */
+.map-fit:has(.stand) > .status {
+  margin-top: 34px;
 }
 @keyframes appear {
   from {
@@ -180,7 +291,6 @@ header:not(:has(.views)) {
   flex: none;
   display: flex;
   flex-direction: column;
-  background: var(--gray-1);
 }
 .panel-scroll {
   flex: 1;
@@ -202,7 +312,6 @@ header:not(:has(.views)) {
 .panel-footer {
   flex: none;
   padding: 8px;
-  border-top: 1px solid var(--gray-a5);
 }
 .panel-scroll {
   transition: opacity 0.2s;
@@ -213,11 +322,11 @@ header:not(:has(.views)) {
 .panel.left {
   width: 240px;
   padding-top: 48px;
-  border-right: 1px solid var(--gray-a5);
 }
 .panel.right {
   width: 280px;
-  border-left: 1px solid var(--gray-a5);
+  background: var(--page);
+  border-left: 1px solid var(--line);
 }
 .panel-title {
   display: flex;
@@ -247,9 +356,32 @@ header:not(:has(.views)) {
   padding: 6px 8px;
   border-radius: var(--radius-3);
 }
-.row:hover,
-.row.active {
+.row {
+  position: relative;
+  isolation: isolate;
+}
+.row::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+}
+.row:hover:enabled::before,
+.row:hover:not(button)::before,
+.row.active::before {
   background: var(--gray-a3);
+}
+.panel.left .row.active::before {
+  background: none;
+}
+.row > .slide {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--row-on);
+  box-shadow: var(--raised);
 }
 .settings-button {
   width: 100%;
@@ -293,7 +425,7 @@ header:not(:has(.views)) {
   display: flex;
   align-items: center;
   padding: 0 52px 0 4px;
-  border-bottom: 1px solid var(--gray-a5);
+  border-bottom: 1px solid var(--line);
 }
 /* What is set in the details: its name, then one section for each thing to set. */
 .details {
@@ -314,7 +446,7 @@ header:not(:has(.views)) {
   position: absolute;
   inset: -1px -16px auto;
   height: 1px;
-  background: var(--gray-a4);
+  background: var(--line);
 }
 .details > .detail-head {
   padding: 4px 0 14px;
@@ -478,25 +610,67 @@ header:not(:has(.views)) {
 }
 .monitor {
   position: absolute;
-  border-radius: 6px;
-  background: var(--gray-5);
-  outline: 5px solid var(--gray-12);
+  border-radius: 5px;
 }
-.dark .monitor {
-  background: var(--gray-2);
-  outline-color: var(--gray-7);
+/* Glass, the frame around it and its lit edge. */
+.screen {
+  --frame: 4px;
+  background: var(--wallpaper);
+  box-shadow:
+    0 0 0 var(--frame) var(--bezel),
+    0 0 0 calc(var(--frame) + 1px) var(--bezel-edge),
+    0 10px 18px -6px rgb(0 0 0 / 0.16),
+    0 34px 48px -22px rgb(0 0 0 / 0.36);
+  transition: box-shadow 0.25s var(--soft);
+}
+/* What it stands on: a neck and a foot, or the laptop's own keyboard half from the front. */
+.stand::before,
+.stand::after,
+.laptop::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  translate: -50%;
+}
+.stand::before {
+  top: calc(100% + 5px);
+  width: 15%;
+  max-width: 76px;
+  height: 22px;
+  background: var(--metal-dark);
+  clip-path: polygon(10% 0, 90% 0, 100% 100%, 0 100%);
+}
+.stand::after {
+  top: calc(100% + 26px);
+  width: 32%;
+  max-width: 160px;
+  height: 5px;
+  border-radius: 3px 3px 2px 2px;
+  background: var(--metal);
+  box-shadow: 0 6px 10px -3px rgb(0 0 0 / 0.3);
+}
+.laptop::after {
+  top: calc(100% + 5px);
+  width: calc(100% + 18px);
+  height: 8px;
+  border-radius: 1px 1px 9px 9px;
+  background:
+    radial-gradient(closest-side, rgb(0 0 0 / 0.22) 96%, transparent) 50% -3px / 64px 7px no-repeat,
+    var(--metal);
+  box-shadow: 0 8px 12px -4px rgb(0 0 0 / 0.3);
 }
 /* Connected, but not added yet. The outline turns solid in the same place. */
 .radix-themes .monitor.ghost {
   background: none;
-  outline: 2px dashed var(--gray-8);
+  outline: 1.5px dashed var(--gray-8);
 }
 .monitor.ghost:hover {
   outline-color: var(--accent-9);
   background: var(--accent-a2);
 }
 .monitor.target {
-  outline-color: var(--accent-9);
+  --bezel: var(--accent-9);
+  --bezel-edge: var(--accent-9);
 }
 /* Above the windows, which can hang over the edge of their monitor. The resolution wraps out of sight when it does not fit. */
 .monitor-name {
@@ -514,7 +688,7 @@ header:not(:has(.views)) {
   padding: 2px 5px;
   border: 0;
   border-radius: var(--radius-2);
-  background: var(--gray-3);
+  background: var(--page);
   color: inherit;
   font: inherit;
   white-space: nowrap;
@@ -556,8 +730,8 @@ header:not(:has(.views)) {
 .mini button {
   position: absolute;
   padding: 0;
-  border: 2px solid var(--gray-3);
-  border-radius: 5px;
+  border: 2px solid var(--page);
+  border-radius: 6px;
   background: var(--gray-7);
   transition: background 0.15s;
 }
@@ -584,30 +758,47 @@ header:not(:has(.views)) {
   gap: 2px;
   padding: 0 4px;
   overflow: hidden;
-  border: 3px solid var(--gray-12);
-  border-radius: 6px;
-  background: var(--color-panel-solid);
-  color: inherit;
+  border: 0;
+  border-radius: 5px;
+  color: var(--gray-12);
   font: inherit;
   touch-action: none;
   transition:
-    left 0.2s,
-    top 0.2s;
+    left 0.35s var(--settle),
+    top 0.35s var(--settle),
+    scale 0.25s var(--settle),
+    box-shadow 0.25s;
+}
+/* Displays that touch each other leave no room around them, so the frame is part of the glass. */
+.display.screen {
+  border-radius: 8px;
+  box-shadow:
+    inset 0 0 0 1px var(--bezel-edge),
+    inset 0 0 0 calc(var(--frame) + 1px) var(--bezel),
+    0 24px 36px -20px rgb(0 0 0 / 0.36);
+}
+.display .rt-Text {
+  color: inherit;
+}
+.display .detail {
+  opacity: 0.72;
 }
 .radix-themes .display {
   cursor: grab;
 }
-.dark .display {
-  border-color: var(--gray-8);
-}
-.display:hover {
-  border-color: var(--accent-9);
+.display.screen:is(:hover, .dragging) {
+  --bezel-edge: var(--accent-9);
 }
 .display.dragging {
   z-index: 490;
-  border-color: var(--accent-9);
-  opacity: 0.85;
-  transition: none;
+  scale: 1.03;
+  transition: scale 0.25s var(--settle);
+}
+.display.screen.dragging {
+  box-shadow:
+    inset 0 0 0 2px var(--accent-9),
+    inset 0 0 0 calc(var(--frame) + 1px) var(--bezel),
+    0 40px 60px -18px rgb(0 0 0 / 0.5);
 }
 .radix-themes .display.dragging {
   cursor: grabbing;
@@ -631,9 +822,10 @@ header:not(:has(.views)) {
 /* macOS marks the main display the same way. */
 .menu-bar {
   position: absolute;
-  inset: 0 0 auto;
-  height: 7px;
-  background: var(--gray-a6);
+  inset: 5px 5px auto;
+  height: 6px;
+  border-radius: 3px 3px 0 0;
+  background: rgb(255 255 255 / 0.55);
 }
 
 .window {
@@ -641,10 +833,16 @@ header:not(:has(.views)) {
   z-index: var(--layer);
   touch-action: none;
   transition:
-    left 0.3s,
-    top 0.3s,
-    width 0.3s,
-    height 0.3s;
+    left 0.45s var(--settle),
+    top 0.45s var(--settle),
+    width 0.45s var(--soft),
+    height 0.45s var(--soft),
+    opacity 0.2s,
+    scale 0.25s var(--settle);
+}
+/* Pointed at in the list: the others step back. */
+.stage:not(:hover) .map:has(.lit) .window:not(.lit, .leaving) {
+  opacity: 0.45;
 }
 .face {
   position: absolute;
@@ -656,17 +854,26 @@ header:not(:has(.views)) {
   gap: 6px;
   padding: 0;
   overflow: hidden;
-  border: 1px solid var(--gray-a6);
+  border: 0;
   border-radius: 5px;
-  background: var(--color-panel-solid);
+  background: var(--pane);
   color: var(--gray-12);
   font: inherit;
   font-size: 12px;
   line-height: 16px;
-  box-shadow: 0 1px 3px var(--black-a3);
+  box-shadow: var(--lift-1);
+  transition:
+    box-shadow 0.25s,
+    background 0.25s;
 }
-.dark .face {
-  background: var(--gray-4);
+.window:hover .face {
+  box-shadow: var(--lift-2);
+}
+.ring {
+  position: absolute;
+  inset: 1px;
+  border-radius: 5px;
+  pointer-events: none;
 }
 .face .app-icon {
   width: clamp(16px, 34cqmin, 48px);
@@ -695,24 +902,26 @@ header:not(:has(.views)) {
   }
 }
 .window.loose .face {
-  border: 1px dashed var(--gray-a9);
-  background: var(--gray-3);
-  color: var(--gray-11);
-  box-shadow: none;
+  background: var(--pane-loose);
+  box-shadow:
+    inset 0 0 0 1px var(--pane-edge),
+    var(--pane-rim);
 }
 .window.loose .app-icon {
-  opacity: 0.55;
+  opacity: 0.8;
 }
 .window.away .face {
-  border: 1px dashed var(--accent-a9);
-  background: var(--accent-a3);
-  box-shadow: none;
+  background: var(--pane-away);
+  box-shadow:
+    inset 0 0 0 1px var(--pane-edge),
+    var(--pane-rim);
 }
 .window.away {
   z-index: 5;
 }
 .window.away .app-icon {
-  opacity: 0.55;
+  opacity: 0.6;
+  filter: grayscale(1);
 }
 .window.leaving {
   opacity: 0;
@@ -727,13 +936,22 @@ header:not(:has(.views)) {
 }
 .window.dragging {
   z-index: 500;
-  transition: none;
-  opacity: 0.9;
+  transition: scale 0.25s var(--settle);
+  scale: 1.02;
 }
 .window.lit .face,
 .window.selected .face {
-  border: 1px solid var(--accent-9);
-  box-shadow: 0 0 0 1px var(--accent-9);
+  box-shadow:
+    0 0 0 2px var(--accent-9),
+    var(--lift-2);
+}
+.window.dragging.dragging :is(.handle, .corner) {
+  display: none;
+}
+.window.dragging .face {
+  box-shadow:
+    0 0 0 2px var(--accent-9),
+    var(--lift-3);
 }
 
 .corner {
@@ -776,11 +994,13 @@ header:not(:has(.views)) {
   position: absolute;
   inset: 0;
   margin: auto;
-  width: 8px;
-  height: 8px;
-  border: 1.5px solid var(--accent-9);
-  border-radius: 2px;
-  background: var(--gray-1);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 0 1.5px var(--accent-9),
+    0 1px 3px rgb(0 0 0 / 0.3);
 }
 .handle[data-edge="e"],
 .handle[data-edge="w"] {
@@ -831,8 +1051,10 @@ header:not(:has(.views)) {
 }
 .overlay.home {
   z-index: 1;
-  border: 1px dashed var(--accent-a9);
-  background: var(--accent-a3);
+  box-shadow:
+    inset 0 0 0 1.5px var(--pane-edge),
+    var(--pane-rim);
+  background: var(--pane-away);
   overflow: hidden;
 }
 .overlay.home span {
@@ -844,14 +1066,15 @@ header:not(:has(.views)) {
   bottom: 6px;
   font-size: 12px;
   line-height: 16px;
-  color: var(--accent-11);
+  color: var(--gray-12);
   white-space: nowrap;
 }
 .overlay.zone {
   z-index: 480;
-  border: 1px solid var(--accent-9);
-  background: var(--accent-a5);
-  transition: all 0.12s;
+  box-shadow: inset 0 0 0 2px var(--accent-9);
+  background: color-mix(in srgb, var(--accent-9) 22%, transparent);
+  transition: all 0.28s var(--settle);
+  animation: appear 0.15s;
 }
 .overlay.guide {
   z-index: 510;
@@ -928,8 +1151,10 @@ header:not(:has(.views)) {
 @media (prefers-reduced-motion: reduce) {
   .window,
   .display,
-  .overlay {
+  .overlay,
+  .radix-themes button {
     transition: none !important;
+    scale: none !important;
   }
   .display > * {
     animation: none !important;
@@ -953,12 +1178,9 @@ header:not(:has(.views)) {
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: var(--radius-3);
-  background: var(--gray-a3);
   color: var(--gray-11);
 }
 .in-use .mark {
-  background: var(--green-a3);
   color: var(--green-11);
 }
 .radix-themes .first {
@@ -969,13 +1191,12 @@ header:not(:has(.views)) {
 }
 .radix-themes .connected {
   flex: none;
-  gap: 5px;
+  gap: 6px;
+  padding-right: 0;
+  background: none;
 }
 /* The dot alone leaves room for the name. */
 @media (max-width: 960px) {
-  .radix-themes .connected {
-    background: none;
-  }
   .connected span {
     display: none;
   }
@@ -985,15 +1206,9 @@ header:not(:has(.views)) {
   height: 6px;
   border-radius: 50%;
   background: var(--green-9);
-}
-/* Drawn like a window whose place is not saved. */
-.unsaved .mark {
-  background: none;
-  outline: 1px dashed var(--green-a8);
-  outline-offset: -1px;
+  box-shadow: 0 0 0 3px var(--green-a4);
 }
 .row.layout {
-  position: relative;
   padding-right: 8px;
 }
 /* Deleting takes the place of what the row says at its end. */
@@ -1021,8 +1236,8 @@ header:not(:has(.views)) {
   position: relative;
   z-index: 2;
 }
-.held .row {
-  background: var(--color-panel-solid);
+.radix-themes .held .row::before {
+  background: var(--row-on);
   box-shadow: var(--shadow-4);
 }
 .field {
@@ -1188,4 +1403,335 @@ header:not(:has(.views)) {
   padding: 0;
   border-radius: var(--radius-3);
   font-weight: 400;
+}
+
+/* The first start. */
+.welcome {
+  --edge: 28px;
+  display: flex;
+  flex-direction: column;
+  height: min(500px, 100vh - 48px);
+  padding: 0;
+  overflow: hidden;
+}
+/* Takes what the words leave. */
+.welcome-picture {
+  flex: 1 1 150px;
+  min-height: 150px;
+  display: grid;
+  place-items: center;
+  background: var(--side);
+  border-bottom: 1px solid var(--line);
+}
+/* Everything but what can be clicked lets the window be dragged. */
+.welcome-picture > * {
+  pointer-events: none;
+}
+.welcome-icon {
+  width: 128px;
+  height: 128px;
+  filter: drop-shadow(0 4px 12px var(--black-a4));
+}
+.welcome-main {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 22px var(--edge) 8px;
+  animation: appear 0.25s;
+}
+.welcome-main:first-child {
+  flex: 1;
+  padding-top: 32px;
+}
+.welcome-text {
+  text-wrap: pretty;
+}
+.welcome-end {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 12px var(--edge) 22px;
+}
+.welcome-end > :last-child {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.dots {
+  display: flex;
+  gap: 7px;
+}
+.dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gray-6);
+}
+.dots .now {
+  background: var(--gray-11);
+}
+.welcome-aside {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+  color: var(--gray-11);
+  font-size: 13px;
+}
+.radix-themes .allowed {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+/* As wide as the words above it are read, not as the dialog. */
+.radix-themes .language {
+  width: 260px;
+  margin-top: 10px;
+}
+/* Leaves room for the list under the field. */
+.welcome:has(.language) .welcome-picture {
+  flex: 0 1 190px;
+}
+.welcome:has(.language) .welcome-main {
+  flex: 1 0 auto;
+}
+.language-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.radix-themes .answer-list {
+  margin-top: 6px;
+}
+.radix-themes .answer-list > * {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.picture {
+  container-type: size;
+  width: 460px;
+  max-width: calc(100% - 56px);
+  height: calc(100% - 64px);
+  margin-top: 16px;
+  display: grid;
+  place-items: center;
+}
+.picture .monitor {
+  --frame: 3px;
+  border-radius: 4px;
+  transition: opacity 0.5s;
+}
+.picture .monitor.gone {
+  opacity: 0;
+}
+.picture .monitor-name {
+  left: -3px;
+  bottom: calc(100% + 5px);
+  height: 18px;
+  padding: 0 2px;
+  background: none;
+}
+.picture .window {
+  z-index: 1;
+  transition: all 0.7s cubic-bezier(0.3, 0, 0.1, 1);
+}
+/* Just saved. */
+.picture .window.lit {
+  z-index: 1;
+}
+.picture .face {
+  gap: 3px;
+  font-size: 11px;
+}
+.scenes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-top: 8px;
+}
+.scene {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gray-10);
+  font: inherit;
+  text-align: left;
+}
+.scene:hover,
+.scene[aria-current="true"] {
+  color: var(--gray-12);
+}
+.scene-bar {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--gray-a5);
+  overflow: hidden;
+}
+.scene[aria-current="true"] .scene-bar::before {
+  content: "";
+  display: block;
+  height: 100%;
+  background: var(--accent-9);
+}
+/* As long as SCENE in WelcomeSteps.tsx. */
+.scene[aria-current="true"] .running::before {
+  transform-origin: left;
+  animation: fill 3.2s linear;
+}
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Looks like System Settings, so it is recognized there. */
+.access {
+  width: 380px;
+  max-width: calc(100% - 56px);
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--color-panel-solid);
+  box-shadow: var(--shadow-4);
+}
+.access-list {
+  border-radius: 8px;
+  background: var(--gray-a2);
+  box-shadow: inset 0 0 0 1px var(--gray-a3);
+}
+.access-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 12px;
+}
+.access-row + .access-row {
+  border-top: 1px solid var(--gray-a3);
+}
+.access-row img,
+.access-row i {
+  width: 26px;
+  height: 26px;
+}
+.access-row i {
+  border-radius: 7px;
+  background: var(--gray-a4);
+}
+.access-row b {
+  width: 90px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--gray-a4);
+}
+.mac-switch {
+  flex: none;
+  width: 36px;
+  height: 21px;
+  margin-left: auto;
+  padding: 2px;
+  border-radius: 11px;
+  background: var(--gray-a6);
+}
+.mac-switch::before {
+  content: "";
+  display: block;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px #0004;
+}
+.rest .mac-switch {
+  opacity: 0.5;
+}
+.access:not(.on) .access-row:not(.rest) .mac-switch {
+  animation: switch-on 4s infinite;
+}
+.access:not(.on) .access-row:not(.rest) .mac-switch::before {
+  animation: knob-on 4s infinite;
+}
+.on .access-row:not(.rest) .mac-switch {
+  background: var(--accent-9);
+}
+.on .access-row:not(.rest) .mac-switch::before {
+  transform: translateX(15px);
+}
+.access-cursor {
+  position: absolute;
+  right: 12px;
+  top: 24px;
+  color: var(--gray-12);
+  stroke: var(--gray-1);
+  stroke-width: 10px;
+  paint-order: stroke;
+  animation: go-there 4s infinite;
+}
+@keyframes switch-on {
+  0%,
+  38% {
+    background: var(--gray-a6);
+  }
+  44%,
+  92% {
+    background: var(--accent-9);
+  }
+}
+@keyframes knob-on {
+  0%,
+  38% {
+    transform: none;
+  }
+  44%,
+  92% {
+    transform: translateX(15px);
+  }
+}
+@keyframes go-there {
+  0% {
+    transform: translate(-70px, 44px);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  32% {
+    transform: none;
+  }
+  38% {
+    transform: scale(0.86);
+  }
+  44%,
+  100% {
+    transform: none;
+  }
+}
+.scene:focus-visible {
+  outline: 2px solid var(--focus-8);
+  outline-offset: 3px;
+}
+@media (max-height: 520px) {
+  .welcome-icon {
+    width: 96px;
+    height: 96px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome-main,
+  .picture *,
+  .access * {
+    transition: none !important;
+    animation: none !important;
+  }
 }

@@ -1,12 +1,37 @@
+import type { ErrorWords } from "./errors";
 import type { Restored, LayoutView, Status } from "../../bridge";
 
 const s = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+const errors: ErrorWords = {
+  noAccess: "Lapstead needs Accessibility access first.",
+  nameEmpty: "Enter a workspace name.",
+  nameTaken: (name) => `A workspace named ${name} already exists.`,
+  workspaceGone: "That workspace no longer exists.",
+  noDisplay: "No display found.",
+  noDisplaysInWorkspace: "Add displays to that workspace first.",
+  notConnected: (name) => `The displays in ${name} aren't connected.`,
+  windowGone: "That window is no longer on screen.",
+  windowClosed: "That window is closed.",
+  notSaved: "That window's position is no longer saved.",
+  badSize: "That size or position isn't valid.",
+  mustTouch: "Displays must touch each other without overlapping.",
+  arrangeRefused: "macOS didn't accept that display arrangement.",
+  moveRefused: "The app didn't let the window move.",
+  notInstalled: "That app is not installed.",
+  loginRefused: "macOS didn't change the login setting.",
+  unreadable: (why) => `layouts.json could not be read: ${why}`,
+  badVersion: (version) => `layouts.json has version ${version}, which this version of Lapstead can't read.`,
+  saveFailed: (why) => `Couldn't save workspaces: ${why}`,
+  stopped: "Lapstead stopped working. Restart it.",
+};
+
 /** What the app does once the displays of a layout get connected. */
 type Arrival = "on" | "ask" | "off";
 
 /**
  * Every sentence the app shows. A missing translation is a type error.
- * Words are settled, see "Words on screen" in README.md. Labels are noun phrases, messages are full sentences.
+ * Words are settled, see "Words" in docs/architecture.md. Labels are noun phrases, messages are full sentences.
  */
 export const en = {
   settings: "Settings",
@@ -59,6 +84,42 @@ export const en = {
     savedText: "Window positions saved: {n}. You can rename it in Lapstead.",
     restore: "Restore",
     undo: "Undo",
+  },
+  /** The first start. */
+  welcome: {
+    back: "Back",
+    next: "Continue",
+    later: "Later",
+    start: "Get started",
+    hello: "Welcome to Lapstead",
+    helloText: "Connect your displays, and your windows go back where you saved them.",
+    how: "Save once, and windows come back",
+    scenes: [
+      "Save where your windows are.",
+      "Disconnect a display, and they pile up on the laptop.",
+      "Connect it again, and they go back to their saved positions.",
+    ],
+    access: "Allow Lapstead to move windows",
+    accessText: "Turn on Lapstead in the Accessibility list in System Settings.",
+    privacy: "It reads the titles, positions and sizes of windows, never what is in them.",
+    /** The name of the pane in System Settings, exactly as macOS has it. */
+    pane: "Accessibility",
+    stuck: "Turned it on, but nothing changes here?",
+    allowed: "All set to move windows",
+    settings: "What should happen when you connect these displays again?",
+    settingsText: "You can change all of this later in the settings.",
+    loginWhy: "Lapstead has to be running to notice that a display was connected.",
+    answers: {
+      on: { title: "Move windows back automatically", text: "They go to their saved positions right away." },
+      ask: { title: "Ask first", text: "A notification asks before anything moves." },
+      off: { title: "Do nothing", text: "Windows only move when you click the button in the app." },
+    },
+    save: "Save your windows as they are now?",
+    saveText: "You can drag a window in the app at any time to change its position.",
+    saved: "Your window positions are saved",
+    again: "How it works",
+    againHint: "Shows the introduction from the first start again.",
+    show: "Show",
   },
   access: "Accessibility permission",
   accessOn: "Allowed. Lapstead can detect and move windows.",
@@ -145,7 +206,7 @@ export const en = {
       off: `${when} to restore this workspace.`,
     }[arrival];
   },
-  restored(a: Restored): string {
+  restored: (a: Restored): string => {
     if (a.interrupted) return "The display configuration changed, so restoring stopped. Restore the workspace again.";
     const out = [];
     if (a.displaysMoved) out.push("Display arrangement restored.");
@@ -241,8 +302,7 @@ export const en = {
   openSettings: "Open System Settings",
   restart: "Restart",
   storeError: (e: string) => `${e.replace(/\.?$/, ".")} Changes can't be saved until this is resolved.`,
-  /** Rust answers in English; other languages translate what they know. */
-  error: (e: string) => e,
+  errors,
 };
 export type Strings = typeof en;
 export type TileName = keyof Strings["tiles"];

@@ -1,10 +1,13 @@
 //! What happens when displays are connected or removed.
 
 use crate::monitors::same_setup;
-use crate::{App, Desktop, LayoutStore, Restored, Status};
+use crate::{App, Desktop, LayoutId, LayoutStore, Restored, Status};
+use serde::{Deserialize, Serialize};
 
 /// What to do with a layout when its displays get connected.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
 pub enum AutoRestore {
     #[default]
     Off,
@@ -21,12 +24,12 @@ pub enum Arrival {
     /// Displays that no layout is for. See [`App::save_desktop`].
     Unknown,
     /// The id and name of every layout that could be restored.
-    Ask(Vec<(String, String)>),
+    Ask(Vec<(LayoutId, String)>),
     Restored {
         name: String,
         result: Restored,
         /// The id of the layout, for [`App::open_apps`].
-        layout: String,
+        layout: LayoutId,
         /// Apps with pinned windows that are not running and were not started either.
         closed: u32,
         /// Takes the move back, see [`App::undo_change`]. `None` when nothing moved.
@@ -37,7 +40,7 @@ pub enum Arrival {
 impl<D: Desktop, S: LayoutStore> App<D, S> {
     /// Makes the displays connected at the start an arrival too, for when the Mac was just turned on.
     pub fn start_as_arrival(&mut self) {
-        self.settled = Some(vec![]);
+        self.session.settled = Some(vec![]);
     }
 
     /// Call this once the displays have stopped changing. The first call only remembers what is
@@ -45,26 +48,27 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     /// resolution, is not an arrival.
     pub fn displays_settled(&mut self, auto: AutoRestore) -> Arrival {
         self.refresh();
-        if self.monitors.is_empty() {
+        if self.sight.monitors().is_empty() {
             return Arrival::Same; // Every display is asleep.
         }
-        let before = self.settled.replace(self.monitors.clone());
-        let arrived = before.is_some_and(|before| !same_setup(&before, &self.monitors));
+        let before = self.session.settled.replace(self.sight.monitors().to_vec());
+        let arrived = before.is_some_and(|before| !same_setup(&before, self.sight.monitors()));
         if !arrived {
             return Arrival::Same;
         }
-        self.active = None;
-        if !self.has_access || auto == AutoRestore::Off {
+        self.session.active = None;
+        if !self.sight.has_access() || auto == AutoRestore::Off {
             return Arrival::Nothing;
         }
         if self.is_unknown() {
             self.windows_moved(); // Where they are now is what later looks compare with.
             return Arrival::Unknown;
         }
-        let layouts: Vec<(String, String)> = self
-            .layouts
+        let layouts: Vec<(LayoutId, String)> = self
+            .library
+            .layouts()
             .iter()
-            .filter(|l| !l.pins.is_empty() && same_setup(&l.monitors, &self.monitors))
+            .filter(|l| !l.pins.is_empty() && same_setup(&l.monitors, self.sight.monitors()))
             .map(|l| (l.id.clone(), l.name.clone()))
             .collect();
         match layouts.as_slice() {
@@ -75,12 +79,12 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     }
 
     /// Restores one layout, also as the answer to [`Arrival::Ask`]. Too late an answer does nothing.
-    pub fn restore_arrived(&mut self, id: &str) -> Arrival {
+    pub fn restore_arrived(&mut self, id: &LayoutId) -> Arrival {
         let Ok(result) = self.restore_certain(id) else { return Arrival::Nothing };
-        let name = self.layouts.iter().find(|l| l.id == id).map(|l| l.name.clone()).unwrap_or_default();
+        let name = self.library.layouts().iter().find(|l| l.id == *id).map(|l| l.name.clone()).unwrap_or_default();
         if result.interrupted {
             // The displays changed again, so whatever settles next is an arrival, even these.
-            self.settled = Some(vec![]);
+            self.session.settled = Some(vec![]);
         }
         let closed = self.closed_count(id);
         let seen = result.moved + result.unsure + result.failed + result.opened + closed;
@@ -88,11 +92,11 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             return Arrival::Nothing;
         }
         let change = if result.moved > 0 || result.displays_moved { self.last_change() } else { None };
-        Arrival::Restored { name, result, layout: id.into(), closed, change }
+        Arrival::Restored { name, result, layout: id.clone(), closed, change }
     }
 
     /// Leaves out layouts that would not move anything.
-    fn ask(&mut self, mut layouts: Vec<(String, String)>) -> Arrival {
+    fn ask(&mut self, mut layouts: Vec<(LayoutId, String)>) -> Arrival {
         let state = self.state();
         layouts.retain(|(id, _)| {
             state.layouts.iter().filter(|l| l.id == *id).any(|l| {

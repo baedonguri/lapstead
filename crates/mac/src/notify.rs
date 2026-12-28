@@ -1,21 +1,15 @@
 //! macOS notifications, one at a time: a new one replaces the one before.
 
 use block2::{DynBlock, RcBlock};
+use lapstead_core::Notice;
 use objc2::rc::Retained;
 use objc2::runtime::{Bool, NSObject, NSObjectProtocol, ProtocolObject};
 use objc2::{define_class, msg_send, AllocAnyThread, DefinedClass};
-use objc2_foundation::{ns_string, NSArray, NSBundle, NSError, NSSet, NSString};
+use objc2_foundation::{NSArray, NSBundle, NSError, NSSet, NSString};
 use objc2_user_notifications::*;
 
 /// Identifies both the notification and its set of buttons.
 const ID: &str = "arrival";
-
-pub struct Notice {
-    pub title: String,
-    pub body: String,
-    /// Id and label. A press reports the id.
-    pub buttons: Vec<(String, String)>,
-}
 
 type OnPress = Box<dyn Fn(Option<String>) + Send + Sync>;
 
@@ -67,6 +61,7 @@ fn center() -> Option<Retained<UNUserNotificationCenter>> {
 pub fn on_press(press: impl Fn(Option<String>) + Send + Sync + 'static) {
     let Some(center) = center() else { return };
     let delegate = Delegate::alloc().set_ivars(Box::new(press) as OnPress);
+    // SAFETY: the plain `init` of NSObject, on an object that was just allocated.
     let delegate: Retained<Delegate> = unsafe { msg_send![super(delegate), init] };
     center.setDelegate(Some(ProtocolObject::from_ref(&*delegate)));
     // The center holds it weakly, and it has to last as long as the app.
@@ -113,6 +108,6 @@ pub fn show(notice: &Notice) {
 /// Takes back a notification that no longer fits.
 pub fn clear() {
     if let Some(center) = center() {
-        center.removeDeliveredNotificationsWithIdentifiers(&NSArray::from_slice(&[ns_string!("arrival")]));
+        center.removeDeliveredNotificationsWithIdentifiers(&NSArray::from_slice(&[&*NSString::from_str(ID)]));
     }
 }

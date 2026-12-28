@@ -1,4 +1,7 @@
 //! A thin, safe wrapper around the Accessibility C API.
+//!
+//! Core Foundation has two ways to hand out an object, told apart by the name of the function: "Create" and
+//! "Copy" give it away, "Get" only lends it. `wrap_under_create_rule` and `wrap_under_get_rule` follow that.
 
 use core_foundation::array::{CFArray, CFArrayRef};
 use core_foundation::base::{CFType, CFTypeRef, TCFType};
@@ -36,19 +39,23 @@ pub fn has_access() -> bool {
     trusted(false)
 }
 
-/// Shows the system prompt if access was not given yet.
-pub fn request_access() -> bool {
-    trusted(true)
+/// Opens the page of System Settings where the person gives access.
+pub fn open_access_settings() {
+    trusted(true); // Shows the system prompt, and puts the app on the list there.
+    let page = "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility";
+    let _ = std::process::Command::new("open").arg(page).status();
 }
 
 fn trusted(prompt: bool) -> bool {
     let key = CFString::new("AXTrustedCheckOptionPrompt");
     let options = CFDictionary::from_CFType_pairs(&[(key, CFBoolean::from(prompt))]);
+    // SAFETY: `options` is a valid dictionary until the call returns.
     unsafe { AXIsProcessTrustedWithOptions(options.as_concrete_TypeRef()) != 0 }
 }
 
 /// Set on the system-wide element: a limit set on an app does not fully cover its windows.
 pub fn limit_waiting(seconds: f32) {
+    // SAFETY: the element is created here, so it is valid and ours.
     unsafe {
         let system = CFType::wrap_under_create_rule(AXUIElementCreateSystemWide());
         AXUIElementSetMessagingTimeout(system.as_CFTypeRef(), seconds);
@@ -68,6 +75,7 @@ pub struct Element(CFType);
 
 impl Element {
     pub fn app(pid: i32) -> Self {
+        // SAFETY: a created element is ours. One for a process that is gone is valid too, it just never answers.
         Self(unsafe { CFType::wrap_under_create_rule(AXUIElementCreateApplication(pid)) })
     }
 
@@ -81,6 +89,7 @@ impl Element {
 
     pub fn windows(&self) -> Result<Vec<Element>, AxError> {
         let list = self.get("AXWindows")?.downcast_into::<CFArray>().ok_or(AxError(0))?;
+        // SAFETY: the list holds valid elements and lends them, so each one is retained.
         Ok(list.iter().map(|p| Element(unsafe { CFType::wrap_under_get_rule(*p) })).collect())
     }
 
@@ -123,13 +132,16 @@ impl Element {
     fn get_all<const N: usize>(&self, names: [&str; N]) -> Result<[CFType; N], AxError> {
         let names = CFArray::from_CFTypes(&names.map(CFString::new));
         let mut out: CFArrayRef = std::ptr::null();
+        // SAFETY: element and names are valid, and `out` is only read after the call reports success.
         let e = unsafe {
             AXUIElementCopyMultipleAttributeValues(self.0.as_CFTypeRef(), names.as_concrete_TypeRef(), 0, &mut out)
         };
         if e != 0 || out.is_null() {
             return Err(AxError(e));
         }
+        // SAFETY: a copied array is ours, and checked for null above.
         let values: CFArray = unsafe { CFArray::wrap_under_create_rule(out) };
+        // SAFETY: the array lends its values, so each one is retained.
         let values: Vec<CFType> = values.iter().map(|v| unsafe { CFType::wrap_under_get_rule(*v) }).collect();
         values.try_into().map_err(|_| AxError(0))
     }
@@ -137,20 +149,24 @@ impl Element {
     fn get(&self, name: &str) -> Result<CFType, AxError> {
         let name = CFString::new(name);
         let mut out: CFTypeRef = std::ptr::null();
+        // SAFETY: element and name are valid, and `out` is only read after the call reports success.
         let e = unsafe { AXUIElementCopyAttributeValue(self.0.as_CFTypeRef(), name.as_concrete_TypeRef(), &mut out) };
         if e != 0 || out.is_null() {
             return Err(AxError(e));
         }
+        // SAFETY: a copied value is ours, and checked for null above.
         Ok(unsafe { CFType::wrap_under_create_rule(out) })
     }
 
     fn set_value(&self, name: &str, kind: u32, value: *const c_void) -> Result<(), AxError> {
+        // SAFETY: `set_frame`, the only caller, passes a pointer to a value of the type that `kind` names.
         let value = unsafe { CFType::wrap_under_create_rule(AXValueCreate(kind, value)) };
         self.set(name, &value)
     }
 
     fn set(&self, name: &str, value: &CFType) -> Result<(), AxError> {
         let name = CFString::new(name);
+        // SAFETY: element, name and value are valid until the call returns.
         match unsafe {
             AXUIElementSetAttributeValue(self.0.as_CFTypeRef(), name.as_concrete_TypeRef(), value.as_CFTypeRef())
         } {
@@ -171,7 +187,8 @@ fn flag(value: &CFType) -> bool {
 fn rect(position: &CFType, size: &CFType) -> Result<Rect, AxError> {
     let mut p = CGPoint::new(0., 0.);
     let mut s = CGSize::new(0., 0.);
-    // Checks the type itself: false for anything that is not a point or a size.
+    // SAFETY: `p` and `s` have the types that `POINT` and `SIZE` name. The call checks the type of the value
+    // itself: false for anything that is not a point or a size.
     let ok = unsafe {
         AXValueGetValue(position.as_CFTypeRef(), POINT, (&raw mut p).cast()) != 0
             && AXValueGetValue(size.as_CFTypeRef(), SIZE, (&raw mut s).cast()) != 0

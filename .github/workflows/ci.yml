@@ -1,8 +1,10 @@
 name: CI
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
+    paths-ignore: [website/**, .github/workflows/website.yml] # website.yml checks these
   pull_request:
+    paths-ignore: [website/**, .github/workflows/website.yml]
 
 permissions:
   contents: read
@@ -16,12 +18,20 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run format:check
+      - run: npm run lint
       - run: cargo fmt --all --check
       - run: npm run build
       - run: npm test
       - run: cargo test -p lapstead-core -p lapstead-store
       - name: The generated types are up to date
         run: test -z "$(git status --porcelain ui/bridge/types)"
+
+  # Keeps the rules and the storage ready for a Windows version.
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: cargo test -p lapstead-core -p lapstead-store
 
   # One build for every Mac, the way it is released.
   app:
@@ -44,7 +54,7 @@ jobs:
         with: { name: app, path: app.zip }
       - run: cargo clippy --workspace --all-targets -- -D warnings
 
-  # GitHub has no macOS 14 any more, so that one is checked by hand before a release.
+  # GitHub has no macOS 14 any more, and the app has not been tried there yet.
   launch:
     needs: app
     strategy:

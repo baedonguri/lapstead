@@ -59,6 +59,7 @@ export const FixedRow = ({ name, detail, icon, connectedText, selected, unsaved,
       <LayoutMark icon={icon} />
       <Lines top={name} bottom={detail} mark={connectedText && <Connected>{connectedText}</Connected>} />
     </button>
+    {selected && <i className="slide" />}
   </div>
 );
 
@@ -135,6 +136,7 @@ export function LayoutRow({
             onClose={() => setRenaming(false)}
           />
         </div>
+        {selected && <i className="slide" />}
       </div>
     );
   }
@@ -149,6 +151,7 @@ export function LayoutRow({
           <IconButton label={deleteLabel} className="reveal" onClick={onDelete}>
             <TrashIcon size={16} />
           </IconButton>
+          {selected && <i className="slide" />}
         </div>
       </ContextMenu.Trigger>
       <ContextMenu.Content size="1" variant="soft">

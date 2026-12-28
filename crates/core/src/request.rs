@@ -1,0 +1,146 @@
+//! Everything the screen can ask of the app, as one type. A new request is a new variant here and
+//! its line in `carry_out`; its type for the screen is generated from this.
+
+use crate::{
+    App, Desktop, Error, LayoutId, LayoutStore, Look, Origins, PinId, Rect, Restored, Settings, SettingsStore, WindowId,
+};
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export))]
+#[serde(tag = "type", rename_all = "camelCase")]
+pub enum Request {
+    /// Only looks at the desktop again.
+    GetState,
+    /// Answers with the id of the new layout.
+    CreateLayout {
+        look: Look,
+    },
+    EditLayout {
+        layout: LayoutId,
+        look: Look,
+    },
+    /// Takes the displays connected now, or those of another layout. Answers with how many pinned
+    /// windows changed display.
+    SetMonitors {
+        layout: LayoutId,
+        from: Option<LayoutId>,
+    },
+    MoveLayout {
+        layout: LayoutId,
+        to: usize,
+    },
+    RenameLayout {
+        layout: LayoutId,
+        name: String,
+    },
+    DeleteLayout {
+        layout: LayoutId,
+    },
+    Pin {
+        layout: LayoutId,
+        windows: Vec<WindowId>,
+    },
+    /// Pins a window and moves it there, in one undo step.
+    PinAt {
+        layout: LayoutId,
+        window: WindowId,
+        rect: Rect,
+    },
+    Unpin {
+        layout: LayoutId,
+        pin: PinId,
+    },
+    /// Several at once are one undo step. Answers with how many windows refused to move.
+    SetPinRects {
+        layout: LayoutId,
+        rects: Vec<(PinId, Rect)>,
+    },
+    /// The top left corner of each display, by key. Changes the system too while they are connected.
+    Arrange {
+        layout: LayoutId,
+        origins: Origins,
+    },
+    Restore {
+        layout: LayoutId,
+    },
+    Undo,
+    SetSettings {
+        settings: Settings,
+    },
+    /// Takes over what an older version kept in the screen, unless something was chosen since.
+    AdoptSettings {
+        settings: Settings,
+    },
+}
+
+/// What a [`Request`] answers with besides the new state. The screen gets the value inside.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(untagged)]
+pub enum Answer {
+    Nothing,
+    Layout(LayoutId),
+    Count(u32),
+    Restored(Restored),
+}
+
+impl Request {
+    /// Whether the desktop may look different afterwards. The others only change what is saved:
+    /// looking again means asking every open app about its windows, by far the slowest part, and
+    /// nothing there has changed.
+    pub fn moves_windows(&self) -> bool {
+        match self {
+            Self::GetState
+            | Self::SetMonitors { .. }
+            | Self::PinAt { .. }
+            | Self::SetPinRects { .. }
+            | Self::Arrange { .. }
+            | Self::Restore { .. }
+            | Self::Undo => true,
+            Self::CreateLayout { .. }
+            | Self::EditLayout { .. }
+            | Self::MoveLayout { .. }
+            | Self::RenameLayout { .. }
+            | Self::DeleteLayout { .. }
+            | Self::Pin { .. }
+            | Self::Unpin { .. }
+            | Self::SetSettings { .. }
+            | Self::AdoptSettings { .. } => false,
+        }
+    }
+}
+
+impl<D: Desktop, S: LayoutStore + SettingsStore> App<D, S> {
+    /// Carries out a request of the screen, and looks at the desktop again when it may have changed,
+    /// also after a failure. [`App::state`] is the other half of the reply.
+    pub fn handle(&mut self, request: Request) -> Result<Answer, Error> {
+        let look = request.moves_windows();
+        let answer = self.carry_out(request);
+        if look {
+            self.refresh();
+        }
+        answer
+    }
+
+    fn carry_out(&mut self, request: Request) -> Result<Answer, Error> {
+        let done = |()| Answer::Nothing;
+        match request {
+            Request::GetState => Ok(Answer::Nothing),
+            Request::CreateLayout { look } => self.create_layout(look).map(Answer::Layout),
+            Request::EditLayout { layout, look } => self.edit_layout(&layout, look).map(done),
+            Request::SetMonitors { layout, from } => self.set_monitors(&layout, from.as_ref()).map(Answer::Count),
+            Request::MoveLayout { layout, to } => self.move_layout(&layout, to).map(done),
+            Request::RenameLayout { layout, name } => self.rename_layout(&layout, &name).map(done),
+            Request::DeleteLayout { layout } => self.delete_layout(&layout).map(done),
+            Request::Pin { layout, windows } => self.pin(&layout, &windows).map(done),
+            Request::PinAt { layout, window, rect } => self.pin_at(&layout, window, rect).map(done),
+            Request::Unpin { layout, pin } => self.unpin(&layout, &pin).map(done),
+            Request::SetPinRects { layout, rects } => self.set_pin_rects(&layout, &rects).map(Answer::Count),
+            Request::Arrange { layout, origins } => self.arrange(&layout, &origins).map(done),
+            Request::Restore { layout } => self.restore(&layout).map(Answer::Restored),
+            Request::Undo => self.undo().map(done),
+            Request::SetSettings { settings } => self.set_settings(settings).map(done),
+            Request::AdoptSettings { settings } => self.adopt_settings(settings).map(done),
+        }
+    }
+}

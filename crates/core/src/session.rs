@@ -1,0 +1,20 @@
+//! What the app noticed since it started. None of it is saved.
+
+use crate::{LayoutId, Monitor, Rect, WindowId};
+use std::collections::{HashMap, HashSet};
+
+#[derive(Default)]
+pub(crate) struct Session {
+    /// The displays that were last settled, see `App::displays_settled`. `None` until the first time.
+    pub settled: Option<Vec<Monitor>>,
+    /// The layout restored last on these displays.
+    pub active: Option<LayoutId>,
+    /// Apps that just started, by bundle ID, each with the windows already put in place.
+    pub starting: HashMap<String, Vec<WindowId>>,
+    /// Bundle IDs of apps this app started itself.
+    pub requested: HashSet<String>,
+    /// Displays without a layout that the person was already asked about.
+    pub asked: Vec<Vec<Monitor>>,
+    /// Where the windows were at the last look, see `App::windows_moved`.
+    pub looked: Vec<(WindowId, Rect)>,
+}

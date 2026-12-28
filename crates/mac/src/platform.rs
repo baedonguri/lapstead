@@ -1,0 +1,56 @@
+//! macOS as the app sees it: every part of this crate behind the one trait of the core.
+
+use crate::{apps, ax, icons, login, notify, screens, Mac};
+use lapstead_core::{Error, Notice, Platform, Signal};
+use std::sync::Arc;
+
+pub struct MacPlatform;
+
+impl Platform for MacPlatform {
+    type Desktop = Mac;
+
+    fn desktop(&self) -> Mac {
+        Mac::new()
+    }
+
+    fn listen(&self, tell: impl Fn(Signal) + Send + Sync + 'static) {
+        let tell = Arc::new(tell);
+        let displays = tell.clone();
+        screens::on_change(move || displays(Signal::DisplaysChanged));
+        let apps = tell.clone();
+        apps::on_start(move |id| apps(Signal::AppStarted(id)));
+        notify::on_press(move |id| tell(Signal::NoticePressed(id)));
+    }
+
+    fn show_notice(&self, notice: &Notice) {
+        notify::show(notice);
+    }
+
+    fn clear_notice(&self) {
+        notify::clear();
+    }
+
+    fn started_at_login(&self) -> bool {
+        login::started_at_login()
+    }
+
+    fn opens_at_login(&self) -> Option<bool> {
+        login::opens_at_login()
+    }
+
+    fn set_opens_at_login(&self, on: bool) -> Result<(), Error> {
+        login::set_opens_at_login(on)
+    }
+
+    fn open_login_settings(&self) {
+        login::open_login_settings();
+    }
+
+    fn open_access_settings(&self) {
+        ax::open_access_settings();
+    }
+
+    fn app_icon(&self, bundle_id: &str) -> Option<Vec<u8>> {
+        icons::app_icon(bundle_id)
+    }
+}

@@ -6,7 +6,7 @@ Every language but English and Korean was translated by Claude and has not been 
 
 ## Add a language
 
-1. Copy `en.ts`, for example to `pl.ts`, and translate it. Look at `de.ts` for how error messages are done.
+1. Copy `en.ts`, for example to `pl.ts`, and translate it.
 2. Add it to `strings` and `languageNames` in `index.ts`. The name is in the language itself.
 3. Add its code to `CFBundleLocalizations` in `src-tauri/Info.plist`. Without that macOS doesn't tell the app that someone prefers it.
 4. Run `npm test`, then `npm run dev`, and look at every screen, also in a small window.
