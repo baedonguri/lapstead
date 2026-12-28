@@ -64,3 +64,27 @@ fn only_a_request_that_may_move_something_looks_at_the_desktop_again() {
     app.handle(Request::GetState).unwrap();
     assert_eq!(seen(&mut app), open_before + 1);
 }
+
+#[test]
+fn settings_are_kept_and_an_older_choice_is_adopted_only_once() {
+    let (w, mut app, _) = office();
+    assert_eq!(app.state().settings, Settings { auto: AutoRestore::On, place: true }, "before any choice");
+    let old = request(json!({ "type": "adoptSettings", "settings": { "auto": "ask", "place": false } }));
+    app.handle(old).unwrap();
+    assert_eq!(w.borrow().settings, Some(Settings { auto: AutoRestore::Ask, place: false }));
+
+    let chosen = Settings { auto: AutoRestore::Off, place: true };
+    app.handle(Request::SetSettings { settings: chosen }).unwrap();
+    let revision = app.state().revision;
+    app.handle(Request::AdoptSettings { settings: Settings::default() }).unwrap();
+    assert_eq!((app.state().settings, app.state().revision), (chosen, revision), "the later choice stays");
+
+    // The next start reads them before any screen is there.
+    let again = App::new(Fake(w.clone()), Fake(w.clone()));
+    assert_eq!(again.settings(), chosen);
+
+    w.borrow_mut().disk_full = true;
+    let refused = app.handle(Request::SetSettings { settings: Settings::default() });
+    assert!(matches!(refused, Err(Error::SaveFailed(_))));
+    assert_eq!(app.state().settings, chosen, "what could not be saved does not count");
+}

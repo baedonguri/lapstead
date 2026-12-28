@@ -11,6 +11,7 @@ const at = (revision: number): AppState => ({
   monitors: [],
   layouts: [],
   canUndo: true,
+  settings: { auto: "on", place: true },
 });
 
 /** A desk that answers every request with whatever revision is current. */

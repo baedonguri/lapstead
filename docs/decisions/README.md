@@ -17,5 +17,6 @@ A decision is never rewritten. When one no longer holds, a new record says so an
 | 9   | [The app is four parts behind one door](0009-four-parts-one-door.md)               |
 | 10  | [A system is one trait](0010-a-system-is-one-trait.md)                             |
 | 11  | [A request is a value](0011-a-request-is-a-value.md)                               |
+| 12  | [The app keeps what it acts on](0012-the-app-keeps-what-it-acts-on.md)             |
 
 To add one, copy the three headings of any record and take the next number.

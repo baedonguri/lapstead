@@ -12,7 +12,7 @@ const SECOND: Duration = Duration::from_secs(1);
 fn in_background(app: &mut App<Fake, Fake>, auto: AutoRestore) -> (Automation, Instant) {
     let now = Instant::now();
     let mut automation = Automation::new(app, false, now);
-    automation.on(app, Event::Chosen { auto, place: true }, now);
+    app.set_settings(Settings { auto, place: true }).unwrap();
     automation.on(app, Event::Watching(false), now);
     assert_eq!(automation.on(app, Event::Waited, now).effects, []);
     assert_eq!(automation.next(now), None, "nothing to wait for");
@@ -94,16 +94,17 @@ fn asking_first_restores_only_once_the_button_is_pressed() {
 }
 
 #[test]
-fn started_at_login_nothing_happens_before_the_choices_are_known() {
+fn started_at_login_the_saved_choice_counts_once_the_screen_is_ready() {
     let (w, _, _) = office();
     scatter(&w);
+    w.borrow_mut().settings = Some(Settings { auto: AutoRestore::On, place: false });
     let mut app = App::new(Fake(w.clone()), Fake(w.clone()));
     let mut now = Instant::now();
     let mut automation = Automation::new(&mut app, true, now);
     automation.on(&mut app, Event::DisplaysChanged, now);
     assert_eq!(automation.next(now), None);
 
-    automation.on(&mut app, Event::Chosen { auto: AutoRestore::On, place: false }, now);
+    automation.on(&mut app, Event::ScreenReady, now);
     let (waits, effects) = wait_out(&mut automation, &mut app, &mut now, |_| {});
     assert_eq!(waits, [3 * SECOND]);
     assert!(matches!(&effects[..], [Effect::ClearNotices, Effect::Arrived(Arrival::Restored { .. })]));

@@ -260,3 +260,17 @@ test("a failed request says why, in the language of the app", async () => {
   await click(/복원$/);
   expect(status()).toBe("'Home' 작업 공간의 디스플레이가 연결되어 있지 않습니다.");
 });
+
+test("choices an older version kept in the screen are handed to the app once, before it may act by itself", async () => {
+  localStorage.setItem("arrivals", "ask");
+  localStorage.setItem("placing", "off");
+  const desk = fakeDesk(new URLSearchParams());
+  const order: string[] = [];
+  const ask: Desk["ask"] = (request) => (order.push(request.type), desk.ask(request));
+  const setArrivals = async () => void order.push("words");
+  render(<App desk={{ ...desk, ask, setArrivals }} />);
+  await act(async () => {});
+  expect((await desk.ask({ type: "getState" })).state.settings).toEqual({ auto: "ask", place: false });
+  expect(order.indexOf("adoptSettings")).toBeLessThan(order.indexOf("words"));
+  expect([localStorage.getItem("arrivals"), localStorage.getItem("placing")]).toEqual([null, null]);
+});

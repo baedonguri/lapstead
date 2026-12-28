@@ -25,6 +25,7 @@ pub struct World {
     pub unreadable: bool,
     pub disk_full: bool,
     pub opened: Vec<String>,
+    pub settings: Option<Settings>,
 }
 
 #[derive(Clone)]
@@ -95,6 +96,20 @@ impl LayoutStore for Fake {
             return Err(Error::SaveFailed("disk full".into()));
         }
         w.saved = layouts.to_vec();
+        Ok(())
+    }
+}
+
+impl SettingsStore for Fake {
+    fn load_settings(&mut self) -> Result<Option<Settings>, Error> {
+        Ok(self.0.borrow().settings)
+    }
+    fn save_settings(&mut self, settings: &Settings) -> Result<(), Error> {
+        let mut w = self.0.borrow_mut();
+        if w.disk_full {
+            return Err(Error::SaveFailed("disk full".into()));
+        }
+        w.settings = Some(*settings);
         Ok(())
     }
 }

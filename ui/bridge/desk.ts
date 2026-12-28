@@ -17,11 +17,8 @@ type Values = {
 /** Null for a request that is not named in `Values`. */
 export type Value<R extends Request> = R["type"] extends keyof Values ? Values[R["type"]] : null;
 
-/** What to do when displays get connected, with the sentences for notifications, `{name}` and `{n}` to fill in. */
+/** The sentences for notifications, `{name}` and `{n}` to fill in. */
 export type Arrivals = {
-  auto: "on" | "ask" | "off";
-  /** Also put the windows of apps that start later in place. */
-  place: boolean;
   /** The name of the default layout, here and in the menu. */
   laptop: string;
   askTitle: string;
@@ -50,6 +47,7 @@ export type MenuWords = { laptop: string; restore: string; noLayouts: string; op
 export interface Desk {
   /** Everything about workspaces and windows. `Request` is generated from the Rust type of the same name. */
   ask<R extends Request>(request: R): Promise<Reply<Value<R>>>;
+  /** Started at login, the app does nothing by itself before the first of these. */
   setArrivals(arrivals: Arrivals): Promise<void>;
   setMenuWords(words: MenuWords): Promise<void>;
   /** Null when it was turned off in System Settings, which is then the only place to allow it. */

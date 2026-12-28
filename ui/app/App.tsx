@@ -19,11 +19,12 @@ import { textOf } from "./words";
 
 export function App({ desk }: { desk: Desk }) {
   const requests = useDesk(desk);
-  const settings = useSettings();
-  const { t, arrivals, placing } = settings;
+  const settings = useSettings(desk, requests);
+  const { t, ready } = settings;
   useEffect(() => {
-    void desk.setArrivals({ auto: arrivals, place: placing, laptop: t.laptop, ...t.arrival });
-  }, [desk, arrivals, placing, t]);
+    // Only then: the app starts acting by itself with these, and it has to know the choices first.
+    if (ready) void desk.setArrivals({ laptop: t.laptop, ...t.arrival });
+  }, [desk, ready, t]);
   useEffect(() => void desk.setMenuWords({ laptop: t.laptop, ...t.menu }), [desk, t]);
   return requests.state && <Main desk={desk} state={requests.state} requests={requests} settings={settings} />;
 }

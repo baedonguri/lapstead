@@ -2,6 +2,7 @@
 import type { DeskError } from "./DeskError";
 import type { LayoutView } from "./LayoutView";
 import type { MonitorView } from "./MonitorView";
+import type { Settings } from "./Settings";
 
 /**
  * Everything the screen needs, sent as a whole. A higher `revision` is newer.
@@ -10,4 +11,4 @@ export type AppState = { revision: number, hasAccess: boolean, storeError: DeskE
 /**
  * While displays are connected, at least one of these is for them.
  */
-layouts: Array<LayoutView>, canUndo: boolean, };
+layouts: Array<LayoutView>, canUndo: boolean, settings: Settings, };

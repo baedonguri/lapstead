@@ -1,18 +1,15 @@
 //! Turns what the core wants to tell into a notification, and its buttons back into requests.
 
-use lapstead_core::{Arrival, AutoRestore, Effect, Notice, Press};
+use lapstead_core::{Arrival, Effect, Notice, Press};
 use serde::Deserialize;
 
 /// macOS shows at most this many buttons in full.
 const BUTTONS: usize = 4;
 
-/// The choice in the settings, and the sentences in the language of the interface.
+/// The sentences of notifications in the language of the interface.
 #[derive(Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Arrivals {
-    auto: String,
-    /// Also put the windows of apps that start later in place.
-    pub place: bool,
     /// The name of the default layout.
     laptop: String,
     /// `{name}` stands for the layout.
@@ -59,14 +56,6 @@ pub fn press_from(id: &str) -> Option<Press> {
 }
 
 impl Arrivals {
-    pub fn auto(&self) -> AutoRestore {
-        match self.auto.as_str() {
-            "on" => AutoRestore::On,
-            "ask" => AutoRestore::Ask,
-            _ => AutoRestore::Off,
-        }
-    }
-
     fn name<'a>(&'a self, layout: &'a str) -> &'a str {
         if layout.is_empty() {
             &self.laptop
