@@ -52,7 +52,8 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     }
 
     /// The saved layout whose positions fit the connected displays, and its pins on these: the one with the most
-    /// of the very same external displays, then one with the lid in the same position, then the first in the list. A pin whose display has no stand-in is left out.
+    /// of the very same external displays, then one with the lid in the same position, then the first in the list.
+    /// A pin whose display has no stand-in is left out.
     /// `None` as well when several layouts are for the displays of that one: only the person knows which.
     fn lender(&self) -> Option<(&Layout, Vec<Pin>)> {
         let monitors = self.sight.monitors();

@@ -85,8 +85,8 @@ pub fn has_builtin(monitors: &[Monitor]) -> bool {
 }
 
 /// Pairs the monitors of `old` with those of `new` that take their place: the same external models on another
-/// desk, or on this one with the lid of the laptop closed or opened. The very same
-/// monitor stands in for itself, the others of one model pair up from the left.
+/// desk, or on this one with the lid of the laptop closed or opened.
+/// The very same monitor stands in for itself, the others of one model pair up from the left.
 /// The map goes from old to new keys; the display of a laptop is only in it while both have one.
 /// `None` when the external monitors differ, or there are none.
 pub fn stand_ins(old: &[Monitor], new: &[Monitor]) -> Option<HashMap<String, String>> {
