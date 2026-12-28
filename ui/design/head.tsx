@@ -21,7 +21,7 @@ type ViewsProps<V> = {
 /** Switches what is shown below it, always as tabs on the line at the top. A `Choice` sets a value instead. */
 export function Views<V extends View>({ label, view, views, disabled, onPick }: ViewsProps<V>) {
   const ref = useRef<HTMLDivElement>(null);
-  useSlide(ref, '[data-state="active"]', view);
+  useSlide(ref, view);
   return (
     <Tabs.Root ref={ref} className="views" value={view} onValueChange={(v) => onPick(v as V)}>
       <Tabs.List aria-label={label}>
@@ -31,6 +31,7 @@ export function Views<V extends View>({ label, view, views, disabled, onPick }: 
             <Tabs.Trigger key={key} value={key} disabled={disabled}>
               <Mark size={16} />
               {name}
+              {key === view && <i className="slide" />}
             </Tabs.Trigger>
           );
         })}

@@ -85,7 +85,7 @@ export function Panel({
   children: ReactNode;
 }) {
   const scroll = useRef<HTMLDivElement>(null);
-  useSlide(scroll, ".row.active", picked);
+  useSlide(scroll, picked);
   return (
     <aside className={`panel ${side}`} aria-label={label} inert={resting} data-tauri-drag-region>
       {head && (
