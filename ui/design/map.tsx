@@ -1,6 +1,14 @@
 import { CornersInIcon, CornersOutIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 import { Text, Tooltip } from "@radix-ui/themes";
-import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode, Ref } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  type CSSProperties,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { AppIcon } from "./basics";
 
 export type Rect = { x: number; y: number; w: number; h: number };
@@ -20,6 +28,8 @@ const layer = (r: Rect, area: Rect) =>
 
 type MapMonitor = {
   key: string;
+  /** The screen of the laptop itself, drawn as one. */
+  laptop: boolean;
   name: string;
   size: string;
   rect: Rect;
@@ -28,6 +38,13 @@ type MapMonitor = {
   /** Not part of the layout yet: only an outline that waits to be added. */
   ghost?: boolean;
   onPick?: () => void;
+};
+
+/** What stands under a display, unless another display is there. */
+const footOf = (m: MapMonitor, all: MapMonitor[]) => {
+  const { x, y, w, h } = m.rect;
+  const isTaken = all.some(({ rect: o }) => o.y >= y + h && o.x < x + w && o.x + o.w > x);
+  return isTaken || m.ghost ? false : m.laptop ? "laptop" : "stand";
 };
 
 export function MonitorMap({
@@ -58,7 +75,9 @@ export function MonitorMap({
           <div
             key={m.key}
             data-display={m.key}
-            className={["monitor", m.target && "target", m.ghost && "ghost"].filter(Boolean).join(" ")}
+            className={["monitor", m.target && "target", m.ghost ? "ghost" : "screen", !back && footOf(m, monitors)]
+              .filter(Boolean)
+              .join(" ")}
             style={at(m.rect, area)}
             onClick={m.ghost ? m.onPick : undefined}
             onDoubleClick={m.ghost ? undefined : m.onPick}
@@ -170,7 +189,7 @@ export function ArrangeMap({
             key={d.key}
             type="button"
             data-display={d.key}
-            className={d.dragging ? "display dragging" : "display"}
+            className={d.dragging ? "display screen dragging" : "display screen"}
             style={at(d.rect, area)}
             onPointerDown={(e) => onStart(e, d.key)}
             onPointerMove={onMove}
@@ -234,6 +253,8 @@ type MapWindowProps = {
   pinLabel: string;
   pinned: boolean;
   away: boolean;
+  /** Not where it belongs right now. */
+  moved: boolean;
   selected: boolean;
   lit: boolean;
   dragging: boolean;
@@ -241,8 +262,16 @@ type MapWindowProps = {
   onMove: (e: PointerEvent) => void;
   onEnd: (e: PointerEvent) => void;
   onKey: (e: KeyboardEvent) => void;
+  onHover: (on: boolean) => void;
   onPin: () => void;
 };
+
+/** A ring goes out from a window that is back where it belongs. */
+const LANDED: Keyframe[] = [
+  { boxShadow: "0 0 0 0 var(--accent-9)" },
+  { boxShadow: "0 0 0 2px var(--accent-9)", offset: 0.25 },
+  { boxShadow: "0 0 0 10px transparent" },
+];
 
 export function MapWindow({
   area,
@@ -255,6 +284,7 @@ export function MapWindow({
   pinLabel,
   pinned,
   away,
+  moved,
   selected,
   lit,
   dragging,
@@ -262,8 +292,16 @@ export function MapWindow({
   onMove,
   onEnd,
   onKey,
+  onHover,
   onPin,
 }: MapWindowProps) {
+  const ring = useRef<HTMLElement>(null);
+  const wasMoved = useRef(moved);
+  useLayoutEffect(() => {
+    if (wasMoved.current && !moved && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+      ring.current?.animate?.(LANDED, { duration: 700, delay: 320, easing: "ease-out" });
+    wasMoved.current = moved;
+  }, [moved]);
   const names = [
     "window",
     pinned ? "pinned" : "loose",
@@ -277,6 +315,8 @@ export function MapWindow({
       className={names.filter(Boolean).join(" ")}
       data-on={on}
       style={{ ...at(rect, area), ...layer(rect, area) }}
+      onPointerEnter={() => onHover(true)}
+      onPointerLeave={() => onHover(false)}
       onPointerMove={onMove}
       onPointerUp={onEnd}
       onPointerCancel={onEnd}
@@ -290,6 +330,7 @@ export function MapWindow({
         <span className="name">{app}</span>
         {detail && <span className="name detail">{detail}</span>}
       </button>
+      <i className="ring" ref={ring} />
       {EDGES.map((edge) => (
         <i key={edge} className="handle" data-edge={edge} />
       ))}
