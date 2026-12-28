@@ -1,7 +1,7 @@
 /**
  * Three desks, one set of rules. Everything in a place is painted in its hue; only screens and windows are not.
  * 1 unit is 10 cm. `at` is [x, y, z] of a display and `turn` its angle. A window is [display, x, y, width, height]
- * in shares of that display. `part` is the share of a wide browser window that a place fills: [x, y, width, height].
+ * in shares of that display.
  */
 export const APPS = [
   { id: "chrome", name: "Chrome", color: "#4285F4" },
@@ -19,8 +19,6 @@ export const ORDER = ["home", "office", "laptop"];
 export const LAPTOP = { w: 3.0, h: 1.95 };
 export const PLACES = {
   home: {
-    span: [15, 7],
-    part: [0.2, 0.165, 0.82, 0.82],
     displays: { a: { size: [6.4, 3.62], at: [2.3, 3.1, -1.1], turn: -0.08 }, l: { at: [-3.9, 0, 0.9], turn: 0.3 } },
     windows: {
       chrome: ["a", 0, 0, 0.5, 1],
@@ -45,8 +43,6 @@ export const PLACES = {
     },
   },
   office: {
-    span: [17.8, 8.2],
-    part: [0.3, 0.1, 0.72, 0.88],
     displays: {
       a: { size: [6.9, 3.9], at: [-0.7, 3.15, -1.1], turn: 0.02 },
       b: { size: [4.5, 5.06], at: [5.55, 3.72, -0.7], turn: -0.3 },
@@ -61,8 +57,6 @@ export const PLACES = {
     },
   },
   laptop: {
-    span: [9, 5.4],
-    part: [0.36, 0.08, 0.64, 0.9],
     displays: { l: { at: [0, 0, 0.1], turn: -0.12, scale: 1.45 } },
     windows: {
       chrome: ["l", 0, 0, 0.5, 1],

@@ -1,14 +1,10 @@
-/**
- * Takes every picture in public/ again, except the icon. Needs `npm start` running here and `npm run dev` in the folder
- * above, whose sample data the pictures of the app show: nobody's windows end up on the web.
- */
+/** Takes the pictures of the desks in public/ again. Needs `npm start` running here. `films.mjs` takes those of the app. */
 import { writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 import { ORDER } from "../src/places.js";
 import { text } from "../src/text.mjs";
 
 const SITE = "http://localhost:8123";
-const APP = "http://localhost:5173";
 const folder = `${import.meta.dirname}/../public`;
 
 // Draws the desks on a computer without a graphics card too.
@@ -48,7 +44,7 @@ async function link(lang) {
      .logo .mark { color: #fff; }
      .logo .pane { fill: #1b1310 !important; }
      nav, .acts, small, .state { display: none !important; }
-     #home h1 { font-size: 68px !important; }`,
+     #home h1 { font-size: 56px !important; }`,
   );
   await page.screenshot({ path: `${folder}/og${lang === "en" ? "" : `-${lang}`}.png` });
 }
@@ -63,39 +59,5 @@ async function desks() {
   }
 }
 
-/** The app, always the whole window at one size, so that only its content changes from picture to picture. */
-const FEATURES = {
-  place: (page) => page.locator("main").getByText("Zed", { exact: true }).first().click(),
-  auto: (page, words) => page.getByRole("button", { name: words.settings, exact: true }).click(),
-  displays: async (page, words) => {
-    await page.locator(".row", { hasText: "Office" }).first().click();
-    await page.locator("header").getByText(words.arrange).first().click();
-  },
-};
-/** The window buttons, which macOS draws. */
-const BUTTONS = `body::before {
-  content: ""; position: fixed; z-index: 9; left: 18px; top: 18px; width: 12px; height: 12px; border-radius: 50%;
-  background: #ff5f57; box-shadow: 20px 0 #febc2e, 40px 0 #28c840;
-}`;
-async function feature(name, lang) {
-  const { [lang]: words } = await import(`../../ui/app/strings/${lang}.ts`);
-  const page = await browser.newPage({ viewport: { width: 1080, height: 720 }, deviceScaleFactor: 2 });
-  await page.addInitScript((language) => {
-    localStorage.setItem("language", language);
-    localStorage.setItem("welcome", "done");
-  }, lang);
-  await page.goto(APP);
-  await page.addStyleTag({ content: BUTTONS });
-  await FEATURES[name](page, words);
-  await page.mouse.move(300, 700);
-  await page.waitForTimeout(1000);
-  await save(page, `shot-${name}-${lang}`);
-}
-
-const langs = Object.keys(text);
-await Promise.all([
-  desks(),
-  ...langs.map(link),
-  ...langs.flatMap((lang) => Object.keys(FEATURES).map((name) => feature(name, lang))),
-]);
+await Promise.all([desks(), ...Object.keys(text).map(link)]);
 await browser.close();

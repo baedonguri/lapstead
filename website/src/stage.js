@@ -8,7 +8,8 @@ import { APPS, HUES, LAPTOP, ORDER, PLACES } from "./places.js";
 import GLYPHS from "./glyphs.json";
 
 const RADIUS = 10,
-  TURN = (Math.PI * 2) / 3;
+  TURN = (Math.PI * 2) / 3,
+  PITCH = 0.21;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const smooth = (a, b, v) => {
   const k = clamp((v - a) / (b - a));
@@ -22,7 +23,7 @@ export function createStage(canvas, { still, offText, onChange }) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   const scene = new T.Scene(),
-    camera = new T.PerspectiveCamera(26, 1, 1, 90);
+    camera = new T.PerspectiveCamera(26);
   const room = new T.PMREMGenerator(renderer);
   scene.environment = room.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.38;
@@ -42,6 +43,22 @@ export function createStage(canvas, { still, offText, onChange }) {
   floor.castShadow = false;
   scene.add(floor);
 
+  /** Points around everything in a place, to fit it to the pixel. The top it stands on is round, so all of its points. */
+  const edge = (g) =>
+    g.children.flatMap((thing) => {
+      if (thing.isMesh) {
+        const at = thing.geometry.attributes.position;
+        thing.updateMatrix();
+        return Array.from({ length: at.count }, (_, n) =>
+          new T.Vector3().fromBufferAttribute(at, n).applyMatrix4(thing.matrix),
+        );
+      }
+      const { min, max } = new T.Box3().setFromObject(thing);
+      return [min.x, max.x].flatMap((x) =>
+        [min.y, max.y].flatMap((y) => [min.z, max.z].map((z) => new T.Vector3(x, y, z))),
+      );
+    });
+
   /* Places stand on a wheel. The one in front is full size, the others wait folded away. */
   const wheel = new T.Group();
   scene.add(wheel);
@@ -57,10 +74,6 @@ export function createStage(canvas, { still, offText, onChange }) {
     const hue = HUES[name],
       seat = new T.Group(),
       g = new T.Group();
-    seat.rotation.y = i * TURN;
-    g.position.z = RADIUS;
-    seat.add(g);
-    wheel.add(seat);
     const screens = {};
     for (const [id, d] of Object.entries(PLACES[name].displays)) {
       const body = id === "l" ? made.laptop(hue) : made.monitor(d.size, hue);
@@ -83,7 +96,11 @@ export function createStage(canvas, { still, offText, onChange }) {
       g.add(made.plinth(8.6, 8.6, 1.3, hue.body, 4.3));
       put(g, made.mug("#ffffff"), 3.0, 0, 1.0, 0.5, 0.85);
     }
-    places[name] = { g, seat, screens, hue };
+    places[name] = { g, seat, screens, edge: edge(g) };
+    seat.rotation.y = i * TURN;
+    g.position.z = RADIUS;
+    seat.add(g);
+    wheel.add(seat);
   });
 
   /* The cable from the monitor at home, and its plug. */
@@ -234,7 +251,7 @@ export function createStage(canvas, { still, offText, onChange }) {
     held = null;
   let width = 1,
     height = 1,
-    parts = null,
+    frames = null,
     awakeUntil = 0,
     frame = 0,
     last = 0,
@@ -330,6 +347,35 @@ export function createStage(canvas, { still, offText, onChange }) {
     }
     return [(sw * s.w - gap) * s.k, (sh * s.h - gap) * s.k];
   }
+  /** How far the camera is and where on the page it looks, so that a place exactly touches the edges of its box. */
+  function fitted(name, { left, top, right, bottom, x: across = 0.5, y: down = 0.5 }) {
+    const mid = name === "laptop" ? 1.35 : 2.05,
+      zoom = height / 2 / Math.tan((camera.fov * Math.PI) / 360);
+    const seen = (far) => {
+      const [x0, y0, x1, y1] = places[name].edge.reduce(
+        (b, p) => {
+          const up = p.y - mid,
+            k = zoom / (far - up * Math.sin(PITCH) - p.z * Math.cos(PITCH)),
+            x = p.x * k,
+            y = (p.z * Math.sin(PITCH) - up * Math.cos(PITCH)) * k;
+          return [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)];
+        },
+        [Infinity, Infinity, -Infinity, -Infinity],
+      );
+      return { x0, y0, x1, y1 };
+    };
+    let near = 12,
+      far = 400;
+    for (let n = 0; n < 30; n++) {
+      const half = (near + far) / 2,
+        b = seen(half);
+      if (b.x1 - b.x0 > right - left || b.y1 - b.y0 > bottom - top) near = half;
+      else far = half;
+    }
+    const b = seen(far),
+      x = T.MathUtils.lerp(left - b.x0, right - b.x1, across);
+    return { frame: [far, x, T.MathUtils.lerp(top - b.y0, bottom - b.y1, down), mid], left: x + b.x0, right: x + b.x1 };
+  }
   // The dark monitor says why it is dark.
   const notice = made.notice(offText, () => wake());
   notice.position.z = 0.04;
@@ -413,35 +459,20 @@ export function createStage(canvas, { still, offText, onChange }) {
       w.dots.visible = w.h > 1.1;
       w.dots.position.set(-w.w / 2 + 0.17, w.h / 2 - 0.17, 0.045);
     });
-    // Camera: fit the place into its part of the page.
+    // Camera: from the frame of one place to that of the next.
     const i = clamp(Math.floor(at), 0, 1),
-      k = at - i,
-      a = PLACES[ORDER[i]].span,
-      b = PLACES[ORDER[i + 1]].span;
-    const span = [T.MathUtils.lerp(a[0], b[0], k), T.MathUtils.lerp(a[1], b[1], k)],
-      at4 = (n) => parts?.[ORDER[n]] ?? PLACES[ORDER[n]].part,
-      part = at4(i).map((v, n) => T.MathUtils.lerp(v, at4(i + 1)[n], k)),
-      box = { x: part[0] * width, y: part[1] * height, w: part[2] * width, h: part[3] * height },
-      half = Math.tan((camera.fov * Math.PI) / 360);
-    const far =
-      Math.max((span[1] / 2 / half) * (height / box.h), (span[0] / 2 / half / (width / height)) * (width / box.w)) + 2;
+      [far, x, y, mid] = frames[i].map((v, n) => T.MathUtils.lerp(v, frames[i + 1][n], at - i));
     const yaw = look.x * 0.2 + (1 - Math.cos(at * Math.PI * 2)) * 0.05,
-      pitch = 0.21 + look.y * 0.09;
-    const mid = T.MathUtils.lerp(2.05, 1.35, smooth(1, 2, at));
+      pitch = PITCH + look.y * 0.09;
     camera.position.set(
       Math.sin(yaw) * Math.cos(pitch) * far,
       mid + Math.sin(pitch) * far,
       RADIUS + Math.cos(yaw) * Math.cos(pitch) * far,
     );
     camera.lookAt(0, mid, RADIUS);
-    camera.setViewOffset(
-      width,
-      height,
-      width / 2 - (box.x + box.w / 2),
-      height / 2 - (box.y + box.h / 2),
-      width,
-      height,
-    );
+    // On a tall phone the desk is far away.
+    Object.assign(camera, { near: Math.max(1, far - 30), far: far + 60 });
+    camera.setViewOffset(width, height, width / 2 - x, height / 2 - y, width, height);
     renderer.render(scene, camera);
     canvas.dataset.ready = "1";
     first = false;
@@ -571,16 +602,18 @@ export function createStage(canvas, { still, offText, onChange }) {
         wake();
       }
     },
-    /** The size of the window, and which part of it each place fills when it isn't the usual one. */
-    fit(w, h, own) {
+    /** The size of the window, and the box of each place with its position there as in CSS. Says where the places end. */
+    fit(w, h, boxes) {
       width = w;
       height = h;
-      parts = own;
+      const ends = ORDER.map((name) => fitted(name, boxes[name]));
+      frames = ends.map((e) => e.frame);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setPixelRatio(Math.min(devicePixelRatio, w < 700 ? 2 : 1.75));
       renderer.setSize(w, h, false);
       wake();
+      return ends;
     },
     show(on) {
       visible = on;

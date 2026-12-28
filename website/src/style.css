@@ -23,6 +23,8 @@
   /* Paper that is all but opaque. Under a fully opaque box Chromium leaves out the wrong end of the canvas. */
   --ground: color-mix(in srgb, var(--paper) 99.6%, transparent);
   --now: #ff7426;
+  /* The same on both sides of everything: the bar, the words, the desks and the page. */
+  --side: max(20px, 4vw, (100% - max(1760px, 76%)) / 2);
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -81,7 +83,7 @@ h2 {
   text-wrap: balance;
 }
 h1 {
-  font-size: clamp(38px, min(5.2vw, 9vh), 72px);
+  font-size: clamp(38px, min(5vw, 9vh), 104px);
 }
 h3 {
   font-size: 21px;
@@ -174,7 +176,7 @@ header {
   z-index: 4;
   inset: 0 0 auto;
   height: 64px;
-  padding-inline: max(20px, calc((100% - 1320px) / 2), 4vw);
+  padding-inline: var(--side);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -250,7 +252,7 @@ header a:hover {
   min-height: 100svh;
   background: var(--bg);
   color: var(--on);
-  padding: clamp(108px, 14vh, 150px) max(20px, calc((100% - 1320px) / 2), 4vw) 28px;
+  padding: clamp(108px, 14vh, 150px) var(--side) 28px;
   pointer-events: none;
   display: flex;
   flex-direction: column;
@@ -282,12 +284,13 @@ header a:hover {
   text-wrap: balance;
 }
 .say > p {
-  font-size: 19px;
+  font-size: clamp(19px, 1.15vw, 24px);
   line-height: 1.55;
   max-width: 24em;
 }
 #home .say > p {
-  max-width: 34vw;
+  max-width: min(34vw, 25em);
+  text-wrap: pretty;
 }
 #home small {
   max-width: 26vw;
@@ -297,16 +300,17 @@ header a:hover {
 #laptop .say {
   position: sticky;
   top: 20vh;
-  max-width: min(560px, 38vw);
+  max-width: 36vw;
 }
 #office h2,
 #laptop h2 {
-  font-size: clamp(32px, 3.8vw, 54px);
+  max-width: 10em;
+  font-size: clamp(32px, 3.6vw, 76px);
 }
 /* What the monitor is doing, and the one thing to do about it. */
 .state {
   --dot: #8a8f99;
-  margin: auto auto 0 calc(28vw - 40px);
+  margin: auto auto 0;
   width: min(520px, 100%);
   display: flex;
   align-items: center;
@@ -385,7 +389,7 @@ html:not(.live) .state {
   z-index: 2;
   background: var(--ground);
   color: var(--ink);
-  padding: clamp(72px, 9vw, 128px) max(20px, calc((100% - 1320px) / 2), 4vw) 40px;
+  padding: clamp(72px, 9vw, 128px) var(--side) 40px;
 }
 .page section + section,
 footer {
@@ -395,7 +399,7 @@ footer {
   scroll-margin-top: 104px;
 }
 .page h2 {
-  font-size: clamp(28px, 3vw, 40px);
+  font-size: clamp(28px, 2.6vw, 52px);
 }
 .page p {
   color: var(--soft);
@@ -403,7 +407,7 @@ footer {
 .lead {
   margin-top: 14px;
   font-size: 18px;
-  max-width: 42em;
+  max-width: 60em;
 }
 .three {
   display: grid;
@@ -419,7 +423,133 @@ footer {
   font-size: 15px;
 }
 
-/* The features on the left choose the picture on the right. */
+/* How to install it, step by step. */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 36px 32px;
+  margin-top: 40px;
+}
+.steps p {
+  margin-top: 6px;
+  font-size: 16px;
+}
+.drawn {
+  display: block;
+  width: 100%;
+  margin-bottom: 18px;
+  border-radius: 14px;
+  background: light-dark(#f1f2f5, #1d1f24);
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  fill: var(--ink);
+}
+.drawn .window {
+  fill: light-dark(#ffffff, #2a2d34);
+  stroke: var(--line);
+}
+.drawn .line {
+  fill: light-dark(#dfe1e6, #474b55);
+}
+.drawn .edge {
+  stroke: var(--line);
+}
+.drawn .lights {
+  stroke: light-dark(#cfd2d8, #565b66);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+.drawn .press {
+  fill: #ff7426;
+}
+.drawn .on-press {
+  fill: #1a0d05;
+}
+.drawn .other {
+  fill: light-dark(#eceef1, #3a3e47);
+}
+.drawn .on-other {
+  fill: var(--soft);
+}
+.drawn .knob {
+  fill: #ffffff;
+}
+.drawn .folder {
+  fill: light-dark(#7db4ea, #5b93cc);
+}
+.drawn .way {
+  fill: none;
+  stroke: #ff7426;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.drawn .warn {
+  fill: #ffcc33;
+  stroke: #ffcc33;
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+.drawn .mark {
+  stroke: #1a0d05;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.drawn .pointer {
+  fill: #131417;
+  stroke: #ffffff;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+/* The same rows for every app. */
+table {
+  width: 100%;
+  margin-top: 32px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 16px;
+}
+th,
+td {
+  padding: 15px 16px;
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+}
+tr > :first-child {
+  width: 32%;
+  padding-left: 0;
+  text-align: left;
+}
+thead th {
+  font-size: 18px;
+  font-weight: 700;
+}
+tbody th {
+  font-weight: 450;
+}
+tr > :nth-child(2) {
+  background: light-dark(#fff1e8, #2b1d14);
+  font-weight: 650;
+}
+thead th:nth-child(2) {
+  border-radius: 14px 14px 0 0;
+}
+tbody tr:last-child td:nth-child(2) {
+  border-radius: 0 0 14px 14px;
+}
+tbody tr:last-child > * {
+  border-bottom: 0;
+}
+td svg {
+  vertical-align: -4px;
+}
+td.none {
+  color: var(--soft);
+}
+
+/* The features on the left choose the film on the right. */
 .tour {
   position: relative;
   display: grid;
@@ -428,19 +558,19 @@ footer {
   margin-top: 40px;
   aspect-ratio: 1320 / 580;
 }
-.tour li > div {
+.tour li > :first-child {
   position: relative;
   width: 31%;
   padding: 18px 20px;
   border-radius: 14px;
 }
-.tour li:not(.on) > div:hover {
+.tour li:not(.on) > :first-child:hover {
   background: light-dark(#f7f8fa, #17191d);
 }
-.tour .on > div {
+.tour .on > :first-child {
   background: light-dark(#f1f2f5, #1d1f24);
 }
-.tour button {
+.tour h3 button {
   padding: 0;
   border: 0;
   background: none;
@@ -449,16 +579,16 @@ footer {
   letter-spacing: inherit;
   text-align: left;
 }
-.tour button::after {
+.tour h3 button::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: 14px;
 }
-.tour button:focus-visible {
+.tour h3 button:focus-visible {
   outline: none;
 }
-.tour button:focus-visible::after {
+.tour h3 button:focus-visible::after {
   outline: 3px solid currentColor;
   outline-offset: 2px;
 }
@@ -466,23 +596,50 @@ footer {
   margin-top: 4px;
   font-size: 16px;
 }
-.tour img {
+.film {
   position: absolute;
   right: 0;
   top: 0;
   width: 66%;
-  height: auto;
   border-radius: 12px;
   border: 1px solid var(--line);
+  overflow: hidden;
   visibility: hidden;
 }
-.tour .on img {
+.tour .on .film {
   visibility: visible;
+}
+.film img,
+.film video {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.film video {
+  position: absolute;
+  inset: 0;
+}
+.film button {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  /* Smaller to look at than to press. */
+  border: 6px solid transparent;
+  border-radius: 50%;
+  background: rgb(19 20 23 / 0.62) padding-box;
+  color: #ffffff;
+}
+.film button[hidden] {
+  display: none;
 }
 
 .faq {
   margin-top: 24px;
-  max-width: 760px;
 }
 .faq details {
   border-bottom: 1px solid var(--line);
@@ -515,6 +672,7 @@ footer {
   transform: translateY(4px) rotate(225deg);
 }
 .faq p {
+  max-width: 46em;
   padding: 0 0 22px;
 }
 footer {
@@ -532,11 +690,6 @@ footer .ask {
   color: var(--ink);
 }
 
-@media (max-width: 1200px) {
-  .state {
-    margin-left: auto;
-  }
-}
 @media (max-height: 720px) and (min-aspect-ratio: 1/1) {
   .place {
     padding-top: 92px;
@@ -556,6 +709,11 @@ footer .ask {
     font-size: 16px;
   }
 }
+@media (max-width: 1100px) {
+  .steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 @media (max-width: 820px) {
   .three {
     grid-template-columns: minmax(0, 1fr);
@@ -565,17 +723,16 @@ footer .ask {
     aspect-ratio: auto;
     gap: 40px;
   }
-  .tour li > div {
+  .tour li > :first-child {
     width: auto;
     padding: 0;
     background: none !important;
   }
-  .tour button {
+  .tour h3 button {
     pointer-events: none;
   }
-  .tour img {
-    position: static;
-    display: block;
+  .film {
+    position: relative;
     width: 100%;
     margin-top: 16px;
     visibility: visible;
@@ -614,11 +771,37 @@ footer .ask {
   .live #home .say {
     margin-bottom: 50vw;
   }
-  .state {
-    margin-inline: auto;
-  }
 }
 @media (max-width: 600px) {
+  .steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* What a row is about stands above it, so four apps fit side by side. */
+  table {
+    font-size: 14px;
+  }
+  tr {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  th,
+  td {
+    padding: 8px 2px 12px;
+  }
+  tr > :first-child {
+    grid-column: 1 / -1;
+    width: auto;
+    padding: 12px 0 2px;
+    border: 0;
+    color: var(--soft);
+  }
+  thead td {
+    display: none;
+  }
+  thead th {
+    align-content: end;
+    font-size: 14px;
+  }
   h1 {
     font-size: clamp(32px, 9.4vw, 44px);
   }
