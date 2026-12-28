@@ -146,7 +146,8 @@ export function WelcomeSteps({ screen, welcome }: { screen: Screen; welcome: Ret
     const isSaved = items.some((i) => i.pinned);
     const failed = screen.message && "error" in screen.message ? errorText(t.errors, screen.message.error) : undefined;
     const save = async () => {
-      if ((await screen.run(desk.pin(layout!.id, open))) !== undefined) welcome.next();
+      if ((await screen.run(desk.ask({ type: "pin", layout: layout!.id, windows: open }))) !== undefined)
+        welcome.next();
     };
     return (
       <Welcome

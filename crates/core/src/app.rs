@@ -8,11 +8,11 @@ use crate::monitors::{land, successor};
 use crate::session::Session;
 use crate::sight::Sight;
 use crate::view::AppState;
-use crate::{Desktop, Error, Layout, LayoutId, LayoutStore, Look, Rect, WindowId};
+use crate::{Desktop, Error, Layout, LayoutId, LayoutStore, Look, Rect, SettingsStore, WindowId};
 
 /// The single owner of the data. Every change goes through here.
 ///
-/// It has four parts with one job each: the [`Sight`] of the desktop, the [`Library`] of saved layouts,
+/// It has four parts with one job each: the [`Sight`] of the desktop, the [`Library`] of saved layouts and settings,
 /// the [`History`] of what can be taken back, and the [`Session`] of what was noticed while running.
 pub struct App<D, S> {
     pub(crate) sight: Sight<D>,
@@ -24,7 +24,7 @@ pub struct App<D, S> {
     pub(crate) last: AppState,
 }
 
-impl<D: Desktop, S: LayoutStore> App<D, S> {
+impl<D: Desktop, S: LayoutStore + SettingsStore> App<D, S> {
     pub fn new(desktop: D, store: S) -> Self {
         Self {
             sight: Sight::new(desktop),
@@ -35,7 +35,9 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             last: AppState::default(),
         }
     }
+}
 
+impl<D: Desktop, S: LayoutStore> App<D, S> {
     /// Looks at the desktop again.
     pub fn refresh(&mut self) {
         self.sight.look();

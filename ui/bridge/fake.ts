@@ -8,6 +8,8 @@ import type { MonitorView } from "./types/MonitorView";
 import type { OpenView } from "./types/OpenView";
 import type { LayoutView } from "./types/LayoutView";
 import type { Rect } from "./types/Rect";
+import type { Request } from "./types/Request";
+import type { Settings } from "./types/Settings";
 
 type Pin = { id: string; window: string; rect: Rect };
 type Layout = Look & { id: string; monitors: MonitorView[]; pins: Pin[] };
@@ -128,6 +130,8 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
   let connectedNow = options.has("new-displays") ? UNKNOWN : HOME;
   let displaysMoved = options.has("displays-moved");
   let revision = 0;
+  /** Null until something is chosen. */
+  let settings: Settings | null = null;
   let login = false;
   let next = 100;
   let docked: MonitorView[] | null = null;
@@ -196,6 +200,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
     monitors: connectedNow,
     layouts: [...layouts, ...drafts()].map(view),
     canUndo: past.length > 0,
+    settings: settings ?? { auto: "on", place: true },
   });
   const reply = async <T>(value: T): Promise<Reply<T>> => ({ state: state(), value });
   const change = <T>(edit: () => T): Promise<Reply<T>> => {
@@ -218,16 +223,17 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
         rect: keys(on) === keys(connectedNow) ? w.rect : placed(w.rect, on),
       }));
 
-  return {
+  /** What each request does, by its type. */
+  const on: { [T in Request["type"]]: (request: Extract<Request, { type: T }>) => Promise<Reply<unknown>> } = {
     getState: () => reply(null),
-    createLayout: (look) =>
+    createLayout: ({ look }) =>
       change(() => {
         const id = `p${next++}`;
         layouts = [...layouts, { ...look, id, monitors: [], pins: [] }];
         return id;
       }),
-    editLayout: (id, look) => change(() => (Object.assign(at(id), look), null)),
-    moveLayout: (id, to) =>
+    editLayout: ({ layout: id, look }) => change(() => (Object.assign(at(id), look), null)),
+    moveLayout: ({ layout: id, to }) =>
       change(() => {
         const moving = at(id);
         layouts = layouts.filter((l) => l !== moving);
@@ -235,7 +241,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
         layouts.splice(next ? layouts.indexOf(next) : layouts.length, 0, moving);
         return null;
       }),
-    setMonitors: (id, from) =>
+    setMonitors: ({ layout: id, from }) =>
       change(() => {
         const layout = at(id);
         const before = layout.monitors;
@@ -248,14 +254,14 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
         });
         return gone.length;
       }),
-    renameLayout: async (id, name) => {
+    renameLayout: async ({ layout: id, name }) => {
       if (layouts.some((l) => l.id !== id && l.name.toLowerCase() === name.trim().toLowerCase()))
         throw { code: "nameTaken", detail: name.trim() } satisfies DeskError;
       return change(() => ((at(id).name = name.trim()), null));
     },
-    deleteLayout: (id) => change(() => ((layouts = layouts.filter((l) => l.id !== id)), null)),
-    pin: (layout, ids) => change(() => (at(layout).pins.push(...pinned(ids, at(layout).monitors)), null)),
-    pinAt: (layout, id, rect) =>
+    deleteLayout: ({ layout: id }) => change(() => ((layouts = layouts.filter((l) => l.id !== id)), null)),
+    pin: ({ layout, windows: ids }) => change(() => (at(layout).pins.push(...pinned(ids, at(layout).monitors)), null)),
+    pinAt: ({ layout, window: id, rect }) =>
       change(() => {
         const l = at(layout);
         const [pin] = pinned([id], l.monitors);
@@ -263,8 +269,9 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
         if (isConnected(l)) move(pin!.window, rect);
         return null;
       }),
-    unpin: (layout, id) => change(() => ((at(layout).pins = at(layout).pins.filter((l) => l.id !== id)), null)),
-    setPinRects: (layout, rects) =>
+    unpin: ({ layout, pin: id }) =>
+      change(() => ((at(layout).pins = at(layout).pins.filter((l) => l.id !== id)), null)),
+    setPinRects: ({ layout, rects }) =>
       change(() => {
         for (const [id, rect] of rects) {
           const pin = at(layout).pins.find((l) => l.id === id)!;
@@ -273,7 +280,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
         }
         return 0;
       }),
-    arrange: (id, origins) =>
+    arrange: ({ layout: id, origins }) =>
       change(() => {
         const before = at(id).monitors;
         const main = before.find((m) => !m.frame.x && !m.frame.y) ?? before[0]!;
@@ -300,7 +307,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
         }
         return null;
       }),
-    restore: (layout) => {
+    restore: ({ layout }) => {
       const away = view(at(layout)).pins.filter((p) => p.status === "notRunning").length;
       const out = view(at(layout)).pins.filter((p) => p.status === "moved");
       const opens = at(layout).openApps;
@@ -329,6 +336,13 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
       if (before) ({ layouts, wins, connectedNow } = before);
       return reply(null);
     },
+    setSettings: (request) => ((settings = request.settings), reply(null)),
+    adoptSettings: (request) => ((settings ??= request.settings), reply(null)),
+  };
+
+  return {
+    // Each entry of `on` takes the request of its own type, which the lookup can't show.
+    ask: (request) => on[request.type](request as never) as never,
     // A browser can't see displays come and go.
     setArrivals: async () => {},
     setMenuWords: async () => {},

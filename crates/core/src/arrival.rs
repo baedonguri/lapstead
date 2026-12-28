@@ -2,9 +2,12 @@
 
 use crate::monitors::same_setup;
 use crate::{App, Desktop, LayoutId, LayoutStore, Restored, Status};
+use serde::{Deserialize, Serialize};
 
 /// What to do with a layout when its displays get connected.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
 pub enum AutoRestore {
     #[default]
     Off,

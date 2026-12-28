@@ -37,7 +37,7 @@ export function useDesk(desk: Desk) {
       } catch (e) {
         setMessage({ error: e });
         // A failure carries no state, and part of the request may have gone through.
-        desk.getState().then(
+        desk.ask({ type: "getState" }).then(
           (reply) => accept(reply.state),
           () => {},
         );
@@ -51,7 +51,7 @@ export function useDesk(desk: Desk) {
   useEffect(() => {
     const stop = desk.onState(accept);
     // oxlint-disable-next-line react/set-state-in-effect -- marks the first request as busy, like every other
-    void run(desk.getState());
+    void run(desk.ask({ type: "getState" }));
     return stop;
   }, [desk, accept, run]);
 

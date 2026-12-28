@@ -1,8 +1,9 @@
-//! Saves layouts as one JSON file. Replace this crate to switch to a database.
+//! Saves layouts as one JSON file, and the settings as another next to it. Replace this crate to
+//! switch to a database.
 
 #![forbid(unsafe_code)]
 
-use lapstead_core::{Error, Layout, LayoutStore};
+use lapstead_core::{Error, Layout, LayoutStore, Settings, SettingsStore};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::fmt::Display;
@@ -62,17 +63,22 @@ impl JsonStore {
         self.path.with_extension(format!("v{version}.json"))
     }
 
-    fn write(&self, text: &str) -> std::io::Result<()> {
-        if let Some(dir) = self.path.parent() {
-            private_folder().recursive(true).create(dir)?;
-        }
-        let temp = self.path.with_extension("json.tmp");
-        let mut f = private_file().write(true).create(true).truncate(true).open(&temp)?;
-        f.write_all(text.as_bytes())?;
-        f.sync_all()?;
-        fs::rename(&temp, &self.path)?;
-        self.path.parent().map_or(Ok(()), sync_folder)
+    fn settings_path(&self) -> PathBuf {
+        self.path.with_file_name("settings.json")
     }
+}
+
+/// Replaces a file in one step, so a crash leaves either the old one or the new one.
+fn write(path: &Path, text: &str) -> std::io::Result<()> {
+    if let Some(dir) = path.parent() {
+        private_folder().recursive(true).create(dir)?;
+    }
+    let temp = path.with_extension("json.tmp");
+    let mut f = private_file().write(true).create(true).truncate(true).open(&temp)?;
+    f.write_all(text.as_bytes())?;
+    f.sync_all()?;
+    fs::rename(&temp, path)?;
+    path.parent().map_or(Ok(()), sync_folder)
 }
 
 // Window titles hold document and chat names, so only the owner may read them.
@@ -142,14 +148,46 @@ impl LayoutStore for JsonStore {
         let text = serde_json::to_string_pretty(&file).map_err(|e| failed(&e))?;
         // JSON has no NaN: it would be written as null and lock the person out of every layout.
         serde_json::from_str::<LayoutsFile>(&text).map_err(|e| failed(&e))?;
-        self.write(&text).map_err(|e| failed(&e))
+        write(&self.path, &text).map_err(|e| failed(&e))
+    }
+}
+
+/// The version of the settings file. A change to its shape needs steps like those for layouts.
+const SETTINGS_VERSION: u32 = 1;
+
+#[derive(Serialize, Deserialize)]
+struct SettingsFile {
+    version: u32,
+    #[serde(flatten)]
+    settings: Settings,
+}
+
+impl SettingsStore for JsonStore {
+    fn load_settings(&mut self) -> Result<Option<Settings>, Error> {
+        let text = match fs::read_to_string(self.settings_path()) {
+            Ok(t) => t,
+            Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
+            Err(e) => return Err(unreadable(&e)),
+        };
+        let FileVersion { version } = serde_json::from_str(&text).map_err(|e| unreadable(&e))?;
+        if version != SETTINGS_VERSION {
+            return Err(Error::BadVersion(version));
+        }
+        let file: SettingsFile = serde_json::from_str(&text).map_err(|e| unreadable(&e))?;
+        Ok(Some(file.settings))
+    }
+
+    fn save_settings(&mut self, settings: &Settings) -> Result<(), Error> {
+        let file = SettingsFile { version: SETTINGS_VERSION, settings: *settings };
+        let text = serde_json::to_string_pretty(&file).map_err(|e| failed(&e))?;
+        write(&self.settings_path(), &text).map_err(|e| failed(&e))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lapstead_core::{Pin, Rect, SavedMonitor};
+    use lapstead_core::{AutoRestore, Pin, Rect, SavedMonitor};
 
     #[test]
     fn saves_privately_and_reads_back() {
@@ -266,5 +304,22 @@ mod tests {
         layouts[0].pins[0].rect.w = f64::NAN;
         assert!(s.save(&layouts).is_err());
         assert_eq!(fs::read_to_string(&path).unwrap(), include_str!("../tests/v1.json"));
+    }
+
+    #[test]
+    fn settings_are_a_file_of_their_own_next_to_the_layouts() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut s = JsonStore::new(dir.path().join("lapstead/layouts.json"));
+        assert_eq!(s.load_settings(), Ok(None), "nothing chosen yet");
+        let chosen = Settings { auto: AutoRestore::Ask, place: false };
+        s.save_settings(&chosen).unwrap();
+        assert_eq!(s.load_settings(), Ok(Some(chosen)));
+        let text = fs::read_to_string(dir.path().join("lapstead/settings.json")).unwrap();
+        let file: Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(file, serde_json::json!({ "version": 1, "auto": "ask", "place": false }));
+        assert!(s.load().unwrap().is_empty(), "the layouts are untouched");
+
+        fs::write(dir.path().join("lapstead/settings.json"), r#"{ "version": 2, "auto": "later" }"#).unwrap();
+        assert_eq!(s.load_settings(), Err(Error::BadVersion(2)));
     }
 }

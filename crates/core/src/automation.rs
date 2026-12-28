@@ -28,12 +28,9 @@ pub enum Event {
     DisplaysChanged,
     /// An app started, named by its bundle ID.
     AppStarted(String),
-    /// What the person chose in the settings. Started at login, nothing happens before the first of these.
-    Chosen {
-        auto: AutoRestore,
-        /// Also put the windows of apps that start later in place.
-        place: bool,
-    },
+    /// The screen is loaded and has sent the sentences for notifications. Started at login, nothing
+    /// happens before the first of these, or a notification would have no words.
+    ScreenReady,
     /// A button of a notification or an entry of the menu.
     Pressed(Press),
     /// The time [`Automation::next`] asked to wait has passed.
@@ -81,10 +78,8 @@ pub struct Reaction {
 /// Decides when to look at the desktop and what to do then. It keeps no thread and reads no clock:
 /// whoever owns it passes on every [`Event`] and waits for as long as [`Automation::next`] says.
 pub struct Automation {
-    auto: AutoRestore,
-    place: bool,
     watching: bool,
-    /// Started at login: the choices come from the screen first, then the displays count.
+    /// Started at login: the screen gets ready first, then the displays count.
     waiting: bool,
     settle_at: Option<Instant>,
     /// Set while the displays have no layout and the person may be arranging windows.
@@ -103,8 +98,6 @@ impl Automation {
             app.start_as_arrival();
         }
         Self {
-            auto: AutoRestore::Off,
-            place: false,
             watching: !at_login,
             waiting: at_login,
             // Without a login it also settles once at the start, which tells later changes apart from what was there.
@@ -148,13 +141,12 @@ impl Automation {
                 false
             }
             Event::AppStarted(id) => {
-                if app.app_started(&id, self.place) {
+                if app.app_started(&id, app.settings().place) {
                     self.starting = Some((now + Duration::from_secs(STARTING[0]), 0));
                 }
                 false
             }
-            Event::Chosen { auto, place } => {
-                (self.auto, self.place) = (auto, place);
+            Event::ScreenReady => {
                 if std::mem::take(&mut self.waiting) {
                     self.settle_at = Some(now + SETTLE);
                 }
@@ -178,7 +170,7 @@ impl Automation {
     fn on_time<D: Desktop, S: LayoutStore>(&mut self, app: &mut App<D, S>, now: Instant, effects: &mut Vec<Effect>) {
         if self.settle_at.is_some_and(|at| at <= now) {
             self.settle_at = None;
-            let arrival = app.displays_settled(self.auto);
+            let arrival = app.displays_settled(app.settings().auto);
             // Restoring moves displays too, which must not clear its own notification.
             if arrival != Arrival::Same {
                 effects.push(Effect::ClearNotices);
@@ -207,7 +199,7 @@ impl Automation {
     fn look_at_unknown<D: Desktop, S: LayoutStore>(&mut self, app: &mut App<D, S>, now: Instant) -> Option<Effect> {
         let (_, mut patience) = self.unknown.take()?;
         let moved = app.windows_moved();
-        if !app.is_unknown() || self.auto == AutoRestore::Off {
+        if !app.is_unknown() || app.settings().auto == AutoRestore::Off {
             return None; // Saved in the window, or not wanted any more.
         }
         // Someone who has the window open can save there.
