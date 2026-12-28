@@ -2,7 +2,9 @@ name: CI
 on:
   push:
     branches: [main]
+    paths-ignore: [website/**, .github/workflows/website.yml] # website.yml checks these
   pull_request:
+    paths-ignore: [website/**, .github/workflows/website.yml]
 
 permissions:
   contents: read
