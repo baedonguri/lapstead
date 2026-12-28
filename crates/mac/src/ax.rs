@@ -43,7 +43,8 @@ pub fn has_access() -> bool {
 pub fn open_access_settings() {
     trusted(true); // Shows the system prompt, and puts the app on the list there.
     let page = "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility";
-    let _ = std::process::Command::new("open").arg(page).status();
+    // By its full path: what this app starts can use its Accessibility access.
+    let _ = std::process::Command::new("/usr/bin/open").arg(page).status();
 }
 
 fn trusted(prompt: bool) -> bool {
