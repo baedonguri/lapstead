@@ -2,6 +2,7 @@
 
 use crate::arrivals::Press;
 use crate::worker::Worker;
+use lapstead_core::LayoutId;
 use serde::Deserialize;
 use std::sync::Mutex;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
@@ -34,7 +35,7 @@ impl Default for Words {
 }
 
 /// Id, name, and whether its displays are connected.
-pub type Entry = (String, String, bool);
+pub type Entry = (LayoutId, String, bool);
 
 #[derive(Default)]
 pub struct Tray(Mutex<(Words, Vec<Entry>)>);

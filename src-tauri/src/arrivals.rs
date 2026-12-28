@@ -1,7 +1,7 @@
 //! Turns what happened when displays were connected into a notification, and its buttons back into requests.
 
 use crate::system::Notice;
-use lapstead_core::{Arrival, AutoRestore};
+use lapstead_core::{Arrival, AutoRestore, LayoutId};
 use serde::Deserialize;
 
 /// macOS shows at most this many buttons in full.
@@ -40,10 +40,10 @@ pub struct Arrivals {
 }
 
 pub enum Press {
-    Restore(String),
+    Restore(LayoutId),
     Undo(u64),
     /// Start the closed apps of a layout.
-    Open(String),
+    Open(LayoutId),
     /// Save the displays and windows as they are now.
     Save,
 }

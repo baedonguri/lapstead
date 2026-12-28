@@ -1,7 +1,7 @@
 //! Displays that no layout is for yet: once the windows are arranged, saving them is one press away.
 
 use crate::monitors::same_setup;
-use crate::{App, Desktop, Error, LayoutStore};
+use crate::{App, Desktop, Error, LayoutStore, WindowId};
 
 /// Looks without movement before asking.
 const QUIET: u32 = 3;
@@ -64,7 +64,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     /// displays by now, or no window.
     pub fn save_desktop(&mut self) -> Result<Option<(String, u32)>, Error> {
         self.refresh();
-        let windows: Vec<u32> = self.scan.windows.iter().map(|w| w.id).collect();
+        let windows: Vec<WindowId> = self.scan.windows.iter().map(|w| w.id).collect();
         let Some(l) = self.unsaved().filter(|_| !windows.is_empty()) else { return Ok(None) };
         let (id, name) = (l.id.clone(), l.name.clone());
         self.pin(&id, &windows)?;

@@ -1,6 +1,6 @@
 //! What the screen gets to see. `cargo test` turns these types into `ui/bridge/types`.
 
-use crate::{Error, Rect};
+use crate::{Error, LayoutId, PinId, Rect, WindowId};
 use serde::Serialize;
 
 /// Everything the screen needs, sent as a whole. A higher `revision` is newer.
@@ -32,7 +32,7 @@ pub struct MonitorView {
 #[cfg_attr(test, derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct LayoutView {
-    pub id: String,
+    pub id: LayoutId,
     pub name: String,
     pub icon: Option<String>,
     pub open_apps: bool,
@@ -55,7 +55,7 @@ pub struct LayoutView {
 #[cfg_attr(test, derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct PinView {
-    pub id: String,
+    pub id: PinId,
     pub bundle_id: String,
     pub app: String,
     pub title: String,
@@ -73,7 +73,7 @@ pub struct PinView {
 #[cfg_attr(test, derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct OpenView {
-    pub id: u32,
+    pub id: WindowId,
     pub bundle_id: String,
     pub app: String,
     pub title: String,
