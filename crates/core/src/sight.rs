@@ -1,0 +1,274 @@
+//! What is on the desktop right now: the displays, the windows, and which window a pin stands for.
+
+use crate::matching::{match_windows, Match};
+use crate::monitors::{identify, owner, rearrange, renumber, same_setup, Display, Monitor, Origins};
+use crate::{Desktop, Error, Layout, Pin, PinId, Rect, Scan, Window, WindowId};
+use std::collections::HashMap;
+
+/// A window within this many points of its saved position counts as "in place".
+pub(crate) const TOLERANCE: f64 = 3.;
+
+/// The last look at the desktop, and the only way to change something on it.
+pub(crate) struct Sight<D> {
+    desktop: D,
+    displays: Vec<Display>,
+    monitors: Vec<Monitor>,
+    scan: Scan,
+    has_access: bool,
+    /// Which real window a pinned one stands for, learned while running.
+    known: HashMap<PinId, WindowId>,
+    /// Where windows belong after their display moved, see [`Sight::hold_windows`].
+    held: HashMap<WindowId, Rect>,
+}
+
+impl<D: Desktop> Sight<D> {
+    pub fn new(desktop: D) -> Self {
+        Self {
+            desktop,
+            displays: vec![],
+            monitors: vec![],
+            scan: Scan::default(),
+            has_access: false,
+            known: HashMap::new(),
+            held: HashMap::new(),
+        }
+    }
+
+    /// Looks at the displays and the windows again.
+    pub fn look(&mut self) {
+        self.has_access = self.desktop.has_access();
+        self.read_monitors();
+        self.scan = if self.has_access { self.desktop.scan() } else { Scan::default() };
+        self.hold_windows();
+    }
+
+    /// Looks at the displays only, which is fast.
+    pub fn read_monitors(&mut self) {
+        self.displays = self.desktop.displays();
+        let before = std::mem::replace(&mut self.monitors, identify(&self.displays));
+        if !same_setup(&before, &self.monitors) {
+            self.let_go(); // One may be gone, and its windows with it.
+        }
+    }
+
+    pub fn has_access(&self) -> bool {
+        self.has_access
+    }
+
+    pub fn monitors(&self) -> &[Monitor] {
+        &self.monitors
+    }
+
+    pub fn windows(&self) -> &[Window] {
+        &self.scan.windows
+    }
+
+    pub fn window(&self, id: WindowId) -> Option<&Window> {
+        self.scan.windows.iter().find(|w| w.id == id)
+    }
+
+    /// Whether any display shows a part of this frame.
+    pub fn is_on_screen(&self, frame: &Rect) -> bool {
+        self.displays.iter().any(|d| d.frame.overlap(frame) > 0.)
+    }
+
+    pub fn is_running(&self, pin: &Pin) -> bool {
+        self.scan.running.contains(&pin.bundle_id)
+    }
+
+    pub fn is_connected(&self, l: &Layout) -> bool {
+        same_setup(&l.monitors, &self.monitors)
+    }
+
+    /// While connected, the monitors as they are now; otherwise as they were saved.
+    pub fn monitors_of<'a>(&'a self, l: &'a Layout) -> &'a [Monitor] {
+        if self.is_connected(l) {
+            &self.monitors
+        } else {
+            &l.monitors
+        }
+    }
+
+    /// macOS takes windows along when their display moves, but not all of them, and some apps move or
+    /// shrink theirs a moment later. Until [`Sight::let_go`], every look puts such windows back.
+    fn hold_windows(&mut self) {
+        for w in &mut self.scan.windows {
+            let Some(to) = self.held.get(&w.id) else { continue };
+            if !w.frame.near(to, TOLERANCE) {
+                let _ = self.desktop.move_window(w.id, *to);
+            }
+            w.frame = *to;
+        }
+    }
+
+    pub fn is_holding(&self) -> bool {
+        !self.held.is_empty()
+    }
+
+    pub fn let_go(&mut self) {
+        self.held.clear();
+    }
+
+    /// Moves a window. Being held or not, this is its place from now on.
+    pub fn put(&mut self, id: WindowId, to: Rect) -> Result<Rect, Error> {
+        let got = self.desktop.move_window(id, to)?;
+        self.held.entry(id).and_modify(|held| *held = got);
+        Ok(got)
+    }
+
+    /// Apps with a minimum size can end up larger than asked. Keep them on the screen.
+    pub fn move_inside(&mut self, id: WindowId, to: Rect, area: &Rect) -> Result<Rect, Error> {
+        let got = self.put(id, to)?;
+        let inside = got.push_into(area);
+        if got.near(&inside, TOLERANCE) {
+            Ok(got)
+        } else {
+            self.put(id, inside)
+        }
+    }
+
+    pub fn open_app(&mut self, bundle_id: &str) -> Result<(), Error> {
+        self.desktop.open_app(bundle_id)
+    }
+
+    /// From now on this pin stands for this window, whatever its title becomes.
+    pub fn know(&mut self, pin: PinId, window: WindowId) {
+        self.known.insert(pin, window);
+    }
+
+    /// Remembers windows recognized by their exact title, so a later title change is harmless.
+    pub fn learn(&mut self, layouts: &[Layout]) {
+        for layout in layouts {
+            if !self.is_connected(layout) {
+                continue;
+            }
+            for (pin, m) in layout.pins.iter().zip(self.matches(layout)) {
+                if let Match::On(i) = m {
+                    let w = &self.scan.windows[i];
+                    if !pin.title.is_empty() && w.title == pin.title {
+                        self.known.insert(pin.id.clone(), w.id);
+                    }
+                }
+            }
+        }
+    }
+
+    /// The window each pin of a layout stands for, as an index into [`Sight::windows`].
+    pub fn matches(&self, l: &Layout) -> Vec<Match> {
+        if !self.is_connected(l) {
+            return vec![Match::None; l.pins.len()];
+        }
+        match_windows(&self.targets(l), &self.scan.windows, &self.scan.away, &self.known)
+    }
+
+    /// Pinned windows with their saved position in points.
+    pub fn targets<'a>(&self, l: &'a Layout) -> Vec<(&'a Pin, Rect)> {
+        let monitors = self.monitors_of(l);
+        l.pins
+            .iter()
+            .map(|pin| {
+                let area = monitors
+                    .iter()
+                    .find(|m| m.key == pin.monitor)
+                    .or(monitors.first())
+                    .map_or(Rect::default(), |m| m.visible);
+                (pin, pin.rect.from_ratio(&area))
+            })
+            .collect()
+    }
+
+    /// The usable area of the connected monitor a pin is on.
+    pub fn area_of(&self, pin: &Pin) -> Option<Rect> {
+        self.monitors.iter().find(|m| m.key == pin.monitor).map(|m| m.visible)
+    }
+
+    /// Where a window on screen goes on `monitors`, as a share of the usable area. A monitor that is
+    /// not connected now stands in for another one: the first gets the windows of all others.
+    pub fn place<'a>(&self, w: &Window, monitors: &'a [Monitor]) -> Option<(&'a Monitor, Rect)> {
+        let on = owner(&w.frame, &self.monitors, &self.displays)?;
+        let to = monitors.iter().find(|m| m.key == on.key).or(monitors.first())?;
+        Some((to, w.frame.fit_into(&on.visible).ratio_of(&on.visible)))
+    }
+
+    /// Windows on screen that are not pinned in a layout, by their index in [`Sight::windows`].
+    pub fn loose(&self, l: &Layout) -> Vec<usize> {
+        let matches = self.matches(l);
+        let connected = self.is_connected(l);
+        // Without the monitors nothing is matched by position, so only a sure window counts as pinned.
+        (0..self.scan.windows.len())
+            .filter(|&i| {
+                if connected {
+                    !matches.iter().any(|m| m.window() == Some(i))
+                } else {
+                    !l.pins.iter().any(|p| self.is_sure(p, &self.scan.windows[i]))
+                }
+            })
+            .collect()
+    }
+
+    /// The id of the pin that stands for a window on screen.
+    pub fn pin_of(&self, l: &Layout, window: WindowId) -> Option<PinId> {
+        let i = self.scan.windows.iter().position(|w| w.id == window)?;
+        let connected = self.is_connected(l);
+        let stands_for = |(pin, m): &(&Pin, Match)| {
+            if connected {
+                m.window() == Some(i)
+            } else {
+                self.is_sure(pin, &self.scan.windows[i])
+            }
+        };
+        l.pins.iter().zip(self.matches(l)).find(stands_for).map(|(pin, _)| pin.id.clone())
+    }
+
+    /// Whether a pin stands for a window, without looking at positions.
+    fn is_sure(&self, pin: &Pin, w: &Window) -> bool {
+        match self.known.get(&pin.id) {
+            Some(id) => *id == w.id,
+            None => pin.bundle_id == w.bundle_id && pin.title == w.title,
+        }
+    }
+
+    /// Brings windows that are not in their saved position there. Answers with which ones.
+    /// A window that is only a guess stays where it is.
+    pub fn hold_pins(&mut self, l: &Layout) -> Vec<WindowId> {
+        let mut pulled = vec![];
+        for ((_, target), m) in self.targets(l).into_iter().zip(self.matches(l)) {
+            let Match::On(i) = m else { continue };
+            let w = &self.scan.windows[i];
+            if !w.frame.near(&target, TOLERANCE) {
+                pulled.push(w.id);
+                self.held.insert(w.id, target);
+            }
+        }
+        self.hold_windows();
+        pulled
+    }
+
+    /// Moves the real displays, and every window along with its own, then looks again. Answers with the
+    /// way back, or `None` if there was nothing to do.
+    pub fn arrange(&mut self, origins: &Origins) -> Result<Option<Origins>, Error> {
+        let before = self.monitors.clone();
+        let after = rearrange(&before, origins);
+        let moves: Vec<_> = before.iter().zip(&after).map(|(a, b)| (a.frame, (b.frame.x, b.frame.y))).collect();
+        if before == after {
+            return Ok(None);
+        }
+        let on = |w: &Window| Some((w.id, w.frame, owner(&w.frame, &before, &self.displays)?.clone()));
+        let windows: Vec<(WindowId, Rect, Monitor)> = self.scan.windows.iter().filter_map(on).collect();
+        self.desktop.move_displays(&moves)?;
+        self.read_monitors();
+        if self.monitors == before {
+            return Err(Error::ArrangeRefused);
+        }
+        let (_, keys) = renumber(after);
+        self.held.clear();
+        for (id, frame, was) in windows {
+            if let Some(m) = self.monitors.iter().find(|m| m.key == keys[&was.key]) {
+                let (dx, dy) = (m.frame.x - was.frame.x, m.frame.y - was.frame.y);
+                self.held.insert(id, Rect { x: frame.x + dx, y: frame.y + dy, ..frame });
+            }
+        }
+        self.look();
+        Ok(Some(before.iter().map(|m| (keys[&m.key].clone(), (m.frame.x, m.frame.y))).collect()))
+    }
+}

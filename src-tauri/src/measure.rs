@@ -2,7 +2,7 @@
 //! Writes numbers only: no window titles, no app names.
 
 use crate::{commands, worker::Worker};
-use lapstead_core::{Desktop, Display, Error, Look, OpenView, Rect, Scan};
+use lapstead_core::{Desktop, Display, Error, LayoutId, Look, OpenView, Rect, Scan, WindowId};
 use std::fs::OpenOptions;
 use std::future::Future;
 use std::io::Write;
@@ -72,7 +72,7 @@ impl<D: Desktop> Desktop for Timed<D> {
     fn move_displays(&mut self, moves: &[(Rect, (f64, f64))]) -> Result<(), Error> {
         timed("displays move", || self.0.move_displays(moves))
     }
-    fn move_window(&mut self, id: u32, to: Rect) -> Result<Rect, Error> {
+    fn move_window(&mut self, id: WindowId, to: Rect) -> Result<Rect, Error> {
         timed("move", || self.0.move_window(id, to))
     }
     fn open_app(&mut self, bundle_id: &str) -> Result<(), Error> {
@@ -169,13 +169,13 @@ async fn time(app: &AppHandle) {
     .await;
 }
 
-async fn restore(app: &AppHandle, id: &str, test: &[OpenView]) {
+async fn restore(app: &AppHandle, id: &LayoutId, test: &[OpenView]) {
     let worker = || app.state::<Worker>();
     write(format!("restore_windows\t{}", test.len()));
     if test.is_empty() {
         return write("error\tthe TextEdit windows were not found".into());
     }
-    if commands::pin(worker(), id.into(), test.iter().map(|w| w.id).collect()).await.is_err() {
+    if commands::pin(worker(), id.clone(), test.iter().map(|w| w.id).collect()).await.is_err() {
         return;
     }
     let mut all = vec![];
@@ -188,7 +188,7 @@ async fn restore(app: &AppHandle, id: &str, test: &[OpenView]) {
         }
         PARTS.lock().unwrap().clear();
         let start = Instant::now();
-        let restored = commands::restore(worker(), id.into()).await;
+        let restored = commands::restore(worker(), id.clone()).await;
         all.push(start.elapsed());
         parts.extend(std::mem::take(&mut *PARTS.lock().unwrap()));
         if !matches!(&restored, Ok(r) if r.value.moved as usize == test.len()) {

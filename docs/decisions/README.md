@@ -1,0 +1,19 @@
+# Decisions
+
+Why the code is built the way it is, one decision per file. Each says what the situation was, what was decided, and what follows from it, the price included.
+
+A decision is never rewritten. When one no longer holds, a new record says so and the old one gets a line that points to it.
+
+| No. | Decision                                                                           |
+| --- | ---------------------------------------------------------------------------------- |
+| 1   | [The rules know nothing about the system](0001-rules-know-nothing-about-system.md) |
+| 2   | [One thread owns all data](0002-one-thread-owns-all-data.md)                       |
+| 3   | [The screen gets the whole state, numbered](0003-whole-state-numbered.md)          |
+| 4   | [An error is a code](0004-an-error-is-a-code.md)                                   |
+| 5   | [Positions are shares of a display](0005-positions-are-shares.md)                  |
+| 6   | [The file is written first, and converted in steps](0006-file-first-and-steps.md)  |
+| 7   | [Time is a value for the rules about waiting](0007-time-is-a-value.md)             |
+| 8   | [Every kind of id has its own type](0008-id-types.md)                              |
+| 9   | [The app is four parts behind one door](0009-four-parts-one-door.md)               |
+
+To add one, copy the three headings of any record and take the next number.

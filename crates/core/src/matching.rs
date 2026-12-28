@@ -1,6 +1,6 @@
 //! Finds the open window that a pin stands for.
 
-use crate::{Pin, Rect, Window};
+use crate::{Pin, PinId, Rect, Window, WindowId};
 use std::collections::{HashMap, HashSet};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -29,8 +29,8 @@ impl Match {
 pub fn match_windows(
     pins: &[(&Pin, Rect)],
     windows: &[Window],
-    away: &[u32],
-    known: &HashMap<String, u32>,
+    away: &[WindowId],
+    known: &HashMap<PinId, WindowId>,
 ) -> Vec<Match> {
     let mut out = vec![Match::None; pins.len()];
     let mut taken = HashSet::new();
@@ -79,7 +79,7 @@ mod tests {
         }
     }
     fn win(id: u32, title: &str, x: f64) -> Window {
-        Window { id, bundle_id: "app".into(), app: "App".into(), title: title.into(), frame: at(x) }
+        Window { id: WindowId(id), bundle_id: "app".into(), app: "App".into(), title: title.into(), frame: at(x) }
     }
     fn at(x: f64) -> Rect {
         Rect::new(x, 0., 100., 100.)
@@ -104,8 +104,8 @@ mod tests {
     #[test]
     fn a_known_window_elsewhere_is_not_replaced_by_another() {
         let a = pin("a", "A");
-        let known = HashMap::from([("a".to_string(), 9)]);
-        assert_eq!(match_windows(&[(&a, at(0.))], &[win(1, "A", 0.)], &[9], &known), [Match::Away]);
+        let known = HashMap::from([(PinId::from("a"), WindowId(9))]);
+        assert_eq!(match_windows(&[(&a, at(0.))], &[win(1, "A", 0.)], &[WindowId(9)], &known), [Match::Away]);
         assert_eq!(match_windows(&[(&a, at(0.))], &[win(1, "A", 0.)], &[], &known), [Match::On(0)]);
     }
 }
