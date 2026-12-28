@@ -40,7 +40,7 @@ export function useScreen({ desk, state, requests, settings }: Props) {
   const arranging = useArrange(map, real, async (monitors) => {
     if (!layout) return;
     const origins = Object.fromEntries(monitors.map((m) => [m.key, [m.frame.x, m.frame.y] as [number, number]]));
-    await run(desk.arrange(layout.id, origins));
+    await run(desk.ask({ type: "arrange", layout: layout.id, origins }));
   });
   useGlide(map, layout?.id ?? "", view.isEmpty ? "add" : arranging.on ? "arrange" : `show ${focus?.key ?? "all"}`);
 
@@ -49,14 +49,17 @@ export function useScreen({ desk, state, requests, settings }: Props) {
     const item = items.find((i) => i.key === key);
     if (!item || !layout) return;
     const to = toReal(rect, drawn);
-    if (item.pinId) await run(desk.setPinRects(layout.id, [[item.pinId, to]]));
-    else if (item.openId !== undefined) await run(desk.pinAt(layout.id, item.openId, to));
+    if (item.pinId) await run(desk.ask({ type: "setPinRects", layout: layout.id, rects: [[item.pinId, to]] }));
+    else if (item.openId !== undefined)
+      await run(desk.ask({ type: "pinAt", layout: layout.id, window: item.openId, rect: to }));
   };
   /** Gives the pinned windows of the zoomed display new places, in the order of `onFocus`. */
   const divide = (rects: Rect[]) => {
     if (!layout) return;
     const to = view.onFocus.map((w, i): [string, Rect] => [w.pinId!, toReal(rects[i]!, drawn)]);
-    void run(desk.setPinRects(layout.id, to), { say: (refused) => t.windowsRefused(refused) });
+    void run(desk.ask({ type: "setPinRects", layout: layout.id, rects: to }), {
+      say: (refused) => t.windowsRefused(refused),
+    });
   };
   /** The same part of another display. */
   const putOn = (w: Item, key: string) => {
@@ -84,11 +87,11 @@ export function useScreen({ desk, state, requests, settings }: Props) {
 
   const pin = (windows: Item[]) => {
     const ids = windows.flatMap((w) => (w.openId === undefined ? [] : [w.openId]));
-    if (layout && ids.length) void run(desk.pin(layout.id, ids));
+    if (layout && ids.length) void run(desk.ask({ type: "pin", layout: layout.id, windows: ids }));
   };
   const toggle = (w: Item) => {
     if (!layout) return;
-    if (w.pinId) void run(desk.unpin(layout.id, w.pinId));
+    if (w.pinId) void run(desk.ask({ type: "unpin", layout: layout.id, pin: w.pinId }));
     else pin([w]);
   };
   /** Takes a window off the map, for the x on it and the delete key. The list on the right still has it. */
@@ -125,7 +128,9 @@ export function useScreen({ desk, state, requests, settings }: Props) {
   const setDisplays = (l: LayoutView, key: string) => {
     setChanging(null);
     view.zoom(null);
-    return run(desk.setMonitors(l.id, key === CONNECTED ? null : key), { say: t.displaysChanged });
+    return run(desk.ask({ type: "setMonitors", layout: l.id, from: key === CONNECTED ? null : key }), {
+      say: t.displaysChanged,
+    });
   };
   const dialog = useLayoutDialog(desk, run, own, open);
 
@@ -171,6 +176,6 @@ export function useScreen({ desk, state, requests, settings }: Props) {
     toggle,
     remove,
     onWindowKey,
-    undo: state.canUndo ? () => void run(desk.undo()) : undefined,
+    undo: state.canUndo ? () => void run(desk.ask({ type: "undo" })) : undefined,
   };
 }

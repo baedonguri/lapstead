@@ -1,0 +1,55 @@
+//! What the app asks of the system it runs on besides windows and displays: notifications,
+//! opening at login, app icons and what the system reports by itself.
+
+use crate::{Desktop, Error};
+
+/// A notification. A new one replaces the one before.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Notice {
+    pub title: String,
+    pub body: String,
+    /// Id and label. A press reports the id.
+    pub buttons: Vec<(String, String)>,
+}
+
+/// Something the system reports by itself.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Signal {
+    /// A display came, went or changed. Often several times for one cable.
+    DisplaysChanged,
+    /// An app started, named by its bundle ID.
+    AppStarted(String),
+    /// The id of a pressed button of a notification, or `None` for a click on the notification itself.
+    NoticePressed(Option<String>),
+}
+
+/// One system Lapstead runs on. A crate next to `crates/mac` implements it for another one, and
+/// the compiler then lists everything that is missing.
+pub trait Platform: Send + Sync + 'static {
+    type Desktop: Desktop;
+
+    /// Call it on the thread that will use the desktop: its windows may be bound to that thread.
+    fn desktop(&self) -> Self::Desktop;
+
+    /// Call it once, on the main thread, while the app starts: a press that started the app is lost
+    /// later. `tell` is called on any thread.
+    fn listen(&self, tell: impl Fn(Signal) + Send + Sync + 'static);
+
+    /// Shows a notification. Nothing is shown where the person does not allow notifications.
+    fn show_notice(&self, notice: &Notice);
+    /// Takes back a notification that no longer fits.
+    fn clear_notice(&self);
+
+    /// Call it on the main thread while the app starts. Whether the system started the app at login, not the person.
+    fn started_at_login(&self) -> bool;
+    /// Whether the system opens the app at login. `None` when only the settings of the system can turn that on.
+    fn opens_at_login(&self) -> Option<bool>;
+    fn set_opens_at_login(&self, on: bool) -> Result<(), Error>;
+    /// Opens the settings of the system where the person allows opening at login.
+    fn open_login_settings(&self);
+    /// Opens the settings of the system where the person allows moving the windows of other apps.
+    fn open_access_settings(&self);
+
+    /// The icon of an installed app as a PNG.
+    fn app_icon(&self, bundle_id: &str) -> Option<Vec<u8>>;
+}

@@ -67,12 +67,12 @@ test("the first start goes from the language to saved windows", async () => {
   expect(title()).toBe("All set to move windows");
   await click("Continue");
   await click("Save 5 windows");
-  expect((await desk.getState()).state.layouts.find((l) => l.connected)!.pins).toHaveLength(5);
+  expect((await desk.ask({ type: "getState" })).state.layouts.find((l) => l.connected)!.pins).toHaveLength(5);
   await click("Back");
   expect(title()).toBe("Your window positions are saved");
   await click("Continue");
   await act(async () => void fireEvent.click(screen.getByRole("radio", { name: /^Ask first/ })));
-  expect(localStorage.getItem("arrivals")).toBe("ask");
+  expect((await desk.ask({ type: "getState" })).state.settings.auto).toBe("ask");
   await act(async () => void fireEvent.click(screen.getByRole("switch", { name: "Open at login" })));
   expect(await desk.opensAtLogin()).toBe(true);
   await click("Get started");

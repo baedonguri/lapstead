@@ -1,8 +1,9 @@
 //! Times the running app for `scripts/measure.sh`. Compiled only with the feature `measure`.
 //! Writes numbers only: no window titles, no app names.
 
-use crate::{commands, worker::Worker};
-use lapstead_core::{Desktop, Display, Error, LayoutId, Look, OpenView, Rect, Scan, WindowId};
+use crate::commands::{self, Reply};
+use crate::worker::Worker;
+use lapstead_core::{Answer, Desktop, Display, Error, LayoutId, Look, OpenView, Rect, Request, Scan, WindowId};
 use std::fs::OpenOptions;
 use std::future::Future;
 use std::io::Write;
@@ -133,7 +134,7 @@ pub fn start(app: AppHandle) {
         pause(4);
         tauri::async_runtime::block_on(async {
             for _ in 0..LEAK_CHECK {
-                let _ = commands::get_state(worker()).await;
+                let _ = commands::ask(worker(), Request::GetState).await;
             }
         });
         write("phase\tdone".into());
@@ -142,9 +143,10 @@ pub fn start(app: AppHandle) {
 
 async fn time(app: &AppHandle) {
     let worker = || app.state::<Worker>();
-    let layout = commands::create_layout(worker(), Look { name: "Measure".into(), icon: None, open_apps: false }).await;
-    let Ok(id) = layout.map(|r| r.value) else { return write("error\tno layout".into()) };
-    let Ok(reply) = commands::set_monitors(worker(), id.clone(), None).await else {
+    let look = Look { name: "Measure".into(), icon: None, open_apps: false };
+    let layout = commands::ask(worker(), Request::CreateLayout { look }).await;
+    let Ok(Answer::Layout(id)) = layout.map(|r| r.value) else { return write("error\tno layout".into()) };
+    let Ok(reply) = commands::ask(worker(), Request::SetMonitors { layout: id.clone(), from: None }).await else {
         return write("error\tno displays".into());
     };
     let open = &reply.state.layouts[0].open;
@@ -153,7 +155,7 @@ async fn time(app: &AppHandle) {
     let test: Vec<_> = open.iter().filter(|w| w.title.starts_with(TEST_WINDOW)).cloned().collect();
 
     sample("refresh", CLICKS, || async {
-        let _ = commands::get_state(worker()).await;
+        let _ = commands::ask(worker(), Request::GetState).await;
     })
     .await;
     restore(app, &id, &test).await;
@@ -161,9 +163,9 @@ async fn time(app: &AppHandle) {
     let mut n = 0;
     sample("rename", CLICKS, || {
         n += 1;
-        let (id, name) = (id.clone(), format!("Measure {n}"));
+        let rename = Request::RenameLayout { layout: id.clone(), name: format!("Measure {n}") };
         async {
-            let _ = commands::rename_layout(worker(), id, name).await;
+            let _ = commands::ask(worker(), rename).await;
         }
     })
     .await;
@@ -175,7 +177,8 @@ async fn restore(app: &AppHandle, id: &LayoutId, test: &[OpenView]) {
     if test.is_empty() {
         return write("error\tthe TextEdit windows were not found".into());
     }
-    if commands::pin(worker(), id.clone(), test.iter().map(|w| w.id).collect()).await.is_err() {
+    let pin = Request::Pin { layout: id.clone(), windows: test.iter().map(|w| w.id).collect() };
+    if commands::ask(worker(), pin).await.is_err() {
         return;
     }
     let mut all = vec![];
@@ -188,10 +191,10 @@ async fn restore(app: &AppHandle, id: &LayoutId, test: &[OpenView]) {
         }
         PARTS.lock().unwrap().clear();
         let start = Instant::now();
-        let restored = commands::restore(worker(), id.clone()).await;
+        let restored = commands::ask(worker(), Request::Restore { layout: id.clone() }).await;
         all.push(start.elapsed());
         parts.extend(std::mem::take(&mut *PARTS.lock().unwrap()));
-        if !matches!(&restored, Ok(r) if r.value.moved as usize == test.len()) {
+        if !matches!(&restored, Ok(Reply { value: Answer::Restored(r), .. }) if r.moved as usize == test.len()) {
             write("error\ta window was not restored".into());
         }
     }

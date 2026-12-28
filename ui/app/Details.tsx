@@ -142,7 +142,9 @@ export function LayoutDetails({ screen, layout: l }: { screen: Screen; layout: L
           label={t.dialog.openApps}
           on={l.openApps}
           disabled={busy || locked}
-          onChange={(openApps) => void run(desk.editLayout(l.id, { name: l.name, icon: l.icon, openApps }))}
+          onChange={(openApps) =>
+            void run(desk.ask({ type: "editLayout", layout: l.id, look: { name: l.name, icon: l.icon, openApps } }))
+          }
         />
       </Setting>
       <Section title={t.displays}>

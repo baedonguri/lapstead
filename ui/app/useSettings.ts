@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
+import type { Desk, Settings } from "../bridge";
 import { languages, strings, systemLanguage } from "./strings";
+import type { useDesk } from "./useDesk";
 
 const OPTIONS = {
   language: ["system", ...languages],
   appearance: ["system", "light", "dark"],
   snapping: ["on", "off"],
   unpinned: ["off", "on"],
-  arrivals: ["on", "ask", "off"],
-  placing: ["on", "off"],
 } as const;
 type Name = keyof typeof OPTIONS;
 type Value<N extends Name> = (typeof OPTIONS)[N][number];
@@ -24,14 +24,40 @@ function useSetting<N extends Name>(name: N): [Value<N>, (value: string) => void
   return [value as Value<N>, save];
 }
 
-/** Kept on this Mac. Language and light or dark follow macOS unless chosen in the app. */
-export function useSettings() {
+/**
+ * An older version kept the choices about restoring here, under these names. They are handed to
+ * the app once and then removed.
+ */
+function oldChoices(): Settings | null {
+  const [auto, placing] = [localStorage.getItem("arrivals"), localStorage.getItem("placing")];
+  if (auto === null && placing === null) return null;
+  return { auto: auto === "ask" || auto === "off" ? auto : "on", place: placing !== "off" };
+}
+
+/**
+ * Kept on this Mac. How the screen looks is kept by the screen; what the app does by itself is kept
+ * by the app, which needs it while no window is open. Language and light or dark follow macOS unless
+ * chosen in the app.
+ */
+export function useSettings(desk: Desk, { state, run }: ReturnType<typeof useDesk>) {
   const [language, setLanguage] = useSetting("language");
   const [appearance, setAppearance] = useSetting("appearance");
   const [snapping, setSnapping] = useSetting("snapping");
   const [unpinned, setUnpinned] = useSetting("unpinned");
-  const [arrivals, setArrivals] = useSetting("arrivals");
-  const [placing, setPlacing] = useSetting("placing");
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const old = oldChoices();
+    const adopted = old ? run(desk.ask({ type: "adoptSettings", settings: old })) : Promise.resolve(null);
+    void adopted.then((done) => {
+      // Undefined means it failed, and the next start tries again.
+      if (done !== undefined) ["arrivals", "placing"].forEach((name) => localStorage.removeItem(name));
+      setReady(true);
+    });
+  }, [desk, run]);
+  // Nothing is shown before the first state, so this default is never seen.
+  const chosen: Settings = state?.settings ?? { auto: "on", place: true };
+  const choose = (next: Partial<Settings>) =>
+    void run(desk.ask({ type: "setSettings", settings: { ...chosen, ...next } }));
   const [systemDark, setSystemDark] = useState(() => matchMedia("(prefers-color-scheme: dark)").matches);
   useEffect(() => {
     const query = matchMedia("(prefers-color-scheme: dark)");
@@ -54,10 +80,12 @@ export function useSettings() {
     snapping: snapping === "on",
     setSnapping: (on: boolean) => setSnapping(on ? "on" : "off"),
     unpinned: unpinned === "on",
-    arrivals,
-    setArrivals,
-    placing: placing === "on",
-    setPlacing: (on: boolean) => setPlacing(on ? "on" : "off"),
+    /** The choices are with the app, and anything from an older version was handed over. */
+    ready,
+    arrivals: chosen.auto,
+    setArrivals: (auto: string) => choose({ auto: auto as Settings["auto"] }),
+    placing: chosen.place,
+    setPlacing: (place: boolean) => choose({ place }),
     setUnpinned: (on: boolean) => setUnpinned(on ? "on" : "off"),
   };
 }

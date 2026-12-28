@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
-import type { Desk, LayoutView, Look } from "../bridge";
+import type { Desk, LayoutView, Request } from "../bridge";
 import { useLayoutDialog } from "./useLayoutDialog";
 
 const office: LayoutView = {
@@ -20,10 +20,7 @@ const office: LayoutView = {
 
 function setup() {
   const sent: unknown[] = [];
-  const desk = {
-    createLayout: async (look: Look) => sent.push(look),
-    editLayout: async (id: string, look: Look) => sent.push([id, look]),
-  } as unknown as Desk;
+  const desk = { ask: async (request: Request) => sent.push(request) } as unknown as Desk;
   const run = async (request: Promise<unknown>) => (await request, "new");
   const created: string[] = [];
   const hook = renderHook(() =>
@@ -47,7 +44,7 @@ test("only a free name is needed, and closing keeps the draft until it is saved"
   act(() => dialog.current.startNew());
   expect([dialog.current.look.name, dialog.current.ready]).toEqual(["Meeting", true]);
   await act(() => dialog.current.save());
-  expect(sent).toEqual([{ name: "Meeting", icon: null, openApps: false }]);
+  expect(sent).toEqual([{ type: "createLayout", look: { name: "Meeting", icon: null, openApps: false } }]);
   expect([created, dialog.current.look.name]).toEqual([["new"], ""]);
 });
 
@@ -57,5 +54,5 @@ test("a layout can keep its own name", async () => {
   expect(dialog.current.ready).toBe(true);
   act(() => dialog.current.setLook({ ...dialog.current.look, icon: "code" }));
   await act(() => dialog.current.save());
-  expect(sent).toEqual([["1", { name: "Office", icon: "code", openApps: false }]]);
+  expect(sent).toEqual([{ type: "editLayout", layout: "1", look: { name: "Office", icon: "code", openApps: false } }]);
 });

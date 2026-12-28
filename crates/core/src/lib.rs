@@ -1,5 +1,5 @@
 //! The rules of Lapstead. Knows nothing about Tauri, macOS or files:
-//! the outside world comes in through the [`Desktop`] and [`LayoutStore`] traits.
+//! the outside world comes in through the [`Desktop`], [`LayoutStore`], [`SettingsStore`] and [`Platform`] traits.
 
 #![forbid(unsafe_code)]
 
@@ -17,8 +17,11 @@ mod model;
 mod monitors;
 mod opened;
 mod pinning;
+mod platform;
+mod request;
 mod restoring;
 mod session;
+mod settings;
 mod sight;
 mod unknown;
 mod view;
@@ -31,7 +34,10 @@ pub use geometry::Rect;
 pub use ids::{LayoutId, PinId, WindowId};
 pub use model::{Layout, Look, Pin, SavedMonitor};
 pub use monitors::{Display, Monitor, Origins};
+pub use platform::{Notice, Platform, Signal};
+pub use request::{Answer, Request};
 pub use restoring::Restored;
+pub use settings::{Settings, SettingsStore};
 pub use view::{AppState, LayoutView, MonitorView, OpenView, PinView, Status};
 
 /// A window that is on screen right now. `id` stays the same for as long as the window exists.
@@ -68,7 +74,7 @@ pub trait Desktop {
     fn open_app(&mut self, bundle_id: &str) -> Result<(), Error>;
 }
 
-/// Where layouts are kept.
+/// Where layouts are kept. [`SettingsStore`] is its other half.
 pub trait LayoutStore {
     fn load(&mut self) -> Result<Vec<Layout>, Error>;
     fn save(&mut self, layouts: &[Layout]) -> Result<(), Error>;

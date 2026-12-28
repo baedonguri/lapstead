@@ -41,7 +41,10 @@ export function LayoutDialogs({ screen }: { screen: Screen }) {
           onCancel={() => setDeleting(null)}
           onConfirm={() => {
             setDeleting(null);
-            void run(desk.deleteLayout(toDelete.id), { say: t.deleted(toDelete.name), undo: true });
+            void run(desk.ask({ type: "deleteLayout", layout: toDelete.id }), {
+              say: t.deleted(toDelete.name),
+              undo: true,
+            });
           }}
         />
       )}
