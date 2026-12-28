@@ -21,6 +21,7 @@ macOS scatters your windows when you connect or disconnect a display. Lapstead k
 - **Visual editor:** a preview of your displays, with dragging and snapping to halves and thirds
 - **App launch:** can open the apps of a workspace, and places their windows
 - **Display arrangement:** saved and restored together with the windows
+- **Keyboard shortcut:** restores the windows from any app, once you set one
 - **Undo:** for windows, displays and saved positions
 - **Nine languages:** English, Deutsch, Español, Français, Italiano, 日本語, 한국어, 简体中文, 繁體中文
 
@@ -41,7 +42,7 @@ macOS scatters your windows when you connect or disconnect a display. Lapstead k
 2. Click the blue **Save** button at the top.
 3. Connect the same displays again, and the windows return.
 
-The menu bar icon restores a workspace without opening the app.
+The menu bar icon restores a workspace without opening the app. So does a shortcut you can set in the settings.
 
 ## FAQ
 

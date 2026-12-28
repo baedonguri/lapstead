@@ -1143,6 +1143,11 @@ header:not(:has(.views)) {
 .setting > :last-child:not(.lines) {
   flex: none;
 }
+.keys {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
 
 :is(.face, .display, .corner, .tile, .row-main, .settings-button, .monitor-name, .setup, .back, .link):focus-visible {
   outline: 2px solid var(--focus-8);

@@ -40,6 +40,8 @@ pub enum Event {
     ScreenReady,
     /// A button of a notification or an entry of the menu.
     Pressed(Press),
+    /// The shortcut in [`Settings`](crate::Settings) was pressed, in whichever app.
+    ShortcutPressed,
     /// The time [`Automation::next`] asked to wait has passed.
     Waited,
 }
@@ -198,6 +200,19 @@ impl Automation {
                     app.forget_sleep(); // What the person asks for counts more than where windows were.
                 }
                 effects.extend(press_effect(app, press));
+                true
+            }
+            Event::ShortcutPressed => {
+                self.person_is_here(app);
+                app.forget_sleep();
+                effects.extend(match app.restore_in_use() {
+                    // Pressing it says that these displays matter, so no waiting for the windows to rest.
+                    Arrival::Unknown => {
+                        app.asked_to_save();
+                        Some(Effect::OfferToSave)
+                    }
+                    arrival => news(arrival),
+                });
                 true
             }
             Event::Waited => {

@@ -33,6 +33,8 @@ pub enum Error {
     NotInstalled,
     /// The system refused to change what opens at login.
     LoginRefused,
+    /// Too few modifier keys, or the system refused because another app has the shortcut.
+    ShortcutRefused,
     /// What the system or the parser said, in English.
     Unreadable(String),
     /// The version of a file that this app can't read.

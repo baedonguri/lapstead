@@ -210,7 +210,8 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
     monitors: connectedNow,
     layouts: [...layouts, ...drafts()].map(view),
     canUndo: past.length > 0,
-    settings: settings ?? { auto: "on", place: true },
+    settings: settings ?? { auto: "on", place: true, shortcut: null },
+    shortcutRefused: false,
   });
   const reply = async <T>(value: T): Promise<Reply<T>> => ({ state: state(), value });
   const change = <T>(edit: () => T): Promise<Reply<T>> => {

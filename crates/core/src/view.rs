@@ -20,6 +20,9 @@ pub struct AppState {
     pub layouts: Vec<LayoutView>,
     pub can_undo: bool,
     pub settings: Settings,
+    /// The saved shortcut could not be used when the app started, mostly because another app had it.
+    /// Pressing it does nothing here.
+    pub shortcut_refused: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -111,6 +114,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             layouts: self.library.layouts().iter().chain(&self.drafts).map(|l| self.layout_view(l)).collect(),
             can_undo: !self.history.is_empty(),
             settings: self.settings(),
+            shortcut_refused: self.session.shortcut_refused,
         };
         if next != self.last || next.revision == 0 {
             next.revision += 1;

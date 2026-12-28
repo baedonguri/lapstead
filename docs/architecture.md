@@ -26,7 +26,7 @@ Inside `ui/app`, `App.tsx` puts the parts of the window together. `useScreen.ts`
 
 ## Decisions
 
-Why the code is divided this way is written down one decision at a time in [docs/decisions](decisions/README.md): the rules know nothing about the system, one thread owns all data, the screen gets the whole state, an error is a code, positions are shares of a display, the file is written first, time is a value for the rules about waiting, every id has its type, the app is four parts behind one door, a system is one trait, a request is a value, the app keeps what it acts on, a part of the screen names what it uses, and a window is known by its mark.
+Why the code is divided this way is written down one decision at a time in [docs/decisions](decisions/README.md): the rules know nothing about the system, one thread owns all data, the screen gets the whole state, an error is a code, positions are shares of a display, the file is written first, time is a value for the rules about waiting, every id has its type, the app is four parts behind one door, a system is one trait, a request is a value, the app keeps what it acts on, a part of the screen names what it uses, a window is known by its mark, and the rules hold the shortcut.
 
 ## Behavior
 
@@ -39,6 +39,8 @@ What the app does in the cases that are easy to get wrong, and why.
 - **Unknown displays are offered as a workspace only after windows were moved and then left alone for half a minute.** Asking at once would save the mess macOS made. It looks every ten seconds, for 15 minutes at most, and asks once.
 - **Two workspaces are there without being saved:** the default one, for the laptop on its own, and one for the connected displays while no other is for them. They open like every other workspace, and the first change to one saves it. So there is always something to look at, and nothing to set up first.
 - **Displays of the same models borrow the positions of a saved workspace.** That is another desk at the office with the same monitors, or the same desk with the lid closed or opened. It is restored like a saved one, stands in the list as not saved yet, and becomes a workspace of its own with the first change. Windows whose display is missing are left alone. The very same displays win over the same models, then a workspace with the lid in the same position wins. When two workspaces are for the displays it would borrow from, only the person knows which one is meant, so nothing is borrowed.
+- **The shortcut restores what the displays call for.** That is the only workspace for them, or the one restored last. When several fit and none was restored yet, a notification asks, and displays without a workspace are offered to be saved. Like the menu, it leaves windows alone that are only a guess.
+- **There is no shortcut until someone sets one,** because it is taken away from every other app. It needs two modifier keys, so it never replaces typing or something like copy and paste. A key is remembered by its place on the keyboard, and shown with the letter printed on it.
 - **A workspace includes how its displays are arranged.** Restoring changes the arrangement in macOS first, then moves the windows, and one undo takes back both. A display whose resolution changed since saving stays where it is.
 - **Windows stay on their display when it moves.** macOS leaves some behind, cut off at the edge. After an arrangement Lapstead puts pinned windows in their saved positions and keeps the others where they were on their display, and looks again for two seconds because apps react late.
 
@@ -46,11 +48,11 @@ What the app does in the cases that are easy to get wrong, and why.
 
 Lapstead runs on macOS only. This is what a version for Windows would need:
 
-1. A crate next to `crates/mac` that implements `Desktop` for windows and displays, and `Platform` for everything else the app asks of its system: notifications, opening at login, app icons, permissions, and what the system reports by itself. The compiler lists what is missing.
+1. A crate next to `crates/mac` that implements `Desktop` for windows, displays and the shortcut, and `Platform` for everything else the app asks of its system: notifications, opening at login, app icons, permissions, and what the system reports by itself. The compiler lists what is missing.
 2. Its name in `src-tauri/src/system.rs`.
 3. In `src-tauri/src/main.rs`, a place for `layouts.json`, `settings.json` and `windows.json` that is usual there, and another way to react to a second start than the macOS event `Reopen`.
 4. Its own settings in `src-tauri`: an icon, and a window without the macOS title bar options.
-5. Words in `ui/app/strings` that don't mention macOS or System Settings, and other keys than ⌘ in `useKeys.ts`.
+5. Words in `ui/app/strings` that don't mention macOS or System Settings, other keys than ⌘ in `useKeys.ts`, and other signs than ⌃ ⌥ ⇧ ⌘ in `shortcut.ts`.
 
 The rules, the waiting and the storage are ready: `Automation` in `crates/core` reacts the same to the same events on every system, and CI runs these tests on Windows, too.
 

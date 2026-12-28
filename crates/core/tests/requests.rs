@@ -68,16 +68,16 @@ fn only_a_request_that_may_move_something_looks_at_the_desktop_again() {
 #[test]
 fn settings_are_kept_and_an_older_choice_is_adopted_only_once() {
     let (w, mut app, _) = office();
-    assert_eq!(app.state().settings, Settings { auto: AutoRestore::On, place: true }, "before any choice");
+    assert_eq!(app.state().settings, Settings::default(), "before any choice");
     let old = request(json!({ "type": "adoptSettings", "settings": { "auto": "ask", "place": false } }));
     app.handle(old).unwrap();
-    assert_eq!(w.borrow().settings, Some(Settings { auto: AutoRestore::Ask, place: false }));
+    assert_eq!(w.borrow().settings, Some(Settings { auto: AutoRestore::Ask, place: false, shortcut: None }));
 
-    let chosen = Settings { auto: AutoRestore::Off, place: true };
-    app.handle(Request::SetSettings { settings: chosen }).unwrap();
+    let chosen = Settings { auto: AutoRestore::Off, ..Settings::default() };
+    app.handle(Request::SetSettings { settings: chosen.clone() }).unwrap();
     let revision = app.state().revision;
     app.handle(Request::AdoptSettings { settings: Settings::default() }).unwrap();
-    assert_eq!((app.state().settings, app.state().revision), (chosen, revision), "the later choice stays");
+    assert_eq!((app.state().settings, app.state().revision), (chosen.clone(), revision), "the later choice stays");
 
     // The next start reads them before any screen is there.
     let again = App::new(Fake(w.clone()), Fake(w.clone()));
@@ -87,4 +87,73 @@ fn settings_are_kept_and_an_older_choice_is_adopted_only_once() {
     let refused = app.handle(Request::SetSettings { settings: Settings::default() });
     assert!(matches!(refused, Err(Error::SaveFailed(_))));
     assert_eq!(app.state().settings, chosen, "what could not be saved does not count");
+}
+
+fn keys(label: &str) -> Shortcut {
+    Shortcut { key: format!("Key{label}"), label: label.into(), ctrl: true, alt: true, ..Shortcut::default() }
+}
+
+fn choose(app: &mut App<Fake, Fake>, shortcut: Option<Shortcut>) -> Result<Answer, Error> {
+    app.handle(Request::SetSettings { settings: Settings { shortcut, ..Settings::default() } })
+}
+
+#[test]
+fn the_system_reports_the_shortcut_that_is_saved() {
+    let (w, mut app, _) = office();
+    let r = json!({ "key": "KeyR", "label": "R", "ctrl": true, "alt": true, "shift": false, "meta": false });
+    let settings = json!({ "auto": "on", "place": true, "shortcut": r });
+    app.handle(request(json!({ "type": "setSettings", "settings": settings }))).unwrap();
+    assert_eq!(w.borrow().shortcut, Some(keys("R")));
+
+    // The next start listens before any screen is there.
+    w.borrow_mut().shortcut = None;
+    let mut again = App::new(Fake(w.clone()), Fake(w.clone()));
+    assert_eq!((w.borrow().shortcut.clone(), again.state().shortcut_refused), (Some(keys("R")), false));
+
+    choose(&mut again, None).unwrap();
+    assert_eq!(w.borrow().shortcut, None);
+}
+
+#[test]
+fn a_shortcut_that_does_not_work_is_not_saved() {
+    let (w, mut app, _) = office();
+    choose(&mut app, Some(keys("R"))).unwrap();
+    let one_modifier = Shortcut { alt: false, ..keys("C") };
+    assert_eq!(choose(&mut app, Some(one_modifier)), Err(Error::ShortcutRefused));
+    w.borrow_mut().shortcuts_taken = true;
+    assert_eq!(choose(&mut app, Some(keys("T"))), Err(Error::ShortcutRefused));
+    w.borrow_mut().shortcuts_taken = false;
+    w.borrow_mut().disk_full = true;
+    assert!(matches!(choose(&mut app, Some(keys("T"))), Err(Error::SaveFailed(_))));
+
+    assert_eq!(app.state().settings.shortcut, Some(keys("R")));
+    assert_eq!(w.borrow().shortcut, Some(keys("R")), "the one before still works");
+}
+
+#[test]
+fn the_state_says_when_another_app_took_the_shortcut_before_the_start() {
+    let (w, mut app, _) = office();
+    choose(&mut app, Some(keys("R"))).unwrap();
+    w.borrow_mut().shortcuts_taken = true;
+    let mut again = App::new(Fake(w.clone()), Fake(w.clone()));
+    assert!(again.state().shortcut_refused);
+    choose(&mut again, None).unwrap();
+    assert!(!again.state().shortcut_refused);
+}
+
+#[test]
+fn a_shortcut_that_could_not_be_saved_is_given_back() {
+    let (w, mut app, _) = office();
+    w.borrow_mut().disk_full = true;
+    assert!(choose(&mut app, Some(keys("R"))).is_err());
+    assert_eq!(w.borrow().shortcut, None);
+}
+
+#[test]
+fn a_single_key_in_a_settings_file_is_not_taken_from_other_apps() {
+    let (w, _, _) = office();
+    let bare = Shortcut { ctrl: false, alt: false, ..keys("R") };
+    w.borrow_mut().settings = Some(Settings { shortcut: Some(bare), ..Settings::default() });
+    let mut app = App::new(Fake(w.clone()), Fake(w.clone()));
+    assert_eq!((w.borrow().shortcut.clone(), app.state().shortcut_refused), (None, true));
 }

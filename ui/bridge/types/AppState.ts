@@ -11,4 +11,9 @@ export type AppState = { revision: number, hasAccess: boolean, storeError: DeskE
 /**
  * While displays are connected, at least one of these is for them.
  */
-layouts: Array<LayoutView>, canUndo: boolean, settings: Settings, };
+layouts: Array<LayoutView>, canUndo: boolean, settings: Settings, 
+/**
+ * The saved shortcut could not be used when the app started, mostly because another app had it.
+ * Pressing it does nothing here.
+ */
+shortcutRefused: boolean, };

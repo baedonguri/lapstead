@@ -198,7 +198,7 @@ impl SettingsStore for JsonStore {
     }
 
     fn save_settings(&mut self, settings: &Settings) -> Result<(), Error> {
-        let file = SettingsFile { version: SETTINGS_VERSION, settings: *settings };
+        let file = SettingsFile { version: SETTINGS_VERSION, settings: settings.clone() };
         let text = serde_json::to_string_pretty(&file).map_err(|e| failed(&e))?;
         write(&self.settings_path(), &text).map_err(|e| failed(&e))
     }
@@ -326,17 +326,26 @@ mod tests {
         assert_eq!(fs::read_to_string(&path).unwrap(), include_str!("../tests/v1.json"));
     }
 
+    /// The file 0.1.0 wrote. Later settings are missing in it.
+    #[test]
+    fn settings_of_the_first_version_stay_readable() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join("settings.json"), r#"{ "version": 1, "auto": "ask", "place": false }"#).unwrap();
+        let settings = JsonStore::new(dir.path().join("layouts.json")).load_settings();
+        assert_eq!(settings, Ok(Some(Settings { auto: AutoRestore::Ask, place: false, shortcut: None })));
+    }
+
     #[test]
     fn settings_are_a_file_of_their_own_next_to_the_layouts() {
         let dir = tempfile::tempdir().unwrap();
         let mut s = JsonStore::new(dir.path().join("lapstead/layouts.json"));
         assert_eq!(s.load_settings(), Ok(None), "nothing chosen yet");
-        let chosen = Settings { auto: AutoRestore::Ask, place: false };
+        let chosen = Settings { auto: AutoRestore::Ask, place: false, shortcut: None };
         s.save_settings(&chosen).unwrap();
         assert_eq!(s.load_settings(), Ok(Some(chosen)));
         let text = fs::read_to_string(dir.path().join("lapstead/settings.json")).unwrap();
         let file: Value = serde_json::from_str(&text).unwrap();
-        assert_eq!(file, serde_json::json!({ "version": 1, "auto": "ask", "place": false }));
+        assert_eq!(file, serde_json::json!({ "version": 1, "auto": "ask", "place": false, "shortcut": null }));
         assert!(s.load().unwrap().is_empty(), "the layouts are untouched");
 
         fs::write(dir.path().join("lapstead/settings.json"), r#"{ "version": 2, "auto": "later" }"#).unwrap();

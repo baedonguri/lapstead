@@ -8,4 +8,4 @@ export { DisplayMark, LayoutDialog, LayoutMark, SetupList, Start } from "./layou
 export { Confirm, Modal } from "./modal";
 export { Sortable } from "./sortable";
 export { AccessPicture, Allowed, Answers, LanguageField, Logo, Picture, Privacy, Scenes, Welcome } from "./welcome";
-export { Choice, Picker, Setting, SettingsButton, Toggle } from "./settings";
+export { Choice, Picker, Setting, SettingsButton, Toggle, Keys } from "./settings";
