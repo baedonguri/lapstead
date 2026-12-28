@@ -1,10 +1,10 @@
 //! The requests the screen can make. Each one answers with the whole new state.
 
 use crate::arrivals::Arrivals;
-use crate::system;
+use crate::system::Host;
 use crate::tray::{self, Words};
 use crate::worker::{DeskApp, Worker};
-use lapstead_core::{AppState, Error, LayoutId, Look, Origins, PinId, Rect, Restored, WindowId};
+use lapstead_core::{AppState, Error, LayoutId, Look, Origins, PinId, Platform, Rect, Restored, WindowId};
 use serde::Serialize;
 use tauri::{AppHandle, State};
 
@@ -135,29 +135,29 @@ pub fn set_menu_words(app: AppHandle, words: Words) {
 /// `None` means that only System Settings can turn it on.
 #[tauri::command]
 pub async fn opens_at_login() -> Option<bool> {
-    system::opens_at_login()
+    Host.opens_at_login()
 }
 
 #[tauri::command]
 pub async fn set_opens_at_login(on: bool) -> Result<Option<bool>, Error> {
-    system::set_opens_at_login(on)?;
-    Ok(system::opens_at_login())
+    Host.set_opens_at_login(on)?;
+    Ok(Host.opens_at_login())
 }
 
 #[tauri::command]
 pub fn open_login_settings() {
-    system::open_login_settings();
+    Host.open_login_settings();
 }
 
 /// PNG bytes, empty when the app is not installed.
 #[tauri::command]
 pub async fn app_icon(bundle_id: String) -> tauri::ipc::Response {
-    tauri::ipc::Response::new(system::app_icon(&bundle_id).unwrap_or_default())
+    tauri::ipc::Response::new(Host.app_icon(&bundle_id).unwrap_or_default())
 }
 
 #[tauri::command]
 pub fn open_access_settings() {
-    system::open_access_settings();
+    Host.open_access_settings();
 }
 
 /// The system may not tell a running app that access was granted, so the screen offers a restart.

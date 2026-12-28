@@ -1,5 +1,5 @@
 //! The rules of Lapstead. Knows nothing about Tauri, macOS or files:
-//! the outside world comes in through the [`Desktop`] and [`LayoutStore`] traits.
+//! the outside world comes in through the [`Desktop`], [`LayoutStore`] and [`Platform`] traits.
 
 #![forbid(unsafe_code)]
 
@@ -17,6 +17,7 @@ mod model;
 mod monitors;
 mod opened;
 mod pinning;
+mod platform;
 mod restoring;
 mod session;
 mod sight;
@@ -31,6 +32,7 @@ pub use geometry::Rect;
 pub use ids::{LayoutId, PinId, WindowId};
 pub use model::{Layout, Look, Pin, SavedMonitor};
 pub use monitors::{Display, Monitor, Origins};
+pub use platform::{Notice, Platform, Signal};
 pub use restoring::Restored;
 pub use view::{AppState, LayoutView, MonitorView, OpenView, PinView, Status};
 

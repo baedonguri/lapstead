@@ -8,8 +8,9 @@ mod system;
 mod tray;
 mod worker;
 
+use lapstead_core::{Platform, Signal};
 use lapstead_store::JsonStore;
-use system::System;
+use system::Host;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, WindowEvent};
 use worker::Worker;
 
@@ -25,15 +26,15 @@ fn main() {
             let file = app.path().home_dir()?.join(".config").join(folder).join("layouts.json");
             #[cfg(feature = "measure")]
             let file = measure::layouts_file();
-            let at_login = system::started_at_login();
+            let at_login = Host.started_at_login();
             tray::create(app.handle())?;
             let handle = app.handle().clone();
             let menu = app.handle().clone();
-            // The accessibility elements in `System` must stay on the thread that made them.
+            // The desktop must stay on the thread that made it, so the worker makes it.
             #[cfg(not(feature = "measure"))]
-            let desktop = System::new;
+            let desktop = || Host.desktop();
             #[cfg(feature = "measure")]
-            let desktop = || measure::Timed(System::new());
+            let desktop = || measure::Timed(Host.desktop());
             let worker = Worker::start(
                 at_login,
                 move || lapstead_core::App::new(desktop(), JsonStore::new(file)),
@@ -44,17 +45,18 @@ fn main() {
             )?;
             app.manage(worker);
             let handle = app.handle().clone();
-            system::on_displays_changed(move || handle.state::<Worker>().displays_changed());
-            let handle = app.handle().clone();
-            system::on_app_started(move |id| handle.state::<Worker>().app_started(id));
-            let handle = app.handle().clone();
-            system::on_press(move |id| match id {
-                Some(id) => {
-                    if let Some(press) = arrivals::press_from(&id) {
-                        handle.state::<Worker>().press(press);
+            Host.listen(move |signal| {
+                let worker = handle.state::<Worker>();
+                match signal {
+                    Signal::DisplaysChanged => worker.displays_changed(),
+                    Signal::AppStarted(id) => worker.app_started(id),
+                    Signal::NoticePressed(Some(id)) => {
+                        if let Some(press) = arrivals::press_from(&id) {
+                            worker.press(press);
+                        }
                     }
+                    Signal::NoticePressed(None) => show(&handle),
                 }
-                None => show(&handle),
             });
             // At login it only waits for displays, so its window would be in the way.
             // Access is asked for where the screen explains why.

@@ -6,14 +6,10 @@ mod ax;
 mod icons;
 mod login;
 mod notify;
+mod platform;
 mod screens;
 
-pub use apps::on_start as on_app_started;
-pub use ax::{has_access, open_access_settings};
-pub use icons::app_icon;
-pub use login::{open_login_settings, opens_at_login, set_opens_at_login, started_at_login};
-pub use notify::{clear as clear_notice, on_press, show as show_notice, Notice};
-pub use screens::on_change as on_displays_changed;
+pub use platform::MacPlatform;
 
 use ax::Element;
 use lapstead_core::{Desktop, Display, Error, Rect, Scan, Window, WindowId};
@@ -74,7 +70,7 @@ impl Default for Mac {
 
 impl Desktop for Mac {
     fn has_access(&self) -> bool {
-        has_access()
+        ax::has_access()
     }
 
     fn displays(&mut self) -> Vec<Display> {

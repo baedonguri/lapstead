@@ -15,10 +15,10 @@ ui/design ← ui/app → ui/bridge  ⇄  src-tauri → crates/mac, crates/store 
 | `ui/bridge`    | Talks to Rust, or to sample data in a browser                         | Tauri                               |
 | `src-tauri`    | Starts the app, passes requests on                                    | everything below                    |
 | `crates/core`  | The rules: workspaces, pinning, restoring, undo, what it does unasked | nothing else here                   |
-| `crates/mac`   | Windows, displays, Accessibility                                      | `core`                              |
+| `crates/mac`   | macOS: windows, displays, notifications, opening at login             | `core`                              |
 | `crates/store` | Saves workspaces as one JSON file                                     | `core`                              |
 
-An arrow points to what a layer uses; nothing else is allowed. `ui/layers.test.ts` checks that for the interface, and `Cargo.toml` of each crate decides it for Rust. In `src-tauri` only `system.rs` names the system it runs on.
+An arrow points to what a layer uses; nothing else is allowed. `ui/layers.test.ts` checks that for the interface, and `Cargo.toml` of each crate decides it for Rust. In `src-tauri` only `system.rs` names the system it runs on, and everything asked of that system is a method of the `Platform` trait in `crates/core`.
 
 Inside `crates/core`, `App` is the one thing the outside calls. It owns four parts: `Sight` (the last look at the desktop, and the only way to move something on it), `Library` (the saved layouts), `History` (what can be taken back) and `Session` (what was noticed while running). `Automation` decides what the app does without being asked. It gets events and the time, and answers with what to tell the person, so it needs neither a thread nor a clock.
 
@@ -26,7 +26,7 @@ Inside `ui/app`, `App.tsx` puts the parts of the window together. `useView.ts` h
 
 ## Decisions
 
-Why the code is divided this way is written down one decision at a time in [docs/decisions](decisions/README.md): the rules know nothing about the system, one thread owns all data, the screen gets the whole state, an error is a code, positions are shares of a display, the file is written first, time is a value for the rules about waiting, every id has its type, and the app is four parts behind one door.
+Why the code is divided this way is written down one decision at a time in [docs/decisions](decisions/README.md): the rules know nothing about the system, one thread owns all data, the screen gets the whole state, an error is a code, positions are shares of a display, the file is written first, time is a value for the rules about waiting, every id has its type, the app is four parts behind one door, and a system is one trait.
 
 ## Behavior
 
@@ -44,8 +44,8 @@ What the app does in the cases that are easy to get wrong, and why.
 
 Lapstead runs on macOS only. This is what a version for Windows would need:
 
-1. A crate next to `crates/mac` that implements `Desktop`.
-2. The same names from it in `src-tauri/src/system.rs`. That list is everything else the app asks of its system: notifications, opening at login, app icons, permissions.
+1. A crate next to `crates/mac` that implements `Desktop` for windows and displays, and `Platform` for everything else the app asks of its system: notifications, opening at login, app icons, permissions, and what the system reports by itself. The compiler lists what is missing.
+2. Its name in `src-tauri/src/system.rs`.
 3. In `src-tauri/src/main.rs`, a place for `layouts.json` that is usual there, and another way to react to a second start than the macOS event `Reopen`.
 4. Its own settings in `src-tauri`: an icon, and a window without the macOS title bar options.
 5. Words in `ui/app/strings` that don't mention macOS or System Settings, and other keys than ⌘ in `useKeys.ts`.
