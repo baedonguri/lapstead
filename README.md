@@ -2,6 +2,7 @@
   <img src="src-tauri/icons/icon.png" width="96" alt="">
   <h1>Lapstead</h1>
   <p>Saved window positions for every display setup on your Mac.</p>
+  <p><b>English</b> · <a href="README.ko.md">한국어</a> · <a href="https://baedonguri.github.io/lapstead/">Website</a></p>
   <p>
     <a href="https://github.com/baedonguri/lapstead/releases/latest/download/Lapstead.dmg"><img src="https://img.shields.io/badge/download-latest-brightgreen?style=flat-square" alt="Download the latest version"></a>
     <a href="#installation"><img src="https://img.shields.io/badge/macOS-14%2B-blue?style=flat-square" alt="macOS 14 or later"></a>
