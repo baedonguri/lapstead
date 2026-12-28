@@ -1,6 +1,7 @@
 /** The words of the site as HTML and as the files for search engines and AI. */
 import { readFileSync } from "node:fs";
 import { HUES } from "./places.js";
+import { drawings } from "./drawings.mjs";
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const json = (value) => JSON.stringify(value).replace(/</g, "\\u003c");
@@ -16,7 +17,22 @@ const GLOBE = icon(
 const STAR = icon(
   "M243,96a20.33,20.33,0,0,0-17.74-14l-56.59-4.57L146.83,24.62a20.36,20.36,0,0,0-37.66,0L87.35,77.44,30.76,82A20.45,20.45,0,0,0,19.1,117.88l43.18,37.24-13.2,55.7A20.37,20.37,0,0,0,79.57,233L128,203.19,176.43,233a20.39,20.39,0,0,0,30.49-22.15l-13.2-55.7,43.18-37.24A20.43,20.43,0,0,0,243,96ZM172.53,141.7a12,12,0,0,0-3.84,11.86L181.58,208l-47.29-29.08a12,12,0,0,0-12.58,0L74.42,208l12.89-54.4a12,12,0,0,0-3.84-11.86L41.2,105.24l55.4-4.47a12,12,0,0,0,10.13-7.38L128,41.89l21.27,51.5a12,12,0,0,0,10.13,7.38l55.4,4.47Z",
 );
+const CHECK = (label) =>
+  icon(
+    "M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z",
+  ).replace('aria-hidden="true"', `role="img" aria-label="${esc(label)}"`);
 const INSTALLER = "/releases/latest/download/Lapstead.dmg";
+
+/** The apps in the comparison, in the order of its columns. */
+const APPS = [
+  ["Lapstead"],
+  ["Display Maid", "https://apps.apple.com/us/app/display-maid/id450063525"],
+  ["Stay", "https://cordlessdog.com/stay/"],
+  ["Moom", "https://manytricks.com/moom/"],
+];
+
+const cell = (t, x) =>
+  x === null ? `<td class="none">${esc(t.unknown)}</td>` : `<td>${x === true ? CHECK(t.yes) : esc(x)}</td>`;
 
 const head = (lang, text, site) => {
   const t = text[lang];
@@ -61,9 +77,12 @@ export function page(lang, text, site) {
   const up = "../".repeat(t.path.split("/").length - 1);
   const repo = (style, label, to = "", icon = "") =>
     `<a class="${style}" href="${site.repo}${to}">${icon}${esc(label)}</a>`;
+  const drawn = drawings(t.install.drawn, `${up}icon.png`);
   // The script puts the number of windows where the # is.
   const words = {
     ...scene,
+    play: t.features.play,
+    pause: t.features.pause,
     moved: scene.moved("#"),
     moved1: scene.moved(1),
     restore: scene.restore("#"),
@@ -129,15 +148,30 @@ ${each(
     t.features.items,
     ([name, h, p], i) => `<li${i ? "" : ' class="on"'}>
     <div><h3><button aria-pressed="${!i}">${esc(h)}</button></h3><p>${esc(p)}</p></div>
-    <img src="${up}shot-${name}-${lang}.webp" alt="${esc(t.features.alt(h))}" width="2160" height="1440" loading="lazy">
+    <div class="film">
+      <img src="${up}film-${name}-${lang}.webp" alt="${esc(t.features.alt(h))}" width="2160" height="1440" loading="lazy">
+      <button hidden data-film="${up}film-${name}-${lang}.mp4"></button>
+    </div>
   </li>`,
   )}</ul>
+</section>
+
+<section id="compare">
+  <h2>${esc(t.compare.h)}</h2>
+  <table>
+    <thead><tr><td></td>${each(APPS, ([name, url]) => `<th scope="col">${url ? `<a href="${url}">${name}</a>` : name}</th>`)}</tr></thead>
+    <tbody>${each(
+      t.compare.rows,
+      ([what, ...apps]) => `<tr><th scope="row">${esc(what)}</th>${each(apps, (x) => cell(t.compare, x))}</tr>`,
+    )}</tbody>
+  </table>
+  <p class="note">${esc(t.compare.note)}</p>
 </section>
 
 <section id="install">
   <h2>${esc(t.install.h)}</h2>
   <p class="lead">${esc(t.install.p)}</p>
-  <ol class="three">${each(t.install.steps, ([h, p], i) => `<li><h3>${i + 1}. ${esc(h)}</h3><p>${esc(p)}</p></li>`)}</ol>
+  <ol class="steps">${each(t.install.steps, ([h, p], i) => `<li>${drawn[i]}<h3>${i + 1}. ${esc(h)}</h3><p>${esc(p)}</p></li>`)}</ol>
   <p class="note">${esc(t.install.note)}</p>
 </section>
 
@@ -195,6 +229,14 @@ export const llms = (text, site) => {
 ${t.why.p}
 
 ${each(facts, ([h, p]) => `- ${h}: ${p}`)}
+
+## ${t.compare.h}
+
+| | ${APPS.map(([name]) => name).join(" | ")} |
+| --- | --- | --- | --- | --- |
+${each(t.compare.rows, (row) => `| ${row.map((x) => (x === true ? t.compare.yes : (x ?? t.compare.unknown))).join(" | ")} |`)}
+
+${t.compare.note}
 
 ## ${t.install.h}
 

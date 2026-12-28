@@ -52,10 +52,16 @@ export const text = {
     },
     features: {
       h: "Features",
+      play: "Play",
+      pause: "Pause",
       alt: (name) => `Lapstead: ${name}`,
       items: [
         ["place", "Saved window positions", "Drag windows in the preview or choose a preset such as the left half."],
-        ["auto", "Automatic restore", "Restore automatically, ask first with a notification, or turn it off."],
+        [
+          "auto",
+          "Automatic restore",
+          "Connect a monitor and the windows return. You can also have Lapstead ask first or turn it off.",
+        ],
         [
           "displays",
           "Display arrangement",
@@ -63,17 +69,41 @@ export const text = {
         ],
       ],
     },
+    compare: {
+      h: "Comparison with similar apps",
+      yes: "Yes",
+      unknown: "Not mentioned",
+      rows: [
+        ["Price", "Free", "$5.99", "Free", "$15"],
+        ["Window layout for each display setup", true, true, true, true],
+        ["Automatic restore when a monitor is connected", true, true, true, true],
+        ["Display arrangement restored too", true, null, null, null],
+        ["Open source", "MIT license", null, null, null],
+        ["App languages", "9 languages", "English", "English", null],
+        ["Oldest supported macOS", "14", "10.13", "14.6", "10.13"],
+      ],
+      note: "From the official pages of each app, December 2026. “Not mentioned” means that those pages do not say.",
+    },
     install: {
       h: "Installation on macOS",
       p: "Lapstead is not notarized by Apple, so macOS blocks it until you allow it once.",
       steps: [
         ["App install", "Open Lapstead.dmg and drag Lapstead to the Applications folder."],
+        ["First warning", "Open Lapstead. macOS says that Apple cannot check the app. Click Done."],
         [
           "First launch approval",
-          "Open Lapstead and click Done in the warning. Then go to System Settings > Privacy & Security and click Open Anyway.",
+          "In System Settings > Privacy & Security, scroll down and click Open Anyway. Confirm once more when macOS asks.",
         ],
         ["Accessibility permission", "Follow the steps in the app to turn on Lapstead under Accessibility."],
       ],
+      drawn: {
+        folder: "Applications",
+        done: "Done",
+        trash: "Move to Trash",
+        privacy: "Privacy & Security",
+        open: "Open Anyway",
+        access: "Accessibility",
+      },
       note: "You need to allow each new version you download.",
     },
     faq: {
@@ -81,7 +111,7 @@ export const text = {
       items: [
         [
           "Comparison with Rectangle and Magnet",
-          "Rectangle and Magnet place one window at a time with a shortcut. Lapstead saves and restores the whole layout for each display setup. You can use them together.",
+          "With Rectangle and Magnet you place windows by shortcut, for example on the left half. Lapstead saves and restores the whole layout for each display setup. You can use them together.",
         ],
         [
           "Use of the Accessibility permission",
@@ -143,24 +173,50 @@ export const text = {
     },
     features: {
       h: "주요 기능",
+      play: "재생",
+      pause: "일시 정지",
       alt: (name) => `Lapstead ${name} 화면`,
       items: [
         ["place", "창 위치 저장", "미리보기에서 창을 드래그하거나 왼쪽 절반 같은 위치를 선택합니다."],
-        ["auto", "자동 복원", "자동 복원, 알림으로 먼저 확인, 사용 안 함 중에서 선택합니다."],
+        ["auto", "자동 복원", "모니터를 연결하면 창을 자동으로 복원합니다. 알림으로 먼저 확인하거나 끌 수도 있습니다."],
         ["displays", "디스플레이 정렬", "디스플레이 배열을 저장하고 창과 함께 복원합니다."],
       ],
+    },
+    compare: {
+      h: "비슷한 앱과 비교",
+      yes: "지원",
+      unknown: "안내 없음",
+      rows: [
+        ["가격", "무료", "$5.99", "무료", "$15"],
+        ["디스플레이 구성별 창 배치", true, true, true, true],
+        ["모니터 연결 시 자동 복원", true, true, true, true],
+        ["디스플레이 정렬 복원", true, null, null, null],
+        ["소스 코드 공개", "MIT 라이선스", null, null, null],
+        ["앱 언어", "한국어 등 9개", "영어", "영어", null],
+        ["지원하는 가장 오래된 macOS", "14", "10.13", "14.6", "10.13"],
+      ],
+      note: "2026년 12월 각 앱의 공식 페이지 기준입니다. '안내 없음'은 공식 페이지에 관련 내용이 없다는 뜻입니다.",
     },
     install: {
       h: "macOS 설치 방법",
       p: "Apple 공증을 받지 않은 앱이므로 처음 실행할 때 macOS에서 허용해야 합니다.",
       steps: [
         ["앱 설치", "Lapstead.dmg를 열고 Lapstead를 응용 프로그램 폴더로 드래그합니다."],
+        ["경고 창 닫기", "Lapstead를 열면 Apple에서 확인할 수 없는 앱이라는 경고가 나옵니다. '완료'를 누릅니다."],
         [
           "첫 실행 허용",
-          "Lapstead를 열고 경고 창에서 완료를 누릅니다. 시스템 설정 > 개인정보 보호 및 보안에서 '그래도 열기'를 누릅니다.",
+          "시스템 설정 > 개인정보 보호 및 보안에서 아래로 내려 '그래도 열기'를 누릅니다. 확인 창이 나오면 한 번 더 허용합니다.",
         ],
         ["손쉬운 사용 권한 설정", "앱 안내에 따라 손쉬운 사용에서 Lapstead를 켭니다."],
       ],
+      drawn: {
+        folder: "응용 프로그램",
+        done: "완료",
+        trash: "휴지통으로 이동",
+        privacy: "개인정보 보호 및 보안",
+        open: "그래도 열기",
+        access: "손쉬운 사용",
+      },
       note: "새 버전을 다운로드하면 실행을 다시 허용해야 합니다.",
     },
     faq: {
@@ -168,7 +224,7 @@ export const text = {
       items: [
         [
           "Rectangle, Magnet과의 차이",
-          "두 앱은 단축키로 창을 하나씩 배치합니다. Lapstead는 디스플레이 구성별 전체 배치를 저장하고 복원합니다. 함께 사용할 수 있습니다.",
+          "두 앱은 단축키로 창을 왼쪽 절반 같은 위치에 놓는 앱입니다. Lapstead는 디스플레이 구성별 전체 배치를 저장하고 복원합니다. 함께 사용할 수 있습니다.",
         ],
         [
           "손쉬운 사용 권한이 필요한 이유",

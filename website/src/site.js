@@ -1,4 +1,4 @@
-/** What the page does: the desk and its state, the language menu, and the pictures of the features. */
+/** What the page does: the desk and its state, the language menu, and the films of the features. */
 import { createStage } from "./stage.js";
 import { HUES, ORDER } from "./places.js";
 const $ = (s, el = document) => el.querySelector(s),
@@ -140,12 +140,54 @@ const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   });
 }
 
-/* One picture of the app at a time: the one of the chosen feature. */
-$$(".tour button").forEach((b, i, all) =>
-  b.addEventListener("click", () =>
-    all.forEach((x, n) => {
-      x.setAttribute("aria-pressed", n === i);
-      x.closest("li").classList.toggle("on", n === i);
+/* One film of the app at a time: the one of the chosen feature, or on a phone the one on the screen. */
+{
+  const icons = { play: "M8 5v14l12-7z", pause: "M7 5h4v14H7zM14 5h4v14h-4z" };
+  const films = $$(".tour .film").map((box) => {
+    const button = $("button", box),
+      film = Object.assign(document.createElement("video"), { muted: true, loop: true, playsInline: true });
+    film.preload = "none";
+    film.setAttribute("aria-hidden", "true");
+    film.src = button.dataset.film;
+    $("img", box).after(film);
+    const label = () => {
+      const does = film.paused ? "play" : "pause";
+      button.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="${icons[does]}"/></svg>`;
+      button.setAttribute("aria-label", t[does]);
+    };
+    for (const event of ["play", "pause"]) film.addEventListener(event, label);
+    label();
+    button.hidden = false;
+    const it = { box, film, seen: false, wanted: !still };
+    button.addEventListener("click", () => {
+      it.wanted = film.paused;
+      run();
+    });
+    return it;
+  });
+  const run = () => {
+    for (const { box, film, seen, wanted } of films) {
+      // A browser that saves power may refuse. The picture stays then, and the button still plays it.
+      if (wanted && seen && getComputedStyle(box).visibility === "visible") film.play().catch(() => {});
+      else film.pause();
+    }
+  };
+  const look = new IntersectionObserver(
+    (changes) => {
+      for (const { target, isIntersecting } of changes) films.find((f) => f.box === target).seen = isIntersecting;
+      run();
+    },
+    { threshold: 0.5 },
+  );
+  for (const { box } of films) look.observe(box);
+  $$(".tour h3 button").forEach((b, i, all) =>
+    b.addEventListener("click", () => {
+      all.forEach((x, n) => {
+        x.setAttribute("aria-pressed", n === i);
+        x.closest("li").classList.toggle("on", n === i);
+      });
+      films[i].film.currentTime = 0;
+      run();
     }),
-  ),
-);
+  );
+}
