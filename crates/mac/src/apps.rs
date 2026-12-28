@@ -2,8 +2,8 @@
 
 use crate::on_main;
 use block2::RcBlock;
-use lapstead_core::Error;
 use dispatch2::run_on_main;
+use lapstead_core::Error;
 use objc2_app_kit::{
     NSApplicationActivationPolicy, NSRunningApplication, NSWorkspace, NSWorkspaceApplicationKey,
     NSWorkspaceDidLaunchApplicationNotification, NSWorkspaceOpenConfiguration,
