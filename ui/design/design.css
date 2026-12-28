@@ -177,8 +177,16 @@ header:not(:has(.views)) {
 .views button {
   padding-bottom: 2px;
 }
-.views button::before {
+.radix-themes .views button::before {
+  display: none;
+}
+/* Inside the words, which are in the middle of the tab, but as wide as the tab and at its end. */
+.views .slide {
+  position: absolute;
+  inset: auto calc(-1 * var(--tab-padding-x)) calc(50% - var(--tab-height) / 2 - 1px);
+  height: 2px;
   border-radius: 2px 2px 0 0;
+  background: var(--accent-indicator);
 }
 .views svg {
   flex: none;
@@ -365,6 +373,13 @@ header:not(:has(.views)) {
   background: var(--gray-a3);
 }
 .panel.left .row.active::before {
+  background: none;
+}
+.row > .slide {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
   background: var(--row-on);
   box-shadow: var(--raised);
 }
