@@ -1,4 +1,5 @@
 import { Button, Choice, Modal, Picker, Setting, Toggle } from "../design";
+import { ShortcutSetting } from "./ShortcutSetting";
 import { languageNames, languages } from "./strings";
 import { errorText } from "./strings/errors";
 import { useLogin } from "./useLogin";
@@ -52,6 +53,7 @@ export function SettingsDialog({ screen, open, onClose, onWelcome }: SettingsDia
       <Setting label={t.placing} hint={t.placingHint}>
         <Toggle label={t.placing} on={settings.placing} onChange={settings.setPlacing} />
       </Setting>
+      <ShortcutSetting screen={screen} />
       <Setting
         label={t.login}
         hint={login.failed ? errorText(t.errors, login.failed) : login.on === null ? t.loginBlocked : t.loginHint}

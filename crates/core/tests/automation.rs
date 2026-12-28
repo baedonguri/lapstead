@@ -13,7 +13,7 @@ const SECOND: Duration = Duration::from_secs(1);
 fn in_background(app: &mut App<Fake, Fake>, auto: AutoRestore) -> (Automation, Instant) {
     let now = Instant::now();
     let mut automation = Automation::new(app, false, now);
-    app.set_settings(Settings { auto, place: true }).unwrap();
+    app.set_settings(Settings { auto, ..Settings::default() }).unwrap();
     automation.on(app, Event::Watching(false), now);
     assert_eq!(automation.on(app, Event::Waited, now).effects, []);
     assert_eq!(automation.next(now), None, "nothing to wait for");
@@ -98,7 +98,7 @@ fn asking_first_restores_only_once_the_button_is_pressed() {
 fn started_at_login_the_saved_choice_counts_once_the_screen_is_ready() {
     let (w, _, _) = office();
     scatter(&w);
-    w.borrow_mut().settings = Some(Settings { auto: AutoRestore::On, place: false });
+    w.borrow_mut().settings = Some(Settings { auto: AutoRestore::On, place: false, shortcut: None });
     let mut app = App::new(Fake(w.clone()), Fake(w.clone()));
     let mut now = Instant::now();
     let mut automation = Automation::new(&mut app, true, now);
@@ -458,4 +458,99 @@ fn a_missed_report_of_waking_up_does_not_keep_outdated_places() {
     sleep(&mut automation, &mut app, &w, now);
     wait_out(&mut automation, &mut app, &mut now, |_| {});
     assert_eq!(frames(&w), before);
+}
+
+#[test]
+fn the_shortcut_restores_the_layout_of_the_connected_displays_even_when_nothing_happens_unasked() {
+    let (w, mut app, id) = office();
+    let (mut automation, now) = in_background(&mut app, AutoRestore::Off);
+    let saved = frames(&w);
+    scatter(&w);
+    let reaction = automation.on(&mut app, Event::ShortcutPressed, now);
+    let [Effect::Arrived(Arrival::Restored { layout, result, .. })] = &reaction.effects[..] else {
+        panic!("{reaction:?}")
+    };
+    assert_eq!((layout, result.moved, reaction.look), (&id, 3, true));
+    assert_eq!(frames(&w), saved);
+    assert_eq!(automation.on(&mut app, Event::ShortcutPressed, now).effects, [], "everything is in place");
+}
+
+#[test]
+fn the_shortcut_asks_once_which_of_several_layouts_it_is_for() {
+    let (w, mut app, office) = office();
+    let focus = make(&mut app, "Focus", &[1]).unwrap();
+    let (mut automation, now) = in_background(&mut app, AutoRestore::On);
+    scatter(&w);
+    let scattered = frames(&w);
+    let both = vec![(office.clone(), "Office".into()), (focus, "Focus".into())];
+    let asked = automation.on(&mut app, Event::ShortcutPressed, now).effects;
+    assert_eq!(asked, [Effect::Arrived(Arrival::Ask(both))]);
+    assert_eq!(frames(&w), scattered);
+
+    automation.on(&mut app, Event::Pressed(Press::Restore(office.clone())), now);
+    scatter(&w);
+    let effects = automation.on(&mut app, Event::ShortcutPressed, now).effects;
+    assert!(matches!(&effects[..], [Effect::Arrived(Arrival::Restored { layout, .. })] if *layout == office));
+}
+
+#[test]
+fn the_shortcut_offers_to_save_displays_without_a_layout() {
+    let (w, mut app) = start(two_monitors());
+    let (mut automation, now) = in_background(&mut app, AutoRestore::Off);
+    let before = frames(&w);
+    for _ in 0..2 {
+        assert_eq!(automation.on(&mut app, Event::ShortcutPressed, now).effects, [Effect::OfferToSave]);
+    }
+    assert_eq!(frames(&w), before);
+
+    // Arranging the windows afterwards doesn't bring the same question again.
+    let (w, mut app) = start(two_monitors());
+    let external = w.borrow_mut().displays.pop().unwrap();
+    let (mut automation, mut now) = in_background(&mut app, AutoRestore::On);
+    w.borrow_mut().displays.push(external);
+    automation.on(&mut app, Event::DisplaysChanged, now);
+    assert_eq!(automation.on(&mut app, Event::ShortcutPressed, now).effects, [Effect::OfferToSave]);
+    let world = w.clone();
+    let (_, effects) = wait_out(&mut automation, &mut app, &mut now, |look| {
+        if look == 2 {
+            world.borrow_mut().windows[0].frame.x += 50.;
+        }
+    });
+    assert_eq!(effects, [Effect::ClearNotices]);
+
+    // The laptop on its own is no place to save from a notification.
+    w.borrow_mut().displays.pop();
+    assert_eq!(automation.on(&mut app, Event::ShortcutPressed, now).effects, []);
+}
+
+#[test]
+fn the_shortcut_restores_borrowed_positions_at_another_desk() {
+    for has_settled in [true, false] {
+        let (w, mut app, _) = office();
+        let (mut automation, mut now) = in_background(&mut app, AutoRestore::Off);
+        let saved = frames(&w);
+        w.borrow_mut().displays[1].serial = 9;
+        automation.on(&mut app, Event::DisplaysChanged, now);
+        if has_settled {
+            wait_out(&mut automation, &mut app, &mut now, |_| {});
+        }
+        scatter(&w);
+        let r = automation.on(&mut app, Event::ShortcutPressed, now);
+        assert!(matches!(&r.effects[..], [Effect::Arrived(Arrival::Restored { .. })]), "settled {has_settled}: {r:?}");
+        assert_eq!(frames(&w), saved);
+    }
+}
+
+#[test]
+fn a_restore_by_shortcut_right_after_waking_up_stays() {
+    let (w, mut app, _) = office();
+    let (mut automation, mut now) = in_background(&mut app, AutoRestore::On);
+    let saved = frames(&w);
+    w.borrow_mut().windows[0].frame.x += 77.;
+    sleep(&mut automation, &mut app, &w, now);
+    now += SECOND;
+    automation.on(&mut app, Event::ShortcutPressed, now);
+    assert_eq!(frames(&w), saved);
+    wait_out(&mut automation, &mut app, &mut now, |_| {});
+    assert_eq!(frames(&w), saved);
 }

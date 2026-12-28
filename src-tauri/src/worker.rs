@@ -64,6 +64,10 @@ impl Worker {
         self.tell(Event::Pressed(press));
     }
 
+    pub fn shortcut_pressed(&self) {
+        self.tell(Event::ShortcutPressed);
+    }
+
     pub fn set_arrivals(&self, arrivals: Arrivals) {
         let _ = self.sender.send(Message::Arrivals(Box::new(arrivals)));
     }

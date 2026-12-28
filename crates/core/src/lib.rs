@@ -22,6 +22,7 @@ mod request;
 mod restoring;
 mod session;
 mod settings;
+mod shortcut;
 mod sight;
 mod sleep;
 mod unknown;
@@ -39,6 +40,7 @@ pub use platform::{Notice, Platform, Signal};
 pub use request::{Answer, Request};
 pub use restoring::Restored;
 pub use settings::{Settings, SettingsStore};
+pub use shortcut::Shortcut;
 pub use sleep::{Power, PutBack};
 pub use view::{AppState, LayoutView, MonitorView, OpenView, PinView, Status};
 
@@ -66,7 +68,7 @@ pub struct Scan {
     pub running: Vec<String>,
 }
 
-/// The Mac as this crate needs it: its displays and the windows on them.
+/// The Mac as this crate needs it: its displays, the windows on them, and the keys that restore those.
 pub trait Desktop {
     fn has_access(&self) -> bool;
     fn displays(&mut self) -> Vec<Display>;
@@ -78,6 +80,9 @@ pub trait Desktop {
     fn move_window(&mut self, id: WindowId, to: Rect) -> Result<Rect, Error>;
     /// Starts an app without bringing it to the front.
     fn open_app(&mut self, bundle_id: &str) -> Result<(), Error>;
+    /// Reports [`Signal::ShortcutPressed`] for these keys from now on, whichever app is in front, and no
+    /// longer for those before. After a failure those before still count.
+    fn listen_for(&mut self, shortcut: Option<&Shortcut>) -> Result<(), Error>;
 }
 
 /// Where layouts are kept. [`SettingsStore`] is its other half.

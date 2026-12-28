@@ -78,7 +78,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     }
 
     /// The layout for the connected displays. Of several, the one restored last.
-    fn layout_in_use(&self) -> Option<&Layout> {
+    pub(crate) fn layout_in_use(&self) -> Option<&Layout> {
         let connected: Vec<&Layout> = self.ready_layouts().collect();
         match connected.as_slice() {
             [only] => Some(only),

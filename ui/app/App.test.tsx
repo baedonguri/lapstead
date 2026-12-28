@@ -296,7 +296,7 @@ test("choices an older version kept in the screen are handed to the app once, be
   const setArrivals = async () => void order.push("words");
   render(<App desk={{ ...desk, ask, setArrivals }} />);
   await act(async () => {});
-  expect((await desk.ask({ type: "getState" })).state.settings).toEqual({ auto: "ask", place: false });
+  expect((await desk.ask({ type: "getState" })).state.settings).toEqual({ auto: "ask", place: false, shortcut: null });
   expect(order.indexOf("adoptSettings")).toBeLessThan(order.indexOf("words"));
   expect([localStorage.getItem("arrivals"), localStorage.getItem("placing")]).toEqual([null, null]);
 });

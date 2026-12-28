@@ -23,6 +23,8 @@ pub enum Signal {
     AppStarted(String),
     /// The id of a pressed button of a notification, or `None` for a click on the notification itself.
     NoticePressed(Option<String>),
+    /// The keys of [`Desktop::listen_for`] were pressed.
+    ShortcutPressed,
 }
 
 /// One system Lapstead runs on. A crate next to `crates/mac` implements it for another one, and

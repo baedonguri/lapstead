@@ -35,7 +35,7 @@ impl<S: LayoutStore + SettingsStore> Library<S> {
 
 impl<S> Library<S> {
     pub fn settings(&self) -> Settings {
-        self.settings.unwrap_or_default()
+        self.settings.clone().unwrap_or_default()
     }
 
     pub fn has_settings(&self) -> bool {

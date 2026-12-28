@@ -29,6 +29,10 @@ pub struct World {
     pub marks: HashMap<PinId, WindowMark>,
     /// How often the marks were written.
     pub marks_saved: usize,
+    /// The shortcut the system reports to this app.
+    pub shortcut: Option<Shortcut>,
+    /// Another app has every shortcut.
+    pub shortcuts_taken: bool,
 }
 
 #[derive(Clone)]
@@ -83,6 +87,14 @@ impl Desktop for Fake {
         self.0.borrow_mut().opened.push(bundle_id.into());
         Ok(())
     }
+    fn listen_for(&mut self, shortcut: Option<&Shortcut>) -> Result<(), Error> {
+        let mut w = self.0.borrow_mut();
+        if w.shortcuts_taken && shortcut.is_some() {
+            return Err(Error::ShortcutRefused);
+        }
+        w.shortcut = shortcut.cloned();
+        Ok(())
+    }
 }
 impl LayoutStore for Fake {
     fn load(&mut self) -> Result<Vec<Layout>, Error> {
@@ -117,14 +129,14 @@ impl LayoutStore for Fake {
 
 impl SettingsStore for Fake {
     fn load_settings(&mut self) -> Result<Option<Settings>, Error> {
-        Ok(self.0.borrow().settings)
+        Ok(self.0.borrow().settings.clone())
     }
     fn save_settings(&mut self, settings: &Settings) -> Result<(), Error> {
         let mut w = self.0.borrow_mut();
         if w.disk_full {
             return Err(Error::SaveFailed("disk full".into()));
         }
-        w.settings = Some(*settings);
+        w.settings = Some(settings.clone());
         Ok(())
     }
 }

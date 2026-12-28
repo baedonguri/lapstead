@@ -20,4 +20,6 @@ pub(crate) struct Session {
     pub looked: Vec<(WindowId, Rect)>,
     /// What the computer looked like before it slept, until its windows are back in place.
     pub slept: Option<Slept>,
+    /// The system refused the saved shortcut when the app started.
+    pub shortcut_refused: bool,
 }

@@ -29,6 +29,14 @@ export function Setting({ label, hint, children }: { label: string; hint?: strin
   );
 }
 
+/** A keyboard shortcut in the signs of macOS, next to what can be done with it. */
+export const Keys = ({ signs, children }: { signs: string; children: ReactNode }) => (
+  <div className="keys">
+    <Text size="2">{signs}</Text>
+    {children}
+  </div>
+);
+
 type ChoiceProps = {
   label: string;
   value: string;

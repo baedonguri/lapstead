@@ -28,7 +28,7 @@ pub struct App<D, S> {
 
 impl<D: Desktop, S: LayoutStore + SettingsStore> App<D, S> {
     pub fn new(desktop: D, store: S) -> Self {
-        Self {
+        let mut app = Self {
             sight: Sight::new(desktop),
             library: Library::open(store),
             drafts: vec![],
@@ -36,7 +36,9 @@ impl<D: Desktop, S: LayoutStore + SettingsStore> App<D, S> {
             history: History::default(),
             session: Session::default(),
             last: AppState::default(),
-        }
+        };
+        app.listen_for_saved();
+        app
     }
 }
 
