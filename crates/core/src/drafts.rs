@@ -1,19 +1,18 @@
 //! Layouts that are there without being saved: the default one, for the laptop on its own, and one for
 //! the connected displays while no other is for them. The first change to one of them saves it.
 
-use crate::app::new_id;
 use crate::monitors::{same_setup, BUILTIN};
-use crate::{App, Desktop, Layout, LayoutStore, Monitor, Rect};
+use crate::{App, Desktop, Layout, LayoutId, LayoutStore, Monitor, Rect};
 
 /// The id of the default layout. Its name stays empty, because the interface has a word for it.
 pub(crate) const DEFAULT: &str = "laptop";
 
 impl Layout {
     pub fn is_default(&self) -> bool {
-        self.id == DEFAULT
+        self.id.as_str() == DEFAULT
     }
 
-    fn draft(id: String, name: String, monitors: Vec<Monitor>) -> Self {
+    fn draft(id: LayoutId, name: String, monitors: Vec<Monitor>) -> Self {
         Self { id, name, icon: None, open_apps: false, monitors, pins: vec![] }
     }
 }
@@ -35,7 +34,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         if let Some(name) = self.desktop_name() {
             // It keeps its id for as long as the displays stay, so it can stay open on the screen.
             let same = before.into_iter().find(|l| !l.is_default() && same_setup(&l.monitors, &self.monitors));
-            let id = same.map_or_else(new_id, |l| l.id);
+            let id = same.map_or_else(LayoutId::random, |l| l.id);
             self.drafts.push(Layout::draft(id, name, self.monitors.clone()));
         }
     }

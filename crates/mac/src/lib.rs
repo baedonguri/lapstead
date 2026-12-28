@@ -16,7 +16,7 @@ pub use notify::{clear as clear_notice, on_press, show as show_notice, Notice};
 pub use screens::on_change as on_displays_changed;
 
 use ax::Element;
-use lapstead_core::{Desktop, Display, Error, Rect, Scan, Window};
+use lapstead_core::{Desktop, Display, Error, Rect, Scan, Window, WindowId};
 use dispatch2::run_on_main;
 use objc2_app_kit::{NSApplicationActivationPolicy, NSWorkspace};
 use objc2_foundation::MainThreadMarker;
@@ -29,7 +29,7 @@ const COOL_DOWN: Duration = Duration::from_secs(30);
 const DISPLAYS_SETTLE: Duration = Duration::from_secs(2);
 
 struct Known {
-    id: u32,
+    id: WindowId,
     pid: i32,
     element: Element,
 }
@@ -55,11 +55,11 @@ impl Mac {
     }
 
     /// The same window keeps its id, so the rest of the app never sees an accessibility element.
-    fn id_for(&mut self, pid: i32, element: Element) -> u32 {
+    fn id_for(&mut self, pid: i32, element: Element) -> WindowId {
         if let Some(k) = self.known.iter().find(|k| k.pid == pid && k.element.same_as(&element)) {
             return k.id;
         }
-        let id = self.next_id;
+        let id = WindowId(self.next_id);
         self.next_id += 1;
         self.known.push(Known { id, pid, element });
         id
@@ -140,14 +140,14 @@ impl Desktop for Mac {
             }
         }
 
-        let on: HashSet<u32> = windows.iter().map(|w| w.id).collect();
+        let on: HashSet<WindowId> = windows.iter().map(|w| w.id).collect();
         let unresponsive = &self.unresponsive;
         self.known.retain(|k| on.contains(&k.id) || unresponsive.contains_key(&k.pid) || k.element.exists());
         let away = self.known.iter().map(|k| k.id).filter(|id| !on.contains(id)).collect();
         Scan { windows, away, running: apps.into_iter().map(|a| a.bundle_id).collect() }
     }
 
-    fn move_window(&mut self, id: u32, to: Rect) -> Result<Rect, Error> {
+    fn move_window(&mut self, id: WindowId, to: Rect) -> Result<Rect, Error> {
         let known = self.known.iter().find(|k| k.id == id).ok_or(Error::WindowClosed)?;
         // Some apps animate or misplace windows while this is on (known from Rectangle).
         let app = Element::app(known.pid);

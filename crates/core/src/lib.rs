@@ -8,6 +8,7 @@ mod arrival;
 mod drafts;
 mod error;
 mod geometry;
+mod ids;
 mod matching;
 mod model;
 mod monitors;
@@ -19,6 +20,7 @@ pub use app::{App, Restored};
 pub use arrival::{Arrival, AutoRestore};
 pub use error::Error;
 pub use geometry::Rect;
+pub use ids::{LayoutId, PinId, WindowId};
 pub use model::{Layout, Look, Pin, SavedMonitor};
 pub use monitors::{Display, Monitor, Origins};
 pub use unknown::{Patience, Wait};
@@ -27,7 +29,7 @@ pub use view::{AppState, LayoutView, MonitorView, OpenView, PinView, Status};
 /// A window that is on screen right now. `id` stays the same for as long as the window exists.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Window {
-    pub id: u32,
+    pub id: WindowId,
     pub bundle_id: String,
     pub app: String,
     pub title: String,
@@ -39,7 +41,7 @@ pub struct Window {
 pub struct Scan {
     pub windows: Vec<Window>,
     /// Windows seen earlier that still exist but are not on screen (another desktop, minimized).
-    pub away: Vec<u32>,
+    pub away: Vec<WindowId>,
     /// Bundle IDs of running apps.
     pub running: Vec<String>,
 }
@@ -53,7 +55,7 @@ pub trait Desktop {
     fn move_displays(&mut self, moves: &[(Rect, (f64, f64))]) -> Result<(), Error>;
     fn scan(&mut self) -> Scan;
     /// Moves and resizes a window, then returns the frame it really ended up with.
-    fn move_window(&mut self, id: u32, to: Rect) -> Result<Rect, Error>;
+    fn move_window(&mut self, id: WindowId, to: Rect) -> Result<Rect, Error>;
     /// Starts an app without bringing it to the front.
     fn open_app(&mut self, bundle_id: &str) -> Result<(), Error>;
 }

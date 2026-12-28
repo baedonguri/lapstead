@@ -6,7 +6,7 @@ use crate::monitors::{
     identify, is_joined, misplaced, owner, rearrange, renumber, same_setup, Display, Monitor, Origins,
 };
 use crate::view::*;
-use crate::{Desktop, Error, Layout, LayoutStore, Look, Pin, Rect, Scan, Window};
+use crate::{Desktop, Error, Layout, LayoutId, LayoutStore, Look, Pin, PinId, Rect, Scan, Window, WindowId};
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
 
@@ -36,7 +36,7 @@ struct UndoStep {
     id: u64,
     layouts: Vec<Layout>,
     /// The real windows that were moved, and where they were.
-    windows: Vec<(u32, Rect)>,
+    windows: Vec<(WindowId, Rect)>,
     /// The real displays that were moved, and where they were.
     displays: Option<Origins>,
 }
@@ -55,23 +55,23 @@ pub struct App<D, S> {
     pub(crate) scan: Scan,
     pub(crate) has_access: bool,
     /// Which real window a pinned one stands for, learned while running.
-    pub(crate) known: HashMap<String, u32>,
+    pub(crate) known: HashMap<PinId, WindowId>,
     /// Where windows belong after their display moved, see [`App::hold_windows`].
-    held: HashMap<u32, Rect>,
+    held: HashMap<WindowId, Rect>,
     undo: Vec<UndoStep>,
     undo_count: u64,
     /// The displays that were last settled, see [`App::displays_settled`]. `None` until the first time.
     pub(crate) settled: Option<Vec<Monitor>>,
     /// The layout restored last on these displays.
-    pub(crate) active: Option<String>,
+    pub(crate) active: Option<LayoutId>,
     /// Apps that just started, each with the windows already put in place.
-    pub(crate) starting: HashMap<String, Vec<u32>>,
+    pub(crate) starting: HashMap<String, Vec<WindowId>>,
     /// Apps this app started itself.
     pub(crate) requested: HashSet<String>,
     /// Displays without a layout that the person was already asked about.
     pub(crate) asked: Vec<Vec<Monitor>>,
     /// Where the windows were at the last look, see [`App::windows_moved`].
-    pub(crate) looked: Vec<(u32, Rect)>,
+    pub(crate) looked: Vec<(WindowId, Rect)>,
     last: AppState,
 }
 
@@ -144,7 +144,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     }
 
     /// Moves a window. Being held or not, this is its place from now on.
-    fn put(&mut self, id: u32, to: Rect) -> Result<Rect, Error> {
+    fn put(&mut self, id: WindowId, to: Rect) -> Result<Rect, Error> {
         let got = self.desktop.move_window(id, to)?;
         self.held.entry(id).and_modify(|held| *held = got);
         Ok(got)
@@ -177,9 +177,9 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     }
 
     /// Adds a layout without monitors, see [`App::set_monitors`].
-    pub fn create_layout(&mut self, look: Look) -> Result<String, Error> {
+    pub fn create_layout(&mut self, look: Look) -> Result<LayoutId, Error> {
         let name = self.free_name(&look.name, None)?;
-        let id = new_id();
+        let id = LayoutId::random();
         let mut layouts = self.layouts.clone();
         layouts.push(Layout {
             id: id.clone(),
@@ -193,7 +193,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         Ok(id)
     }
 
-    pub fn edit_layout(&mut self, layout: &str, look: Look) -> Result<(), Error> {
+    pub fn edit_layout(&mut self, layout: &LayoutId, look: Look) -> Result<(), Error> {
         let name = self.free_name(&look.name, Some(layout))?;
         self.edit(layout, vec![], |l| (l.name, l.icon, l.open_apps) = (name, look.icon, look.open_apps))
     }
@@ -201,7 +201,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     /// Gives a layout the monitors connected now, or those saved in the layout `from`. Pinned windows
     /// stay on monitors it keeps; the others move along, see [`successor`]. Answers with how many did.
     /// Only saved positions change, no window moves.
-    pub fn set_monitors(&mut self, layout: &str, from: Option<&str>) -> Result<u32, Error> {
+    pub fn set_monitors(&mut self, layout: &LayoutId, from: Option<&LayoutId>) -> Result<u32, Error> {
         self.read_monitors();
         let monitors = match from {
             Some(other) => self.layout(other)?.monitors.clone(),
@@ -225,9 +225,9 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     }
 
     /// Moves a layout to the position `to` in the list, which leaves out the default one.
-    pub fn move_layout(&mut self, layout: &str, to: usize) -> Result<(), Error> {
+    pub fn move_layout(&mut self, layout: &LayoutId, to: usize) -> Result<(), Error> {
         let mut layouts = self.layouts.clone();
-        let from = layouts.iter().position(|l| l.id == layout).ok_or(Error::WorkspaceGone)?;
+        let from = layouts.iter().position(|l| l.id == *layout).ok_or(Error::WorkspaceGone)?;
         let moving = layouts.remove(from);
         let listed = layouts.iter().enumerate().filter(|(_, l)| !l.is_default());
         let to = listed.map(|(i, _)| i).nth(to).unwrap_or(layouts.len());
@@ -235,28 +235,28 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         self.commit(layouts, vec![])
     }
 
-    pub fn rename_layout(&mut self, layout: &str, name: &str) -> Result<(), Error> {
+    pub fn rename_layout(&mut self, layout: &LayoutId, name: &str) -> Result<(), Error> {
         let name = self.free_name(name, Some(layout))?;
         self.edit(layout, vec![], |l| l.name = name)
     }
 
     /// The trimmed name, if no layout other than `except` has it. The default layout has none.
-    fn free_name(&self, name: &str, except: Option<&str>) -> Result<String, Error> {
-        if except == Some(DEFAULT) {
+    fn free_name(&self, name: &str, except: Option<&LayoutId>) -> Result<String, Error> {
+        if except.is_some_and(|id| id.as_str() == DEFAULT) {
             return Ok(String::new());
         }
         let name = name.trim();
         if name.is_empty() {
             return Err(Error::NameEmpty);
         }
-        if self.layouts.iter().any(|l| Some(l.id.as_str()) != except && l.name.to_lowercase() == name.to_lowercase()) {
+        if self.layouts.iter().any(|l| Some(&l.id) != except && l.name.to_lowercase() == name.to_lowercase()) {
             return Err(Error::NameTaken(name.into()));
         }
         Ok(name.into())
     }
 
-    pub fn delete_layout(&mut self, layout: &str) -> Result<(), Error> {
-        let layouts: Vec<Layout> = self.layouts.iter().filter(|l| l.id != layout).cloned().collect();
+    pub fn delete_layout(&mut self, layout: &LayoutId) -> Result<(), Error> {
+        let layouts: Vec<Layout> = self.layouts.iter().filter(|l| l.id != *layout).cloned().collect();
         if layouts.len() == self.layouts.len() {
             return Err(Error::WorkspaceGone);
         }
@@ -265,7 +265,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
 
     /// Pins windows where they are. Asking twice, as a fast double click does, pins once.
     /// While the layout is not connected they get the same place on its own monitors, see [`App::place`].
-    pub fn pin(&mut self, layout: &str, windows: &[u32]) -> Result<(), Error> {
+    pub fn pin(&mut self, layout: &LayoutId, windows: &[WindowId]) -> Result<(), Error> {
         let l = self.layout(layout)?;
         if !self.has_access {
             return Err(Error::NoAccess);
@@ -275,13 +275,14 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             return Err(Error::NoDisplaysInWorkspace);
         }
         let loose = self.loose(l);
-        let is_pinned = |id: u32| self.scan.windows.iter().enumerate().any(|(i, w)| w.id == id && !loose.contains(&i));
-        let new: Vec<u32> = windows.iter().copied().filter(|id| !is_pinned(*id)).collect();
+        let is_pinned =
+            |id: WindowId| self.scan.windows.iter().enumerate().any(|(i, w)| w.id == id && !loose.contains(&i));
+        let new: Vec<WindowId> = windows.iter().copied().filter(|id| !is_pinned(*id)).collect();
         if new.is_empty() && !windows.is_empty() {
             return Ok(());
         }
         let mut added: Vec<Pin> = vec![];
-        let mut known: Vec<(String, u32)> = vec![];
+        let mut known: Vec<(PinId, WindowId)> = vec![];
         for id in new {
             if known.iter().any(|(_, seen)| *seen == id) {
                 continue;
@@ -327,7 +328,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
 
     /// Pins one window and moves it to `rect`, all in one undo step. A window that is pinned already just moves.
     /// If it refuses to move it is not pinned either.
-    pub fn pin_at(&mut self, layout: &str, window: u32, rect: Rect) -> Result<(), Error> {
+    pub fn pin_at(&mut self, layout: &LayoutId, window: WindowId, rect: Rect) -> Result<(), Error> {
         let before = self.last_change();
         self.pin(layout, &[window])?;
         let is_new = self.last_change() != before;
@@ -345,7 +346,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     }
 
     /// The id of the pin that stands for a window on screen.
-    fn pin_of(&self, l: &Layout, window: u32) -> Option<String> {
+    fn pin_of(&self, l: &Layout, window: WindowId) -> Option<PinId> {
         let i = self.scan.windows.iter().position(|w| w.id == window)?;
         let connected = self.is_connected(l);
         let stands_for = |(pin, m): &(&Pin, Match)| {
@@ -366,14 +367,14 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         }
     }
 
-    pub fn unpin(&mut self, layout: &str, pin: &str) -> Result<(), Error> {
-        self.edit(layout, vec![], |l| l.pins.retain(|p| p.id != pin))
+    pub fn unpin(&mut self, layout: &LayoutId, pin: &PinId) -> Result<(), Error> {
+        self.edit(layout, vec![], |l| l.pins.retain(|p| p.id != *pin))
     }
 
     /// Saves new positions as one undo step. Windows on screen move too, and what gets saved is where
     /// they really ended up, since apps may refuse a size. Answers with how many refused to move at all:
     /// those keep their saved position. Fails if none could be moved.
-    pub fn set_pin_rects(&mut self, layout: &str, rects: &[(String, Rect)]) -> Result<u32, Error> {
+    pub fn set_pin_rects(&mut self, layout: &LayoutId, rects: &[(PinId, Rect)]) -> Result<u32, Error> {
         self.read_monitors();
         let l = self.layout(layout)?.clone();
         let monitors = self.monitors_of(&l).to_vec();
@@ -423,14 +424,14 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
 
     /// Changes how the displays of a layout are arranged. While they are connected macOS changes along,
     /// and pinned windows are in their saved positions afterwards.
-    pub fn arrange(&mut self, layout: &str, origins: &Origins) -> Result<(), Error> {
+    pub fn arrange(&mut self, layout: &LayoutId, origins: &Origins) -> Result<(), Error> {
         self.refresh();
         let l = self.layout(layout)?;
         let (monitors, keys) = renumber(rearrange(self.monitors_of(l), origins));
         if monitors.is_empty() || !is_joined(&monitors) {
             return Err(Error::MustTouch);
         }
-        let before: Vec<(u32, Rect)> = self.scan.windows.iter().map(|w| (w.id, w.frame)).collect();
+        let before: Vec<(WindowId, Rect)> = self.scan.windows.iter().map(|w| (w.id, w.frame)).collect();
         let back = if self.is_connected(l) { self.arrange_desktop(origins)? } else { None };
         // macOS may have adjusted the positions a little.
         let monitors = if self.is_connected(self.layout(layout)?) { self.monitors.clone() } else { monitors };
@@ -457,8 +458,8 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
 
     /// Brings windows that are not in their saved position there. Answers with which ones.
     /// A window that is only a guess stays where it is.
-    fn hold_pins(&mut self, layout: &str) -> Vec<u32> {
-        let Some(l) = self.layouts.iter().find(|l| l.id == layout).cloned() else { return vec![] };
+    fn hold_pins(&mut self, layout: &LayoutId) -> Vec<WindowId> {
+        let Some(l) = self.layouts.iter().find(|l| l.id == *layout).cloned() else { return vec![] };
         let mut pulled = vec![];
         for ((_, target), m) in self.targets(&l).into_iter().zip(self.matches(&l)) {
             let Match::On(i) = m else { continue };
@@ -482,7 +483,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             return Ok(None);
         }
         let on = |w: &Window| Some((w.id, w.frame, owner(&w.frame, &before, &self.displays)?.clone()));
-        let windows: Vec<(u32, Rect, Monitor)> = self.scan.windows.iter().filter_map(on).collect();
+        let windows: Vec<(WindowId, Rect, Monitor)> = self.scan.windows.iter().filter_map(on).collect();
         self.desktop.move_displays(&moves)?;
         self.read_monitors();
         if self.monitors == before {
@@ -501,7 +502,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     }
 
     /// Moves an open window that is not pinned. Nothing is saved. Only `scripts/measure.sh` needs this.
-    pub fn move_open(&mut self, window: u32, rect: Rect) -> Result<(), Error> {
+    pub fn move_open(&mut self, window: WindowId, rect: Rect) -> Result<(), Error> {
         self.read_monitors();
         let before = self.scan.windows.iter().find(|w| w.id == window).ok_or(Error::WindowGone)?.frame;
         let (monitor, target) = land(rect, &self.monitors)?;
@@ -513,16 +514,16 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
 
     /// Arranges the displays as saved, then moves every pinned window it can find to its saved position.
     /// All of it is one undo step.
-    pub fn restore(&mut self, layout: &str) -> Result<Restored, Error> {
+    pub fn restore(&mut self, layout: &LayoutId) -> Result<Restored, Error> {
         self.restore_windows(layout, true)
     }
 
     /// Like [`App::restore`], for when nobody sees which windows are guesses: those stay where they are.
-    pub fn restore_certain(&mut self, layout: &str) -> Result<Restored, Error> {
+    pub fn restore_certain(&mut self, layout: &LayoutId) -> Result<Restored, Error> {
         self.restore_windows(layout, false)
     }
 
-    fn restore_windows(&mut self, layout: &str, guesses: bool) -> Result<Restored, Error> {
+    fn restore_windows(&mut self, layout: &LayoutId, guesses: bool) -> Result<Restored, Error> {
         self.refresh();
         let l = self.connected(layout)?.clone();
         let mut out = Restored::default();
@@ -637,7 +638,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     }
 
     /// Id, name, and whether its displays are connected, for each saved layout.
-    pub fn layout_names(&self) -> Vec<(String, String, bool)> {
+    pub fn layout_names(&self) -> Vec<(LayoutId, String, bool)> {
         self.layouts.iter().map(|l| (l.id.clone(), l.name.clone(), self.is_connected(l))).collect()
     }
 
@@ -770,11 +771,11 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         self.scan.running.contains(&pin.bundle_id)
     }
 
-    pub(crate) fn layout(&self, id: &str) -> Result<&Layout, Error> {
-        self.layouts.iter().chain(&self.drafts).find(|l| l.id == id).ok_or(Error::WorkspaceGone)
+    pub(crate) fn layout(&self, id: &LayoutId) -> Result<&Layout, Error> {
+        self.layouts.iter().chain(&self.drafts).find(|l| l.id == *id).ok_or(Error::WorkspaceGone)
     }
 
-    fn connected(&self, id: &str) -> Result<&Layout, Error> {
+    fn connected(&self, id: &LayoutId) -> Result<&Layout, Error> {
         let l = self.layout(id)?;
         if !self.has_access {
             return Err(Error::NoAccess);
@@ -786,7 +787,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     }
 
     /// Apps with a minimum size can end up larger than asked. Keep them on the screen.
-    pub(crate) fn move_inside(&mut self, id: u32, to: Rect, area: &Rect) -> Result<Rect, Error> {
+    pub(crate) fn move_inside(&mut self, id: WindowId, to: Rect, area: &Rect) -> Result<Rect, Error> {
         let got = self.put(id, to)?;
         let inside = got.push_into(area);
         if got.near(&inside, TOLERANCE) {
@@ -796,9 +797,14 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         }
     }
 
-    fn edit(&mut self, layout: &str, moved: Vec<(u32, Rect)>, change: impl FnOnce(&mut Layout)) -> Result<(), Error> {
+    fn edit(
+        &mut self,
+        layout: &LayoutId,
+        moved: Vec<(WindowId, Rect)>,
+        change: impl FnOnce(&mut Layout),
+    ) -> Result<(), Error> {
         let mut layouts = self.layouts.clone();
-        let at = layouts.iter().position(|l| l.id == layout);
+        let at = layouts.iter().position(|l| l.id == *layout);
         if at.is_none() {
             // On top, where the list already showed it.
             layouts.insert(0, self.layout(layout)?.clone());
@@ -808,7 +814,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     }
 
     /// Saves the layouts as one undo step, together with the windows that moved along the way.
-    pub(crate) fn commit(&mut self, layouts: Vec<Layout>, windows: Vec<(u32, Rect)>) -> Result<(), Error> {
+    pub(crate) fn commit(&mut self, layouts: Vec<Layout>, windows: Vec<(WindowId, Rect)>) -> Result<(), Error> {
         let before = self.layouts.clone();
         self.save(layouts)?;
         self.push_undo(before, windows, None);
@@ -826,7 +832,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         Ok(())
     }
 
-    fn push_undo(&mut self, layouts: Vec<Layout>, windows: Vec<(u32, Rect)>, displays: Option<Origins>) {
+    fn push_undo(&mut self, layouts: Vec<Layout>, windows: Vec<(WindowId, Rect)>, displays: Option<Origins>) {
         self.undo_count += 1;
         self.undo.push(UndoStep { id: self.undo_count, layouts, windows, displays });
         if self.undo.len() > UNDO_LIMIT {
@@ -880,15 +886,11 @@ fn open_view(w: &Window) -> OpenView {
 
 fn new_pin(w: &Window, on: &Monitor, rect: Rect) -> Pin {
     Pin {
-        id: new_id(),
+        id: PinId::random(),
         bundle_id: w.bundle_id.clone(),
         app: w.app.clone(),
         title: w.title.clone(),
         monitor: on.key.clone(),
         rect,
     }
-}
-
-pub(crate) fn new_id() -> String {
-    uuid::Uuid::new_v4().to_string()
 }
