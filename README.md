@@ -1,38 +1,72 @@
-# Lapstead
+<div align="center">
+  <img src="src-tauri/icons/icon.png" width="96" alt="">
+  <h1>Lapstead</h1>
+  <p>Saved window positions for every display setup on your Mac.</p>
+  <p>
+    <a href="https://github.com/baedonguri/lapstead/releases/latest/download/Lapstead.dmg"><img src="https://img.shields.io/badge/download-latest-brightgreen?style=flat-square" alt="Download the latest version"></a>
+    <a href="#installation"><img src="https://img.shields.io/badge/macOS-14%2B-blue?style=flat-square" alt="macOS 14 or later"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-lightgrey?style=flat-square" alt="MIT license"></a>
+  </p>
+  <p><img src="docs/demo.gif" width="420" alt="Connecting the displays restores every window. Dragging a window in the preview saves its new position, and undo takes it back."></p>
+</div>
 
-Puts your Mac's windows back where they belong when you connect your displays.
+macOS scatters your windows when you connect or disconnect a display. Lapstead keeps a workspace for each set of displays, such as home and office, and moves every window back to its place. It is in early development.
 
-![Connecting the displays brings every window back. Dragging one on the preview saves its new place, and undo returns it.](docs/demo.gif)
+## Features
 
-Plug a MacBook into your desk and macOS scatters the windows. Lapstead keeps a workspace for each set of displays, one for the desk, one for home, and restores the right one.
+- **Automatic restore:** when the displays are connected, after a notification, or only on a click
+- **Visual editor:** a preview of your displays, with dragging and snapping to halves and thirds
+- **App launch:** can open the apps of a workspace, and places their windows
+- **Display arrangement:** saved and restored together with the windows
+- **Undo:** for windows, displays and saved positions
+- **Nine languages:** English, Deutsch, Español, Français, Italiano, 日本語, 한국어, 简体中文, 繁體中文
 
-- **Restores by itself** when the displays are connected, or asks first, or waits for a click.
-- **Shows your desk as a picture.** Drag windows around on it, with snapping to halves and thirds.
-- **Opens and places apps.** Windows of an app you open later go to their places, too.
-- **Arranges displays** the way they stood when you saved them.
-- **Undoes everything:** windows, displays and what was saved.
+## Installation
 
-It is in early development. Windows on other desktops (Spaces) are left alone for now.
+**Requirements:** macOS 14 or later, Apple silicon or Intel. It has not been tested on macOS 14 itself yet.
 
-## Quick start
+1. Download [Lapstead.dmg](https://github.com/baedonguri/lapstead/releases/latest/download/Lapstead.dmg) and drag Lapstead into Applications.
+2. Open it. When macOS blocks it, click **Done**, then **Open Anyway** in System Settings > Privacy & Security.
+3. Follow the introduction, which asks for the Accessibility permission.
 
-Runs on macOS 14 or later, on Apple silicon and Intel. It has not been tried on macOS 14 itself yet.
+> [!NOTE]
+> Lapstead is not notarized by Apple, so step 2 is needed after every download. [Why?](docs/release.md#why-macos-blocks-the-first-start)
 
-1. Download [Lapstead.dmg](https://github.com/baedonguri/lapstead/releases/latest/download/Lapstead.dmg), open it and drag Lapstead into Applications.
-2. Open Lapstead. macOS blocks it, because it [isn't registered with Apple](docs/release.md#why-macos-blocks-the-first-start). Click Done, then **Open Anyway** in System Settings, Privacy & Security. A new download needs this again.
-3. Lapstead shows you the rest: choose a language, turn it on under Accessibility, and pick a few settings.
-4. Put your windows where you want them and save them with one click. Next time you connect these displays, they go back.
+## Usage
 
-## Privacy
+1. Put your windows where you want them.
+2. Click the blue **Save** button at the top.
+3. Connect the same displays again, and the windows return.
 
-Lapstead needs the **Accessibility** permission, the only way macOS lets an app move the windows of others. It reads their titles, positions and sizes, never their contents. What you save stays in `~/.config/lapstead` on your Mac, and the app makes no network requests.
+The menu bar icon restores a workspace without opening the app.
 
-## More
+## FAQ
 
-- [Contributing](CONTRIBUTING.md): how to build it; bug reports, translations and ideas are welcome
-- [Architecture](docs/architecture.md): Rust, Tauri 2 and React, and why it is built this way
-- [Screen rules](docs/screen-rules.md): what keeps the interface easy to understand
-- [Languages](docs/languages.md): it speaks nine; how to correct or add one
-- [Performance](docs/performance.md): limits and measurements
+**Why does it need the Accessibility permission?**\
+It is the only way macOS lets an app move the windows of others. Lapstead reads their titles, positions and sizes, never their contents.
 
-[MIT license](LICENSE). The app comes with the licenses of the software in it. The sample data shows logos from [Simple Icons](https://simpleicons.org); they are trademarks of their owners.
+**Where is my data?**\
+In `~/.config/lapstead` on your Mac. The app makes no network requests.
+
+**Does it work with several desktops (Spaces)?**\
+Not yet. Only windows on the current desktop are moved.
+
+**How do I uninstall it?**\
+Quit it from the menu bar, then delete the app and `~/.config/lapstead`.
+
+## Contributing
+
+Bug reports, translations and ideas are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md), which also explains how to build the app.
+
+| Document                              | Content                                          |
+| ------------------------------------- | ------------------------------------------------ |
+| [Architecture](docs/architecture.md)  | Layers of the app: Rust, Tauri 2 and React       |
+| [Decisions](docs/decisions/README.md) | Reasons behind the structure, one record each    |
+| [Screen rules](docs/screen-rules.md)  | Rules that keep the interface easy to understand |
+| [Languages](docs/languages.md)        | How to correct or add a translation              |
+| [Performance](docs/performance.md)    | Limits and measurements                          |
+| [Releasing](docs/release.md)          | How a new version is built and published         |
+
+## License
+
+[MIT](LICENSE). The app includes the licenses of the software it uses. The logos in the sample data come from [Simple Icons](https://simpleicons.org) and are trademarks of their owners.
