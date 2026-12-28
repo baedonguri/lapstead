@@ -54,6 +54,10 @@ Not yet. Only windows on the current desktop are moved.
 **How do I uninstall it?**\
 Quit it from the menu bar, then delete the app and `~/.config/lapstead`.
 
+## Support
+
+If Lapstead helps you, please [star it on GitHub](https://github.com/baedonguri/lapstead).
+
 ## Contributing
 
 Bug reports, translations and ideas are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md), which also explains how to build the app.
