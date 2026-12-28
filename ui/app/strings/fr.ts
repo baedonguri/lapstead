@@ -21,7 +21,7 @@ export const fr: Strings = {
   arrivalsAsk: "Demander",
   arrivalsOff: "Désactivé",
   arrivalsHint: {
-    on: "Restaure l’espace de travail des écrans connectés. S’il y en a plusieurs ou aucun, une notification vous demande quoi faire.",
+    on: "Restaure l’espace de travail des écrans connectés. S’il y en a plusieurs ou aucun, une notification vous demande quoi faire. Après la veille, les fenêtres reprennent leur place d’avant.",
     ask: "Une notification demande avant de restaurer. Les notifications doivent être autorisées dans macOS.",
     off: "Connecter ou déconnecter un écran ne déplace aucune fenêtre.",
   },
@@ -52,6 +52,9 @@ export const fr: Strings = {
     save: "Enregistrer",
     savedTitle: "Espace de travail {name} enregistré",
     savedText: "Positions de fenêtres enregistrées\u00a0: {n}. Vous pouvez changer le nom dans Lapstead.",
+    backTitle: "Les fenêtres sont revenues à leur place d’avant la veille",
+    askBackTitle: "Remettre les fenêtres à leur place d’avant la veille\u00a0?",
+    askBackText: "Certaines ont bougé pendant que l’écran était éteint.",
     restore: "Restaurer",
     undo: "Annuler",
   },

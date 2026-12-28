@@ -1,6 +1,6 @@
 //! macOS as the app sees it: every part of this crate behind the one trait of the core.
 
-use crate::{apps, ax, icons, login, notify, screens, Mac};
+use crate::{apps, ax, icons, login, notify, screens, sleep, Mac};
 use lapstead_core::{Error, Notice, Platform, Signal};
 use std::sync::Arc;
 
@@ -19,6 +19,8 @@ impl Platform for MacPlatform {
         screens::on_change(move || displays(Signal::DisplaysChanged));
         let apps = tell.clone();
         apps::on_start(move |id| apps(Signal::AppStarted(id)));
+        let power = tell.clone();
+        sleep::on_change(move |change| power(Signal::Power(change)));
         notify::on_press(move |id| tell(Signal::NoticePressed(id)));
     }
 

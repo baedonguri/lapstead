@@ -31,6 +31,21 @@ impl History {
         }
     }
 
+    /// Adds moved windows to a step as long as it is the last one, or makes a new step for them.
+    /// A window the step has already keeps its older frame.
+    pub fn add_windows(&mut self, to: Option<u64>, layouts: &[Layout], windows: Vec<(WindowId, Rect)>) -> &Step {
+        if to.is_none() || to != self.last_id() {
+            self.push(layouts.to_vec(), vec![], None);
+        }
+        let step = self.steps.last_mut().expect("there is one, from above or from before");
+        for (id, frame) in windows {
+            if !step.windows.iter().any(|(other, _)| *other == id) {
+                step.windows.push((id, frame));
+            }
+        }
+        step
+    }
+
     pub fn pop(&mut self) -> Option<Step> {
         self.steps.pop()
     }

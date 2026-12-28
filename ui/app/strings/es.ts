@@ -20,7 +20,7 @@ export const es: Strings = {
   arrivalsAsk: "Preguntar",
   arrivalsOff: "Nada",
   arrivalsHint: {
-    on: "Restaura el espacio de trabajo de las pantallas conectadas. Si hay varios o todavía ninguno, una notificación te pregunta.",
+    on: "Restaura el espacio de trabajo de las pantallas conectadas. Si hay varios o todavía ninguno, una notificación te pregunta. Tras el reposo, las ventanas vuelven a donde estaban.",
     ask: "Una notificación pregunta antes de restaurar. Las notificaciones deben estar permitidas en macOS.",
     off: "Conectar o desconectar pantallas no mueve ninguna ventana.",
   },
@@ -51,6 +51,9 @@ export const es: Strings = {
     save: "Guardar",
     savedTitle: "Espacio de trabajo {name} guardado",
     savedText: "Posiciones de ventanas guardadas: {n}. Puedes cambiar el nombre en Lapstead.",
+    backTitle: "Las ventanas están donde estaban antes del reposo",
+    askBackTitle: "¿Devolver las ventanas a donde estaban antes del reposo?",
+    askBackText: "Algunas se movieron mientras la pantalla estaba apagada.",
     restore: "Restaurar",
     undo: "Deshacer",
   },

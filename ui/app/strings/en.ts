@@ -50,7 +50,7 @@ export const en = {
   arrivalsAsk: "Ask",
   arrivalsOff: "Off",
   arrivalsHint: {
-    on: "Restores the workspace for the displays connected then. A notification asks if several workspaces match, or if there is none yet.",
+    on: "Restores the workspace for the displays connected then. A notification asks if several workspaces match, or if there is none yet. After sleep, windows go back to where they were before.",
     ask: "A notification asks before restoring the workspace. Notifications must be allowed in macOS.",
     off: "Connecting or disconnecting displays doesn't move any windows.",
   },
@@ -82,6 +82,9 @@ export const en = {
     save: "Save",
     savedTitle: "Workspace {name} saved",
     savedText: "Window positions saved: {n}. You can rename it in Lapstead.",
+    backTitle: "Windows are back where they were before sleep",
+    askBackTitle: "Put windows back where they were before sleep?",
+    askBackText: "Some of them moved while the display was off.",
     restore: "Restore",
     undo: "Undo",
   },

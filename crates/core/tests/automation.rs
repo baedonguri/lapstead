@@ -5,6 +5,7 @@ mod common;
 use common::*;
 use lapstead_core::*;
 use std::time::{Duration, Instant};
+use std::{cell::RefCell, rc::Rc};
 
 const SECOND: Duration = Duration::from_secs(1);
 
@@ -203,4 +204,258 @@ fn windows_are_held_for_two_and_a_half_seconds_after_displays_moved() {
     assert!(!app.is_holding());
     app.refresh();
     assert_eq!(frame(&w, 2).x, home.x + 40., "let go: the last move stays");
+}
+
+/// Like [`wait_out`], but only for some time, because more is about to happen.
+fn wait_for(automation: &mut Automation, app: &mut App<Fake, Fake>, now: &mut Instant, time: Duration) -> Vec<Effect> {
+    let end = *now + time;
+    let mut effects = vec![];
+    while let Some(wait) = automation.next(*now).filter(|wait| *now + *wait <= end) {
+        *now += wait;
+        effects.extend(automation.on(app, Event::Waited, *now).effects);
+    }
+    *now = end;
+    effects
+}
+
+/// The displays go dark, macOS mixes up the windows, and everything wakes up again.
+fn sleep(automation: &mut Automation, app: &mut App<Fake, Fake>, w: &Rc<RefCell<World>>, now: Instant) {
+    automation.on(app, Event::Power(Power::Sleeping), now);
+    scatter(w);
+    // The whole computer sleeps a little later than its displays.
+    automation.on(app, Event::Power(Power::Sleeping), now);
+    automation.on(app, Event::Power(Power::Woke), now);
+}
+
+#[test]
+fn waking_up_puts_windows_back_to_where_they_were_not_to_their_saved_positions() {
+    let (w, mut app, _) = office();
+    let (mut automation, mut now) = in_background(&mut app, AutoRestore::On);
+    w.borrow_mut().windows[0].frame.x += 77.;
+    let before = frames(&w);
+    sleep(&mut automation, &mut app, &w, now);
+    let scattered = frames(&w);
+    now += 3 * SECOND;
+    let effects = automation.on(&mut app, Event::Waited, now).effects;
+    let [Effect::PutBack(PutBack { windows: 3, change })] = effects[..] else { panic!("{effects:?}") };
+    assert_eq!(frames(&w), before);
+
+    automation.on(&mut app, Event::Pressed(Press::Undo(change)), now);
+    assert_eq!(frames(&w), scattered);
+    wait_out(&mut automation, &mut app, &mut now, |_| {});
+    // Unlocking the screen later is no reason to move them again.
+    automation.on(&mut app, Event::Power(Power::Woke), now + 600 * SECOND);
+    wait_out(&mut automation, &mut app, &mut now, |_| {});
+    assert_eq!(frames(&w), scattered);
+}
+
+#[test]
+fn displays_that_come_back_one_by_one_get_the_windows_from_before_sleeping() {
+    let (w, mut app, _) = office();
+    let (mut automation, mut now) = in_background(&mut app, AutoRestore::On);
+    w.borrow_mut().windows[1].frame.x += 77.;
+    let before = frames(&w);
+    automation.on(&mut app, Event::Power(Power::Sleeping), now);
+    w.borrow_mut().displays.pop();
+    scatter(&w);
+    // This report comes too late to remember anything.
+    automation.on(&mut app, Event::Power(Power::Sleeping), now);
+    automation.on(&mut app, Event::Power(Power::Woke), now);
+    wait_for(&mut automation, &mut app, &mut now, 20 * SECOND);
+    assert_ne!(frames(&w), before);
+
+    plug_in(&w);
+    automation.on(&mut app, Event::DisplaysChanged, now);
+    let (_, effects) = wait_out(&mut automation, &mut app, &mut now, |_| {});
+    assert!(matches!(effects[..], [Effect::ClearNotices, Effect::PutBack(PutBack { windows: 3, .. })]), "{effects:?}");
+    assert_eq!(frames(&w), before);
+}
+
+#[test]
+fn an_app_that_answers_late_after_waking_up_joins_the_same_undo() {
+    let (w, mut app, _) = office();
+    let (mut automation, mut now) = in_background(&mut app, AutoRestore::On);
+    let before = frames(&w);
+    sleep(&mut automation, &mut app, &w, now);
+    let late = w.borrow_mut().windows.pop().unwrap();
+    let scattered = [frames(&w), vec![late.frame]].concat();
+    let world = w.clone();
+    let (waits, effects) = wait_out(&mut automation, &mut app, &mut now, |look| {
+        if look == 6 {
+            world.borrow_mut().windows.push(late.clone());
+        }
+    });
+    let holding = [300, 700, 1000, 500].map(Duration::from_millis);
+    assert_eq!(waits[0], 3 * SECOND);
+    assert_eq!(waits[1..5], holding);
+    let [Effect::PutBack(first), Effect::PutBack(second)] = &effects[..] else { panic!("{effects:?}") };
+    assert_eq!((first.windows, second.windows, first.change), (2, 3, second.change));
+    assert_eq!(frames(&w), before);
+    app.undo_change(second.change).unwrap();
+    assert_eq!(frames(&w), scattered);
+}
+
+#[test]
+fn asleep_again_before_anything_was_put_back_the_first_places_count() {
+    let (w, mut app, _) = office();
+    let (mut automation, mut now) = in_background(&mut app, AutoRestore::On);
+    let before = frames(&w);
+    sleep(&mut automation, &mut app, &w, now);
+    now += SECOND;
+    sleep(&mut automation, &mut app, &w, now);
+    wait_out(&mut automation, &mut app, &mut now, |_| {});
+    assert_eq!(frames(&w), before);
+}
+
+#[test]
+fn after_sleeping_the_choice_about_restoring_counts_too() {
+    for auto in [AutoRestore::Ask, AutoRestore::Off] {
+        let (w, mut app, _) = office();
+        let (mut automation, mut now) = in_background(&mut app, auto);
+        let before = frames(&w);
+        sleep(&mut automation, &mut app, &w, now);
+        let scattered = frames(&w);
+        let (_, effects) = wait_out(&mut automation, &mut app, &mut now, |_| {});
+        assert_eq!(frames(&w), scattered);
+        assert_eq!(effects, if auto == AutoRestore::Ask { vec![Effect::OfferToPutBack] } else { vec![] });
+        let reaction = automation.on(&mut app, Event::Pressed(Press::PutBack), now + 600 * SECOND);
+        assert_eq!(reaction.effects.is_empty(), auto == AutoRestore::Off);
+        assert_eq!(frames(&w) == before, auto == AutoRestore::Ask);
+    }
+}
+
+#[test]
+fn waking_up_somewhere_else_is_an_arrival_like_any_other() {
+    let (w, mut app, _) = away_from_office();
+    let (mut automation, mut now) = in_background(&mut app, AutoRestore::On);
+    automation.on(&mut app, Event::Power(Power::Sleeping), now);
+    plug_in(&w);
+    automation.on(&mut app, Event::Power(Power::Woke), now);
+    let (_, effects) = wait_out(&mut automation, &mut app, &mut now, |_| {});
+    assert!(matches!(effects[..], [Effect::ClearNotices, Effect::Arrived(Arrival::Restored { .. })]), "{effects:?}");
+}
+
+#[test]
+fn nothing_is_put_back_while_the_displays_are_dark_again() {
+    let (w, mut app, _) = office();
+    let (mut automation, mut now) = in_background(&mut app, AutoRestore::On);
+    let before = frames(&w);
+    automation.on(&mut app, Event::Power(Power::Sleeping), now);
+    automation.on(&mut app, Event::Power(Power::Woke), now);
+    now += SECOND;
+    automation.on(&mut app, Event::Power(Power::Sleeping), now);
+    assert_eq!(wait_for(&mut automation, &mut app, &mut now, 20 * SECOND), []);
+    scatter(&w);
+    automation.on(&mut app, Event::Power(Power::Woke), now);
+    wait_out(&mut automation, &mut app, &mut now, |_| {});
+    assert_eq!(frames(&w), before);
+}
+
+#[test]
+fn windows_behind_the_lock_screen_are_put_back_once_it_is_unlocked() {
+    let (w, mut app, _) = office();
+    let (mut automation, mut now) = in_background(&mut app, AutoRestore::On);
+    let before = frames(&w);
+    automation.on(&mut app, Event::Power(Power::Locked), now);
+    sleep(&mut automation, &mut app, &w, now);
+    let hidden = std::mem::take(&mut w.borrow_mut().windows);
+    assert_eq!(wait_for(&mut automation, &mut app, &mut now, 600 * SECOND), []);
+    assert_eq!(automation.next(now), None, "nothing to look for until then");
+
+    w.borrow_mut().windows = hidden;
+    automation.on(&mut app, Event::Power(Power::Unlocked), now);
+    wait_out(&mut automation, &mut app, &mut now, |_| {});
+    assert_eq!(frames(&w), before);
+}
+
+#[test]
+fn windows_moved_by_hand_after_an_ignored_offer_are_not_offered_again() {
+    for is_reported_late in [false, true] {
+        let (w, mut app, _) = office();
+        let (mut automation, mut now) = in_background(&mut app, AutoRestore::Ask);
+        sleep(&mut automation, &mut app, &w, now);
+        let (_, effects) = wait_out(&mut automation, &mut app, &mut now, |_| {});
+        assert_eq!(effects, [Effect::OfferToPutBack]);
+
+        w.borrow_mut().windows[0].frame.x += 300.;
+        if is_reported_late {
+            w.borrow_mut().displays.pop(); // With the lid closed, the display can be gone before the report.
+        }
+        automation.on(&mut app, Event::Power(Power::Sleeping), now);
+        plug_in(&w);
+        automation.on(&mut app, Event::Power(Power::Woke), now);
+        let (_, effects) = wait_out(&mut automation, &mut app, &mut now, |_| {});
+        assert_eq!(effects, [], "nothing moved while asleep");
+    }
+}
+
+#[test]
+fn an_offer_nobody_saw_still_counts_after_sleeping_again() {
+    let (w, mut app, _) = office();
+    let (mut automation, mut now) = in_background(&mut app, AutoRestore::Ask);
+    let before = frames(&w);
+    for _ in 0..2 {
+        sleep(&mut automation, &mut app, &w, now);
+        let (_, effects) = wait_out(&mut automation, &mut app, &mut now, |_| {});
+        assert_eq!(effects, [Effect::OfferToPutBack]);
+    }
+    automation.on(&mut app, Event::Pressed(Press::PutBack), now);
+    assert_eq!(frames(&w), before);
+}
+
+#[test]
+fn a_restore_the_person_asked_for_right_after_waking_up_stays() {
+    for by_notification in [true, false] {
+        let (w, mut app, id) = office();
+        let (mut automation, mut now) = in_background(&mut app, AutoRestore::On);
+        let saved = frames(&w);
+        w.borrow_mut().windows[0].frame.x += 77.;
+        sleep(&mut automation, &mut app, &w, now);
+        now += SECOND;
+        if by_notification {
+            automation.on(&mut app, Event::Pressed(Press::Restore(id)), now);
+        } else {
+            app.handle(Request::Restore { layout: id }).unwrap();
+            automation.on(&mut app, Event::Requested, now);
+        }
+        assert_eq!(frames(&w), saved);
+        wait_out(&mut automation, &mut app, &mut now, |_| {});
+        assert_eq!(frames(&w), saved);
+    }
+}
+
+#[test]
+fn a_display_lost_while_windows_are_put_back_gets_them_when_it_returns() {
+    let (w, mut app, _) = office();
+    let (mut automation, mut now) = in_background(&mut app, AutoRestore::On);
+    w.borrow_mut().windows[2].frame.x += 77.;
+    let before = frames(&w);
+    sleep(&mut automation, &mut app, &w, now);
+    let moves = w.borrow().moves;
+    w.borrow_mut().unplug_after = Some(moves + 1);
+    wait_for(&mut automation, &mut app, &mut now, 3 * SECOND);
+    assert_eq!(w.borrow().moves, moves + 1, "no window moves to where a display was");
+    scatter(&w);
+    automation.on(&mut app, Event::DisplaysChanged, now);
+    wait_for(&mut automation, &mut app, &mut now, 10 * SECOND);
+
+    plug_in(&w);
+    automation.on(&mut app, Event::DisplaysChanged, now);
+    wait_out(&mut automation, &mut app, &mut now, |_| {});
+    assert_eq!(frames(&w), before);
+}
+
+#[test]
+fn a_missed_report_of_waking_up_does_not_keep_outdated_places() {
+    let (w, mut app, _) = office();
+    let (mut automation, mut now) = in_background(&mut app, AutoRestore::On);
+    automation.on(&mut app, Event::Power(Power::Sleeping), now);
+    // Nobody can use the app while it sleeps.
+    app.handle(Request::GetState).unwrap();
+    automation.on(&mut app, Event::Requested, now);
+    w.borrow_mut().windows[0].frame.x += 300.;
+    let before = frames(&w);
+    sleep(&mut automation, &mut app, &w, now);
+    wait_out(&mut automation, &mut app, &mut now, |_| {});
+    assert_eq!(frames(&w), before);
 }

@@ -1,7 +1,7 @@
 //! What the app asks of the system it runs on besides windows and displays: notifications,
 //! opening at login, app icons and what the system reports by itself.
 
-use crate::{Desktop, Error};
+use crate::{Desktop, Error, Power};
 
 /// A notification. A new one replaces the one before.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -17,6 +17,8 @@ pub struct Notice {
 pub enum Signal {
     /// A display came, went or changed. Often several times for one cable.
     DisplaysChanged,
+    /// The displays or the computer sleep or wake up. Any of these can come twice, or not at all.
+    Power(Power),
     /// An app started, named by its bundle ID.
     AppStarted(String),
     /// The id of a pressed button of a notification, or `None` for a click on the notification itself.

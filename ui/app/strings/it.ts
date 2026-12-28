@@ -21,7 +21,7 @@ export const it: Strings = {
   arrivalsAsk: "Chiedi",
   arrivalsOff: "Niente",
   arrivalsHint: {
-    on: "Ripristina l’area di lavoro dei monitor collegati. Se ce n’è più di una o ancora nessuna, una notifica ti chiede cosa fare.",
+    on: "Ripristina l’area di lavoro dei monitor collegati. Se ce n’è più di una o ancora nessuna, una notifica ti chiede cosa fare. Dopo lo stop, le finestre tornano dov’erano prima.",
     ask: "Una notifica chiede prima di ripristinare. Le notifiche devono essere consentite in macOS.",
     off: "Collegare o scollegare i monitor non sposta nessuna finestra.",
   },
@@ -52,6 +52,9 @@ export const it: Strings = {
     save: "Salva",
     savedTitle: "Area di lavoro {name} salvata",
     savedText: "Posizioni di finestre salvate: {n}. Puoi cambiare il nome in Lapstead.",
+    backTitle: "Le finestre sono di nuovo dov’erano prima dello stop",
+    askBackTitle: "Rimettere le finestre dov’erano prima dello stop?",
+    askBackText: "Alcune si sono spostate mentre il monitor era spento.",
     restore: "Ripristina",
     undo: "Annulla",
   },

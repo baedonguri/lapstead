@@ -17,7 +17,7 @@ export const zhHant: Strings = {
   arrivalsAsk: "先詢問",
   arrivalsOff: "關閉",
   arrivalsHint: {
-    on: "恢復符合已連接顯示器的工作區。如果有多個符合或還沒有工作區，會以通知詢問。",
+    on: "恢復符合已連接顯示器的工作區。如果有多個符合或還沒有工作區，會以通知詢問。從睡眠中喚醒後，視窗會回到之前的位置。",
     ask: "恢復工作區前會以通知詢問。需要在 macOS 中允許通知。",
     off: "連接或中斷連接顯示器時，不會移動任何視窗。",
   },
@@ -48,6 +48,9 @@ export const zhHant: Strings = {
     save: "儲存",
     savedTitle: "已儲存工作區「{name}」",
     savedText: "已儲存 {n} 個視窗的位置。可以在 Lapstead 中更改名稱。",
+    backTitle: "視窗已回到睡眠前的位置",
+    askBackTitle: "要將視窗移回睡眠前的位置嗎？",
+    askBackText: "顯示器關閉期間，有些視窗的位置改變了。",
     restore: "恢復",
     undo: "還原",
   },
