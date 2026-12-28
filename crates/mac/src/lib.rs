@@ -12,8 +12,8 @@ mod screens;
 pub use platform::MacPlatform;
 
 use ax::Element;
-use lapstead_core::{Desktop, Display, Error, Rect, Scan, Window, WindowId};
 use dispatch2::run_on_main;
+use lapstead_core::{Desktop, Display, Error, Rect, Scan, Window, WindowId};
 use objc2_app_kit::{NSApplicationActivationPolicy, NSWorkspace};
 use objc2_foundation::MainThreadMarker;
 use std::collections::{HashMap, HashSet};
