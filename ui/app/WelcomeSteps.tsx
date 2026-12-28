@@ -20,7 +20,7 @@ import { languageNames, languagesFor } from "./strings";
 import { errorText } from "./strings/errors";
 import { useIcons } from "./useIcons";
 import { useLogin } from "./useLogin";
-import type { Screen } from "./useScreen";
+import type { Basics, Shown } from "./useScreen";
 import { STEPS, type useWelcome } from "./useWelcome";
 
 const r = (x: number, y: number, w: number, h: number): Rect => ({ x, y, w, h });
@@ -38,7 +38,7 @@ const SCENE = 3200;
 const BOX = { w: 460, h: 236 };
 
 /** The dialog of the first start, on the step where it stands. */
-export function WelcomeSteps({ screen, welcome }: { screen: Screen; welcome: ReturnType<typeof useWelcome> }) {
+export function WelcomeSteps({ screen, welcome }: { screen: Basics & Shown; welcome: ReturnType<typeof useWelcome> }) {
   const { t, desk, state, settings } = screen;
   const login = useLogin(desk, welcome.step === "settings");
   /** The one for the displays connected now, with the open windows. */

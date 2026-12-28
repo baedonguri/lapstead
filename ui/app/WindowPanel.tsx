@@ -3,11 +3,11 @@ import { EmptyText, Panel, PanelTitle, Rows, Views, WindowRow } from "../design"
 import { DisplayDetails, LayoutDetails, WindowDetails } from "./Details";
 import { monitorOf } from "./geometry";
 import type { Item } from "./items";
-import type { Screen } from "./useScreen";
+import type { Basics, Pins, Placing, Shown, Workspaces } from "./useScreen";
 import { noteOf } from "./words";
 
 /** The right panel: the list of windows, or the details of what was clicked. */
-export function WindowPanel({ screen }: { screen: Screen }) {
+export function WindowPanel({ screen }: { screen: Basics & Shown & Pins & Placing & Workspaces }) {
   const { t, layout, items, drawn, picked, focus, detailed, setDetailed, arranging } = screen;
   const [allPlaces, setAllPlaces] = useState(false);
   /** Saved windows stand by their display, in the order of the picture. The others go by name alone. */
@@ -69,7 +69,7 @@ export function WindowPanel({ screen }: { screen: Screen }) {
   );
 }
 
-function Row({ screen, window: w }: { screen: Screen; window: Item }) {
+function Row({ screen, window: w }: { screen: Basics & Shown & Pins & Placing; window: Item }) {
   const { t, busy, blocked, icons, items, drag, hovered, setHovered, selected, select, follow, toggle } = screen;
   const isTwice = items.some((i) => i !== w && i.app === w.app);
   return (

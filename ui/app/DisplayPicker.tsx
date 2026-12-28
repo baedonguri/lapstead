@@ -1,8 +1,8 @@
 import { MiniMap } from "../design";
 import { bounds } from "./geometry";
-import type { Screen } from "./useScreen";
+import type { Shown } from "./useScreen";
 
-type Props = { screen: Screen; label: string; current: string; onPick: (key: string) => void };
+type Props = { screen: Shown; label: string; current: string; onPick: (key: string) => void };
 
 /** Chooses a display of the open layout on a small picture of all of them. */
 export const DisplayPicker = ({ screen: { real }, label, current, onPick }: Props) => (

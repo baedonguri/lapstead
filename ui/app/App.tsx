@@ -10,7 +10,7 @@ import { SettingsDialog } from "./SettingsDialog";
 import { errorText } from "./strings/errors";
 import { useDesk } from "./useDesk";
 import { useKeys } from "./useKeys";
-import { useScreen, type Screen } from "./useScreen";
+import { useScreen, type Basics, type Shown, type Workspaces } from "./useScreen";
 import { useSettings } from "./useSettings";
 import { useWelcome } from "./useWelcome";
 import { WelcomeSteps } from "./WelcomeSteps";
@@ -112,7 +112,7 @@ function Main(props: MainProps) {
 }
 
 /** The one line for results and hints. */
-function Status({ screen }: { screen: Screen }) {
+function Status({ screen }: { screen: Basics & Shown & Workspaces }) {
   const { t, layout, arranging, message, undo } = screen;
   return (
     <Caption
