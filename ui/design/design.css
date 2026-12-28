@@ -393,6 +393,10 @@ header:not(:has(.views)) {
   font: inherit;
   text-align: left;
 }
+.settings-button .news {
+  margin-left: auto;
+  color: var(--accent-11);
+}
 .settings-button:hover {
   color: var(--gray-12);
 }

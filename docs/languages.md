@@ -15,7 +15,7 @@ Every language but English and Korean was translated by Claude and has not been 
 
 - Someone who opens the app for the first time understands every label without an explanation. If a literal translation needs one, use other words.
 - Use the words macOS uses in that language, such as the names of System Settings and Accessibility.
-- Keep these short: the two tabs at the top, the button next to them, and the names of places such as "Left half", which have about 78 px.
+- Keep these short: the two tabs at the top, the button next to them, the news next to the button for the settings, and the names of places such as "Left half", which have about 78 px.
 - Numbers come with the right form of the word, also for one.
 
 ## Words

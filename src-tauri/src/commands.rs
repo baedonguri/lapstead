@@ -4,7 +4,7 @@
 use crate::arrivals::Arrivals;
 use crate::system::Host;
 use crate::tray::{self, Words};
-use crate::worker::Worker;
+use crate::worker::{DeskApp, Worker};
 use lapstead_core::{Answer, AppState, Error, Platform, Request};
 use serde::Serialize;
 use tauri::{AppHandle, State};
@@ -64,6 +64,45 @@ pub async fn app_icon(bundle_id: String) -> tauri::ipc::Response {
 #[tauri::command]
 pub fn open_access_settings() {
     Host.open_access_settings();
+}
+
+/// Looks for a newer version. The state names it if there is one.
+#[tauri::command]
+pub async fn look_for_update(worker: State<'_, Worker>) -> Result<Reply, Error> {
+    look(&worker).await
+}
+
+/// Installs the newest version and starts it, so it only answers when there is none any more.
+#[tauri::command]
+pub async fn install_update(app: AppHandle, worker: State<'_, Worker>) -> Result<Reply, Error> {
+    // The one the person saw may be weeks old by now.
+    let reply = look(&worker).await?;
+    if let Some(version) = reply.state.update {
+        in_background(move || Host.install(version)).await?;
+        app.restart();
+    }
+    Ok(reply)
+}
+
+async fn look(worker: &Worker) -> Result<Reply, Error> {
+    let newest = in_background(|| Host.newest_version()).await?;
+    let remember = move |app: &mut DeskApp| {
+        app.found_version(newest);
+        Reply { state: app.state(), value: Answer::Nothing }
+    };
+    worker.call(remember).await
+}
+
+#[tauri::command]
+pub fn open_download_page() {
+    Host.open_download_page();
+}
+
+/// For work that waits for the network, which would hold up other commands.
+async fn in_background<T: Send + 'static>(
+    work: impl FnOnce() -> Result<T, Error> + Send + 'static,
+) -> Result<T, Error> {
+    tauri::async_runtime::spawn_blocking(work).await.map_err(|_| Error::Stopped)?
 }
 
 /// The system may not tell a running app that access was granted, so the screen offers a restart.

@@ -9,7 +9,9 @@ mod notify;
 mod platform;
 mod screens;
 mod shortcut;
+mod signature;
 mod sleep;
+mod update;
 
 pub use platform::MacPlatform;
 

@@ -60,6 +60,8 @@ export const de: Strings = {
     backTitle: "Fenster sind wieder dort, wo sie vor dem Ruhezustand waren",
     askBackTitle: "Fenster dorthin zurückbewegen, wo sie vor dem Ruhezustand waren?",
     askBackText: "Einige haben sich bewegt, während das Display aus war.",
+    updateTitle: "Lapstead {version} ist verfügbar",
+    updateText: "Du kannst es in den Einstellungen installieren.",
     restore: "Wiederherstellen",
     undo: "Widerrufen",
   },
@@ -100,6 +102,21 @@ export const de: Strings = {
   access: "Erlaubnis für Bedienungshilfen",
   accessOn: "Erlaubt. Lapstead kann Fenster erkennen und bewegen.",
   accessOff: "Nicht erlaubt. Lapstead kann Fenster weder erkennen noch bewegen.",
+  update: {
+    label: "Updates",
+    version: (now) => `Version ${now}`,
+    latest: (now) => `Version ${now} ist die neueste Version.`,
+    available: (next, now) => `Version ${next} ist verfügbar. Du hast ${now}.`,
+    look: "Jetzt suchen",
+    looking: "Suche läuft…",
+    install: "Installieren und neu starten",
+    installing: "Wird installiert…",
+    installingHint: "Lapstead startet neu, sobald die neue Version bereit ist. Deine Arbeitsbereiche bleiben erhalten.",
+    page: "Downloadseite öffnen",
+    auto: "Automatisch nach Updates suchen",
+    autoHint: "Fragt GitHub einmal am Tag nach der neuesten Version. Sonst nutzt Lapstead das Internet nicht.",
+    news: "Neue Version",
+  },
   layoutsPanel: "Bereich mit Arbeitsbereichen",
   windowsPanel: "Bereich mit Fenstern",
   layouts: "Arbeitsbereiche",
@@ -305,6 +322,12 @@ export const de: Strings = {
     loginRefused: "macOS hat die Einstellung für die Anmeldung nicht geändert.",
     shortcutRefused:
       "Dieser Kurzbefehl ist nicht möglich. Er braucht mindestens zwei der Tasten ⌃ ⌥ ⇧ ⌘, und keine andere App darf ihn verwenden.",
+    updateUnreachable:
+      "Das Update konnte nicht von GitHub geladen werden. Prüfe die Internetverbindung und versuche es erneut.",
+    updateRefused:
+      "Das geladene Update konnte nicht überprüft werden, daher wurde nichts geändert. Lade die neue Version selbst.",
+    updateBlocked:
+      "macOS hat nicht zugelassen, dass Lapstead sich ersetzt. Lade die neue Version und bewege sie in den Ordner „Programme“.",
     unreadable: "Die gesicherten Daten (layouts.json) können nicht gelesen werden.",
     badVersion: (version) =>
       `Die gesicherten Daten (layouts.json) haben eine Version, die nicht unterstützt wird (${version}).`,

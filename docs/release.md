@@ -1,16 +1,18 @@
 # Releasing
 
-One file is published, `Lapstead.dmg`. It runs on Apple silicon and Intel. The name never changes, so this address always gives the latest version:
+Two files are published, and both run on Apple silicon and Intel. `Lapstead.dmg` is the installer. Its name never changes, so this address always gives the latest version:
 
 https://github.com/baedonguri/lapstead/releases/latest/download/Lapstead.dmg
+
+`Lapstead-update.zip` holds the same signed app. Installed copies download it to [update themselves](decisions/0016-an-update-is-the-same-app.md). They look for this name in the release tagged `v` and the version, so keep both as they are.
 
 ## A new version
 
 1. Start `release/0.2.0` from `develop`. Change `version` in `Cargo.toml`, the only place that has it. Run `cargo check` so `Cargo.lock` follows, then commit both.
 2. Merge the branch into `main` and into `develop`.
 3. Tag the merge on `main` and push the tag: `git tag v0.2.0 && git push origin v0.2.0`.
-4. The Release workflow builds and signs the installer and adds it to a **draft** release. Nobody else sees the draft. The packages the app uses run only in the first job, which has neither the certificate nor the right to publish.
-5. Download the file from the draft, install it on a Mac, correct the notes, and publish.
+4. The Release workflow builds and signs the app and adds both files to a **draft** release. Nobody else sees the draft. The packages the app uses run only in the first job, which has neither the certificate nor the right to publish.
+5. Download the installer from the draft, install it on a Mac, correct the notes, and publish. From then on the settings of older versions offer it.
 
 The licenses of everything in the app are collected by `scripts/licenses.mjs` and go into the app. Look at that list when a dependency is added: all of them allow this use now, and a new one has to.
 
@@ -21,7 +23,7 @@ Run `scripts/make-certificate.sh ~/lapstead-certificate`. It makes a certificate
 - `LAPSTEAD_CERTIFICATE`: the output of `base64 -i ~/lapstead-certificate/lapstead.p12`
 - `LAPSTEAD_CERTIFICATE_PASSWORD`: the text in `password.txt`
 
-**Keep a copy of both files, and never put them in the repository.** macOS ties Accessibility access to the certificate. With another one, everybody has to allow Lapstead again after updating.
+**Keep a copy of both files, and never put them in the repository.** macOS ties Accessibility access to the certificate. With another one, everybody has to allow Lapstead again, and installed copies refuse the update.
 
 ## Why macOS blocks the first start
 
@@ -35,4 +37,4 @@ app=$(scripts/build-release.sh | tail -1)
 scripts/sign-release.sh "$app"
 ```
 
-This makes the same installer, signed ad hoc. Don't publish it: every update would lose Accessibility access.
+This makes the same two files, signed ad hoc. Don't publish it: every update would lose Accessibility access.

@@ -1,7 +1,7 @@
 //! What the app noticed since it started. None of it is saved.
 
 use crate::sleep::Slept;
-use crate::{LayoutId, Monitor, Rect, WindowId};
+use crate::{LayoutId, Monitor, Rect, Version, WindowId};
 use std::collections::{HashMap, HashSet};
 
 #[derive(Default)]
@@ -22,4 +22,8 @@ pub(crate) struct Session {
     pub slept: Option<Slept>,
     /// The system refused the saved shortcut when the app started.
     pub shortcut_refused: bool,
+    /// The newest released version, as of the last answer.
+    pub newest: Option<Version>,
+    /// Newer versions the person was already told about.
+    pub told: Vec<Version>,
 }

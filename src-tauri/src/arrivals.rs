@@ -1,6 +1,6 @@
 //! Turns what the core wants to tell into a notification, and its buttons back into requests.
 
-use lapstead_core::{Arrival, Effect, Notice, Press, PutBack};
+use lapstead_core::{Arrival, Effect, Notice, Press, PutBack, Topic, Version};
 use serde::Deserialize;
 
 /// macOS shows at most this many buttons in full.
@@ -35,6 +35,9 @@ pub struct Arrivals {
     back_title: String,
     ask_back_title: String,
     ask_back_text: String,
+    /// `{version}` stands for the newer one.
+    update_title: String,
+    update_text: String,
     restore: String,
     undo: String,
 }
@@ -73,12 +76,13 @@ impl Arrivals {
     /// The notification for something the core wants to tell, in the language of the screen.
     pub fn notice(&self, effect: Effect) -> Option<Notice> {
         match effect {
-            Effect::ClearNotices => None,
+            Effect::ClearNotices | Effect::LookForVersion => None,
             Effect::Arrived(arrival) => self.arrived(arrival),
             Effect::OfferToSave => Some(self.offer()),
             Effect::OfferToPutBack => Some(self.offer_to_put_back()),
             Effect::PutBack(done) => Some(self.put_back(&done)),
             Effect::Saved { name, windows, change } => Some(self.saved(&name, windows, change)),
+            Effect::NewVersion(version) => Some(self.new_version(version)),
         }
     }
 
@@ -87,11 +91,13 @@ impl Arrivals {
             Arrival::Same | Arrival::Nothing | Arrival::Unknown => None,
             Arrival::Ask(layouts) => Some(match layouts.as_slice() {
                 [(id, name)] => Notice {
+                    topic: Topic::Windows,
                     title: self.ask_title.replace("{name}", self.name(name)),
                     body: self.ask_text.clone(),
                     buttons: vec![(press_id(&Press::Restore(id.clone())), self.restore.clone())],
                 },
                 _ => Notice {
+                    topic: Topic::Windows,
                     title: self.ask_many_title.clone(),
                     body: self.ask_many_text.clone(),
                     buttons: layouts
@@ -112,6 +118,7 @@ impl Arrivals {
                 let open = count(&self.open, closed).map(|label| (press_id(&Press::Open(layout)), label));
                 let undo = change.map(|c| (press_id(&Press::Undo(c)), self.undo.clone()));
                 Some(Notice {
+                    topic: Topic::Windows,
                     title: self.done_title.replace("{name}", self.name(&name)),
                     body: lines.into_iter().flatten().collect::<Vec<_>>().join(" "),
                     buttons: open.into_iter().chain(undo).collect(),
@@ -123,6 +130,7 @@ impl Arrivals {
     /// Offers to save displays that no layout is for.
     fn offer(&self) -> Notice {
         Notice {
+            topic: Topic::Windows,
             title: self.save_title.clone(),
             body: self.save_text.clone(),
             buttons: vec![(press_id(&Press::Save), self.save.clone())],
@@ -131,14 +139,26 @@ impl Arrivals {
 
     fn offer_to_put_back(&self) -> Notice {
         Notice {
+            topic: Topic::Windows,
             title: self.ask_back_title.clone(),
             body: self.ask_back_text.clone(),
             buttons: vec![(press_id(&Press::PutBack), self.restore.clone())],
         }
     }
 
+    /// Without buttons: a click opens the window, where it can be installed.
+    fn new_version(&self, version: Version) -> Notice {
+        Notice {
+            topic: Topic::Update,
+            title: self.update_title.replace("{version}", &version.to_string()),
+            body: self.update_text.clone(),
+            buttons: vec![],
+        }
+    }
+
     fn put_back(&self, done: &PutBack) -> Notice {
         Notice {
+            topic: Topic::Windows,
             title: self.back_title.clone(),
             body: count(&self.moved, done.windows).unwrap_or_default(),
             buttons: vec![(press_id(&Press::Undo(done.change)), self.undo.clone())],
@@ -147,6 +167,7 @@ impl Arrivals {
 
     fn saved(&self, name: &str, windows: u32, change: Option<u64>) -> Notice {
         Notice {
+            topic: Topic::Windows,
             title: self.saved_title.replace("{name}", name),
             body: count(&self.saved_text, windows).unwrap_or_default(),
             buttons: change.map(|c| (press_id(&Press::Undo(c)), self.undo.clone())).into_iter().collect(),

@@ -16,12 +16,16 @@ pub struct Settings {
     /// from every other app. Files of 0.1.0 don't have it.
     #[serde(default)]
     pub shortcut: Option<Shortcut>,
+    /// Look for a newer version once a day. Off until the person turns it on, since nothing else in the
+    /// app uses the network by itself. Files of 0.1.0 don't have it.
+    #[serde(default)]
+    pub updates: bool,
 }
 
 /// What holds until the person chooses.
 impl Default for Settings {
     fn default() -> Self {
-        Self { auto: AutoRestore::On, place: true, shortcut: None }
+        Self { auto: AutoRestore::On, place: true, shortcut: None, updates: false }
     }
 }
 

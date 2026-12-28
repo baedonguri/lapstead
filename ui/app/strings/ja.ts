@@ -58,6 +58,8 @@ export const ja: Strings = {
     backTitle: "ウインドウをスリープ前の位置に戻しました",
     askBackTitle: "ウインドウをスリープ前の位置に戻しますか？",
     askBackText: "ディスプレイがオフの間に、位置が変わったウインドウがあります。",
+    updateTitle: "Lapstead {version}が利用できます",
+    updateText: "設定からインストールできます。",
     restore: "復元",
     undo: "取り消す",
   },
@@ -98,6 +100,21 @@ export const ja: Strings = {
   access: "アクセシビリティの許可",
   accessOn: "許可されています。ウインドウの検出と移動ができます。",
   accessOff: "許可されていません。ウインドウの検出と移動ができません。",
+  update: {
+    label: "アップデート",
+    version: (now) => `バージョン${now}`,
+    latest: (now) => `最新バージョン（${now}）を使用しています。`,
+    available: (next, now) => `バージョン${next}があります。現在は${now}です。`,
+    look: "今すぐ確認",
+    looking: "確認中…",
+    install: "インストールして再起動",
+    installing: "インストール中…",
+    installingHint: "新しいバージョンの準備ができるとLapsteadが再起動します。ワークスペースはそのまま残ります。",
+    page: "ダウンロードページを開く",
+    auto: "アップデートを自動で確認",
+    autoHint: "1日に1回、GitHubで最新バージョンを確認します。それ以外にインターネットは使いません。",
+    news: "アップデートあり",
+  },
   layoutsPanel: "ワークスペースのパネル",
   windowsPanel: "ウインドウのパネル",
   layouts: "ワークスペース",
@@ -296,6 +313,12 @@ export const ja: Strings = {
     loginRefused: "macOSのログイン設定を変更できませんでした。",
     shortcutRefused:
       "このショートカットは使えません。⌃ ⌥ ⇧ ⌘のうち2つ以上が必要で、ほかのアプリが使っていないものに限ります。",
+    updateUnreachable:
+      "GitHubからアップデートを取得できませんでした。インターネット接続を確認して、もう一度お試しください。",
+    updateRefused:
+      "ダウンロードしたアップデートを検証できなかったため、何も変更していません。新しいバージョンをご自分でダウンロードしてください。",
+    updateBlocked:
+      "macOSがLapsteadの置き換えを許可しませんでした。新しいバージョンをダウンロードして、アプリケーションフォルダにドラッグしてください。",
     unreadable: "保存ファイル（layouts.json）を読み込めません。",
     badVersion: (version) => `保存ファイル（layouts.json）のバージョン（${version}）には対応していません。`,
     saveFailed: (why) => `ワークスペースを保存できませんでした：${why}`,

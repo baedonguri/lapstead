@@ -21,6 +21,10 @@ const errors: ErrorWords = {
   notInstalled: "That app is not installed.",
   loginRefused: "macOS didn't change the login setting.",
   shortcutRefused: "That shortcut can't be used. It needs two or more of ⌃ ⌥ ⇧ ⌘, and no other app may be using it.",
+  updateUnreachable: "Couldn't get the update from GitHub. Check your internet connection and try again.",
+  updateRefused:
+    "The downloaded update couldn't be verified, so nothing was changed. Download the new version yourself.",
+  updateBlocked: "macOS didn't let Lapstead replace itself. Download the new version and drag it into Applications.",
   unreadable: (why) => `layouts.json could not be read: ${why}`,
   badVersion: (version) => `layouts.json has version ${version}, which this version of Lapstead can't read.`,
   saveFailed: (why) => `Couldn't save workspaces: ${why}`,
@@ -72,7 +76,7 @@ export const en = {
     open: "Open Lapstead",
     quit: "Quit Lapstead",
   },
-  /** In a notification. Rust fills in {name} and {n}. */
+  /** In a notification. Rust fills in {name}, {n} and {version}. */
   arrival: {
     askTitle: "Restore workspace {name}?",
     askText: "Its displays are connected.",
@@ -92,6 +96,8 @@ export const en = {
     backTitle: "Windows are back where they were before sleep",
     askBackTitle: "Put windows back where they were before sleep?",
     askBackText: "Some of them moved while the display was off.",
+    updateTitle: "Lapstead {version} is available",
+    updateText: "You can install it in the settings.",
     restore: "Restore",
     undo: "Undo",
   },
@@ -134,6 +140,22 @@ export const en = {
   access: "Accessibility permission",
   accessOn: "Allowed. Lapstead can detect and move windows.",
   accessOff: "Not allowed. Lapstead can't detect or move windows.",
+  update: {
+    label: "Updates",
+    version: (now: string) => `Version ${now}`,
+    latest: (now: string) => `Version ${now} is the latest version.`,
+    available: (next: string, now: string) => `Version ${next} is available. You have ${now}.`,
+    look: "Check now",
+    looking: "Checking…",
+    install: "Install and restart",
+    installing: "Installing…",
+    installingHint: "Lapstead restarts when the new version is ready. Your workspaces stay as they are.",
+    page: "Open download page",
+    auto: "Check for updates automatically",
+    autoHint: "Asks GitHub for the latest version once a day. Lapstead doesn't use the internet for anything else.",
+    /** Next to the button that opens the settings. */
+    news: "Update available",
+  },
   layoutsPanel: "Workspaces panel",
   windowsPanel: "Windows panel",
   layouts: "Workspaces",
