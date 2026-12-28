@@ -119,6 +119,15 @@ button {
   color: #000;
   padding: 8px 14px;
 }
+/* Words that a drawing already says. */
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 small {
   font-size: 15px;
 }
