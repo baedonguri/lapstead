@@ -31,11 +31,12 @@ impl Worker {
         make: impl FnOnce() -> DeskApp + Send + 'static,
         publish: impl Fn(AppState) + Send + 'static,
         list: impl Fn(Vec<Entry>) + Send + 'static,
+        look_for_version: impl Fn() + Send + 'static,
     ) -> std::io::Result<Self> {
         let (sender, receiver) = channel();
         std::thread::Builder::new()
             .name("desk".into())
-            .spawn(move || run(make(), at_login, receiver, publish, list))?;
+            .spawn(move || run(make(), at_login, receiver, publish, list, look_for_version))?;
         Ok(Self { sender })
     }
 
@@ -68,6 +69,16 @@ impl Worker {
         self.tell(Event::ShortcutPressed);
     }
 
+    /// Asks for the newest version on a thread of its own, since the network can take long.
+    pub fn look_for_version(&self) {
+        let sender = self.sender.clone();
+        std::thread::spawn(move || {
+            if let Ok(version) = Host.newest_version() {
+                let _ = sender.send(Message::Event(Event::VersionFound(version)));
+            }
+        });
+    }
+
     pub fn set_arrivals(&self, arrivals: Arrivals) {
         let _ = self.sender.send(Message::Arrivals(Box::new(arrivals)));
     }
@@ -92,6 +103,7 @@ fn run(
     receiver: Receiver<Message>,
     publish: impl Fn(AppState),
     list: impl Fn(Vec<Entry>),
+    look_for_version: impl Fn(),
 ) {
     let mut automation = Automation::new(&mut app, at_login, Instant::now());
     // The sentences for notifications, in the language of the screen.
@@ -120,6 +132,7 @@ fn run(
         for effect in reaction.effects {
             match effect {
                 Effect::ClearNotices => Host.clear_notice(),
+                Effect::LookForVersion => look_for_version(),
                 effect => {
                     if let Some(notice) = arrivals.notice(effect) {
                         Host.show_notice(&notice);

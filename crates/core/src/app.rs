@@ -8,7 +8,7 @@ use crate::monitors::{land, successor};
 use crate::session::Session;
 use crate::sight::Sight;
 use crate::view::AppState;
-use crate::{Desktop, Error, Layout, LayoutId, LayoutStore, Look, PinId, Rect, SettingsStore, WindowId};
+use crate::{Desktop, Error, Layout, LayoutId, LayoutStore, Look, PinId, Rect, SettingsStore, Version, WindowId};
 
 /// The single owner of the data. Every change goes through here.
 ///
@@ -224,6 +224,21 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         self.library.save(layouts)?;
         self.update_drafts();
         Ok(())
+    }
+
+    /// Remembers the newest version there is. Answers whether it is an update nobody was told about yet.
+    pub fn found_version(&mut self, newest: Version) -> bool {
+        self.session.newest = Some(newest);
+        let is_news = newest.is_newer() && !self.session.told.contains(&newest);
+        if is_news {
+            self.session.told.push(newest);
+        }
+        is_news
+    }
+
+    /// The version to install. The last answer counts, so a release that was taken back is not offered any more.
+    pub fn update(&self) -> Option<Version> {
+        self.session.newest.filter(|version| version.is_newer())
     }
 
     /// Names the change [`App::undo`] would take back now.

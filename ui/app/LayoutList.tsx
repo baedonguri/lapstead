@@ -4,14 +4,16 @@ import type { Basics, Shown, Workspaces } from "./useScreen";
 
 /** The left panel: the default layout, and below it the others in the order the person gave them. */
 export function LayoutList({ screen, onSettings }: { screen: Basics & Shown & Workspaces; onSettings: () => void }) {
-  const { t, desk, run, layout, standard, own, unsaved, dialog, open } = screen;
+  const { t, desk, state, run, layout, standard, own, unsaved, dialog, open } = screen;
   const moveLayout = (from: number, to: number) => run(desk.ask({ type: "moveLayout", layout: own[from]!.id, to }));
   return (
     <Panel
       side="left"
       label={t.layouts}
       picked={layout?.id}
-      footer={<SettingsButton label={t.settings} onClick={onSettings} />}
+      footer={
+        <SettingsButton label={t.settings} news={state.update ? t.update.news : undefined} onClick={onSettings} />
+      }
     >
       {standard && (
         <>

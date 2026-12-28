@@ -54,6 +54,8 @@ jobs:
         with: { name: app, path: app.zip }
       - run: cargo test -p lapstead
       - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test -p lapstead-mac
+      - run: scripts/check-update.sh
 
   # GitHub has no macOS 14 any more, and the app has not been tried there yet.
   launch:

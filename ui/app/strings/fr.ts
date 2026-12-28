@@ -61,6 +61,8 @@ export const fr: Strings = {
     backTitle: "Les fenêtres sont revenues à leur place d’avant la veille",
     askBackTitle: "Remettre les fenêtres à leur place d’avant la veille\u00a0?",
     askBackText: "Certaines ont bougé pendant que l’écran était éteint.",
+    updateTitle: "Lapstead {version} est disponible",
+    updateText: "Vous pouvez l’installer dans les réglages.",
     restore: "Restaurer",
     undo: "Annuler",
   },
@@ -104,6 +106,21 @@ export const fr: Strings = {
   access: "Autorisation Accessibilité",
   accessOn: "Accordée. Lapstead peut détecter et déplacer les fenêtres.",
   accessOff: "Non accordée. Lapstead ne peut ni détecter ni déplacer les fenêtres.",
+  update: {
+    label: "Mises à jour",
+    version: (now) => `Version ${now}`,
+    latest: (now) => `La version ${now} est la plus récente.`,
+    available: (next, now) => `La version ${next} est disponible. Vous avez la ${now}.`,
+    look: "Rechercher",
+    looking: "Recherche…",
+    install: "Installer et redémarrer",
+    installing: "Installation…",
+    installingHint: "Lapstead redémarre dès que la nouvelle version est prête. Vos espaces de travail sont conservés.",
+    page: "Ouvrir la page de téléchargement",
+    auto: "Rechercher les mises à jour automatiquement",
+    autoHint: "Demande à GitHub la dernière version une fois par jour. Lapstead n’utilise Internet pour rien d’autre.",
+    news: "Nouvelle version",
+  },
   layoutsPanel: "Panneau des espaces de travail",
   windowsPanel: "Panneau des fenêtres",
   layouts: "Espaces de travail",
@@ -316,6 +333,12 @@ export const fr: Strings = {
     loginRefused: "macOS n’a pas modifié le réglage d’ouverture de session.",
     shortcutRefused:
       "Ce raccourci est inutilisable. Il lui faut au moins deux des touches ⌃ ⌥ ⇧ ⌘, et aucune autre app ne doit l’utiliser.",
+    updateUnreachable:
+      "Impossible d’obtenir la mise à jour depuis GitHub. Vérifiez la connexion Internet et réessayez.",
+    updateRefused:
+      "La mise à jour téléchargée n’a pas pu être vérifiée\u00a0: rien n’a été modifié. Téléchargez vous-même la nouvelle version.",
+    updateBlocked:
+      "macOS n’a pas autorisé Lapstead à se remplacer. Téléchargez la nouvelle version et faites-la glisser dans Applications.",
     unreadable: "Le fichier enregistré (layouts.json) est illisible.",
     badVersion: (version) => `Le fichier enregistré (layouts.json) est d’une version non prise en charge (${version}).`,
     saveFailed: (why) => `Impossible d’enregistrer les espaces de travail\u00a0: ${why}`,

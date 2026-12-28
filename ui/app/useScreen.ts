@@ -33,13 +33,15 @@ export type Workspaces = ReturnType<typeof useWorkspaces>;
 export type Screen = Basics & Shown & Pins & Placing & Workspaces;
 
 function useBasics({ desk, state, requests, settings }: Props, apps: string[]) {
-  const { run, busy, message } = requests;
+  const { run, takeState, fail, busy, message } = requests;
   return {
     desk,
     state,
     settings,
     t: settings.t,
     run,
+    takeState,
+    fail,
     busy,
     message,
     icons: useIcons(desk, apps),

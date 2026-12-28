@@ -2,7 +2,7 @@
 //! person comes out, so every rule about waiting is tested with a clock that is only a number.
 
 use crate::unknown::{Patience, Wait};
-use crate::{App, Arrival, AutoRestore, Desktop, LayoutId, LayoutStore, Power, PutBack};
+use crate::{App, Arrival, AutoRestore, Desktop, LayoutId, LayoutStore, Power, PutBack, Version};
 use std::time::{Duration, Instant};
 
 /// How often to look at the windows while the person can see them.
@@ -21,6 +21,14 @@ const HOLDING: [u64; 4] = [300, 700, 1000, 500];
 const BACK: Duration = Duration::from_secs(120);
 /// When to look for windows of apps that did not answer right after waking up, in seconds after the look before.
 const WAKING: [u64; 3] = [5, 10, 20];
+
+/// When to look for a newer version for the first time: starting comes first, and after a login the network
+/// may take a moment.
+const LOOK_FOR_VERSION_AFTER: Duration = Duration::from_secs(10);
+/// When to look again after no answer, such as without a network, and after one. Time asleep doesn't count, so on
+/// a laptop a day can take longer. It also looks after every start.
+const LOOK_FOR_VERSION_AGAIN: Duration = Duration::from_secs(60 * 60);
+const LOOK_FOR_VERSION_EVERY: Duration = Duration::from_secs(24 * 60 * 60);
 
 /// Something that happened outside.
 #[derive(Clone, Debug, PartialEq)]
@@ -42,6 +50,8 @@ pub enum Event {
     Pressed(Press),
     /// The shortcut in [`Settings`](crate::Settings) was pressed, in whichever app.
     ShortcutPressed,
+    /// The answer to [`Effect::LookForVersion`]. None comes when there is no network.
+    VersionFound(Version),
     /// The time [`Automation::next`] asked to wait has passed.
     Waited,
 }
@@ -60,7 +70,7 @@ pub enum Press {
     PutBack,
 }
 
-/// Something to tell the person. Its words are not decided here.
+/// Something to do outside, mostly to tell the person. Its words are not decided here.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Effect {
     /// A layout was restored, or there is one to ask about. Never an [`Arrival`] without news.
@@ -80,6 +90,10 @@ pub enum Effect {
         /// Takes it back, see [`App::undo_change`].
         change: Option<u64>,
     },
+    /// Ask for the newest version, and send [`Event::VersionFound`].
+    LookForVersion,
+    /// There is a newer version to install.
+    NewVersion(Version),
 }
 
 /// Whether windows may be mixed up from sleeping.
@@ -117,6 +131,8 @@ pub struct Automation {
     locked: bool,
     /// The next look for windows that did not answer after waking up, and which one of `WAKING` it is.
     waking: Option<(Instant, usize)>,
+    /// When to look for a newer version. `None` while the person doesn't want that.
+    version_at: Option<Instant>,
 }
 
 impl Automation {
@@ -137,6 +153,7 @@ impl Automation {
             rest: Rest::Awake,
             locked: false,
             waking: None,
+            version_at: None,
         }
     }
 
@@ -150,7 +167,7 @@ impl Automation {
             Rest::Waking(until) if !self.locked => Some(until),
             _ => None,
         };
-        let next = [self.settle_at, look, start, hold, wake, back].into_iter().flatten().min();
+        let next = [self.settle_at, look, start, hold, wake, back, self.version_at].into_iter().flatten().min();
         let next = next.map(|at| at.saturating_duration_since(now));
         if self.watching {
             Some(next.map_or(EVERY, |n| n.min(EVERY)))
@@ -215,6 +232,13 @@ impl Automation {
                 });
                 true
             }
+            Event::VersionFound(version) => {
+                self.version_at = Some(now + LOOK_FOR_VERSION_EVERY);
+                let is_news = app.found_version(version);
+                // The window shows it by itself.
+                effects.extend((is_news && !self.watching).then_some(Effect::NewVersion(version)));
+                true
+            }
             Event::Waited => {
                 self.on_time(app, now, &mut effects);
                 true
@@ -223,6 +247,8 @@ impl Automation {
         if self.holding.is_none() && app.is_holding() {
             self.holding = Some((now + Duration::from_millis(HOLDING[0]), 0));
         }
+        let looks_for_versions = app.settings().updates && !self.waiting;
+        self.version_at = looks_for_versions.then(|| self.version_at.unwrap_or(now + LOOK_FOR_VERSION_AFTER));
         Reaction { effects, look }
     }
 
@@ -263,6 +289,10 @@ impl Automation {
     }
 
     fn on_time<D: Desktop, S: LayoutStore>(&mut self, app: &mut App<D, S>, now: Instant, effects: &mut Vec<Effect>) {
+        if self.version_at.is_some_and(|at| at <= now) {
+            self.version_at = Some(now + LOOK_FOR_VERSION_AGAIN);
+            effects.push(Effect::LookForVersion);
+        }
         if self.settle_at.is_some_and(|at| at <= now) {
             self.settle_at = None;
             self.on_settled(app, now, effects);

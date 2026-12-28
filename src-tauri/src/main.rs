@@ -32,6 +32,7 @@ fn main() {
             tray::create(app.handle())?;
             let handle = app.handle().clone();
             let menu = app.handle().clone();
+            let look = app.handle().clone();
             // The desktop must stay on the thread that made it, so the worker makes it.
             #[cfg(not(feature = "measure"))]
             let desktop = || Host.desktop();
@@ -44,6 +45,7 @@ fn main() {
                     let _ = handle.emit("state", state);
                 },
                 move |layouts| tray::set_layouts(&menu, layouts),
+                move || look.state::<Worker>().look_for_version(),
             )?;
             app.manage(worker);
             let handle = app.handle().clone();
@@ -93,6 +95,9 @@ fn main() {
             commands::open_login_settings,
             commands::app_icon,
             commands::open_access_settings,
+            commands::look_for_update,
+            commands::install_update,
+            commands::open_download_page,
             commands::restart,
         ])
         .build(tauri::generate_context!())

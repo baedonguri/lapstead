@@ -26,6 +26,7 @@ mod shortcut;
 mod sight;
 mod sleep;
 mod unknown;
+mod version;
 mod view;
 
 pub use app::App;
@@ -36,12 +37,13 @@ pub use geometry::Rect;
 pub use ids::{LayoutId, PinId, WindowId, WindowMark};
 pub use model::{Layout, Look, Pin, SavedMonitor};
 pub use monitors::{Display, Monitor, Origins};
-pub use platform::{Notice, Platform, Signal};
+pub use platform::{Notice, Platform, Signal, Topic};
 pub use request::{Answer, Request};
 pub use restoring::Restored;
 pub use settings::{Settings, SettingsStore};
 pub use shortcut::Shortcut;
 pub use sleep::{Power, PutBack};
+pub use version::Version;
 pub use view::{AppState, LayoutView, MonitorView, OpenView, PinView, Status};
 
 use std::collections::HashMap;

@@ -98,7 +98,7 @@ fn asking_first_restores_only_once_the_button_is_pressed() {
 fn started_at_login_the_saved_choice_counts_once_the_screen_is_ready() {
     let (w, _, _) = office();
     scatter(&w);
-    w.borrow_mut().settings = Some(Settings { auto: AutoRestore::On, place: false, shortcut: None });
+    w.borrow_mut().settings = Some(Settings { auto: AutoRestore::On, place: false, shortcut: None, updates: false });
     let mut app = App::new(Fake(w.clone()), Fake(w.clone()));
     let mut now = Instant::now();
     let mut automation = Automation::new(&mut app, true, now);
@@ -553,4 +553,89 @@ fn a_restore_by_shortcut_right_after_waking_up_stays() {
     assert_eq!(frames(&w), saved);
     wait_out(&mut automation, &mut app, &mut now, |_| {});
     assert_eq!(frames(&w), saved);
+}
+
+const HOUR: Duration = Duration::from_secs(60 * 60);
+/// Newer than the version that runs.
+fn newer(by: u32) -> Version {
+    Version(Version::running().0 + by, 0, 0)
+}
+
+/// Nothing else happens, so every wait is about the version. Answers with when it was asked for.
+fn version_looks(automation: &mut Automation, app: &mut App<Fake, Fake>, now: &mut Instant, n: usize) -> Vec<Duration> {
+    (0..n)
+        .map(|_| {
+            let wait = automation.next(*now).unwrap();
+            *now += wait;
+            assert_eq!(automation.on(app, Event::Waited, *now).effects, [Effect::LookForVersion]);
+            wait
+        })
+        .collect()
+}
+
+#[test]
+fn a_newer_version_is_looked_for_once_a_day_and_only_when_wanted() {
+    let (_, mut app) = start(two_monitors());
+    let (mut automation, mut now) = in_background(&mut app, AutoRestore::Off); // Checks that there is nothing to wait for.
+    let choose = |app: &mut App<Fake, Fake>, updates| {
+        app.set_settings(Settings { updates, auto: AutoRestore::Off, ..Settings::default() }).unwrap();
+    };
+    choose(&mut app, true);
+    automation.on(&mut app, Event::Requested, now);
+    // Without an answer it tries again sooner.
+    assert_eq!(version_looks(&mut automation, &mut app, &mut now, 3), [10 * SECOND, HOUR, HOUR]);
+    automation.on(&mut app, Event::VersionFound(Version::running()), now);
+    assert_eq!(version_looks(&mut automation, &mut app, &mut now, 1), [24 * HOUR]);
+
+    choose(&mut app, false);
+    automation.on(&mut app, Event::Requested, now);
+    assert_eq!(automation.next(now), None);
+}
+
+#[test]
+fn started_at_login_it_looks_for_a_version_once_the_notification_has_words() {
+    let (_, mut app) = start(two_monitors());
+    app.set_settings(Settings { updates: true, auto: AutoRestore::Off, ..Settings::default() }).unwrap();
+    let mut now = Instant::now();
+    let mut automation = Automation::new(&mut app, true, now);
+    automation.on(&mut app, Event::DisplaysChanged, now);
+    assert_eq!(automation.next(now), None);
+    automation.on(&mut app, Event::ScreenReady, now);
+    let (mut waits, mut effects) = (Duration::ZERO, vec![]);
+    while effects != [Effect::LookForVersion] {
+        let wait = automation.next(now).unwrap();
+        (now, waits) = (now + wait, waits + wait);
+        effects = automation.on(&mut app, Event::Waited, now).effects;
+    }
+    assert_eq!(waits, 10 * SECOND);
+}
+
+#[test]
+fn each_newer_version_is_told_once_and_not_while_the_window_shows_it() {
+    let (_, mut app) = start(two_monitors());
+    let (mut automation, now) = in_background(&mut app, AutoRestore::Off);
+    let mut find = |watching, version| {
+        automation.on(&mut app, Event::Watching(watching), now);
+        let effects = automation.on(&mut app, Event::VersionFound(version), now).effects;
+        (effects, app.state().update)
+    };
+    assert_eq!(find(false, Version::running()), (vec![], None));
+    assert_eq!(find(false, newer(1)), (vec![Effect::NewVersion(newer(1))], Some(newer(1))));
+    assert_eq!(find(false, newer(1)), (vec![], Some(newer(1))));
+    assert_eq!(find(true, newer(2)), (vec![], Some(newer(2))));
+    assert_eq!(find(false, newer(2)), (vec![], Some(newer(2))));
+}
+
+#[test]
+fn a_release_that_was_taken_back_is_not_offered_any_more() {
+    let (_, mut app) = start(two_monitors());
+    let (mut automation, now) = in_background(&mut app, AutoRestore::Off);
+    let mut find = |version| {
+        let effects = automation.on(&mut app, Event::VersionFound(version), now).effects;
+        (effects, app.state().update)
+    };
+    find(newer(1));
+    find(newer(2));
+    assert_eq!(find(newer(1)), (vec![], Some(newer(1))));
+    assert_eq!(find(Version::running()), (vec![], None));
 }

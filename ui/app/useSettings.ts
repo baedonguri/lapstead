@@ -31,7 +31,12 @@ function useSetting<N extends Name>(name: N): [Value<N>, (value: string) => void
 function oldChoices(): Settings | null {
   const [auto, placing] = [localStorage.getItem("arrivals"), localStorage.getItem("placing")];
   if (auto === null && placing === null) return null;
-  return { auto: auto === "ask" || auto === "off" ? auto : "on", place: placing !== "off", shortcut: null };
+  return {
+    auto: auto === "ask" || auto === "off" ? auto : "on",
+    place: placing !== "off",
+    shortcut: null,
+    updates: false,
+  };
 }
 
 /**
@@ -55,7 +60,7 @@ export function useSettings(desk: Desk, { state, run }: ReturnType<typeof useDes
     });
   }, [desk, run]);
   // Nothing is shown before the first state, so this default is never seen.
-  const chosen: Settings = state?.settings ?? { auto: "on", place: true, shortcut: null };
+  const chosen: Settings = state?.settings ?? { auto: "on", place: true, shortcut: null, updates: false };
   const choose = (next: Partial<Settings>) => {
     const request = desk.ask({ type: "setSettings", settings: { ...chosen, ...next } });
     void run(request);
@@ -92,6 +97,8 @@ export function useSettings(desk: Desk, { state, run }: ReturnType<typeof useDes
     shortcut: chosen.shortcut,
     /** Fails when the shortcut can't be used. */
     setShortcut: (shortcut: Shortcut | null) => choose({ shortcut }),
+    updates: chosen.updates,
+    setUpdates: (updates: boolean) => void choose({ updates }),
     setUnpinned: (on: boolean) => setUnpinned(on ? "on" : "off"),
   };
 }

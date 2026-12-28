@@ -4,7 +4,9 @@
 use crate::matching::Match;
 use crate::monitors::misplaced;
 use crate::sight::TOLERANCE;
-use crate::{App, Desktop, Error, Layout, LayoutId, LayoutStore, Monitor, PinId, Rect, Settings, Window, WindowId};
+use crate::{
+    App, Desktop, Error, Layout, LayoutId, LayoutStore, Monitor, PinId, Rect, Settings, Version, Window, WindowId,
+};
 use serde::Serialize;
 
 /// Everything the screen needs, sent as a whole. A higher `revision` is newer.
@@ -23,6 +25,10 @@ pub struct AppState {
     /// The saved shortcut could not be used when the app started, mostly because another app had it.
     /// Pressing it does nothing here.
     pub shortcut_refused: bool,
+    /// The version that runs.
+    pub version: Version,
+    /// A newer version that can be installed.
+    pub update: Option<Version>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -115,6 +121,8 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             can_undo: !self.history.is_empty(),
             settings: self.settings(),
             shortcut_refused: self.session.shortcut_refused,
+            version: Version::running(),
+            update: self.update(),
         };
         if next != self.last || next.revision == 0 {
             next.revision += 1;

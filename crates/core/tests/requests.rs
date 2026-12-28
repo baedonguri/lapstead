@@ -71,7 +71,10 @@ fn settings_are_kept_and_an_older_choice_is_adopted_only_once() {
     assert_eq!(app.state().settings, Settings::default(), "before any choice");
     let old = request(json!({ "type": "adoptSettings", "settings": { "auto": "ask", "place": false } }));
     app.handle(old).unwrap();
-    assert_eq!(w.borrow().settings, Some(Settings { auto: AutoRestore::Ask, place: false, shortcut: None }));
+    assert_eq!(
+        w.borrow().settings,
+        Some(Settings { auto: AutoRestore::Ask, place: false, shortcut: None, updates: false })
+    );
 
     let chosen = Settings { auto: AutoRestore::Off, ..Settings::default() };
     app.handle(Request::SetSettings { settings: chosen.clone() }).unwrap();
