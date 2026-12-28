@@ -4,7 +4,7 @@
 //! When a saved layout has displays of the same models, the one for the connected displays borrows its positions:
 //! another desk at the office, or the same desk with the lid closed, needs no setting up.
 
-use crate::monitors::{same_setup, stand_ins, BUILTIN};
+use crate::monitors::{has_builtin, same_setup, stand_ins, BUILTIN};
 use crate::{App, Desktop, Layout, LayoutId, LayoutStore, Monitor, Pin, Rect};
 use std::cmp::Reverse;
 
@@ -25,6 +25,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     /// Call this when the monitors or the saved layouts changed.
     pub(crate) fn update_drafts(&mut self) {
         let before = std::mem::take(&mut self.drafts);
+        self.borrowed_from = None;
         if !self.library.layouts().iter().any(Layout::is_default) {
             // With the lid closed, others still know what the display of the laptop is like.
             let known = self.library.layouts().iter().chain(&before).flat_map(|l| &l.monitors);
@@ -40,25 +41,28 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         let same = before.into_iter().find(|l| !l.is_default() && same_setup(&l.monitors, self.sight.monitors()));
         let id = same.map_or_else(LayoutId::random, |l| l.id);
         let monitors = self.sight.monitors().to_vec();
-        let draft = match self.lender() {
-            Some((lender, pins)) => {
-                let name = self.numbered(&lender.name);
-                Layout { id, name, monitors, pins, ..lender.clone() }
-            }
-            None => Layout::draft(id, self.numbered(display.name.trim()), monitors),
+        let Some((lender, pins)) = self.lender() else {
+            self.drafts.push(Layout::draft(id, self.numbered(display.name.trim()), monitors));
+            return;
         };
+        let from = lender.name.clone();
+        let draft = Layout { id, name: self.numbered(&from), monitors, pins, ..lender.clone() };
         self.drafts.push(draft);
+        self.borrowed_from = Some(from);
     }
 
     /// The saved layout whose positions fit the connected displays, and its pins on these: the one with the most
-    /// of the very same displays, or else the first in the list. A pin whose display has no stand-in is left out.
+    /// of the very same external displays, then one with the lid in the same position, then the first in the list. A pin whose display has no stand-in is left out.
     /// `None` as well when several layouts are for the displays of that one: only the person knows which.
-    pub(crate) fn lender(&self) -> Option<(&Layout, Vec<Pin>)> {
+    fn lender(&self) -> Option<(&Layout, Vec<Pin>)> {
         let monitors = self.sight.monitors();
         let (lender, pairs) = self
             .pinned_layouts()
             .filter_map(|l| Some((l, stand_ins(&l.monitors, monitors)?)))
-            .min_by_key(|(_, pairs)| Reverse(pairs.iter().filter(|(old, new)| old == new).count()))?;
+            .min_by_key(|(l, pairs)| {
+                let very_same = pairs.iter().filter(|(old, new)| old == new && *old != BUILTIN).count();
+                Reverse((very_same, has_builtin(&l.monitors) == has_builtin(monitors)))
+            })?;
         if self.pinned_layouts().filter(|l| same_setup(&l.monitors, &lender.monitors)).count() > 1 {
             return None;
         }

@@ -74,14 +74,19 @@ pub fn same_setup(a: &[Monitor], b: &[Monitor]) -> bool {
     !a.is_empty() && keys(a) == keys(b)
 }
 
-/// Whether two keys name monitors of the same model, whatever their serial number.
-fn same_model(a: &str, b: &str) -> bool {
-    let model = |key: &str| key.rsplit_once(':').map(|(model, _)| model.to_owned());
-    a == b || (a != BUILTIN && model(a) == model(b))
+/// The part of the key of an external monitor that all of its model share. The rest is the serial number.
+fn model(key: &str) -> &str {
+    key.rsplit_once(':').map_or(key, |(model, _)| model)
+}
+
+/// Whether the display of the laptop is among them, so its lid is open.
+pub fn has_builtin(monitors: &[Monitor]) -> bool {
+    monitors.iter().any(|m| m.key == BUILTIN)
 }
 
 /// Pairs the monitors of `old` with those of `new` that take their place: the same external models on another
-/// desk, or on this one with the lid of the laptop closed or opened. Those of one model pair up from the left.
+/// desk, or on this one with the lid of the laptop closed or opened. The very same
+/// monitor stands in for itself, the others of one model pair up from the left.
 /// The map goes from old to new keys; the display of a laptop is only in it while both have one.
 /// `None` when the external monitors differ, or there are none.
 pub fn stand_ins(old: &[Monitor], new: &[Monitor]) -> Option<HashMap<String, String>> {
@@ -94,12 +99,13 @@ pub fn stand_ins(old: &[Monitor], new: &[Monitor]) -> Option<HashMap<String, Str
     if old_external.is_empty() || old_external.len() != free.len() {
         return None;
     }
-    let mut pairs = HashMap::new();
-    for m in old_external {
-        let i = free.iter().position(|other| same_model(&m.key, &other.key))?;
+    let (same, others): (Vec<_>, Vec<_>) = old_external.into_iter().partition(|m| free.iter().any(|n| n.key == m.key));
+    free.retain(|n| !same.iter().any(|m| m.key == n.key));
+    let mut pairs: HashMap<_, _> = same.into_iter().map(|m| (m.key.clone(), m.key)).collect();
+    for m in others {
+        let i = free.iter().position(|n| model(&n.key) == model(&m.key))?;
         pairs.insert(m.key, free.remove(i).key);
     }
-    let has_builtin = |monitors: &[Monitor]| monitors.iter().any(|m| m.key == BUILTIN);
     if has_builtin(old) && has_builtin(new) {
         pairs.insert(BUILTIN.into(), BUILTIN.into());
     }
@@ -259,6 +265,10 @@ mod tests {
         let expected = [("1:7:1", "1:7:5"), ("1:7:2", "1:7:4"), ("1:8:3", "1:8:9")];
         assert_eq!(pairs, expected.map(|(a, b)| (a.to_string(), b.to_string())).into());
         assert_eq!(stand_ins(&there, &here).unwrap().len(), 3);
+
+        let swapped = identify(&[d(7, 2, 0.), d(7, 3, 1000.)]);
+        let pairs = stand_ins(&here[1..3], &swapped).unwrap();
+        assert_eq!((&*pairs["1:7:2"], &*pairs["1:7:1"]), ("1:7:2", "1:7:3"), "the very same one first");
 
         let twins = identify(&[d(7, 0, 0.), d(7, 0, 1000.)]);
         assert_eq!(stand_ins(&twins, &here[1..3]).unwrap()["1:7:0#2"], "1:7:2");

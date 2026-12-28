@@ -159,7 +159,6 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         let monitors = self.sight.monitors_of(l);
         let open = self.open_windows(l);
         let saved = self.library.layouts().iter().any(|saved| saved.id == l.id);
-        let lender = if saved || l.pins.is_empty() { None } else { self.lender() };
         LayoutView {
             id: l.id.clone(),
             name: l.name.clone(),
@@ -167,7 +166,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             open_apps: l.open_apps,
             is_default: l.is_default(),
             saved,
-            borrowed_from: lender.map(|(lender, _)| lender.name.clone()),
+            borrowed_from: self.borrowed_from.clone().filter(|_| !saved && !l.is_default()),
             connected,
             monitors: monitors.iter().map(monitor_view).collect(),
             displays_moved: misplaced(&l.monitors, self.sight.monitors()).is_some(),

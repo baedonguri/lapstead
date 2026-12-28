@@ -920,6 +920,46 @@ fn unplugging_restores_a_layout_for_the_laptop_alone() {
     assert_eq!(frames(&w)[0], two_monitors().windows[0].frame);
 }
 
+#[test]
+fn with_the_lid_closed_each_window_stays_on_its_very_own_display() {
+    let external = |serial, x| Display { serial, ..display(7, x, 0., 1000., 800.) };
+    let (w, mut app) = start(World {
+        displays: vec![display(0, 0., 0., 1000., 800.), external(1, 1000.), external(2, 2000.)],
+        windows: vec![window(1, "a", "A", 1100., 100.), window(2, "b", "B", 2100., 100.)],
+        running: vec!["a".into(), "b".into()],
+        ..World::default()
+    });
+    make(&mut app, "Office", &[1, 2]).unwrap();
+    app.displays_settled(AutoRestore::On);
+    // macOS may put the two of them in another order then.
+    w.borrow_mut().displays = vec![external(2, 0.), external(1, 1000.)];
+    app.displays_settled(AutoRestore::On);
+    assert_eq!((frame(&w, 1).x, frame(&w, 2).x), (1100., 100.));
+}
+
+#[test]
+fn another_desk_borrows_from_the_layout_with_the_lid_in_the_same_position() {
+    let external = |serial, x| Display { serial, ..display(7, x, 0., 1000., 800.) };
+    let laptop = display(0, 0., 0., 1000., 800.);
+    let (w, mut app) = start(World {
+        displays: vec![laptop.clone(), external(1, 1000.)],
+        windows: vec![window(1, "a", "A", 1100., 100.)],
+        running: vec!["a".into()],
+        ..World::default()
+    });
+    make(&mut app, "Open", &[1]).unwrap();
+    w.borrow_mut().displays = vec![external(1, 0.)];
+    w.borrow_mut().windows[0].frame.x = 300.;
+    app.refresh();
+    make(&mut app, "Closed", &[1]).unwrap();
+    for (displays, name) in [(vec![external(9, 0.)], "Closed"), (vec![laptop, external(9, 1000.)], "Open")] {
+        w.borrow_mut().displays = displays;
+        app.refresh();
+        let lender = app.state().layouts.into_iter().find_map(|l| l.borrowed_from);
+        assert_eq!(lender.as_deref(), Some(name));
+    }
+}
+
 /// The second display of the office, as another one of the same model.
 fn another_desk() -> Display {
     Display { serial: 9, ..two_monitors().displays[1].clone() }

@@ -159,7 +159,7 @@ export const ko: Strings = {
       return "노트북만 쓸 때의 창 위치입니다. 창을 끌어 놓거나, 이대로 모두 저장하세요.";
     if (!p.pins.length) return "위치를 저장할 창을 켜거나, 지금 그대로 모두 저장하세요.";
     if (p.borrowedFrom)
-      return `디스플레이가 같은 '${p.borrowedFrom}' 작업 공간의 위치를 사용합니다. 여기서 바꾸면 따로 저장됩니다.`;
+      return `디스플레이 구성이 비슷한 '${p.borrowedFrom}' 작업 공간의 위치를 사용합니다. 여기서 바꾸면 따로 저장됩니다.`;
     if (p.connected)
       return p.displaysMoved ? "맥의 디스플레이 정렬이 저장된 것과 다릅니다. 복원하면 함께 바뀝니다." : "";
     const when = missing.length ? `${missing.join(", ")} 디스플레이를 연결하면` : "다른 디스플레이를 분리하면";

@@ -174,7 +174,7 @@ export const fr: Strings = {
     if (!p.pins.length)
       return "Activez les fenêtres dont vous voulez enregistrer la position, ou enregistrez-les toutes.";
     if (p.borrowedFrom)
-      return `Ces positions viennent de ${p.borrowedFrom}, qui a les mêmes écrans. Vos changements ici sont enregistrés à part.`;
+      return `Ces positions viennent de ${p.borrowedFrom}, qui a des écrans similaires. Vos changements ici sont enregistrés à part.`;
     if (p.connected)
       return p.displaysMoved
         ? "Les écrans sont disposés autrement dans macOS. La restauration changera cela aussi."

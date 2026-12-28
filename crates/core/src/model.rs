@@ -43,6 +43,7 @@ pub struct SavedMonitor {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Pin {
+    /// Unique within a layout. One that borrowed its pins from another has them with the same ids.
     pub id: PinId,
     pub bundle_id: String,
     pub app: String,

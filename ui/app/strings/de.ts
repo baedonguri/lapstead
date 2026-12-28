@@ -167,7 +167,7 @@ export const de: Strings = {
       return "So liegen die Fenster, wenn nur der Laptop da ist. Ziehe sie an ihren Platz oder sichere alle, wie sie sind.";
     if (!p.pins.length) return "Schalte die Fenster ein, deren Position du sichern möchtest, oder sichere alle.";
     if (p.borrowedFrom)
-      return `Diese Positionen stammen aus „${p.borrowedFrom}“ mit den gleichen Displays. Änderungen hier werden getrennt gesichert.`;
+      return `Diese Positionen stammen aus „${p.borrowedFrom}“ mit ähnlichen Displays. Änderungen hier werden getrennt gesichert.`;
     if (p.connected)
       return p.displaysMoved
         ? "Die Displays sind in macOS anders angeordnet. Beim Wiederherstellen ändert sich auch das."
