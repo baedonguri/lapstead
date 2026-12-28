@@ -28,7 +28,7 @@ The repository follows git flow:
 
 Merge with a merge commit, not by squashing, so the commits of a branch stay together.
 
-Titles of commits and pull requests follow [Conventional Commits](https://www.conventionalcommits.org): a type, a colon and what the change does, such as `fix: keep windows on their display`. The types are `feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `build`, `ci` and `chore`. Add `(website)` after the type for a change to the website alone. Merge commits keep the title git gives them.
+Titles of commits and pull requests follow [Conventional Commits](https://www.conventionalcommits.org): a type, a colon and what the change does, such as `fix: keep windows on their display`. The types are `feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `build`, `ci` and `chore`. Add `(website)` after the type for a change to the website alone. Merge commits keep the title git gives them. `scripts/check-titles.sh origin/develop` checks the commits of your branch, and GitHub checks the pull request too.
 
 ## Before a pull request
 
@@ -69,6 +69,7 @@ cargo clippy --workspace --all-targets -- -D warnings   # needs macOS
 
 ## Good to know
 
+- Coding agents start with [AGENTS.md](AGENTS.md), a summary of this page. Change both when a rule there changes.
 - Be kind: the [code of conduct](CODE_OF_CONDUCT.md) is short.
 - A security problem doesn't belong in an issue, see [SECURITY.md](SECURITY.md).
 - What you contribute is published under the [MIT license](LICENSE), like the rest.
