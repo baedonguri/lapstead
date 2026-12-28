@@ -17,6 +17,17 @@ This makes **Lapstead Dev** and prints where it is. Allow it in System Settings,
 
 CI starts the app on macOS 15, 26 and 27. GitHub has no macOS 14 any more, and the app has not been tried there yet.
 
+## Branches
+
+The repository follows git flow:
+
+- `main` holds what is released. Every version is a tag on it.
+- `develop` holds what the next version will contain.
+- `feat/…` starts from `develop` and goes back into it with a pull request. One branch does one thing.
+- `release/…` starts from `develop` when a version is ready, and `hotfix/…` from `main` when a released one needs a repair. Both go into `main` and `develop`.
+
+Merge with a merge commit, not by squashing, so the commits of a branch stay together.
+
 ## Before a pull request
 
 ```sh
