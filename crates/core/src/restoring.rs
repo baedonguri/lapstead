@@ -1,9 +1,11 @@
 //! Moving windows and displays to where a layout has them.
 
+use crate::history::Spot;
+use crate::late::Missing;
 use crate::matching::Match;
 use crate::monitors::{is_joined, misplaced, rearrange, renumber, Origins};
 use crate::sight::TOLERANCE;
-use crate::{App, Desktop, Error, LayoutId, LayoutStore, Rect, WindowId};
+use crate::{App, Desktop, Error, LayoutId, LayoutStore, Monitor, Pin, Rect, WindowId};
 use serde::Serialize;
 
 /// What a restore did, in numbers of windows and apps.
@@ -23,6 +25,15 @@ pub struct Restored {
     pub unsure: u32,
     /// The monitors changed halfway, so the rest was left alone.
     pub interrupted: bool,
+}
+
+/// What came of moving one window of a layout.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Moved {
+    Yes,
+    Refused,
+    /// The displays are not the ones it started with, so nothing was tried.
+    Interrupted,
 }
 
 impl<D: Desktop, S: LayoutStore> App<D, S> {
@@ -93,37 +104,46 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             }
         }
         self.session.active = Some(l.id.clone());
+        self.session.late = None;
+        let mut late = vec![];
         let started_with = self.sight.monitors().to_vec();
         let mut before = vec![];
         for ((pin, target), m) in self.sight.targets(&l).into_iter().zip(self.sight.matches(&l)) {
             let Some(i) = m.window() else {
                 if self.sight.is_running(pin) {
                     out.not_visible += 1;
+                    let window = self.sight.known(&pin.id).filter(|_| m == Match::Away);
+                    late.push(Missing { pin: pin.id.clone(), window });
                 } else {
                     out.not_running += 1;
                 }
                 continue;
             };
             let w = self.sight.windows()[i].clone();
+            let is_unsure = !guesses && matches!(m, Match::Guess(_));
+            if is_unsure {
+                late.push(Missing { pin: pin.id.clone(), window: None }); // The right one may be out of reach.
+            }
             if w.frame.near(&target, TOLERANCE) {
                 continue;
             }
-            if !guesses && matches!(m, Match::Guess(_)) {
+            if is_unsure {
                 out.unsure += 1;
                 continue;
             }
-            self.read_monitors();
-            if self.sight.monitors() != started_with {
-                out.interrupted = true;
-                break;
-            }
-            let area = self.sight.area_of(pin).unwrap_or(target);
-            match self.sight.move_inside(w.id, target, &area) {
-                Ok(_) => {
+            match self.move_to(pin, w.id, target, &started_with) {
+                Moved::Yes => {
                     out.moved += 1;
                     before.push((w.id, w.frame));
                 }
-                Err(_) => out.failed += 1,
+                Moved::Refused => {
+                    out.failed += 1;
+                    late.push(Missing { pin: pin.id.clone(), window: Some(w.id) });
+                }
+                Moved::Interrupted => {
+                    out.interrupted = true;
+                    break;
+                }
             }
         }
         if l.open_apps && !out.interrupted {
@@ -134,10 +154,27 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
                 }
             }
         }
+        let mut undo = Spot::After(self.last_change());
         if !before.is_empty() || displays.is_some() {
             let layouts = self.library.layouts().to_vec();
-            self.history.push(layouts, before, displays);
+            undo = Spot::In(self.history.push(layouts, before, displays));
+        }
+        if !out.interrupted {
+            self.wait_for_late(l.id, late, undo);
         }
         Ok(out)
+    }
+
+    /// Moves a window to the position of its pin, as long as the displays are still those it was worked out for.
+    pub(crate) fn move_to(&mut self, pin: &Pin, window: WindowId, target: Rect, on: &[Monitor]) -> Moved {
+        self.read_monitors();
+        if self.sight.monitors() != on {
+            return Moved::Interrupted;
+        }
+        let area = self.sight.area_of(pin).unwrap_or(target);
+        match self.sight.move_inside(window, target, &area) {
+            Ok(_) => Moved::Yes,
+            Err(_) => Moved::Refused,
+        }
     }
 }

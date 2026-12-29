@@ -5,8 +5,10 @@ use block2::RcBlock;
 use dispatch2::run_on_main;
 use lapstead_core::Error;
 use objc2_app_kit::{
-    NSApplicationActivationPolicy, NSRunningApplication, NSWorkspace, NSWorkspaceApplicationKey,
-    NSWorkspaceDidLaunchApplicationNotification, NSWorkspaceOpenConfiguration,
+    NSApplicationActivationPolicy, NSRunningApplication, NSWorkspace, NSWorkspaceActiveSpaceDidChangeNotification,
+    NSWorkspaceApplicationKey, NSWorkspaceDidActivateApplicationNotification,
+    NSWorkspaceDidLaunchApplicationNotification, NSWorkspaceDidUnhideApplicationNotification,
+    NSWorkspaceOpenConfiguration,
 };
 use objc2_foundation::{NSNotification, NSString};
 use std::ptr::NonNull;
@@ -39,15 +41,32 @@ pub fn on_start(started: impl Fn(String) + 'static) {
             }
         }
     });
-    // SAFETY: called on the main thread, where AppKit posts this and so runs the block.
-    let observer = unsafe {
-        NSWorkspace::sharedWorkspace().notificationCenter().addObserverForName_object_queue_usingBlock(
-            Some(NSWorkspaceDidLaunchApplicationNotification),
-            None,
-            None,
-            &block,
-        )
+    // SAFETY: the name is a constant of the framework.
+    observe(unsafe { NSWorkspaceDidLaunchApplicationNotification }, &block);
+}
+
+/// Call it on the main thread. Calls back there when another desktop or app comes to the front, or a hidden app
+/// is shown again.
+pub fn on_show(shown: impl Fn() + 'static) {
+    on_main();
+    let block = RcBlock::new(move |_: NonNull<NSNotification>| shown());
+    // SAFETY: these names are constants of the framework.
+    let names = unsafe {
+        [
+            NSWorkspaceActiveSpaceDidChangeNotification,
+            NSWorkspaceDidActivateApplicationNotification,
+            NSWorkspaceDidUnhideApplicationNotification,
+        ]
     };
-    // It lasts as long as the app.
+    for name in names {
+        observe(name, &block);
+    }
+}
+
+/// For as long as the app runs. Only called on the main thread.
+fn observe(name: &NSString, block: &RcBlock<dyn Fn(NonNull<NSNotification>)>) {
+    let center = NSWorkspace::sharedWorkspace().notificationCenter();
+    // SAFETY: AppKit posts these on the main thread and so runs the block there, where it was made.
+    let observer = unsafe { center.addObserverForName_object_queue_usingBlock(Some(name), None, None, block) };
     std::mem::forget(observer);
 }

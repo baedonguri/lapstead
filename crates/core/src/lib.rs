@@ -11,6 +11,7 @@ mod error;
 mod geometry;
 mod history;
 mod ids;
+mod late;
 mod library;
 mod matching;
 mod model;

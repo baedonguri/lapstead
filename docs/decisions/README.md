@@ -22,5 +22,6 @@ A decision is never rewritten. When one no longer holds, a new record says so an
 | 14  | [A window is known by its mark](0014-a-window-is-known-by-its-mark.md)             |
 | 15  | [The rules hold the shortcut](0015-the-rules-hold-the-shortcut.md)                 |
 | 16  | [An update is the same app to macOS](0016-an-update-is-the-same-app.md)            |
+| 17  | [Late windows go once they show up](0017-late-windows-go-once-they-show.md)        |
 
 To add one, copy the three headings of any record and take the next number.

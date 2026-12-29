@@ -1,5 +1,6 @@
 //! What the app noticed since it started. None of it is saved.
 
+use crate::late::Late;
 use crate::sleep::Slept;
 use crate::{LayoutId, Monitor, Rect, Version, WindowId};
 use std::collections::{HashMap, HashSet};
@@ -20,6 +21,8 @@ pub(crate) struct Session {
     pub looked: Vec<(WindowId, Rect)>,
     /// What the computer looked like before it slept, until its windows are back in place.
     pub slept: Option<Slept>,
+    /// Windows the last restore could not reach.
+    pub late: Option<Late>,
     /// The system refused the saved shortcut when the app started.
     pub shortcut_refused: bool,
     /// The newest released version, as of the last answer.

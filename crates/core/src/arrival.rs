@@ -57,6 +57,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             return Arrival::Same;
         }
         self.session.active = None;
+        self.session.late = None;
         if !self.sight.has_access() || auto == AutoRestore::Off {
             return Arrival::Nothing;
         }
