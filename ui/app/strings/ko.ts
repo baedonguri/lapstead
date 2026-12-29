@@ -47,6 +47,9 @@ export const ko: Strings = {
     moved: "창 {n}개를 이동했습니다.",
     sound: "소리 출력을 '{name}'(으)로 바꿨습니다.",
     noSound: "소리 출력을 바꾸지 못했습니다.",
+    muted: "소리를 껐습니다.",
+    unmuted: "소리를 다시 켰습니다.",
+    noMute: "이 소리 출력은 음소거할 수 없습니다.",
     noWallpaper: "배경화면을 바꾸지 못했습니다.",
     skipped: "창 {n}개는 이동하지 않았습니다. Lapstead에서 확인하세요.",
     closed: "실행 중이 아닌 앱이 {n}개 있습니다.",
@@ -205,6 +208,8 @@ export const ko: Strings = {
     if (a.displaysFailed) out.push("디스플레이 정렬을 변경하지 못했습니다.");
     if (a.sound) out.push(`소리 출력을 '${a.sound}'(으)로 바꿨습니다.`);
     if (a.soundFailed) out.push("소리 출력을 바꾸지 못했습니다.");
+    if (a.muted !== null) out.push(a.muted ? "소리를 껐습니다." : "소리를 다시 켰습니다.");
+    if (a.muteFailed) out.push("이 소리 출력은 음소거할 수 없습니다.");
     if (a.wallpaperFailed) out.push("배경화면을 바꾸지 못했습니다.");
     if (a.moved) out.push(`창 ${a.moved}개를 복원했습니다.`);
     else if (!out.length && !a.wallpaperChanged && !a.failed && !a.notVisible && !a.notRunning && !a.opened)
@@ -246,6 +251,9 @@ export const ko: Strings = {
   layoutSummary: (displays, windows) => `디스플레이 ${displays}대, 창 ${windows}개`,
   sound: "소리 출력",
   soundLabel: "소리가 나올 기기",
+  mute: "음소거",
+  muteLayout: (name) => `${name} 음소거`,
+  unmuteLayout: (name) => `${name} 음소거 해제`,
   leaveAsIs: "그대로 두기",
   notConnected: (name) => `${name} (연결 안 됨)`,
   notConnectedHint: "이 기기가 연결되면 바꿉니다.",
@@ -324,6 +332,7 @@ export const ko: Strings = {
     moveRefused: "앱에서 창 이동을 허용하지 않습니다.",
     notInstalled: "설치되지 않은 앱입니다.",
     soundRefused: "macOS에서 소리 출력을 바꾸지 못했습니다.",
+    muteRefused: "이 소리 출력은 음소거할 수 없습니다.",
     wallpaperRefused: "배경화면으로 쓸 수 없는 사진입니다. 파일이 없어졌을 수 있습니다.",
     loginRefused: "macOS에서 로그인 설정을 변경하지 못했습니다.",
     shortcutRefused:

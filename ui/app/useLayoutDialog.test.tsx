@@ -15,6 +15,8 @@ const office: LayoutView = {
   connected: false,
   displaysMoved: false,
   sound: null,
+  muted: false,
+  silent: false,
   wallpapers: {},
   oneWayWallpapers: [],
   surroundingsDiffer: false,

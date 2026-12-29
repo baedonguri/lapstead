@@ -25,7 +25,8 @@ export const detailOf = ({ name, monitors }: LayoutView) => {
 };
 
 /** Whether restoring a layout can change anything. */
-export const hasContent = (l: LayoutView) => l.pins.length > 0 || !!l.sound || Object.keys(l.wallpapers).length > 0;
+export const hasContent = (l: LayoutView) =>
+  l.pins.length > 0 || !!l.sound || l.muted || Object.keys(l.wallpapers).length > 0;
 
 /** The displays of a layout that are not connected now. */
 export const missing = (layout: LayoutView, connected: MonitorView[]) =>

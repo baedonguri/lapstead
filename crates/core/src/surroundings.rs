@@ -1,9 +1,10 @@
 //! What a layout changes besides windows: where sound comes out, and the wallpaper of each display.
 //! Whatever nobody chose is left alone.
 
+use crate::mute::Muting;
 use crate::{App, Desktop, Error, Layout, LayoutId, LayoutStore, Restored};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 /// A device that can play the sound of the system.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -21,9 +22,16 @@ pub struct Sound {
     pub outputs: Vec<SoundOutput>,
     /// The id of the output in use.
     pub current: Option<String>,
+    /// Whether an output is muted, by its id. The speakers of many monitors can't be, and are missing here.
+    pub muted: HashMap<String, bool>,
 }
 
 impl Sound {
+    /// Whether the output in use is muted. `None` when it can't be.
+    pub(crate) fn is_muted(&self) -> Option<bool> {
+        self.muted.get(self.current.as_ref()?).copied()
+    }
+
     /// The connected output a layout means: the very same one, or the only one with its name. The speakers of a
     /// monitor get another id when a monitor of the same model takes its place.
     pub(crate) fn find(&self, wanted: &SoundOutput) -> Option<&SoundOutput> {
@@ -57,6 +65,7 @@ pub(crate) struct Awaited {
 pub(crate) struct Replaced {
     /// The id of an output.
     pub sound: Option<String>,
+    pub muted: Vec<Muting>,
     /// By the key of their monitor.
     pub wallpapers: Vec<(String, Wallpaper)>,
     /// The layout waits for its output since then.
@@ -66,7 +75,7 @@ pub(crate) struct Replaced {
 impl Replaced {
     /// Whether there is nothing to put back.
     pub fn is_empty(&self) -> bool {
-        self.sound.is_none() && self.wallpapers.is_empty()
+        self.sound.is_none() && self.muted.is_empty() && self.wallpapers.is_empty()
     }
 }
 
@@ -76,10 +85,16 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         self.read_monitors();
         let mut replaced = Replaced::default();
         if self.sight.is_connected(self.layout(layout)?) {
+            self.sight.read_sound();
             let awaited = self.session.awaited_sound.clone();
             if let Err(e) = self.play_on(layout, sound.as_ref(), &mut replaced) {
                 self.session.awaited_sound = awaited;
                 return Err(e);
+            }
+            let l = self.layout(layout)?;
+            if self.is_in_use(l) {
+                // The other output may be one that can't be muted. It is what the person just asked for, so it counts.
+                let _ = self.mute_for(l.muted, &mut replaced);
             }
         }
         let saved = self.edit(layout, vec![], |l| l.sound = sound);
@@ -108,7 +123,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     }
 
     /// Makes one undo step of a saved change and what it did to the system.
-    fn keep_or_put_back(&mut self, saved: Result<(), Error>, replaced: Replaced) -> Result<(), Error> {
+    pub(crate) fn keep_or_put_back(&mut self, saved: Result<(), Error>, replaced: Replaced) -> Result<(), Error> {
         if saved.is_ok() {
             self.history.last_mut().expect("edit adds a step").replaced = replaced;
         } else {
@@ -122,15 +137,20 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         let mut replaced = Replaced::default();
         let (changed, hung) = self.hang(&l.wallpapers, &mut replaced);
         (out.wallpaper_changed, out.wallpaper_failed) = (changed, hung.is_err());
+        self.sight.read_sound();
         match self.play_on(&l.id, l.sound.as_ref(), &mut replaced) {
             Ok(output) => out.sound = output.map(|o| o.name),
             Err(_) => out.sound_failed = true,
         }
+        match self.mute_for(l.muted, &mut replaced) {
+            Ok(changed) => out.muted = changed.then_some(l.muted),
+            Err(_) => out.mute_failed = true,
+        }
         replaced
     }
 
-    /// Answers with the output if it was another one before. Unless the very output of the layout plays now, the layout
-    /// waits for it, see [`App::sound_changed`].
+    /// Goes by the last look at the sound. Answers with the output if it was another one before. Unless the very
+    /// output of the layout plays now, the layout waits for it, see [`App::sound_changed`].
     fn play_on(
         &mut self,
         layout: &LayoutId,
@@ -139,7 +159,6 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     ) -> Result<Option<SoundOutput>, Error> {
         self.session.awaited_sound = None;
         let Some(wanted) = wanted else { return Ok(None) };
-        self.sight.read_sound();
         let found = self.sight.sound().find(wanted).cloned();
         let before = self.sight.sound().current.clone();
         let result = match &found {
@@ -157,10 +176,11 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         result
     }
 
-    /// Call this when an output came or went, or another one is in use. An output that was missing when its layout
-    /// was restored gets used now, once: from then on the person decides.
+    /// Call this when an output came or went, another one is in use, or one was muted or no longer is.
+    /// An output that was missing when its layout was restored gets used now, once: from then on the person decides.
     pub fn sound_changed(&mut self) {
         self.sight.read_sound();
+        self.forget_unmuted();
         let Some(Awaited { layout, instead }) = self.session.awaited_sound.clone() else { return };
         if instead.is_some() && instead != self.sight.sound().current {
             self.session.awaited_sound = None;
@@ -168,9 +188,12 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         }
         let Ok(l) = self.layout(&layout) else { return };
         if self.sight.is_connected(l) {
-            let wanted = l.sound.clone();
+            let (wanted, muted) = (l.sound.clone(), l.muted);
             // The undo of the restore takes back what happened then, not this.
-            let _ = self.play_on(&layout, wanted.as_ref(), &mut Replaced::default());
+            let mut replaced = Replaced::default();
+            if let Ok(Some(_)) = self.play_on(&layout, wanted.as_ref(), &mut replaced) {
+                let _ = self.mute_for(muted, &mut replaced);
+            }
         }
     }
 
@@ -210,8 +233,9 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             self.session.awaited_sound = None;
         }
         let sound = replaced.sound.as_ref().is_some_and(|id| self.sight.play_on(id).is_ok());
+        let muted = self.put_mute_back(&replaced.muted);
         let hung = replaced.wallpapers.iter().filter(|(key, before)| self.sight.hang(key, before).is_ok()).count();
-        sound || hung > 0
+        sound || muted || hung > 0
     }
 
     /// The keys of connected monitors whose wallpaper can't be put back, because the system did not say what it is.
@@ -229,12 +253,14 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         layouts.flat_map(|l| l.wallpapers.values()).any(|own| own == file)
     }
 
-    /// Whether restoring a layout would change the sound output or a wallpaper.
+    /// Whether restoring a layout would change the sound or a wallpaper.
     pub(crate) fn surroundings_differ(&self, l: &Layout) -> bool {
         let sound = self.sight.sound();
         let output = l.sound.as_ref().and_then(|wanted| sound.find(wanted));
         let is_other = |(key, file): (&String, &String)| self.sight.wallpaper(key).is_some_and(|now| now.file != *file);
         self.sight.is_connected(l)
-            && (output.is_some_and(|o| sound.current.as_ref() != Some(&o.id)) || l.wallpapers.iter().any(is_other))
+            && (self.mute_differs(l)
+                || output.is_some_and(|o| sound.current.as_ref() != Some(&o.id))
+                || l.wallpapers.iter().any(is_other))
     }
 }

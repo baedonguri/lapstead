@@ -48,7 +48,7 @@ export function Sortable({
       className="sortable"
       onPointerDown={(e) => {
         dragged.current = false;
-        if (dropped || e.button !== 0 || (e.target as Element).closest("input, .reveal")) return;
+        if (dropped || e.button !== 0 || (e.target as Element).closest("input, .reveal, .mute")) return;
         const index = [...list.current!.children].findIndex((c) => c.contains(e.target as Node));
         if (index >= 0) press.current = { index, y: e.clientY };
       }}

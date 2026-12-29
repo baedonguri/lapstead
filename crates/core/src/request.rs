@@ -70,6 +70,11 @@ pub enum Request {
         layout: LayoutId,
         sound: Option<SoundOutput>,
     },
+    /// Whether a layout is muted.
+    SetMuted {
+        layout: LayoutId,
+        muted: bool,
+    },
     /// The picture file on these displays of a layout, or null to leave them as they are.
     SetWallpaper {
         layout: LayoutId,
@@ -117,6 +122,7 @@ impl Request {
             | Self::Pin { .. }
             | Self::Unpin { .. }
             | Self::SetSound { .. }
+            | Self::SetMuted { .. }
             | Self::SetWallpaper { .. }
             | Self::SetSettings { .. }
             | Self::AdoptSettings { .. } => false,
@@ -156,6 +162,7 @@ impl<D: Desktop, S: LayoutStore + SettingsStore> App<D, S> {
             Request::Arrange { layout, origins } => self.arrange(&layout, &origins).map(done),
             Request::Restore { layout } => self.restore(&layout).map(Answer::Restored),
             Request::SetSound { layout, sound } => self.set_sound(&layout, sound).map(done),
+            Request::SetMuted { layout, muted } => self.set_muted(&layout, muted).map(done),
             Request::SetWallpaper { layout, monitors, file } => {
                 self.set_wallpaper(&layout, &monitors, file.as_deref()).map(done)
             }

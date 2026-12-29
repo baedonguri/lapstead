@@ -1,7 +1,7 @@
 //! What is saved, the layouts and the settings, and the one way to change either.
 
 use crate::{Error, Layout, LayoutStore, PinId, Settings, SettingsStore, WindowMark};
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 /// Memory and the store never disagree: a change is written first, and memory follows only if that worked.
 pub(crate) struct Library<S> {
@@ -13,6 +13,7 @@ pub(crate) struct Library<S> {
     settings: Option<Settings>,
     /// The window each pin stood for when it was last seen, so it is found again after a restart.
     marks: HashMap<PinId, WindowMark>,
+    muted_outputs: BTreeSet<String>,
 }
 
 impl<S: LayoutStore + SettingsStore> Library<S> {
@@ -21,7 +22,9 @@ impl<S: LayoutStore + SettingsStore> Library<S> {
         let settings = store.load_settings().ok().flatten();
         // Without the marks windows are recognized by their titles.
         let marks = store.load_marks().unwrap_or_default();
-        let mut library = Self { store, layouts: vec![], error: None, settings, marks };
+        // Without these the sound stays off until the person turns it on.
+        let muted_outputs = store.load_muted_outputs().unwrap_or_default();
+        let mut library = Self { store, layouts: vec![], error: None, settings, marks, muted_outputs };
         library.load();
         library
     }
@@ -73,6 +76,19 @@ impl<S: LayoutStore> Library<S> {
         self.store.save(&layouts)?;
         self.layouts = layouts;
         Ok(())
+    }
+
+    /// See [`LayoutStore::load_muted_outputs`].
+    pub fn muted_outputs(&self) -> &BTreeSet<String> {
+        &self.muted_outputs
+    }
+
+    /// Unlike a choice this already happened, so memory keeps it even if the store can't.
+    pub fn set_muted_output(&mut self, id: &str, by_layout: bool) {
+        let changed = if by_layout { self.muted_outputs.insert(id.into()) } else { self.muted_outputs.remove(id) };
+        if changed {
+            let _ = self.store.save_muted_outputs(&self.muted_outputs);
+        }
     }
 
     pub fn marks(&self) -> &HashMap<PinId, WindowMark> {

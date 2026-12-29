@@ -4,6 +4,8 @@ import {
   MonitorIcon,
   PencilSimpleIcon,
   SlidersHorizontalIcon,
+  SpeakerHighIcon,
+  SpeakerSlashIcon,
   TrashIcon,
 } from "@phosphor-icons/react";
 import { Badge, ContextMenu, Switch, Text, TextField } from "@radix-ui/themes";
@@ -40,7 +42,21 @@ const Connected = ({ children }: { children: string }) => (
   </Badge>
 );
 
-type FixedRowProps = {
+type Mute = {
+  muted: boolean;
+  /** What a click does. */
+  muteText: string;
+  muteDisabled: boolean;
+  onMute: () => void;
+};
+
+const MuteButton = ({ muted, muteText, muteDisabled, onMute }: Mute) => (
+  <IconButton label={muteText} className={muted ? "mute muted" : "mute"} disabled={muteDisabled} onClick={onMute}>
+    {muted ? <SpeakerSlashIcon size={16} /> : <SpeakerHighIcon size={16} />}
+  </IconButton>
+);
+
+type FixedRowProps = Mute & {
   name: string;
   detail: string;
   icon: string | null;
@@ -53,17 +69,27 @@ type FixedRowProps = {
 };
 
 /** A layout that is there on its own: nothing to rename, sort or delete, but it opens like every other. */
-export const FixedRow = ({ name, detail, icon, connectedText, selected, unsaved, onSelect }: FixedRowProps) => (
+export const FixedRow = ({
+  name,
+  detail,
+  icon,
+  connectedText,
+  selected,
+  unsaved,
+  onSelect,
+  ...mute
+}: FixedRowProps) => (
   <div className={row(selected, "layout", !!connectedText && "in-use", !!unsaved && "unsaved")}>
     <button type="button" className="row-main" aria-current={selected} onClick={onSelect}>
       <LayoutMark icon={icon} />
       <Lines top={name} bottom={detail} mark={connectedText && <Connected>{connectedText}</Connected>} />
     </button>
+    <MuteButton {...mute} />
     {selected && <i className="slide" />}
   </div>
 );
 
-type LayoutRowProps = {
+type LayoutRowProps = Mute & {
   name: string;
   detail: string;
   renameText: string;
@@ -111,6 +137,7 @@ export function LayoutRow({
   onSelect,
   onRename,
   onDelete,
+  ...mute
 }: LayoutRowProps) {
   const [renaming, setRenaming] = useState(false);
   const [typed, setTyped] = useState<string | null>(null);
@@ -151,6 +178,7 @@ export function LayoutRow({
           <IconButton label={deleteLabel} className="reveal" onClick={onDelete}>
             <TrashIcon size={16} />
           </IconButton>
+          <MuteButton {...mute} />
           {selected && <i className="slide" />}
         </div>
       </ContextMenu.Trigger>

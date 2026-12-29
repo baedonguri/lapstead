@@ -3,9 +3,11 @@
 use core_foundation::base::TCFType;
 use core_foundation::string::{CFString, CFStringRef};
 use lapstead_core::{Error, Sound, SoundOutput};
+use std::collections::HashMap;
 use std::ffi::c_void;
 use std::mem::{size_of, MaybeUninit};
 use std::ptr;
+use std::sync::{Mutex, OnceLock};
 
 const fn code(name: &[u8; 4]) -> u32 {
     u32::from_be_bytes(*name)
@@ -18,6 +20,7 @@ const IN_USE: Property = Property::new(b"dOut", EVERYWHERE); // kAudioHardwarePr
 const UID: Property = Property::new(b"uid ", EVERYWHERE); // kAudioDevicePropertyDeviceUID
 const NAME: Property = Property::new(b"lnam", EVERYWHERE); // kAudioObjectPropertyName
 const CAN_BE_USED: Property = Property::new(b"dflt", OUTPUT); // kAudioDevicePropertyDeviceCanBeDefaultDevice
+const MUTE: Property = Property::new(b"mute", OUTPUT); // kAudioDevicePropertyMute
 const HIDDEN: Property = Property::new(b"hidn", EVERYWHERE); // kAudioDevicePropertyIsHidden
 
 /// `AudioObjectPropertyAddress`.
@@ -33,6 +36,10 @@ impl Property {
         Self { selector: code(name), scope, element: 0 }
     }
 }
+
+static CHANGED: OnceLock<Box<dyn Fn() + Send + Sync>> = OnceLock::new();
+/// The devices that already report when they are muted.
+static HEARD: Mutex<Vec<u32>> = Mutex::new(vec![]);
 
 type Listener = extern "C" fn(u32, u32, *const Property, *mut c_void) -> i32;
 
@@ -61,6 +68,7 @@ extern "C" {
         size: u32,
         data: *const c_void,
     ) -> i32;
+    fn AudioObjectIsPropertySettable(object: u32, property: *const Property, settable: *mut u8) -> i32;
     fn AudioObjectAddPropertyListener(
         object: u32,
         property: *const Property,
@@ -72,44 +80,79 @@ extern "C" {
 /// The outputs that System Settings lists, too.
 pub fn read() -> Sound {
     let current = number(SYSTEM, &IN_USE).and_then(|device| text(device, &UID));
-    let outputs = devices()
+    let devices = devices();
+    listen_to(&devices);
+    let mut muted = HashMap::new();
+    let outputs = devices
         .into_iter()
         .filter(|device| number(*device, &CAN_BE_USED) == Some(1) && number(*device, &HIDDEN) != Some(1))
-        .filter_map(|device| Some(SoundOutput { id: text(device, &UID)?, name: text(device, &NAME)? }))
+        .filter_map(|device| {
+            let output = SoundOutput { id: text(device, &UID)?, name: text(device, &NAME)? };
+            if can_be_muted(device) {
+                muted.extend(number(device, &MUTE).map(|on| (output.id.clone(), on == 1)));
+            }
+            Some(output)
+        })
         .collect();
-    Sound { outputs, current }
+    Sound { outputs, current, muted }
 }
 
 /// Like picking the output in System Settings.
 pub fn play_on(id: &str) -> Result<(), Error> {
-    let device = devices().into_iter().find(|device| text(*device, &UID).as_deref() == Some(id));
-    let device = device.ok_or(Error::SoundRefused)?;
-    // SAFETY: the data is one `u32`, as large as this property.
-    let status = unsafe {
-        AudioObjectSetPropertyData(SYSTEM, &IN_USE, 0, ptr::null(), size_of::<u32>() as u32, (&raw const device).cast())
-    };
-    if status == 0 {
-        Ok(())
-    } else {
-        Err(Error::SoundRefused)
+    let device = device_named(id).ok_or(Error::SoundRefused)?;
+    set_number(SYSTEM, &IN_USE, device).ok_or(Error::SoundRefused)
+}
+
+/// Like the mute key, but for this output, whether it is in use or not.
+pub fn set_muted(id: &str, muted: bool) -> Result<(), Error> {
+    let device = device_named(id).filter(|device| can_be_muted(*device)).ok_or(Error::MuteRefused)?;
+    set_number(device, &MUTE, muted.into()).ok_or(Error::MuteRefused)
+}
+
+fn device_named(id: &str) -> Option<u32> {
+    devices().into_iter().find(|device| text(*device, &UID).as_deref() == Some(id))
+}
+
+/// Many monitors have no volume that the Mac could change.
+fn can_be_muted(device: u32) -> bool {
+    let mut settable = 0;
+    // SAFETY: `settable` is a `Boolean` of Core Audio, which is one byte. A missing property is reported as an error.
+    unsafe { AudioObjectIsPropertySettable(device, &MUTE, &mut settable) == 0 && settable != 0 }
+}
+
+/// Calls back on a thread of Core Audio when an output comes or goes, another one is in use, or one that was
+/// [`read`] is muted or no longer is. Only the first call counts.
+pub fn on_change(changed: impl Fn() + Send + Sync + 'static) {
+    if CHANGED.set(Box::new(changed)).is_ok() {
+        listen(SYSTEM, &DEVICES);
+        listen(SYSTEM, &IN_USE);
     }
 }
 
-/// Calls back on a thread of Core Audio when an output comes or goes, or another one is in use.
-pub fn on_change(changed: impl Fn() + Send + Sync + 'static) {
-    type Changed = Box<dyn Fn() + Send + Sync>;
-    extern "C" fn listener(_: u32, _: u32, _: *const Property, client: *mut c_void) -> i32 {
-        // SAFETY: `client` is the box from below, which is never freed and may be used from any thread.
-        let changed = unsafe { &*client.cast::<Changed>() };
-        changed();
+/// Only a device itself reports that it was muted, so this follows as they come and go.
+fn listen_to(devices: &[u32]) {
+    if devices.is_empty() {
+        return; // The list could not be read. Forgetting them would register each a second time.
+    }
+    let mut heard = HEARD.lock().unwrap_or_else(|e| e.into_inner());
+    heard.retain(|device| devices.contains(device)); // The system may give the number of one that is gone to another.
+    for device in devices {
+        if !heard.contains(device) && can_be_muted(*device) {
+            listen(*device, &MUTE);
+            heard.push(*device);
+        }
+    }
+}
+
+fn listen(object: u32, property: &Property) {
+    extern "C" fn listener(_: u32, _: u32, _: *const Property, _: *mut c_void) -> i32 {
+        if let Some(changed) = CHANGED.get() {
+            changed();
+        }
         0
     }
-    // It lasts as long as the app.
-    let client: *mut Changed = Box::into_raw(Box::new(Box::new(changed)));
-    for property in [&DEVICES, &IN_USE] {
-        // SAFETY: the listener has the type Core Audio expects, and `client` stays valid.
-        unsafe { AudioObjectAddPropertyListener(SYSTEM, property, listener, client.cast()) };
-    }
+    // SAFETY: the listener has the type Core Audio expects, and needs no data of its own.
+    unsafe { AudioObjectAddPropertyListener(object, property, listener, ptr::null_mut()) };
 }
 
 fn devices() -> Vec<u32> {
@@ -129,6 +172,15 @@ fn devices() -> Vec<u32> {
 fn number(object: u32, property: &Property) -> Option<u32> {
     // SAFETY: only used for properties that are one `u32`.
     unsafe { value(object, property) }
+}
+
+/// `None` when the system refuses.
+fn set_number(object: u32, property: &Property, value: u32) -> Option<()> {
+    let size = size_of::<u32>() as u32;
+    // SAFETY: only used for properties that are one `u32`, as large as the data.
+    let status =
+        unsafe { AudioObjectSetPropertyData(object, property, 0, ptr::null(), size, (&raw const value).cast()) };
+    (status == 0).then_some(())
 }
 
 fn text(object: u32, property: &Property) -> Option<String> {
