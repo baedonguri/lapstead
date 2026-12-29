@@ -12,7 +12,19 @@ https://github.com/baedonguri/lapstead/releases/latest/download/Lapstead.dmg
 2. Merge the branch into `main` and into `develop`.
 3. Tag the merge on `main` and push the tag: `git tag v0.2.0 && git push origin v0.2.0`.
 4. The Release workflow builds and signs the app and adds both files to a **draft** release. Nobody else sees the draft. The packages the app uses run only in the first job, which has neither the certificate nor the right to publish.
-5. Download the installer from the draft, install it on a Mac, correct the notes, and publish. From then on the settings of older versions offer it.
+5. Download both files from the draft and check that `codesign -dvv` names the same certificate as before. Install the app on a Mac.
+6. Rehearse the update when the code for it, the signing or this workflow changed. A version that can't update itself can't be repaired by an update.
+7. Correct the notes and publish. From then on the settings of older versions offer it.
+
+## Rehearse an update
+
+Drafts can't be downloaded without signing in, so the update comes from another repository.
+
+1. Make a public repository for the test, with a release that has the same tag as the draft and holds its `Lapstead-update.zip`.
+2. In a copy of the source, set `version` in `Cargo.toml` to a lower one, such as `0.1.9`, and `repository` to the test repository. Build it with `scripts/build-release.sh` and sign it with `scripts/sign-release.sh` and the real certificate. Never publish this app.
+3. Put it into Applications in place of an installed Lapstead that has Accessibility access. In its settings click **Check now**, then **Install and restart**.
+4. Lapstead has to restart as the new version, still have Accessibility access and show the same workspaces. The new version looks for updates in the real repository again.
+5. Make the test repository private or delete it.
 
 The licenses of everything in the app are collected by `scripts/licenses.mjs` and go into the app. Look at that list when a dependency is added: all of them allow this use now, and a new one has to.
 
