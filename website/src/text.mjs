@@ -104,7 +104,7 @@ export const text = {
         open: "Open Anyway",
         access: "Accessibility",
       },
-      note: "You need to allow each new version you download.",
+      note: "You need to allow each version you download yourself. Updates installed from the app's settings don't need it.",
     },
     faq: {
       h: "FAQ",
@@ -217,7 +217,7 @@ export const text = {
         open: "그래도 열기",
         access: "손쉬운 사용",
       },
-      note: "새 버전을 다운로드하면 실행을 다시 허용해야 합니다.",
+      note: "직접 다운로드한 버전은 매번 실행을 허용해야 합니다. 앱 설정에서 설치한 업데이트에는 필요하지 않습니다.",
     },
     faq: {
       h: "자주 묻는 질문",
