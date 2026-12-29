@@ -19,6 +19,8 @@ impl Platform for MacPlatform {
         screens::on_change(move || displays(Signal::DisplaysChanged));
         let apps = tell.clone();
         apps::on_start(move |id| apps(Signal::AppStarted(id)));
+        let shown = tell.clone();
+        apps::on_show(move || shown(Signal::WindowsShown));
         let power = tell.clone();
         sleep::on_change(move |change| power(Signal::Power(change)));
         let keys = tell.clone();

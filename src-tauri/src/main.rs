@@ -55,6 +55,7 @@ fn main() {
                     Signal::DisplaysChanged => worker.displays_changed(),
                     Signal::Power(power) => worker.power(power),
                     Signal::AppStarted(id) => worker.app_started(id),
+                    Signal::WindowsShown => worker.windows_shown(),
                     Signal::NoticePressed(Some(id)) => {
                         if let Some(press) = arrivals::press_from(&id) {
                             worker.press(press);
