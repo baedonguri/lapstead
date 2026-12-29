@@ -156,6 +156,11 @@ impl<D: Desktop> Sight<D> {
         self.known.insert(pin, window);
     }
 
+    /// The window this pin stood for last. It may be closed by now.
+    pub fn known(&self, pin: &PinId) -> Option<WindowId> {
+        self.known.get(pin).copied()
+    }
+
     /// Remembers windows recognized by their mark from an earlier run or by their title, so a later title
     /// change is harmless.
     pub fn learn<'a>(&mut self, layouts: impl Iterator<Item = &'a Layout>, marks: &HashMap<PinId, WindowMark>) {

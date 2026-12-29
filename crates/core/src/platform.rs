@@ -30,6 +30,8 @@ pub enum Signal {
     Power(Power),
     /// An app started, named by its bundle ID.
     AppStarted(String),
+    /// Another desktop or another app came to the front.
+    WindowsShown,
     /// The id of a pressed button of a notification, or `None` for a click on the notification itself.
     NoticePressed(Option<String>),
     /// The keys of [`Desktop::listen_for`] were pressed.

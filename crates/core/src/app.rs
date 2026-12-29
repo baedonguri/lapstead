@@ -2,7 +2,7 @@
 //! Pinning is in `pinning.rs`, restoring in `restoring.rs`, what happens unasked in `arrival.rs` and after.
 
 use crate::drafts::DEFAULT;
-use crate::history::History;
+use crate::history::{History, Spot};
 use crate::library::Library;
 use crate::monitors::{land, successor};
 use crate::session::Session;
@@ -265,6 +265,13 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
                 self.history.put_back(step);
                 return Err(e);
             }
+        }
+        let before = self.last_change();
+        match &mut self.session.late {
+            // Its windows would undo a part of this.
+            Some(late) if late.undo == Spot::In(step.id) => self.session.late = None,
+            Some(late) if late.undo == Spot::After(Some(step.id)) => late.undo = Spot::After(before),
+            _ => {}
         }
         if step.displays.is_some() {
             self.refresh(); // Windows go with their display, so it matters where they are.

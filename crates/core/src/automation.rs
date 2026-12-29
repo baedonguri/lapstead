@@ -22,6 +22,15 @@ const BACK: Duration = Duration::from_secs(120);
 /// When to look for windows of apps that did not answer right after waking up, in seconds after the look before.
 const WAKING: [u64; 3] = [5, 10, 20];
 
+/// When to look for windows a restore could not reach, after the look before. Apps that were busy or behind the
+/// lock screen come around by themselves.
+const LATE: [Duration; 3] = [Duration::from_secs(5), Duration::from_secs(10), Duration::from_secs(20)];
+/// How long a window counts that may not have been there during the restore. After that it is more likely one the
+/// person just opened and put somewhere.
+const MISSING: Duration = Duration::from_secs(10 * 60);
+/// How long a window takes to be there after its desktop or app came to the front.
+const SHOWN: Duration = Duration::from_millis(300);
+
 /// When to look for a newer version for the first time: starting comes first, and after a login the network
 /// may take a moment.
 const LOOK_FOR_VERSION_AFTER: Duration = Duration::from_secs(10);
@@ -43,6 +52,8 @@ pub enum Event {
     Power(Power),
     /// An app started, named by its bundle ID.
     AppStarted(String),
+    /// Another desktop or another app came to the front, which can bring windows into view.
+    WindowsShown,
     /// The screen is loaded and has sent the sentences for notifications. Started at login, nothing
     /// happens before the first of these, or a notification would have no words.
     ScreenReady,
@@ -131,6 +142,12 @@ pub struct Automation {
     locked: bool,
     /// The next look for windows that did not answer after waking up, and which one of `WAKING` it is.
     waking: Option<(Instant, usize)>,
+    /// The next look for windows a restore could not reach, and which one of `LATE` it is.
+    late: Option<(Instant, usize)>,
+    /// The look for such windows after something was shown.
+    shown_at: Option<Instant>,
+    /// Until when any window counts, see `MISSING`.
+    missing_until: Option<Instant>,
     /// When to look for a newer version. `None` while the person doesn't want that.
     version_at: Option<Instant>,
 }
@@ -153,6 +170,9 @@ impl Automation {
             rest: Rest::Awake,
             locked: false,
             waking: None,
+            late: None,
+            shown_at: None,
+            missing_until: None,
             version_at: None,
         }
     }
@@ -167,7 +187,9 @@ impl Automation {
             Rest::Waking(until) if !self.locked => Some(until),
             _ => None,
         };
-        let next = [self.settle_at, look, start, hold, wake, back, self.version_at].into_iter().flatten().min();
+        let late = self.late.map(|(at, _)| at);
+        let all = [self.settle_at, look, start, hold, wake, back, late, self.shown_at, self.version_at];
+        let next = all.into_iter().flatten().min();
         let next = next.map(|at| at.saturating_duration_since(now));
         if self.watching {
             Some(next.map_or(EVERY, |n| n.min(EVERY)))
@@ -203,6 +225,10 @@ impl Automation {
                 if app.app_started(&id, app.settings().place) {
                     self.starting = Some((now + Duration::from_secs(STARTING[0]), 0));
                 }
+                false
+            }
+            Event::WindowsShown => {
+                self.look_for_shown(app, now);
                 false
             }
             Event::ScreenReady => {
@@ -247,6 +273,12 @@ impl Automation {
         if self.holding.is_none() && app.is_holding() {
             self.holding = Some((now + Duration::from_millis(HOLDING[0]), 0));
         }
+        if !app.waits_for_late() {
+            (self.late, self.shown_at) = (None, None);
+        } else if app.started_waiting() {
+            self.late = Some((now + LATE[0], 0));
+            self.missing_until = Some(now + MISSING);
+        }
         let looks_for_versions = app.settings().updates && !self.waiting;
         self.version_at = looks_for_versions.then(|| self.version_at.unwrap_or(now + LOOK_FOR_VERSION_AFTER));
         Reaction { effects, look }
@@ -264,12 +296,20 @@ impl Automation {
             Power::Sleeping => {}
             Power::Woke | Power::Unlocked => {
                 self.locked &= power != Power::Unlocked;
+                self.look_for_shown(app, now);
                 if self.rest != Rest::Awake && !self.waiting {
                     self.rest = Rest::Waking(now + BACK);
                     self.settle_at = Some(now + SETTLE);
                 }
             }
             Power::Locked => self.locked = true,
+        }
+    }
+
+    /// Only while windows are missing, so changing desktops costs nothing the rest of the time.
+    fn look_for_shown<D: Desktop, S: LayoutStore>(&mut self, app: &App<D, S>, now: Instant) {
+        if app.waits_for_late() {
+            self.shown_at = Some(now + SHOWN);
         }
     }
 
@@ -322,6 +362,14 @@ impl Automation {
                 app.let_go();
             }
         }
+        let late = self.late.filter(|(at, _)| *at <= now);
+        if late.is_some() || self.shown_at.is_some_and(|at| at <= now) {
+            app.place_late(self.missing_until.is_some_and(|until| now < until));
+            self.shown_at = None;
+        }
+        if let Some((_, step)) = late {
+            self.late = LATE.get(step + 1).map(|time| (now + *time, step + 1));
+        }
         if let Some((_, step)) = self.starting.filter(|(at, _)| *at <= now) {
             app.place_starting();
             self.starting = STARTING.get(step + 1).map(|s| (now + Duration::from_secs(*s), step + 1));
@@ -343,6 +391,8 @@ impl Automation {
             if self.rest == Rest::Awake {
                 app.forget_sleep(); // An offer to put windows back is about other displays.
             }
+        } else {
+            self.look_for_shown(app, now); // Nothing was moved while a display was gone for a moment.
         }
         effects.extend(news(arrival));
     }
@@ -353,6 +403,7 @@ impl Automation {
             self.unknown = None;
             effects.push(Effect::ClearNotices);
         }
+        self.look_for_shown(app, now);
         match app.settings().auto {
             AutoRestore::On => self.waking = Some((now, 0)),
             AutoRestore::Ask => {

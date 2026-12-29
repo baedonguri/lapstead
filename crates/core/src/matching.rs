@@ -22,6 +22,14 @@ impl Match {
             Match::Away | Match::None => None,
         }
     }
+
+    /// The scanned window, unless it is a guess.
+    pub fn certain(self) -> Option<usize> {
+        match self {
+            Match::On(i) => Some(i),
+            Match::Guess(_) | Match::Away | Match::None => None,
+        }
+    }
 }
 
 /// Pairs pinned windows with open ones of the same app. In this order: the window we already know, the same

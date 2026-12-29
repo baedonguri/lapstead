@@ -61,6 +61,10 @@ impl Worker {
         self.tell(Event::AppStarted(bundle_id));
     }
 
+    pub fn windows_shown(&self) {
+        self.tell(Event::WindowsShown);
+    }
+
     pub fn press(&self, press: Press) {
         self.tell(Event::Pressed(press));
     }
