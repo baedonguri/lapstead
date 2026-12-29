@@ -18,12 +18,18 @@ export const ja: Strings = {
   arrivalsAsk: "確認する",
   arrivalsOff: "オフ",
   arrivalsHint: {
-    on: "接続中のディスプレイに合うワークスペースを復元します。複数ある場合や、まだない場合は通知で確認します。",
+    on: "接続中のディスプレイに合うワークスペースを復元します。複数ある場合や、まだない場合は通知で確認します。スリープから復帰すると、ウインドウをその前の位置に戻します。",
     ask: "復元する前に通知で確認します。macOSで通知を許可しておく必要があります。",
     off: "ディスプレイを接続したり外したりしても、ウインドウは移動しません。",
   },
   placing: "アプリを開いたときにウインドウを移動",
   placingHint: "あとから開いたアプリのウインドウも、保存した位置に移動します。",
+  shortcut: "ウインドウを復元するショートカット",
+  shortcutHint: "どのアプリを使っていても、接続中のディスプレイのワークスペースを復元します。",
+  shortcutHow: "⌃ ⌥ ⇧ ⌘のうち2つ以上を押しながら、文字か数字のキーを押してください。Escでキャンセルします。",
+  shortcutSet: "ショートカットを設定",
+  shortcutWaiting: "キーを押してください…",
+  shortcutRemove: "削除",
   login: "ログイン時に開く",
   loginHint: "ウインドウを開かず、メニューバーで起動します。",
   loginBlocked: "システム設定でオフになっています。システム設定でLapsteadを許可してください。",
@@ -49,6 +55,11 @@ export const ja: Strings = {
     save: "保存",
     savedTitle: "ワークスペース「{name}」を保存しました",
     savedText: "{n}個のウインドウの位置を保存しました。名前はLapsteadで変更できます。",
+    backTitle: "ウインドウをスリープ前の位置に戻しました",
+    askBackTitle: "ウインドウをスリープ前の位置に戻しますか？",
+    askBackText: "ディスプレイがオフの間に、位置が変わったウインドウがあります。",
+    updateTitle: "Lapstead {version}が利用できます",
+    updateText: "設定からインストールできます。",
     restore: "復元",
     undo: "取り消す",
   },
@@ -89,6 +100,21 @@ export const ja: Strings = {
   access: "アクセシビリティの許可",
   accessOn: "許可されています。ウインドウの検出と移動ができます。",
   accessOff: "許可されていません。ウインドウの検出と移動ができません。",
+  update: {
+    label: "アップデート",
+    version: (now) => `バージョン${now}`,
+    latest: (now) => `最新バージョン（${now}）を使用しています。`,
+    available: (next, now) => `バージョン${next}があります。現在は${now}です。`,
+    look: "今すぐ確認",
+    looking: "確認中…",
+    install: "インストールして再起動",
+    installing: "インストール中…",
+    installingHint: "新しいバージョンの準備ができるとLapsteadが再起動します。ワークスペースはそのまま残ります。",
+    page: "ダウンロードページを開く",
+    auto: "アップデートを自動で確認",
+    autoHint: "1日に1回、GitHubで最新バージョンを確認します。それ以外にインターネットは使いません。",
+    news: "アップデートあり",
+  },
   layoutsPanel: "ワークスペースのパネル",
   windowsPanel: "ウインドウのパネル",
   layouts: "ワークスペース",
@@ -160,6 +186,8 @@ export const ja: Strings = {
     if (!p.pins.length && p.isDefault && !p.connected)
       return "ノートだけで使うときのウインドウの位置です。ドラッグして置くか、今のまますべて保存してください。";
     if (!p.pins.length) return "位置を保存したいウインドウをオンにするか、すべて保存してください。";
+    if (p.borrowedFrom)
+      return `似たディスプレイ構成のワークスペース「${p.borrowedFrom}」の位置を使っています。ここでの変更は別に保存されます。`;
     if (p.connected)
       return p.displaysMoved ? "macOSのディスプレイの配置が保存したものと違います。復元すると一緒に変わります。" : "";
     const when = missing.length ? `${missing.join("、")}を接続すると、` : "ほかのディスプレイを外すと、";
@@ -283,6 +311,14 @@ export const ja: Strings = {
     moveRefused: "アプリがウインドウの移動を許可していません。",
     notInstalled: "このアプリはインストールされていません。",
     loginRefused: "macOSのログイン設定を変更できませんでした。",
+    shortcutRefused:
+      "このショートカットは使えません。⌃ ⌥ ⇧ ⌘のうち2つ以上が必要で、ほかのアプリが使っていないものに限ります。",
+    updateUnreachable:
+      "GitHubからアップデートを取得できませんでした。インターネット接続を確認して、もう一度お試しください。",
+    updateRefused:
+      "ダウンロードしたアップデートを検証できなかったため、何も変更していません。新しいバージョンをご自分でダウンロードしてください。",
+    updateBlocked:
+      "macOSがLapsteadの置き換えを許可しませんでした。新しいバージョンをダウンロードして、アプリケーションフォルダにドラッグしてください。",
     unreadable: "保存ファイル（layouts.json）を読み込めません。",
     badVersion: (version) => `保存ファイル（layouts.json）のバージョン（${version}）には対応していません。`,
     saveFailed: (why) => `ワークスペースを保存できませんでした：${why}`,

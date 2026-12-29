@@ -20,12 +20,18 @@ export const es: Strings = {
   arrivalsAsk: "Preguntar",
   arrivalsOff: "Nada",
   arrivalsHint: {
-    on: "Restaura el espacio de trabajo de las pantallas conectadas. Si hay varios o todavía ninguno, una notificación te pregunta.",
+    on: "Restaura el espacio de trabajo de las pantallas conectadas. Si hay varios o todavía ninguno, una notificación te pregunta. Tras el reposo, las ventanas vuelven a donde estaban.",
     ask: "Una notificación pregunta antes de restaurar. Las notificaciones deben estar permitidas en macOS.",
     off: "Conectar o desconectar pantallas no mueve ninguna ventana.",
   },
   placing: "Mover las ventanas al abrir una app",
   placingHint: "Las ventanas de las apps que abras después también van a su posición guardada.",
+  shortcut: "Atajo para restaurar las ventanas",
+  shortcutHint: "Funciona en cualquier app. Restaura el espacio de trabajo de las pantallas conectadas.",
+  shortcutHow: "Mantén pulsadas dos o más de las teclas ⌃ ⌥ ⇧ ⌘ y pulsa una letra o un número. Esc cancela.",
+  shortcutSet: "Definir atajo",
+  shortcutWaiting: "Pulsa las teclas…",
+  shortcutRemove: "Eliminar",
   login: "Abrir al iniciar sesión",
   loginHint: "Se inicia en la barra de menús sin abrir su ventana.",
   loginBlocked: "Desactivado en Ajustes del Sistema. Permite Lapstead allí.",
@@ -51,6 +57,11 @@ export const es: Strings = {
     save: "Guardar",
     savedTitle: "Espacio de trabajo {name} guardado",
     savedText: "Posiciones de ventanas guardadas: {n}. Puedes cambiar el nombre en Lapstead.",
+    backTitle: "Las ventanas están donde estaban antes del reposo",
+    askBackTitle: "¿Devolver las ventanas a donde estaban antes del reposo?",
+    askBackText: "Algunas se movieron mientras la pantalla estaba apagada.",
+    updateTitle: "Lapstead {version} está disponible",
+    updateText: "Puedes instalarla en los ajustes.",
     restore: "Restaurar",
     undo: "Deshacer",
   },
@@ -91,6 +102,21 @@ export const es: Strings = {
   access: "Permiso de Accesibilidad",
   accessOn: "Permitido. Lapstead puede detectar y mover ventanas.",
   accessOff: "No permitido. Lapstead no puede detectar ni mover ventanas.",
+  update: {
+    label: "Actualizaciones",
+    version: (now) => `Versión ${now}`,
+    latest: (now) => `La versión ${now} es la más reciente.`,
+    available: (next, now) => `La versión ${next} está disponible. Tienes la ${now}.`,
+    look: "Buscar ahora",
+    looking: "Buscando…",
+    install: "Instalar y reiniciar",
+    installing: "Instalando…",
+    installingHint: "Lapstead se reinicia cuando la nueva versión está lista. Tus espacios de trabajo no cambian.",
+    page: "Abrir página de descarga",
+    auto: "Buscar actualizaciones automáticamente",
+    autoHint: "Consulta en GitHub la versión más reciente una vez al día. Lapstead no usa internet para nada más.",
+    news: "Nueva versión",
+  },
   layoutsPanel: "Panel de espacios de trabajo",
   windowsPanel: "Panel de ventanas",
   layouts: "Espacios de trabajo",
@@ -168,6 +194,8 @@ export const es: Strings = {
     if (!p.pins.length && p.isDefault && !p.connected)
       return "Dónde van las ventanas cuando solo queda el portátil. Arrástralas o guárdalas todas como están.";
     if (!p.pins.length) return "Activa las ventanas cuya posición quieras guardar, o guárdalas todas.";
+    if (p.borrowedFrom)
+      return `Estas posiciones vienen de ${p.borrowedFrom}, que tiene pantallas similares. Lo que cambies aquí se guarda por separado.`;
     if (p.connected)
       return p.displaysMoved
         ? "Las pantallas están colocadas de otra forma en macOS. Al restaurar también cambiará eso."
@@ -293,6 +321,14 @@ export const es: Strings = {
     moveRefused: "La app no ha permitido mover la ventana.",
     notInstalled: "Esa app no está instalada.",
     loginRefused: "macOS no ha cambiado el ajuste de inicio de sesión.",
+    shortcutRefused:
+      "Ese atajo no se puede usar. Necesita dos o más de las teclas ⌃ ⌥ ⇧ ⌘, y ninguna otra app debe usarlo.",
+    updateUnreachable:
+      "No se pudo obtener la actualización de GitHub. Comprueba la conexión a internet e inténtalo de nuevo.",
+    updateRefused:
+      "No se pudo verificar la actualización descargada, así que no se cambió nada. Descarga tú la nueva versión.",
+    updateBlocked:
+      "macOS no permitió que Lapstead se reemplazara. Descarga la nueva versión y arrástrala a Aplicaciones.",
     unreadable: "No se puede leer el archivo guardado (layouts.json).",
     badVersion: (version) => `El archivo guardado (layouts.json) tiene una versión no compatible (${version}).`,
     saveFailed: (why) => `No se han podido guardar los espacios de trabajo: ${why}`,

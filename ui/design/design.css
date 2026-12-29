@@ -393,6 +393,10 @@ header:not(:has(.views)) {
   font: inherit;
   text-align: left;
 }
+.settings-button .news {
+  margin-left: auto;
+  color: var(--accent-11);
+}
 .settings-button:hover {
   color: var(--gray-12);
 }
@@ -1142,6 +1146,11 @@ header:not(:has(.views)) {
 }
 .setting > :last-child:not(.lines) {
   flex: none;
+}
+.keys {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 :is(.face, .display, .corner, .tile, .row-main, .settings-button, .monitor-name, .setup, .back, .link):focus-visible {

@@ -11,6 +11,7 @@ use core_foundation::string::{CFString, CFStringRef};
 use core_graphics::geometry::{CGPoint, CGSize};
 use lapstead_core::Rect;
 use std::ffi::c_void;
+use std::sync::LazyLock;
 
 const POINT: u32 = 1; // kAXValueCGPointType
 const SIZE: u32 = 2; // kAXValueCGSizeType
@@ -35,6 +36,20 @@ extern "C" {
     fn AXValueGetValue(value: CFTypeRef, kind: u32, out: *mut c_void) -> u8;
 }
 
+type GetWindow = unsafe extern "C" fn(el: CFTypeRef, out: *mut u32) -> i32;
+
+/// Tells the number the window server gave a window. Accessibility has no public function for it, and window
+/// managers have used this one for years. It is looked up while running, so a macOS without it costs the
+/// numbers and not the start of the app.
+static GET_WINDOW: LazyLock<Option<GetWindow>> = LazyLock::new(|| {
+    // SAFETY: the name is a valid C string, and the function by this name has had this type since it exists.
+    // A null pointer, for a name that is not there, becomes `None`.
+    unsafe {
+        let found = libc::dlsym(libc::RTLD_DEFAULT, c"_AXUIElementGetWindow".as_ptr());
+        std::mem::transmute::<*mut c_void, Option<GetWindow>>(found)
+    }
+});
+
 pub fn has_access() -> bool {
     trusted(false)
 }
@@ -43,7 +58,8 @@ pub fn has_access() -> bool {
 pub fn open_access_settings() {
     trusted(true); // Shows the system prompt, and puts the app on the list there.
     let page = "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility";
-    let _ = std::process::Command::new("open").arg(page).status();
+    // By its full path: what this app starts can use its Accessibility access.
+    let _ = std::process::Command::new("/usr/bin/open").arg(page).status();
 }
 
 fn trusted(prompt: bool) -> bool {
@@ -85,6 +101,15 @@ impl Element {
 
     pub fn exists(&self) -> bool {
         !matches!(self.get("AXRole"), Err(AxError(INVALID_ELEMENT)))
+    }
+
+    /// The number the window server gave this window, see [`GET_WINDOW`].
+    pub fn number(&self) -> Option<u32> {
+        let get_window = (*GET_WINDOW)?;
+        let mut number = 0;
+        // SAFETY: the element is valid, and `number` is only used after the call reports success.
+        let e = unsafe { get_window(self.0.as_CFTypeRef(), &mut number) };
+        (e == 0 && number != 0).then_some(number)
     }
 
     pub fn windows(&self) -> Result<Vec<Element>, AxError> {
@@ -197,5 +222,16 @@ fn rect(position: &CFType, size: &CFType) -> Result<Rect, AxError> {
         Ok(Rect::new(p.x, p.y, s.width, s.height))
     } else {
         Err(AxError(0))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// If this fails, Apple removed the function and no window has a mark any more.
+    #[test]
+    fn macos_can_tell_the_number_of_a_window() {
+        assert!(GET_WINDOW.is_some());
     }
 }

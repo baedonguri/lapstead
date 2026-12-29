@@ -1,16 +1,30 @@
 # Releasing
 
-One file is published, `Lapstead.dmg`. It runs on Apple silicon and Intel. The name never changes, so this address always gives the latest version:
+Two files are published, and both run on Apple silicon and Intel. `Lapstead.dmg` is the installer. Its name never changes, so this address always gives the latest version:
 
 https://github.com/baedonguri/lapstead/releases/latest/download/Lapstead.dmg
+
+`Lapstead-update.zip` holds the same signed app. Installed copies download it to [update themselves](decisions/0016-an-update-is-the-same-app.md). They look for this name in the release tagged `v` and the version, so keep both as they are.
 
 ## A new version
 
 1. Start `release/0.2.0` from `develop`. Change `version` in `Cargo.toml`, the only place that has it. Run `cargo check` so `Cargo.lock` follows, then commit both.
 2. Merge the branch into `main` and into `develop`.
 3. Tag the merge on `main` and push the tag: `git tag v0.2.0 && git push origin v0.2.0`.
-4. The Release workflow builds and signs the installer and adds it to a **draft** release. Nobody else sees the draft.
-5. Download the file from the draft, install it on a Mac, correct the notes, and publish.
+4. The Release workflow builds and signs the app and adds both files to a **draft** release. Nobody else sees the draft. The packages the app uses run only in the first job, which has neither the certificate nor the right to publish.
+5. Download both files from the draft and check that `codesign -dvv` names the same certificate as before. Install the app on a Mac.
+6. Rehearse the update when the code for it, the signing or this workflow changed. A version that can't update itself can't be repaired by an update.
+7. Correct the notes and publish. From then on the settings of older versions offer it.
+
+## Rehearse an update
+
+Drafts can't be downloaded without signing in, so the update comes from another repository.
+
+1. Make a public repository for the test, with a release that has the same tag as the draft and holds its `Lapstead-update.zip`.
+2. In a copy of the source, set `version` in `Cargo.toml` to a lower one, such as `0.1.9`, and `repository` to the test repository. Build it with `scripts/build-release.sh` and sign it with `scripts/sign-release.sh` and the real certificate. Never publish this app.
+3. Put it into Applications in place of an installed Lapstead that has Accessibility access. In its settings click **Check now**, then **Install and restart**.
+4. Lapstead has to restart as the new version, still have Accessibility access and show the same workspaces. The new version looks for updates in the real repository again.
+5. Make the test repository private or delete it.
 
 The licenses of everything in the app are collected by `scripts/licenses.mjs` and go into the app. Look at that list when a dependency is added: all of them allow this use now, and a new one has to.
 
@@ -21,7 +35,7 @@ Run `scripts/make-certificate.sh ~/lapstead-certificate`. It makes a certificate
 - `LAPSTEAD_CERTIFICATE`: the output of `base64 -i ~/lapstead-certificate/lapstead.p12`
 - `LAPSTEAD_CERTIFICATE_PASSWORD`: the text in `password.txt`
 
-**Keep a copy of both files, and never put them in the repository.** macOS ties Accessibility access to the certificate. With another one, everybody has to allow Lapstead again after updating.
+**Keep a copy of both files, and never put them in the repository.** macOS ties Accessibility access to the certificate. With another one, everybody has to allow Lapstead again, and installed copies refuse the update.
 
 ## Why macOS blocks the first start
 
@@ -31,7 +45,8 @@ Apple only approves ("notarizes") apps of paying members of its developer progra
 
 ```sh
 rustup target add aarch64-apple-darwin x86_64-apple-darwin
-scripts/build-release.sh
+app=$(scripts/build-release.sh | tail -1)
+scripts/sign-release.sh "$app"
 ```
 
-This makes the same installer, signed ad hoc. Don't publish it: every update would lose Accessibility access.
+This makes the same two files, signed ad hoc. Don't publish it: every update would lose Accessibility access.

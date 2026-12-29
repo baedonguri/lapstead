@@ -219,6 +219,17 @@ test("the displays in use become a layout with the first change, and stay where 
   expect(rows()[1]).toBe("LS32A70ConnectedNot saved yet");
 });
 
+test("displays like saved ones show whose positions they use, until the first change", async () => {
+  await start("another-desk");
+  check();
+  expect(rows()[1]).toBe("Home 2ConnectedNot saved yet");
+  expect([title(), primaries()[0]!.textContent]).toEqual(["Home 2", "Restore 1 window"]);
+  expect(status()).toContain("These positions come from Home");
+  await act(async () => void fireEvent.click(screen.getByRole("switch", { name: "Save position of Notion" })));
+  expect(rows()[1]).toBe("Home 2ConnectedBenQ PD2705U");
+  expect(status()).toBe("");
+});
+
 test("the list always says which displays are connected", async () => {
   const desk = fakeDesk(new URLSearchParams());
   render(<App desk={desk} />);
@@ -285,7 +296,12 @@ test("choices an older version kept in the screen are handed to the app once, be
   const setArrivals = async () => void order.push("words");
   render(<App desk={{ ...desk, ask, setArrivals }} />);
   await act(async () => {});
-  expect((await desk.ask({ type: "getState" })).state.settings).toEqual({ auto: "ask", place: false });
+  expect((await desk.ask({ type: "getState" })).state.settings).toEqual({
+    auto: "ask",
+    place: false,
+    shortcut: null,
+    updates: false,
+  });
   expect(order.indexOf("adoptSettings")).toBeLessThan(order.indexOf("words"));
   expect([localStorage.getItem("arrivals"), localStorage.getItem("placing")]).toEqual([null, null]);
 });

@@ -1,15 +1,17 @@
-//! macOS notifications, one at a time: a new one replaces the one before.
+//! macOS notifications, one at a time for each topic: a new one replaces the one before.
 
 use block2::{DynBlock, RcBlock};
-use lapstead_core::Notice;
+use lapstead_core::{Notice, Topic};
 use objc2::rc::Retained;
 use objc2::runtime::{Bool, NSObject, NSObjectProtocol, ProtocolObject};
 use objc2::{define_class, msg_send, AllocAnyThread, DefinedClass};
 use objc2_foundation::{NSArray, NSBundle, NSError, NSSet, NSString};
 use objc2_user_notifications::*;
 
-/// Identifies both the notification and its set of buttons.
-const ID: &str = "arrival";
+/// Identifies both the notification about windows and its set of buttons.
+const WINDOWS: &str = "arrival";
+/// Has no buttons.
+const UPDATE: &str = "update";
 
 type OnPress = Box<dyn Fn(Option<String>) + Send + Sync>;
 
@@ -71,7 +73,10 @@ pub fn on_press(press: impl Fn(Option<String>) + Send + Sync + 'static) {
 /// Shows a notification. macOS asks for permission the first time; after a no, nothing is shown.
 pub fn show(notice: &Notice) {
     let Some(center) = center() else { return };
-    let id = NSString::from_str(ID);
+    let id = NSString::from_str(match notice.topic {
+        Topic::Windows => WINDOWS,
+        Topic::Update => UPDATE,
+    });
     let buttons: Vec<_> = notice
         .buttons
         .iter()
@@ -83,13 +88,16 @@ pub fn show(notice: &Notice) {
             )
         })
         .collect();
-    let category = UNNotificationCategory::categoryWithIdentifier_actions_intentIdentifiers_options(
-        &id,
-        &NSArray::from_retained_slice(&buttons),
-        &NSArray::new(),
-        UNNotificationCategoryOptions::empty(),
-    );
-    center.setNotificationCategories(&NSSet::from_retained_slice(&[category]));
+    if notice.topic == Topic::Windows {
+        // This replaces every set there was, so the notification about an update must leave it alone.
+        let category = UNNotificationCategory::categoryWithIdentifier_actions_intentIdentifiers_options(
+            &id,
+            &NSArray::from_retained_slice(&buttons),
+            &NSArray::new(),
+            UNNotificationCategoryOptions::empty(),
+        );
+        center.setNotificationCategories(&NSSet::from_retained_slice(&[category]));
+    }
 
     let content = UNMutableNotificationContent::new();
     content.setTitle(&NSString::from_str(&notice.title));
@@ -105,9 +113,9 @@ pub fn show(notice: &Notice) {
     center.requestAuthorizationWithOptions_completionHandler(UNAuthorizationOptions::Alert, &add);
 }
 
-/// Takes back a notification that no longer fits.
+/// Takes back a notification about windows that no longer fits.
 pub fn clear() {
     if let Some(center) = center() {
-        center.removeDeliveredNotificationsWithIdentifiers(&NSArray::from_slice(&[&*NSString::from_str(ID)]));
+        center.removeDeliveredNotificationsWithIdentifiers(&NSArray::from_slice(&[&*NSString::from_str(WINDOWS)]));
     }
 }

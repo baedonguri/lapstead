@@ -13,8 +13,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run format:check
@@ -30,15 +30,15 @@ jobs:
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: cargo test -p lapstead-core -p lapstead-store
 
   # One build for every Mac, the way it is released.
   app:
     runs-on: macos-26
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22, cache: npm }
       - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
       - run: npm ci
@@ -46,13 +46,16 @@ jobs:
       - name: Sign it and check that it allows the oldest supported macOS
         run: |
           app="target/universal-apple-darwin/release/bundle/macos/Lapstead Dev.app"
-          codesign --force --sign - "$app"
+          scripts/sign-release.sh "$app"
           oldest=$(node -p 'require("./src-tauri/tauri.conf.json").bundle.macOS.minimumSystemVersion')
           test "$(otool -arch all -l "$app/Contents/MacOS/lapstead" | awk '$1 == "minos" { print $2 }' | uniq)" = "$oldest"
           ditto -c -k --keepParent "$app" app.zip
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: app, path: app.zip }
+      - run: cargo test -p lapstead
       - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test -p lapstead-mac
+      - run: scripts/check-update.sh
 
   # GitHub has no macOS 14 any more, and the app has not been tried there yet.
   launch:
@@ -63,8 +66,8 @@ jobs:
         os: [macos-15, macos-15-intel, macos-26, macos-26-intel, xcode-27] # xcode-27 runs macOS 27
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: app }
       - run: ditto -x -k app.zip app
       - run: scripts/check-launch.sh "$PWD/app/Lapstead Dev.app"

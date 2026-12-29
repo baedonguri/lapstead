@@ -36,6 +36,13 @@ export type Arrivals = {
   save: string;
   savedTitle: string;
   savedText: string;
+  /** After sleeping. */
+  backTitle: string;
+  askBackTitle: string;
+  askBackText: string;
+  /** `{version}` to fill in. */
+  updateTitle: string;
+  updateText: string;
   restore: string;
   undo: string;
 };
@@ -58,6 +65,11 @@ export interface Desk {
   /** Something an `img` can show, or null when the app is not installed. */
   appIcon(bundleId: string): Promise<string | null>;
   openAccessSettings(): Promise<void>;
+  /** Asks for the newest version. The state names it when it is newer than this one. */
+  lookForUpdate(): Promise<Reply>;
+  /** Installs the version named in the state and restarts, so an answer means that there is none. */
+  installUpdate(): Promise<Reply>;
+  openDownloadPage(): Promise<void>;
   restart(): Promise<void>;
   /** Called when windows or monitors change on their own. Returns a function that stops it. */
   onState(listener: (state: AppState) => void): () => void;

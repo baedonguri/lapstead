@@ -11,6 +11,7 @@ const office: LayoutView = {
   openApps: false,
   isDefault: false,
   saved: true,
+  borrowedFrom: null,
   connected: false,
   displaysMoved: false,
   monitors: [],

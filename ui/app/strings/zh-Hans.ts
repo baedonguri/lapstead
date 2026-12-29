@@ -17,12 +17,18 @@ export const zhHans: Strings = {
   arrivalsAsk: "先询问",
   arrivalsOff: "关闭",
   arrivalsHint: {
-    on: "恢复与已连接显示器相符的工作区。如果有多个相符或还没有工作区，会通过通知询问。",
+    on: "恢复与已连接显示器相符的工作区。如果有多个相符或还没有工作区，会通过通知询问。从睡眠中唤醒后，窗口会回到之前的位置。",
     ask: "恢复工作区前会通过通知询问。需要在 macOS 中允许通知。",
     off: "连接或断开显示器时，不会移动任何窗口。",
   },
   placing: "打开 App 时移动窗口",
   placingHint: "之后打开的 App，其窗口也会移到保存的位置。",
+  shortcut: "恢复窗口的快捷键",
+  shortcutHint: "在任何 App 中都可使用，恢复当前所连显示器的工作区。",
+  shortcutHow: "按住 ⌃ ⌥ ⇧ ⌘ 中的至少两个，再按一个字母或数字键。按 Esc 取消。",
+  shortcutSet: "设置快捷键",
+  shortcutWaiting: "请按下按键…",
+  shortcutRemove: "移除",
   login: "登录时打开",
   loginHint: "在菜单栏中启动，不打开窗口。",
   loginBlocked: "已在“系统设置”中关闭。请在那里允许 Lapstead。",
@@ -48,6 +54,11 @@ export const zhHans: Strings = {
     save: "保存",
     savedTitle: "已保存工作区“{name}”",
     savedText: "已保存 {n} 个窗口的位置。可以在 Lapstead 中更改名称。",
+    backTitle: "窗口已回到睡眠前的位置",
+    askBackTitle: "要将窗口移回睡眠前的位置吗？",
+    askBackText: "显示器关闭期间，有些窗口的位置发生了变化。",
+    updateTitle: "Lapstead {version} 已发布",
+    updateText: "可以在设置中安装。",
     restore: "恢复",
     undo: "撤销",
   },
@@ -84,6 +95,21 @@ export const zhHans: Strings = {
   access: "“辅助功能”权限",
   accessOn: "已允许。Lapstead 可以检测和移动窗口。",
   accessOff: "未允许。Lapstead 无法检测或移动窗口。",
+  update: {
+    label: "更新",
+    version: (now) => `版本 ${now}`,
+    latest: (now) => `版本 ${now} 已是最新版本。`,
+    available: (next, now) => `有新版本 ${next}。当前版本为 ${now}。`,
+    look: "立即检查",
+    looking: "正在检查…",
+    install: "安装并重新启动",
+    installing: "正在安装…",
+    installingHint: "新版本准备好后，Lapstead 会重新启动。你的工作区保持不变。",
+    page: "打开下载页面",
+    auto: "自动检查更新",
+    autoHint: "每天向 GitHub 查询一次最新版本。除此之外，Lapstead 不使用互联网。",
+    news: "有可用更新",
+  },
   layoutsPanel: "工作区面板",
   windowsPanel: "窗口面板",
   layouts: "工作区",
@@ -154,6 +180,7 @@ export const zhHans: Strings = {
     if (!p.pins.length && p.isDefault && !p.connected)
       return "只使用笔记本时的窗口位置。请拖移窗口，或按现在的样子全部保存。";
     if (!p.pins.length) return "打开要保存位置的窗口的开关，或全部保存。";
+    if (p.borrowedFrom) return `这些位置来自显示器相似的工作区“${p.borrowedFrom}”。在这里所做的更改会单独保存。`;
     if (p.connected) return p.displaysMoved ? "macOS 中的显示器排列与保存的不同。恢复时会一并更改。" : "";
     const when = missing.length ? `连接 ${missing.join("、")} 后，` : "断开其他显示器后，";
     return {
@@ -274,6 +301,10 @@ export const zhHans: Strings = {
     moveRefused: "该 App 不允许移动窗口。",
     notInstalled: "该 App 尚未安装。",
     loginRefused: "macOS 未能更改登录设置。",
+    shortcutRefused: "无法使用此快捷键。它需要包含 ⌃ ⌥ ⇧ ⌘ 中的至少两个，并且没有被其他 App 使用。",
+    updateUnreachable: "无法从 GitHub 获取更新。请检查网络连接，然后重试。",
+    updateRefused: "无法验证下载的更新，因此未作任何更改。请自行下载新版本。",
+    updateBlocked: "macOS 不允许 Lapstead 替换自身。请下载新版本，并将其拖到“应用程序”文件夹。",
     unreadable: "无法读取保存文件（layouts.json）。",
     badVersion: (version) => `不支持此保存文件（layouts.json）的版本（${version}）。`,
     saveFailed: (why) => `无法保存工作区：${why}`,

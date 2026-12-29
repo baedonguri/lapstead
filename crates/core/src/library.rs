@@ -1,6 +1,7 @@
 //! What is saved, the layouts and the settings, and the one way to change either.
 
-use crate::{Error, Layout, LayoutStore, Settings, SettingsStore};
+use crate::{Error, Layout, LayoutStore, PinId, Settings, SettingsStore, WindowMark};
+use std::collections::HashMap;
 
 /// Memory and the store never disagree: a change is written first, and memory follows only if that worked.
 pub(crate) struct Library<S> {
@@ -10,13 +11,17 @@ pub(crate) struct Library<S> {
     error: Option<Error>,
     /// `None` while the person has not chosen anything.
     settings: Option<Settings>,
+    /// The window each pin stood for when it was last seen, so it is found again after a restart.
+    marks: HashMap<PinId, WindowMark>,
 }
 
 impl<S: LayoutStore + SettingsStore> Library<S> {
     pub fn open(mut store: S) -> Self {
         // Settings that can't be read count as not chosen. Two choices are not worth refusing to start for.
         let settings = store.load_settings().ok().flatten();
-        let mut library = Self { store, layouts: vec![], error: None, settings };
+        // Without the marks windows are recognized by their titles.
+        let marks = store.load_marks().unwrap_or_default();
+        let mut library = Self { store, layouts: vec![], error: None, settings, marks };
         library.load();
         library
     }
@@ -30,7 +35,7 @@ impl<S: LayoutStore + SettingsStore> Library<S> {
 
 impl<S> Library<S> {
     pub fn settings(&self) -> Settings {
-        self.settings.unwrap_or_default()
+        self.settings.clone().unwrap_or_default()
     }
 
     pub fn has_settings(&self) -> bool {
@@ -68,5 +73,28 @@ impl<S: LayoutStore> Library<S> {
         self.store.save(&layouts)?;
         self.layouts = layouts;
         Ok(())
+    }
+
+    pub fn marks(&self) -> &HashMap<PinId, WindowMark> {
+        &self.marks
+    }
+
+    /// Takes over the marks of the windows on screen, and drops those of pins that are gone. A pin that is
+    /// not in `seen` keeps its mark, because its window may only be out of sight.
+    pub fn remember(&mut self, seen: &HashMap<PinId, Option<WindowMark>>) {
+        if self.error.is_some() {
+            return; // Without the layouts every pin would look gone.
+        }
+        let pins = self.layouts.iter().flat_map(|l| &l.pins);
+        let marks: HashMap<PinId, WindowMark> = pins
+            .filter_map(|pin| {
+                let mark = seen.get(&pin.id).map_or_else(|| self.marks.get(&pin.id), Option::as_ref)?;
+                Some((pin.id.clone(), mark.clone()))
+            })
+            .collect();
+        // Nobody asked for this, so a failure is not reported. The next look tries again.
+        if marks != self.marks && self.store.save_marks(&marks).is_ok() {
+            self.marks = marks;
+        }
     }
 }

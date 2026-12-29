@@ -3,6 +3,7 @@ import type { Desk } from "./desk";
 export type { Arrivals, Desk, Reply } from "./desk";
 export type { Request } from "./types/Request";
 export type { Settings } from "./types/Settings";
+export type { Shortcut } from "./types/Shortcut";
 export type { AppState } from "./types/AppState";
 export type { DeskError } from "./types/DeskError";
 export type { Look } from "./types/Look";
@@ -12,6 +13,7 @@ export type { MonitorView } from "./types/MonitorView";
 export type { OpenView } from "./types/OpenView";
 export type { LayoutView } from "./types/LayoutView";
 export type { Rect } from "./types/Rect";
+export type { Version } from "./types/Version";
 export type { Status } from "./types/Status";
 
 /** The real desk inside the app, sample data in a plain browser. */

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Desk, Settings } from "../bridge";
+import type { Desk, Settings, Shortcut } from "../bridge";
 import { languages, strings, systemLanguage } from "./strings";
 import type { useDesk } from "./useDesk";
 
@@ -31,7 +31,12 @@ function useSetting<N extends Name>(name: N): [Value<N>, (value: string) => void
 function oldChoices(): Settings | null {
   const [auto, placing] = [localStorage.getItem("arrivals"), localStorage.getItem("placing")];
   if (auto === null && placing === null) return null;
-  return { auto: auto === "ask" || auto === "off" ? auto : "on", place: placing !== "off" };
+  return {
+    auto: auto === "ask" || auto === "off" ? auto : "on",
+    place: placing !== "off",
+    shortcut: null,
+    updates: false,
+  };
 }
 
 /**
@@ -55,9 +60,12 @@ export function useSettings(desk: Desk, { state, run }: ReturnType<typeof useDes
     });
   }, [desk, run]);
   // Nothing is shown before the first state, so this default is never seen.
-  const chosen: Settings = state?.settings ?? { auto: "on", place: true };
-  const choose = (next: Partial<Settings>) =>
-    void run(desk.ask({ type: "setSettings", settings: { ...chosen, ...next } }));
+  const chosen: Settings = state?.settings ?? { auto: "on", place: true, shortcut: null, updates: false };
+  const choose = (next: Partial<Settings>) => {
+    const request = desk.ask({ type: "setSettings", settings: { ...chosen, ...next } });
+    void run(request);
+    return request;
+  };
   const [systemDark, setSystemDark] = useState(() => matchMedia("(prefers-color-scheme: dark)").matches);
   useEffect(() => {
     const query = matchMedia("(prefers-color-scheme: dark)");
@@ -83,9 +91,14 @@ export function useSettings(desk: Desk, { state, run }: ReturnType<typeof useDes
     /** The choices are with the app, and anything from an older version was handed over. */
     ready,
     arrivals: chosen.auto,
-    setArrivals: (auto: string) => choose({ auto: auto as Settings["auto"] }),
+    setArrivals: (auto: string) => void choose({ auto: auto as Settings["auto"] }),
     placing: chosen.place,
-    setPlacing: (place: boolean) => choose({ place }),
+    setPlacing: (place: boolean) => void choose({ place }),
+    shortcut: chosen.shortcut,
+    /** Fails when the shortcut can't be used. */
+    setShortcut: (shortcut: Shortcut | null) => choose({ shortcut }),
+    updates: chosen.updates,
+    setUpdates: (updates: boolean) => void choose({ updates }),
     setUnpinned: (on: boolean) => setUnpinned(on ? "on" : "off"),
   };
 }

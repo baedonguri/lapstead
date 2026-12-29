@@ -20,12 +20,18 @@ export const de: Strings = {
   arrivalsAsk: "Fragen",
   arrivalsOff: "Aus",
   arrivalsHint: {
-    on: "Stellt den Arbeitsbereich für die verbundenen Displays wieder her. Passen mehrere oder gibt es noch keinen, fragt eine Mitteilung.",
+    on: "Stellt den Arbeitsbereich für die verbundenen Displays wieder her. Passen mehrere oder gibt es noch keinen, fragt eine Mitteilung. Nach dem Ruhezustand kommen Fenster dorthin zurück, wo sie vorher waren.",
     ask: "Eine Mitteilung fragt vor dem Wiederherstellen. Mitteilungen müssen in macOS erlaubt sein.",
     off: "Beim Verbinden oder Trennen von Displays werden keine Fenster bewegt.",
   },
   placing: "Fenster beim Öffnen einer App bewegen",
   placingHint: "Auch Fenster von Apps, die du später öffnest, kommen an ihre gesicherte Position.",
+  shortcut: "Kurzbefehl zum Wiederherstellen",
+  shortcutHint: "Funktioniert in jeder App. Stellt den Arbeitsbereich für die verbundenen Displays wieder her.",
+  shortcutHow: "Halte mindestens zwei der Tasten ⌃ ⌥ ⇧ ⌘ und drücke einen Buchstaben oder eine Zahl. Esc bricht ab.",
+  shortcutSet: "Kurzbefehl festlegen",
+  shortcutWaiting: "Tasten drücken …",
+  shortcutRemove: "Entfernen",
   login: "Bei der Anmeldung öffnen",
   loginHint: "Startet in der Menüleiste, ohne ein Fenster zu öffnen.",
   loginBlocked: "In den Systemeinstellungen ausgeschaltet. Erlaube Lapstead dort.",
@@ -51,6 +57,11 @@ export const de: Strings = {
     save: "Sichern",
     savedTitle: "Arbeitsbereich „{name}“ gesichert",
     savedText: "Gesicherte Fensterpositionen: {n}. Den Namen kannst du in Lapstead ändern.",
+    backTitle: "Fenster sind wieder dort, wo sie vor dem Ruhezustand waren",
+    askBackTitle: "Fenster dorthin zurückbewegen, wo sie vor dem Ruhezustand waren?",
+    askBackText: "Einige haben sich bewegt, während das Display aus war.",
+    updateTitle: "Lapstead {version} ist verfügbar",
+    updateText: "Du kannst es in den Einstellungen installieren.",
     restore: "Wiederherstellen",
     undo: "Widerrufen",
   },
@@ -91,6 +102,21 @@ export const de: Strings = {
   access: "Erlaubnis für Bedienungshilfen",
   accessOn: "Erlaubt. Lapstead kann Fenster erkennen und bewegen.",
   accessOff: "Nicht erlaubt. Lapstead kann Fenster weder erkennen noch bewegen.",
+  update: {
+    label: "Updates",
+    version: (now) => `Version ${now}`,
+    latest: (now) => `Version ${now} ist die neueste Version.`,
+    available: (next, now) => `Version ${next} ist verfügbar. Du hast ${now}.`,
+    look: "Jetzt suchen",
+    looking: "Suche läuft…",
+    install: "Installieren und neu starten",
+    installing: "Wird installiert…",
+    installingHint: "Lapstead startet neu, sobald die neue Version bereit ist. Deine Arbeitsbereiche bleiben erhalten.",
+    page: "Downloadseite öffnen",
+    auto: "Automatisch nach Updates suchen",
+    autoHint: "Fragt GitHub einmal am Tag nach der neuesten Version. Sonst nutzt Lapstead das Internet nicht.",
+    news: "Neue Version",
+  },
   layoutsPanel: "Bereich mit Arbeitsbereichen",
   windowsPanel: "Bereich mit Fenstern",
   layouts: "Arbeitsbereiche",
@@ -166,6 +192,8 @@ export const de: Strings = {
     if (!p.pins.length && p.isDefault && !p.connected)
       return "So liegen die Fenster, wenn nur der Laptop da ist. Ziehe sie an ihren Platz oder sichere alle, wie sie sind.";
     if (!p.pins.length) return "Schalte die Fenster ein, deren Position du sichern möchtest, oder sichere alle.";
+    if (p.borrowedFrom)
+      return `Diese Positionen stammen aus „${p.borrowedFrom}“ mit ähnlichen Displays. Änderungen hier werden getrennt gesichert.`;
     if (p.connected)
       return p.displaysMoved
         ? "Die Displays sind in macOS anders angeordnet. Beim Wiederherstellen ändert sich auch das."
@@ -292,6 +320,14 @@ export const de: Strings = {
     moveRefused: "Die App lässt nicht zu, dass das Fenster bewegt wird.",
     notInstalled: "Diese App ist nicht installiert.",
     loginRefused: "macOS hat die Einstellung für die Anmeldung nicht geändert.",
+    shortcutRefused:
+      "Dieser Kurzbefehl ist nicht möglich. Er braucht mindestens zwei der Tasten ⌃ ⌥ ⇧ ⌘, und keine andere App darf ihn verwenden.",
+    updateUnreachable:
+      "Das Update konnte nicht von GitHub geladen werden. Prüfe die Internetverbindung und versuche es erneut.",
+    updateRefused:
+      "Das geladene Update konnte nicht überprüft werden, daher wurde nichts geändert. Lade die neue Version selbst.",
+    updateBlocked:
+      "macOS hat nicht zugelassen, dass Lapstead sich ersetzt. Lade die neue Version und bewege sie in den Ordner „Programme“.",
     unreadable: "Die gesicherten Daten (layouts.json) können nicht gelesen werden.",
     badVersion: (version) =>
       `Die gesicherten Daten (layouts.json) haben eine Version, die nicht unterstützt wird (${version}).`,

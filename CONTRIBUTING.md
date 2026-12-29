@@ -4,7 +4,7 @@ Bug reports, corrections of a translation and small fixes are welcome right away
 
 ## Set up
 
-To work on the interface, on any system, run `npm ci && npm run dev` and open http://localhost:5173. It uses sample data and never touches your windows. Add `?no-access`, `?store-error`, `?guess`, `?new-displays` or `?empty` to see those states.
+To work on the interface, on any system, run `npm ci && npm run dev` and open http://localhost:5173. It uses sample data and never touches your windows. Add `?no-access`, `?store-error`, `?guess`, `?new-displays`, `?another-desk`, `?update` or `?empty` to see those states.
 
 To build the app you need a Mac with [Rust](https://rustup.rs) 1.92, [Node.js](https://nodejs.org) 22 and the Xcode command line tools:
 
@@ -27,6 +27,8 @@ The repository follows git flow:
 - `release/…` starts from `develop` when a version is ready, and `hotfix/…` from `main` when a released one needs a repair. Both go into `main` and `develop`.
 
 Merge with a merge commit, not by squashing, so the commits of a branch stay together.
+
+Titles of commits and pull requests follow [Conventional Commits](https://www.conventionalcommits.org): a type, a colon and what the change does, such as `fix: keep windows on their display`. The types are `feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `build`, `ci` and `chore`. Add `(website)` after the type for a change to the website alone. Merge commits keep the title git gives them. `scripts/check-titles.sh origin/develop` checks the commits of your branch, and GitHub checks the pull request too.
 
 ## Before a pull request
 
@@ -68,6 +70,7 @@ cargo clippy --workspace --all-targets -- -D warnings   # needs macOS
 
 ## Good to know
 
+- Coding agents start with [AGENTS.md](AGENTS.md), a summary of this page. Change both when a rule there changes.
 - Be kind: the [code of conduct](CODE_OF_CONDUCT.md) is short.
 - A security problem doesn't belong in an issue, see [SECURITY.md](SECURITY.md).
 - What you contribute is published under the [MIT license](LICENSE), like the rest.

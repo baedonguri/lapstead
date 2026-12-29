@@ -1,0 +1,24 @@
+# Looks for known holes in the packages, every week and when they change. See SECURITY.md.
+name: Security
+on:
+  schedule:
+    - cron: "23 3 * * 1"
+  pull_request:
+    paths: ["**/Cargo.lock", "**/package-lock.json", .github/workflows/security.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: cargo install cargo-audit --version 0.23.0 --locked
+      - run: cargo audit
+      - run: npm audit
+        if: ${{ !cancelled() }}
+      - run: npm audit
+        if: ${{ !cancelled() }}
+        working-directory: website

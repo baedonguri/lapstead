@@ -17,12 +17,18 @@ export const ko: Strings = {
   arrivalsAsk: "먼저 묻기",
   arrivalsOff: "끔",
   arrivalsHint: {
-    on: "그때 연결된 디스플레이에 맞는 작업 공간을 복원합니다. 맞는 작업 공간이 여러 개이거나 아직 없으면 알림으로 묻습니다.",
+    on: "그때 연결된 디스플레이에 맞는 작업 공간을 복원합니다. 맞는 작업 공간이 여러 개이거나 아직 없으면 알림으로 묻습니다. 잠자기에서 깨어나면 창을 그 전 위치로 되돌립니다.",
     ask: "작업 공간을 복원하기 전에 알림으로 묻습니다. macOS 설정에서 알림을 허용해야 합니다.",
     off: "디스플레이를 연결하거나 분리해도 창을 이동하지 않습니다.",
   },
   placing: "앱을 열 때 창 이동",
   placingHint: "나중에 여는 앱의 창도 저장된 위치로 이동합니다.",
+  shortcut: "창 복원 단축키",
+  shortcutHint: "어떤 앱을 쓰고 있든 누르면 연결된 디스플레이의 작업 공간을 복원합니다.",
+  shortcutHow: "⌃ ⌥ ⇧ ⌘ 중 두 개 이상을 누른 채 글자나 숫자 키를 누르세요. Esc를 누르면 취소됩니다.",
+  shortcutSet: "단축키 설정",
+  shortcutWaiting: "키를 누르세요…",
+  shortcutRemove: "제거",
   login: "로그인 시 자동 실행",
   loginHint: "창을 열지 않고 메뉴 막대에서 실행됩니다.",
   loginBlocked: "시스템 설정에서 꺼져 있습니다. 시스템 설정에서 Lapstead를 허용하세요.",
@@ -48,6 +54,11 @@ export const ko: Strings = {
     save: "저장",
     savedTitle: "'{name}' 작업 공간을 저장했습니다",
     savedText: "창 {n}개의 위치를 저장했습니다. 이름은 Lapstead에서 변경할 수 있습니다.",
+    backTitle: "창을 잠자기 전 위치로 되돌렸습니다",
+    askBackTitle: "창을 잠자기 전 위치로 되돌릴까요?",
+    askBackText: "디스플레이가 꺼진 동안 위치가 바뀐 창이 있습니다.",
+    updateTitle: "Lapstead {version} 버전이 나왔습니다",
+    updateText: "설정에서 설치할 수 있습니다.",
     restore: "복원",
     undo: "실행 취소",
   },
@@ -88,6 +99,21 @@ export const ko: Strings = {
   access: "손쉬운 사용 권한",
   accessOn: "허용됨. 창을 감지하고 이동할 수 있습니다.",
   accessOff: "허용되지 않음. 창을 감지하거나 이동할 수 없습니다.",
+  update: {
+    label: "업데이트",
+    version: (now) => `${now} 버전`,
+    latest: (now) => `최신 버전(${now})을 사용하고 있습니다.`,
+    available: (next, now) => `${next} 버전이 나왔습니다. 지금은 ${now} 버전입니다.`,
+    look: "지금 확인",
+    looking: "확인 중…",
+    install: "설치 후 재시작",
+    installing: "설치 중…",
+    installingHint: "새 버전이 준비되면 Lapstead가 다시 시작됩니다. 저장한 작업 공간은 그대로 유지됩니다.",
+    page: "다운로드 페이지 열기",
+    auto: "자동으로 업데이트 확인",
+    autoHint: "하루에 한 번 GitHub에서 최신 버전을 확인합니다. 그 밖에는 인터넷을 사용하지 않습니다.",
+    news: "업데이트 있음",
+  },
   layoutsPanel: "작업 공간 패널",
   windowsPanel: "창 패널",
   layouts: "작업 공간",
@@ -158,6 +184,8 @@ export const ko: Strings = {
     if (!p.pins.length && p.isDefault && !p.connected)
       return "노트북만 쓸 때의 창 위치입니다. 창을 끌어 놓거나, 이대로 모두 저장하세요.";
     if (!p.pins.length) return "위치를 저장할 창을 켜거나, 지금 그대로 모두 저장하세요.";
+    if (p.borrowedFrom)
+      return `디스플레이 구성이 비슷한 '${p.borrowedFrom}' 작업 공간의 위치를 사용합니다. 여기서 바꾸면 따로 저장됩니다.`;
     if (p.connected)
       return p.displaysMoved ? "맥의 디스플레이 정렬이 저장된 것과 다릅니다. 복원하면 함께 바뀝니다." : "";
     const when = missing.length ? `${missing.join(", ")} 디스플레이를 연결하면` : "다른 디스플레이를 분리하면";
@@ -280,6 +308,12 @@ export const ko: Strings = {
     moveRefused: "앱에서 창 이동을 허용하지 않습니다.",
     notInstalled: "설치되지 않은 앱입니다.",
     loginRefused: "macOS에서 로그인 설정을 변경하지 못했습니다.",
+    shortcutRefused:
+      "사용할 수 없는 단축키입니다. ⌃ ⌥ ⇧ ⌘ 중 두 개 이상이 필요하고, 다른 앱이 쓰고 있지 않아야 합니다.",
+    updateUnreachable: "GitHub에서 업데이트를 가져올 수 없습니다. 인터넷 연결을 확인하고 다시 시도하세요.",
+    updateRefused: "다운로드한 업데이트를 검증할 수 없어 아무것도 바꾸지 않았습니다. 새 버전을 직접 다운로드하세요.",
+    updateBlocked:
+      "macOS가 Lapstead의 교체를 허용하지 않았습니다. 새 버전을 다운로드해 응용 프로그램 폴더로 드래그하세요.",
     unreadable: "저장 파일(layouts.json)을 읽을 수 없습니다.",
     badVersion: (version) => `저장 파일(layouts.json)이 지원하지 않는 버전(${version})입니다.`,
     saveFailed: (why) => `작업 공간을 저장하지 못했습니다: ${why}`,

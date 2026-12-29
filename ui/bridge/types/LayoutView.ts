@@ -14,6 +14,10 @@ isDefault: boolean,
  */
 saved: boolean, 
 /**
+ * The name of the saved layout whose positions this one shows, as long as it is not saved itself.
+ */
+borrowedFrom: string | null, 
+/**
  * The monitors of this layout are the ones connected now.
  */
 connected: boolean, monitors: Array<MonitorView>, 

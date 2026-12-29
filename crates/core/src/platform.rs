@@ -1,14 +1,23 @@
 //! What the app asks of the system it runs on besides windows and displays: notifications,
-//! opening at login, app icons and what the system reports by itself.
+//! opening at login, app icons, updates and what the system reports by itself.
 
-use crate::{Desktop, Error};
+use crate::{Desktop, Error, Power, Version};
 
-/// A notification. A new one replaces the one before.
+/// What a notification is about.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum Topic {
+    #[default]
+    Windows,
+    Update,
+}
+
+/// A notification. A new one replaces the one before about the same topic.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Notice {
+    pub topic: Topic,
     pub title: String,
     pub body: String,
-    /// Id and label. A press reports the id.
+    /// Id and label. A press reports the id. Only for windows.
     pub buttons: Vec<(String, String)>,
 }
 
@@ -17,10 +26,14 @@ pub struct Notice {
 pub enum Signal {
     /// A display came, went or changed. Often several times for one cable.
     DisplaysChanged,
+    /// The displays or the computer sleep or wake up. Any of these can come twice, or not at all.
+    Power(Power),
     /// An app started, named by its bundle ID.
     AppStarted(String),
     /// The id of a pressed button of a notification, or `None` for a click on the notification itself.
     NoticePressed(Option<String>),
+    /// The keys of [`Desktop::listen_for`] were pressed.
+    ShortcutPressed,
 }
 
 /// One system Lapstead runs on. A crate next to `crates/mac` implements it for another one, and
@@ -37,7 +50,7 @@ pub trait Platform: Send + Sync + 'static {
 
     /// Shows a notification. Nothing is shown where the person does not allow notifications.
     fn show_notice(&self, notice: &Notice);
-    /// Takes back a notification that no longer fits.
+    /// Takes back a notification about windows that no longer fits.
     fn clear_notice(&self);
 
     /// Call it on the main thread while the app starts. Whether the system started the app at login, not the person.
@@ -52,4 +65,12 @@ pub trait Platform: Send + Sync + 'static {
 
     /// The icon of an installed app as a PNG.
     fn app_icon(&self, bundle_id: &str) -> Option<Vec<u8>>;
+
+    /// Asks for the newest released version. Uses the network, so never call it on a thread others wait for.
+    fn newest_version(&self) -> Result<Version, Error>;
+    /// Downloads a version, checks that it comes from the maker of this app, and puts it in the place of this
+    /// app, which has to restart then. After a failure this app is still there. Takes as long as the download.
+    fn install(&self, version: Version) -> Result<(), Error>;
+    /// Opens the page where the person can download the app.
+    fn open_download_page(&self);
 }

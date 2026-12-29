@@ -40,10 +40,11 @@ impl Patience {
 }
 
 impl<D: Desktop, S: LayoutStore> App<D, S> {
-    /// Whether to offer a layout for the connected displays. A laptop on its own is no place to remember.
+    /// Whether to offer a layout for the connected displays. A laptop on its own is no place to remember,
+    /// and with borrowed positions there is one that works already.
     pub fn is_unknown(&self) -> bool {
         self.sight.has_access()
-            && self.unsaved().is_some()
+            && self.unsaved().is_some_and(|l| l.pins.is_empty())
             && !self.session.asked.iter().any(|m| same_setup(m, self.sight.monitors()))
     }
 
@@ -56,7 +57,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     /// switching desktops changes those.
     pub fn windows_moved(&mut self) -> bool {
         self.refresh();
-        let now: Vec<_> = self.sight.windows().iter().map(|w| (w.id, w.frame)).collect();
+        let now = self.sight.frames();
         let before = std::mem::replace(&mut self.session.looked, now);
         self.session.looked.iter().any(|(id, frame)| before.iter().any(|(old, was)| old == id && was != frame))
     }

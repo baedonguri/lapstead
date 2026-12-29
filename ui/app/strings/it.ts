@@ -21,12 +21,18 @@ export const it: Strings = {
   arrivalsAsk: "Chiedi",
   arrivalsOff: "Niente",
   arrivalsHint: {
-    on: "Ripristina l’area di lavoro dei monitor collegati. Se ce n’è più di una o ancora nessuna, una notifica ti chiede cosa fare.",
+    on: "Ripristina l’area di lavoro dei monitor collegati. Se ce n’è più di una o ancora nessuna, una notifica ti chiede cosa fare. Dopo lo stop, le finestre tornano dov’erano prima.",
     ask: "Una notifica chiede prima di ripristinare. Le notifiche devono essere consentite in macOS.",
     off: "Collegare o scollegare i monitor non sposta nessuna finestra.",
   },
   placing: "Sposta le finestre quando si apre un’app",
   placingHint: "Anche le finestre delle app che apri in seguito vanno nella posizione salvata.",
+  shortcut: "Abbreviazione per ripristinare le finestre",
+  shortcutHint: "Funziona in qualsiasi app. Ripristina l’area di lavoro dei monitor collegati.",
+  shortcutHow: "Tieni premuti almeno due tasti tra ⌃ ⌥ ⇧ ⌘ e premi una lettera o un numero. Esc annulla.",
+  shortcutSet: "Imposta abbreviazione",
+  shortcutWaiting: "Premi i tasti…",
+  shortcutRemove: "Rimuovi",
   login: "Apri al login",
   loginHint: "Si avvia nella barra dei menu senza aprire la finestra.",
   loginBlocked: "Disattivato in Impostazioni di Sistema. Consenti lì Lapstead.",
@@ -52,6 +58,11 @@ export const it: Strings = {
     save: "Salva",
     savedTitle: "Area di lavoro {name} salvata",
     savedText: "Posizioni di finestre salvate: {n}. Puoi cambiare il nome in Lapstead.",
+    backTitle: "Le finestre sono di nuovo dov’erano prima dello stop",
+    askBackTitle: "Rimettere le finestre dov’erano prima dello stop?",
+    askBackText: "Alcune si sono spostate mentre il monitor era spento.",
+    updateTitle: "Lapstead {version} è disponibile",
+    updateText: "Puoi installarlo nelle impostazioni.",
     restore: "Ripristina",
     undo: "Annulla",
   },
@@ -92,6 +103,21 @@ export const it: Strings = {
   access: "Permesso Accessibilità",
   accessOn: "Consentito. Lapstead può rilevare e spostare le finestre.",
   accessOff: "Non consentito. Lapstead non può rilevare né spostare le finestre.",
+  update: {
+    label: "Aggiornamenti",
+    version: (now) => `Versione ${now}`,
+    latest: (now) => `La versione ${now} è la più recente.`,
+    available: (next, now) => `È disponibile la versione ${next}. Hai la ${now}.`,
+    look: "Cerca ora",
+    looking: "Ricerca…",
+    install: "Installa e riavvia",
+    installing: "Installazione…",
+    installingHint: "Lapstead si riavvia quando la nuova versione è pronta. Le tue aree di lavoro restano come sono.",
+    page: "Apri pagina di download",
+    auto: "Cerca aggiornamenti automaticamente",
+    autoHint: "Chiede a GitHub la versione più recente una volta al giorno. Lapstead non usa internet per nient’altro.",
+    news: "Nuova versione",
+  },
   layoutsPanel: "Pannello delle aree di lavoro",
   windowsPanel: "Pannello delle finestre",
   layouts: "Aree di lavoro",
@@ -169,6 +195,8 @@ export const it: Strings = {
     if (!p.pins.length && p.isDefault && !p.connected)
       return "Dove vanno le finestre quando resta solo il portatile. Trascinale, oppure salvale tutte così come sono.";
     if (!p.pins.length) return "Attiva le finestre di cui vuoi salvare la posizione, oppure salvale tutte.";
+    if (p.borrowedFrom)
+      return `Queste posizioni vengono da ${p.borrowedFrom}, che ha monitor simili. Le modifiche fatte qui vengono salvate a parte.`;
     if (p.connected)
       return p.displaysMoved ? "In macOS i monitor sono disposti diversamente. Il ripristino cambia anche questo." : "";
     const when = missing.length ? `Collega ${missing.join(", ")}` : "Scollega gli altri monitor";
@@ -292,6 +320,13 @@ export const it: Strings = {
     moveRefused: "L’app non ha permesso di spostare la finestra.",
     notInstalled: "Questa app non è installata.",
     loginRefused: "macOS non ha modificato l’impostazione di login.",
+    shortcutRefused:
+      "Questa abbreviazione non si può usare. Servono almeno due tasti tra ⌃ ⌥ ⇧ ⌘ e nessun’altra app deve usarla.",
+    updateUnreachable: "Impossibile ottenere l’aggiornamento da GitHub. Controlla la connessione a internet e riprova.",
+    updateRefused:
+      "Impossibile verificare l’aggiornamento scaricato, quindi non è cambiato nulla. Scarica tu la nuova versione.",
+    updateBlocked:
+      "macOS non ha permesso a Lapstead di sostituirsi. Scarica la nuova versione e trascinala in Applicazioni.",
     unreadable: "Impossibile leggere il file salvato (layouts.json).",
     badVersion: (version) => `Il file salvato (layouts.json) ha una versione non supportata (${version}).`,
     saveFailed: (why) => `Impossibile salvare le aree di lavoro: ${why}`,

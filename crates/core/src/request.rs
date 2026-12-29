@@ -115,6 +115,9 @@ impl<D: Desktop, S: LayoutStore + SettingsStore> App<D, S> {
     /// also after a failure. [`App::state`] is the other half of the reply.
     pub fn handle(&mut self, request: Request) -> Result<Answer, Error> {
         let look = request.moves_windows();
+        if look && request != Request::GetState {
+            self.forget_sleep(); // What the person does with windows counts more than where they were.
+        }
         let answer = self.carry_out(request);
         if look {
             self.refresh();

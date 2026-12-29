@@ -20,6 +20,11 @@ const errors: ErrorWords = {
   moveRefused: "The app didn't let the window move.",
   notInstalled: "That app is not installed.",
   loginRefused: "macOS didn't change the login setting.",
+  shortcutRefused: "That shortcut can't be used. It needs two or more of ⌃ ⌥ ⇧ ⌘, and no other app may be using it.",
+  updateUnreachable: "Couldn't get the update from GitHub. Check your internet connection and try again.",
+  updateRefused:
+    "The downloaded update couldn't be verified, so nothing was changed. Download the new version yourself.",
+  updateBlocked: "macOS didn't let Lapstead replace itself. Download the new version and drag it into Applications.",
   unreadable: (why) => `layouts.json could not be read: ${why}`,
   badVersion: (version) => `layouts.json has version ${version}, which this version of Lapstead can't read.`,
   saveFailed: (why) => `Couldn't save workspaces: ${why}`,
@@ -50,12 +55,18 @@ export const en = {
   arrivalsAsk: "Ask",
   arrivalsOff: "Off",
   arrivalsHint: {
-    on: "Restores the workspace for the displays connected then. A notification asks if several workspaces match, or if there is none yet.",
+    on: "Restores the workspace for the displays connected then. A notification asks if several workspaces match, or if there is none yet. After sleep, windows go back to where they were before.",
     ask: "A notification asks before restoring the workspace. Notifications must be allowed in macOS.",
     off: "Connecting or disconnecting displays doesn't move any windows.",
   },
   placing: "Move windows when an app opens",
   placingHint: "Windows of an app you open later go to their saved positions.",
+  shortcut: "Shortcut to restore windows",
+  shortcutHint: "Works in any app. Restores the workspace for the connected displays.",
+  shortcutHow: "Hold two or more of ⌃ ⌥ ⇧ ⌘ and press a letter or number. Esc cancels.",
+  shortcutSet: "Set shortcut",
+  shortcutWaiting: "Press the keys…",
+  shortcutRemove: "Remove",
   login: "Open at login",
   loginHint: "Starts in the menu bar without opening its window.",
   loginBlocked: "Turned off in System Settings. Allow Lapstead there.",
@@ -65,7 +76,7 @@ export const en = {
     open: "Open Lapstead",
     quit: "Quit Lapstead",
   },
-  /** In a notification. Rust fills in {name} and {n}. */
+  /** In a notification. Rust fills in {name}, {n} and {version}. */
   arrival: {
     askTitle: "Restore workspace {name}?",
     askText: "Its displays are connected.",
@@ -82,6 +93,11 @@ export const en = {
     save: "Save",
     savedTitle: "Workspace {name} saved",
     savedText: "Window positions saved: {n}. You can rename it in Lapstead.",
+    backTitle: "Windows are back where they were before sleep",
+    askBackTitle: "Put windows back where they were before sleep?",
+    askBackText: "Some of them moved while the display was off.",
+    updateTitle: "Lapstead {version} is available",
+    updateText: "You can install it in the settings.",
     restore: "Restore",
     undo: "Undo",
   },
@@ -124,6 +140,22 @@ export const en = {
   access: "Accessibility permission",
   accessOn: "Allowed. Lapstead can detect and move windows.",
   accessOff: "Not allowed. Lapstead can't detect or move windows.",
+  update: {
+    label: "Updates",
+    version: (now: string) => `Version ${now}`,
+    latest: (now: string) => `Version ${now} is the latest version.`,
+    available: (next: string, now: string) => `Version ${next} is available. You have ${now}.`,
+    look: "Check now",
+    looking: "Checking…",
+    install: "Install and restart",
+    installing: "Installing…",
+    installingHint: "Lapstead restarts when the new version is ready. Your workspaces stay as they are.",
+    page: "Open download page",
+    auto: "Check for updates automatically",
+    autoHint: "Asks GitHub for the latest version once a day. Lapstead doesn't use the internet for anything else.",
+    /** Next to the button that opens the settings. */
+    news: "Update available",
+  },
   layoutsPanel: "Workspaces panel",
   windowsPanel: "Windows panel",
   layouts: "Workspaces",
@@ -197,6 +229,8 @@ export const en = {
     if (!p.pins.length && p.isDefault && !p.connected)
       return "Where windows go when only the laptop is left. Drag them, or save all of them as they are.";
     if (!p.pins.length) return "Turn on the windows whose position you want to save, or save all of them.";
+    if (p.borrowedFrom)
+      return `These positions come from ${p.borrowedFrom}, which has similar displays. What you change here is saved apart from it.`;
     if (p.connected)
       return p.displaysMoved ? "Displays are arranged differently in macOS. Restoring changes that too." : "";
     const when = missing.length ? `Connect ${missing.join(", ")}` : "Disconnect the other displays";

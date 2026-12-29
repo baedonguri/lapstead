@@ -1,6 +1,7 @@
 //! What the app noticed since it started. None of it is saved.
 
-use crate::{LayoutId, Monitor, Rect, WindowId};
+use crate::sleep::Slept;
+use crate::{LayoutId, Monitor, Rect, Version, WindowId};
 use std::collections::{HashMap, HashSet};
 
 #[derive(Default)]
@@ -17,4 +18,12 @@ pub(crate) struct Session {
     pub asked: Vec<Vec<Monitor>>,
     /// Where the windows were at the last look, see `App::windows_moved`.
     pub looked: Vec<(WindowId, Rect)>,
+    /// What the computer looked like before it slept, until its windows are back in place.
+    pub slept: Option<Slept>,
+    /// The system refused the saved shortcut when the app started.
+    pub shortcut_refused: bool,
+    /// The newest released version, as of the last answer.
+    pub newest: Option<Version>,
+    /// Newer versions the person was already told about.
+    pub told: Vec<Version>,
 }

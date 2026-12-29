@@ -2,6 +2,6 @@
 
 /**
  * Names a window on screen for as long as it exists. Given out by the [`Desktop`](crate::Desktop),
- * and worth nothing after a restart.
+ * and worth nothing after a restart of this app, unlike a [`WindowMark`].
  */
 export type WindowId = number;

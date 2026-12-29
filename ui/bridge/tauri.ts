@@ -15,6 +15,9 @@ export const tauriDesk: Desk = {
     return png.byteLength ? URL.createObjectURL(new Blob([png], { type: "image/png" })) : null;
   },
   openAccessSettings: () => invoke("open_access_settings"),
+  lookForUpdate: () => invoke("look_for_update"),
+  installUpdate: () => invoke("install_update"),
+  openDownloadPage: () => invoke("open_download_page"),
   restart: () => invoke("restart"),
   onState(listener) {
     const stop = listen<AppState>("state", (e) => listener(e.payload));

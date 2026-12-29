@@ -4,7 +4,7 @@
 #![allow(dead_code)]
 
 use lapstead_core::*;
-use std::{cell::RefCell, rc::Rc};
+use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
 #[derive(Default)]
 pub struct World {
@@ -26,6 +26,13 @@ pub struct World {
     pub disk_full: bool,
     pub opened: Vec<String>,
     pub settings: Option<Settings>,
+    pub marks: HashMap<PinId, WindowMark>,
+    /// How often the marks were written.
+    pub marks_saved: usize,
+    /// The shortcut the system reports to this app.
+    pub shortcut: Option<Shortcut>,
+    /// Another app has every shortcut.
+    pub shortcuts_taken: bool,
 }
 
 #[derive(Clone)]
@@ -80,6 +87,14 @@ impl Desktop for Fake {
         self.0.borrow_mut().opened.push(bundle_id.into());
         Ok(())
     }
+    fn listen_for(&mut self, shortcut: Option<&Shortcut>) -> Result<(), Error> {
+        let mut w = self.0.borrow_mut();
+        if w.shortcuts_taken && shortcut.is_some() {
+            return Err(Error::ShortcutRefused);
+        }
+        w.shortcut = shortcut.cloned();
+        Ok(())
+    }
 }
 impl LayoutStore for Fake {
     fn load(&mut self) -> Result<Vec<Layout>, Error> {
@@ -98,18 +113,30 @@ impl LayoutStore for Fake {
         w.saved = layouts.to_vec();
         Ok(())
     }
+    fn load_marks(&mut self) -> Result<HashMap<PinId, WindowMark>, Error> {
+        Ok(self.0.borrow().marks.clone())
+    }
+    fn save_marks(&mut self, marks: &HashMap<PinId, WindowMark>) -> Result<(), Error> {
+        let mut w = self.0.borrow_mut();
+        if w.disk_full {
+            return Err(Error::SaveFailed("disk full".into()));
+        }
+        w.marks = marks.clone();
+        w.marks_saved += 1;
+        Ok(())
+    }
 }
 
 impl SettingsStore for Fake {
     fn load_settings(&mut self) -> Result<Option<Settings>, Error> {
-        Ok(self.0.borrow().settings)
+        Ok(self.0.borrow().settings.clone())
     }
     fn save_settings(&mut self, settings: &Settings) -> Result<(), Error> {
         let mut w = self.0.borrow_mut();
         if w.disk_full {
             return Err(Error::SaveFailed("disk full".into()));
         }
-        w.settings = Some(*settings);
+        w.settings = Some(settings.clone());
         Ok(())
     }
 }
@@ -128,6 +155,7 @@ pub fn display(model: u32, x: f64, y: f64, w: f64, h: f64) -> Display {
 pub fn window(id: u32, app: &str, title: &str, x: f64, y: f64) -> Window {
     Window {
         id: WindowId(id),
+        mark: Some(format!("{app} {id}").into()),
         bundle_id: app.into(),
         app: app.into(),
         title: title.into(),
@@ -209,6 +237,15 @@ pub fn open(w: &Rc<RefCell<World>>, windows: Vec<Window>) {
     let mut w = w.borrow_mut();
     w.running.push(windows[0].bundle_id.clone());
     w.windows.extend(windows);
+}
+/// Starts the app again. The windows stay open, but get other ids.
+pub fn restart(w: &Rc<RefCell<World>>) -> App<Fake, Fake> {
+    for x in w.borrow_mut().windows.iter_mut() {
+        x.id.0 += 100;
+    }
+    let mut app = App::new(Fake(w.clone()), Fake(w.clone()));
+    app.refresh();
+    app
 }
 pub fn frame(w: &Rc<RefCell<World>>, id: u32) -> Rect {
     w.borrow().windows.iter().find(|x| x.id.0 == id).unwrap().frame

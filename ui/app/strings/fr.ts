@@ -21,12 +21,18 @@ export const fr: Strings = {
   arrivalsAsk: "Demander",
   arrivalsOff: "Désactivé",
   arrivalsHint: {
-    on: "Restaure l’espace de travail des écrans connectés. S’il y en a plusieurs ou aucun, une notification vous demande quoi faire.",
+    on: "Restaure l’espace de travail des écrans connectés. S’il y en a plusieurs ou aucun, une notification vous demande quoi faire. Après la veille, les fenêtres reprennent leur place d’avant.",
     ask: "Une notification demande avant de restaurer. Les notifications doivent être autorisées dans macOS.",
     off: "Connecter ou déconnecter un écran ne déplace aucune fenêtre.",
   },
   placing: "Déplacer les fenêtres à l’ouverture d’une app",
   placingHint: "Les fenêtres des apps ouvertes plus tard vont aussi à leur position enregistrée.",
+  shortcut: "Raccourci pour restaurer les fenêtres",
+  shortcutHint: "Fonctionne dans toutes les apps. Restaure l’espace de travail des écrans connectés.",
+  shortcutHow: "Maintenez au moins deux des touches ⌃ ⌥ ⇧ ⌘ et appuyez sur une lettre ou un chiffre. Échap annule.",
+  shortcutSet: "Définir un raccourci",
+  shortcutWaiting: "Appuyez sur les touches…",
+  shortcutRemove: "Supprimer",
   login: "Ouvrir avec la session",
   loginHint: "Démarre dans la barre des menus, sans ouvrir de fenêtre.",
   loginBlocked: "Désactivé dans Réglages Système. Autorisez-y Lapstead.",
@@ -52,6 +58,11 @@ export const fr: Strings = {
     save: "Enregistrer",
     savedTitle: "Espace de travail {name} enregistré",
     savedText: "Positions de fenêtres enregistrées\u00a0: {n}. Vous pouvez changer le nom dans Lapstead.",
+    backTitle: "Les fenêtres sont revenues à leur place d’avant la veille",
+    askBackTitle: "Remettre les fenêtres à leur place d’avant la veille\u00a0?",
+    askBackText: "Certaines ont bougé pendant que l’écran était éteint.",
+    updateTitle: "Lapstead {version} est disponible",
+    updateText: "Vous pouvez l’installer dans les réglages.",
     restore: "Restaurer",
     undo: "Annuler",
   },
@@ -95,6 +106,21 @@ export const fr: Strings = {
   access: "Autorisation Accessibilité",
   accessOn: "Accordée. Lapstead peut détecter et déplacer les fenêtres.",
   accessOff: "Non accordée. Lapstead ne peut ni détecter ni déplacer les fenêtres.",
+  update: {
+    label: "Mises à jour",
+    version: (now) => `Version ${now}`,
+    latest: (now) => `La version ${now} est la plus récente.`,
+    available: (next, now) => `La version ${next} est disponible. Vous avez la ${now}.`,
+    look: "Rechercher",
+    looking: "Recherche…",
+    install: "Installer et redémarrer",
+    installing: "Installation…",
+    installingHint: "Lapstead redémarre dès que la nouvelle version est prête. Vos espaces de travail sont conservés.",
+    page: "Ouvrir la page de téléchargement",
+    auto: "Rechercher les mises à jour automatiquement",
+    autoHint: "Demande à GitHub la dernière version une fois par jour. Lapstead n’utilise Internet pour rien d’autre.",
+    news: "Nouvelle version",
+  },
   layoutsPanel: "Panneau des espaces de travail",
   windowsPanel: "Panneau des fenêtres",
   layouts: "Espaces de travail",
@@ -173,6 +199,8 @@ export const fr: Strings = {
       return "La place des fenêtres quand il ne reste que le portable. Faites-les glisser, ou enregistrez-les toutes telles quelles.";
     if (!p.pins.length)
       return "Activez les fenêtres dont vous voulez enregistrer la position, ou enregistrez-les toutes.";
+    if (p.borrowedFrom)
+      return `Ces positions viennent de ${p.borrowedFrom}, qui a des écrans similaires. Vos changements ici sont enregistrés à part.`;
     if (p.connected)
       return p.displaysMoved
         ? "Les écrans sont disposés autrement dans macOS. La restauration changera cela aussi."
@@ -303,6 +331,14 @@ export const fr: Strings = {
     moveRefused: "L’app n’a pas laissé la fenêtre se déplacer.",
     notInstalled: "Cette app n’est pas installée.",
     loginRefused: "macOS n’a pas modifié le réglage d’ouverture de session.",
+    shortcutRefused:
+      "Ce raccourci est inutilisable. Il lui faut au moins deux des touches ⌃ ⌥ ⇧ ⌘, et aucune autre app ne doit l’utiliser.",
+    updateUnreachable:
+      "Impossible d’obtenir la mise à jour depuis GitHub. Vérifiez la connexion Internet et réessayez.",
+    updateRefused:
+      "La mise à jour téléchargée n’a pas pu être vérifiée\u00a0: rien n’a été modifié. Téléchargez vous-même la nouvelle version.",
+    updateBlocked:
+      "macOS n’a pas autorisé Lapstead à se remplacer. Téléchargez la nouvelle version et faites-la glisser dans Applications.",
     unreadable: "Le fichier enregistré (layouts.json) est illisible.",
     badVersion: (version) => `Le fichier enregistré (layouts.json) est d’une version non prise en charge (${version}).`,
     saveFailed: (why) => `Impossible d’enregistrer les espaces de travail\u00a0: ${why}`,

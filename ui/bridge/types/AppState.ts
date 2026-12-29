@@ -3,6 +3,7 @@ import type { DeskError } from "./DeskError";
 import type { LayoutView } from "./LayoutView";
 import type { MonitorView } from "./MonitorView";
 import type { Settings } from "./Settings";
+import type { Version } from "./Version";
 
 /**
  * Everything the screen needs, sent as a whole. A higher `revision` is newer.
@@ -11,4 +12,17 @@ export type AppState = { revision: number, hasAccess: boolean, storeError: DeskE
 /**
  * While displays are connected, at least one of these is for them.
  */
-layouts: Array<LayoutView>, canUndo: boolean, settings: Settings, };
+layouts: Array<LayoutView>, canUndo: boolean, settings: Settings, 
+/**
+ * The saved shortcut could not be used when the app started, mostly because another app had it.
+ * Pressing it does nothing here.
+ */
+shortcutRefused: boolean, 
+/**
+ * The version that runs.
+ */
+version: Version, 
+/**
+ * A newer version that can be installed.
+ */
+update: Version | null, };

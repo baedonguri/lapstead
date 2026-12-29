@@ -1,8 +1,11 @@
 import { Button, Choice, Modal, Picker, Setting, Toggle } from "../design";
+import { ShortcutSetting } from "./ShortcutSetting";
 import { languageNames, languages } from "./strings";
 import { errorText } from "./strings/errors";
+import { UpdateSettings } from "./UpdateSettings";
 import { useLogin } from "./useLogin";
 import type { Basics } from "./useScreen";
+import { useUpdate } from "./useUpdate";
 
 type SettingsDialogProps = {
   screen: Basics;
@@ -15,6 +18,7 @@ type SettingsDialogProps = {
 export function SettingsDialog({ screen, open, onClose, onWelcome }: SettingsDialogProps) {
   const { t, desk, state, settings } = screen;
   const login = useLogin(desk, open);
+  const update = useUpdate(screen, open);
   return (
     <Modal open={open} title={t.settings} close={t.close} onClose={onClose}>
       <Setting label={t.language}>
@@ -37,6 +41,7 @@ export function SettingsDialog({ screen, open, onClose, onWelcome }: SettingsDia
           ]}
         />
       </Setting>
+      <UpdateSettings screen={screen} update={update} />
       <Setting label={t.arrivals} hint={t.arrivalsHint[settings.arrivals]}>
         <Choice
           label={t.arrivals}
@@ -52,6 +57,7 @@ export function SettingsDialog({ screen, open, onClose, onWelcome }: SettingsDia
       <Setting label={t.placing} hint={t.placingHint}>
         <Toggle label={t.placing} on={settings.placing} onChange={settings.setPlacing} />
       </Setting>
+      <ShortcutSetting screen={screen} />
       <Setting
         label={t.login}
         hint={login.failed ? errorText(t.errors, login.failed) : login.on === null ? t.loginBlocked : t.loginHint}

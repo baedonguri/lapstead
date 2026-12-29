@@ -11,13 +11,15 @@ mod worker;
 use lapstead_core::{Platform, Signal};
 use lapstead_store::JsonStore;
 use system::Host;
-use tauri::{AppHandle, Emitter, Manager, RunEvent, WindowEvent};
+use tauri::plugin::{self, TauriPlugin};
+use tauri::{AppHandle, Emitter, Manager, RunEvent, Url, WindowEvent, Wry};
 use worker::Worker;
 
 fn main() {
     #[cfg(feature = "measure")]
     measure::mark("launch_to_main");
     tauri::Builder::default()
+        .plugin(stay())
         .setup(|app| {
             // The development build has its own file, so trying things out never touches real layouts.
             #[cfg(not(feature = "measure"))]
@@ -30,6 +32,7 @@ fn main() {
             tray::create(app.handle())?;
             let handle = app.handle().clone();
             let menu = app.handle().clone();
+            let look = app.handle().clone();
             // The desktop must stay on the thread that made it, so the worker makes it.
             #[cfg(not(feature = "measure"))]
             let desktop = || Host.desktop();
@@ -42,6 +45,7 @@ fn main() {
                     let _ = handle.emit("state", state);
                 },
                 move |layouts| tray::set_layouts(&menu, layouts),
+                move || look.state::<Worker>().look_for_version(),
             )?;
             app.manage(worker);
             let handle = app.handle().clone();
@@ -49,6 +53,7 @@ fn main() {
                 let worker = handle.state::<Worker>();
                 match signal {
                     Signal::DisplaysChanged => worker.displays_changed(),
+                    Signal::Power(power) => worker.power(power),
                     Signal::AppStarted(id) => worker.app_started(id),
                     Signal::NoticePressed(Some(id)) => {
                         if let Some(press) = arrivals::press_from(&id) {
@@ -56,6 +61,7 @@ fn main() {
                         }
                     }
                     Signal::NoticePressed(None) => show(&handle),
+                    Signal::ShortcutPressed => worker.shortcut_pressed(),
                 }
             });
             // At login it only waits for displays, so its window would be in the way.
@@ -89,6 +95,9 @@ fn main() {
             commands::open_login_settings,
             commands::app_icon,
             commands::open_access_settings,
+            commands::look_for_update,
+            commands::install_update,
+            commands::open_download_page,
             commands::restart,
         ])
         .build(tauri::generate_context!())
@@ -100,10 +109,38 @@ fn main() {
         });
 }
 
+/// Keeps the window on the app's own page. The content security policy stops requests, but not a whole new page,
+/// which could carry window titles away in its address.
+fn stay() -> TauriPlugin<Wry> {
+    plugin::Builder::new("stay").on_navigation(|_, url| is_own_page(url)).build()
+}
+
+fn is_own_page(url: &Url) -> bool {
+    let place = (url.scheme(), url.host_str(), url.port());
+    // With `npx tauri dev` the page comes from Vite.
+    place == ("tauri", Some("localhost"), None) || (tauri::is_dev() && place == ("http", Some("localhost"), Some(5173)))
+}
+
 fn show(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.unminimize();
         let _ = window.show();
         let _ = window.set_focus();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_own_page_opens() {
+        let own = |url: &str| is_own_page(&url.parse().unwrap());
+        assert!(own("tauri://localhost") && own("tauri://localhost/index.html"));
+        for other in
+            ["https://example.com/?title=a", "http://localhost:1234", "tauri://example.com", "file:///a", "data:,a"]
+        {
+            assert!(!own(other), "{other}");
+        }
     }
 }

@@ -61,8 +61,12 @@ export function useDesk(desk: Desk) {
     return () => clearTimeout(timer);
   }, [message]);
 
+  /** Takes over the state from a request that goes on beside everything else: nothing waits for it. */
+  const takeState = useCallback(async (request: Promise<Reply>) => accept((await request).state), [accept]);
+  const fail = useCallback((error: unknown) => setMessage({ error }), []);
+
   /** Drops the message once it is about something no longer on screen. */
   const hush = useCallback(() => setMessage(null), []);
 
-  return { state, message, busy, run, hush };
+  return { state, message, busy, run, takeState, fail, hush };
 }

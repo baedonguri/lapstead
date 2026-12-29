@@ -22,8 +22,11 @@ mod request;
 mod restoring;
 mod session;
 mod settings;
+mod shortcut;
 mod sight;
+mod sleep;
 mod unknown;
+mod version;
 mod view;
 
 pub use app::App;
@@ -31,19 +34,26 @@ pub use arrival::{Arrival, AutoRestore};
 pub use automation::{Automation, Effect, Event, Press, Reaction};
 pub use error::Error;
 pub use geometry::Rect;
-pub use ids::{LayoutId, PinId, WindowId};
+pub use ids::{LayoutId, PinId, WindowId, WindowMark};
 pub use model::{Layout, Look, Pin, SavedMonitor};
 pub use monitors::{Display, Monitor, Origins};
-pub use platform::{Notice, Platform, Signal};
+pub use platform::{Notice, Platform, Signal, Topic};
 pub use request::{Answer, Request};
 pub use restoring::Restored;
 pub use settings::{Settings, SettingsStore};
+pub use shortcut::Shortcut;
+pub use sleep::{Power, PutBack};
+pub use version::Version;
 pub use view::{AppState, LayoutView, MonitorView, OpenView, PinView, Status};
+
+use std::collections::HashMap;
 
 /// A window that is on screen right now. `id` stays the same for as long as the window exists.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Window {
     pub id: WindowId,
+    /// `None` when the system has none for it.
+    pub mark: Option<WindowMark>,
     pub bundle_id: String,
     pub app: String,
     pub title: String,
@@ -60,7 +70,7 @@ pub struct Scan {
     pub running: Vec<String>,
 }
 
-/// The Mac as this crate needs it: its displays and the windows on them.
+/// The Mac as this crate needs it: its displays, the windows on them, and the keys that restore those.
 pub trait Desktop {
     fn has_access(&self) -> bool;
     fn displays(&mut self) -> Vec<Display>;
@@ -72,10 +82,16 @@ pub trait Desktop {
     fn move_window(&mut self, id: WindowId, to: Rect) -> Result<Rect, Error>;
     /// Starts an app without bringing it to the front.
     fn open_app(&mut self, bundle_id: &str) -> Result<(), Error>;
+    /// Reports [`Signal::ShortcutPressed`] for these keys from now on, whichever app is in front, and no
+    /// longer for those before. After a failure those before still count.
+    fn listen_for(&mut self, shortcut: Option<&Shortcut>) -> Result<(), Error>;
 }
 
 /// Where layouts are kept. [`SettingsStore`] is its other half.
 pub trait LayoutStore {
     fn load(&mut self) -> Result<Vec<Layout>, Error>;
     fn save(&mut self, layouts: &[Layout]) -> Result<(), Error>;
+    /// The window each pin stood for when it was last seen.
+    fn load_marks(&mut self) -> Result<HashMap<PinId, WindowMark>, Error>;
+    fn save_marks(&mut self, marks: &HashMap<PinId, WindowMark>) -> Result<(), Error>;
 }

@@ -8,14 +8,19 @@ mod login;
 mod notify;
 mod platform;
 mod screens;
+mod shortcut;
+mod signature;
+mod sleep;
+mod update;
 
 pub use platform::MacPlatform;
 
 use ax::Element;
 use dispatch2::run_on_main;
-use lapstead_core::{Desktop, Display, Error, Rect, Scan, Window, WindowId};
+use lapstead_core::{Desktop, Display, Error, Rect, Scan, Shortcut, Window, WindowId, WindowMark};
 use objc2_app_kit::{NSApplicationActivationPolicy, NSWorkspace};
 use objc2_foundation::MainThreadMarker;
+use shortcut::Registered;
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
@@ -28,10 +33,13 @@ struct Known {
     id: WindowId,
     pid: i32,
     element: Element,
+    mark: Option<WindowMark>,
 }
 
 struct RunningApp {
     pid: i32,
+    /// In seconds since 1970. `None` when the app was not started the usual way.
+    started: Option<i64>,
     bundle_id: String,
     name: String,
     hidden: bool,
@@ -42,23 +50,29 @@ pub struct Mac {
     known: Vec<Known>,
     next_id: u32,
     unresponsive: HashMap<i32, Instant>,
+    shortcut: Option<Registered>,
 }
 
 impl Mac {
     pub fn new() -> Self {
         ax::limit_waiting(1.0);
-        Self { known: vec![], next_id: 1, unresponsive: HashMap::new() }
+        Self { known: vec![], next_id: 1, unresponsive: HashMap::new(), shortcut: None }
     }
 
     /// The same window keeps its id, so the rest of the app never sees an accessibility element.
-    fn id_for(&mut self, pid: i32, element: Element) -> WindowId {
-        if let Some(k) = self.known.iter().find(|k| k.pid == pid && k.element.same_as(&element)) {
-            return k.id;
+    fn known(&mut self, app: &RunningApp, element: Element) -> &Known {
+        if let Some(i) = self.known.iter().position(|k| k.pid == app.pid && k.element.same_as(&element)) {
+            let known = &mut self.known[i];
+            if known.mark.is_none() {
+                known.mark = mark_of(app, &known.element);
+            }
+            return known;
         }
         let id = WindowId(self.next_id);
         self.next_id += 1;
-        self.known.push(Known { id, pid, element });
-        id
+        let mark = mark_of(app, &element);
+        self.known.push(Known { id, pid: app.pid, element, mark });
+        &self.known[self.known.len() - 1]
     }
 }
 
@@ -117,9 +131,10 @@ impl Desktop for Mac {
             for element in elements {
                 match element.describe() {
                     Ok(Some((title, frame))) => {
-                        let id = self.id_for(app.pid, element);
+                        let known = self.known(app, element);
                         windows.push(Window {
-                            id,
+                            id: known.id,
+                            mark: known.mark.clone(),
                             bundle_id: app.bundle_id.clone(),
                             app: app.name.clone(),
                             title,
@@ -161,6 +176,17 @@ impl Desktop for Mac {
     fn open_app(&mut self, bundle_id: &str) -> Result<(), Error> {
         apps::open(bundle_id)
     }
+
+    fn listen_for(&mut self, shortcut: Option<&Shortcut>) -> Result<(), Error> {
+        self.shortcut = shortcut.map(Registered::new).transpose()?;
+        Ok(())
+    }
+}
+
+/// macOS uses the number of a window again after a login, and the one of a process sooner than that. Together
+/// with the time the app started they are unique.
+fn mark_of(app: &RunningApp, window: &Element) -> Option<WindowMark> {
+    Some(format!("{}-{}-{}", app.started?, app.pid, window.number()?).into())
 }
 
 /// AppKit tells these things only to the main thread.
@@ -179,6 +205,7 @@ fn running_apps() -> Vec<RunningApp> {
             .filter_map(|a| {
                 Some(RunningApp {
                     pid: a.processIdentifier(),
+                    started: a.launchDate().map(|date| date.timeIntervalSince1970() as i64),
                     bundle_id: a.bundleIdentifier()?.to_string(),
                     name: a.localizedName()?.to_string(),
                     hidden: a.isHidden(),

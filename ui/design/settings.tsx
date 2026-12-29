@@ -2,11 +2,23 @@ import { GearSixIcon } from "@phosphor-icons/react";
 import { SegmentedControl, Select, Switch, Text } from "@radix-ui/themes";
 import type { ReactNode } from "react";
 
-export function SettingsButton({ label, onClick }: { label: string; onClick: () => void }) {
+type SettingsButtonProps = {
+  label: string;
+  /** Something new to find there. */
+  news?: string;
+  onClick: () => void;
+};
+
+export function SettingsButton({ label, news, onClick }: SettingsButtonProps) {
   return (
     <button type="button" className="row settings-button" aria-haspopup="dialog" onClick={onClick}>
       <GearSixIcon size={16} />
       <Text size="2">{label}</Text>
+      {news && (
+        <Text size="1" className="news">
+          {news}
+        </Text>
+      )}
     </button>
   );
 }
@@ -28,6 +40,14 @@ export function Setting({ label, hint, children }: { label: string; hint?: strin
     </div>
   );
 }
+
+/** A keyboard shortcut in the signs of macOS, next to what can be done with it. */
+export const Keys = ({ signs, children }: { signs: string; children: ReactNode }) => (
+  <div className="keys">
+    <Text size="2">{signs}</Text>
+    {children}
+  </div>
+);
 
 type ChoiceProps = {
   label: string;

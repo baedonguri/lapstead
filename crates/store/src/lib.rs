@@ -1,11 +1,12 @@
-//! Saves layouts as one JSON file, and the settings as another next to it. Replace this crate to
-//! switch to a database.
+//! Saves layouts as one JSON file, with the settings and the marks of windows in files of their own next to
+//! it. Replace this crate to switch to a database.
 
 #![forbid(unsafe_code)]
 
-use lapstead_core::{Error, Layout, LayoutStore, Settings, SettingsStore};
+use lapstead_core::{Error, Layout, LayoutStore, PinId, Settings, SettingsStore, WindowMark};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use std::collections::HashMap;
 use std::fmt::Display;
 use std::fs::{self, DirBuilder, OpenOptions};
 use std::io::{ErrorKind, Write};
@@ -65,6 +66,10 @@ impl JsonStore {
 
     fn settings_path(&self) -> PathBuf {
         self.path.with_file_name("settings.json")
+    }
+
+    fn marks_path(&self) -> PathBuf {
+        self.path.with_file_name("windows.json")
     }
 }
 
@@ -150,6 +155,21 @@ impl LayoutStore for JsonStore {
         serde_json::from_str::<LayoutsFile>(&text).map_err(|e| failed(&e))?;
         write(&self.path, &text).map_err(|e| failed(&e))
     }
+
+    /// Any trouble with this file is an error the caller may ignore: it is written again as windows are seen.
+    fn load_marks(&mut self) -> Result<HashMap<PinId, WindowMark>, Error> {
+        let text = match fs::read_to_string(self.marks_path()) {
+            Ok(t) => t,
+            Err(e) if e.kind() == ErrorKind::NotFound => return Ok(HashMap::new()),
+            Err(e) => return Err(unreadable(&e)),
+        };
+        serde_json::from_str(&text).map_err(|e| unreadable(&e))
+    }
+
+    fn save_marks(&mut self, marks: &HashMap<PinId, WindowMark>) -> Result<(), Error> {
+        let text = serde_json::to_string_pretty(marks).map_err(|e| failed(&e))?;
+        write(&self.marks_path(), &text).map_err(|e| failed(&e))
+    }
 }
 
 /// The version of the settings file. A change to its shape needs steps like those for layouts.
@@ -178,7 +198,7 @@ impl SettingsStore for JsonStore {
     }
 
     fn save_settings(&mut self, settings: &Settings) -> Result<(), Error> {
-        let file = SettingsFile { version: SETTINGS_VERSION, settings: *settings };
+        let file = SettingsFile { version: SETTINGS_VERSION, settings: settings.clone() };
         let text = serde_json::to_string_pretty(&file).map_err(|e| failed(&e))?;
         write(&self.settings_path(), &text).map_err(|e| failed(&e))
     }
@@ -306,20 +326,49 @@ mod tests {
         assert_eq!(fs::read_to_string(&path).unwrap(), include_str!("../tests/v1.json"));
     }
 
+    /// The file 0.1.0 wrote. Later settings are missing in it.
+    #[test]
+    fn settings_of_the_first_version_stay_readable() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join("settings.json"), r#"{ "version": 1, "auto": "ask", "place": false }"#).unwrap();
+        let settings = JsonStore::new(dir.path().join("layouts.json")).load_settings();
+        assert_eq!(
+            settings,
+            Ok(Some(Settings { auto: AutoRestore::Ask, place: false, shortcut: None, updates: false }))
+        );
+    }
+
     #[test]
     fn settings_are_a_file_of_their_own_next_to_the_layouts() {
         let dir = tempfile::tempdir().unwrap();
         let mut s = JsonStore::new(dir.path().join("lapstead/layouts.json"));
         assert_eq!(s.load_settings(), Ok(None), "nothing chosen yet");
-        let chosen = Settings { auto: AutoRestore::Ask, place: false };
+        let chosen = Settings { auto: AutoRestore::Ask, place: false, shortcut: None, updates: false };
         s.save_settings(&chosen).unwrap();
         assert_eq!(s.load_settings(), Ok(Some(chosen)));
         let text = fs::read_to_string(dir.path().join("lapstead/settings.json")).unwrap();
         let file: Value = serde_json::from_str(&text).unwrap();
-        assert_eq!(file, serde_json::json!({ "version": 1, "auto": "ask", "place": false }));
+        assert_eq!(
+            file,
+            serde_json::json!({ "version": 1, "auto": "ask", "place": false, "shortcut": null, "updates": false })
+        );
         assert!(s.load().unwrap().is_empty(), "the layouts are untouched");
 
         fs::write(dir.path().join("lapstead/settings.json"), r#"{ "version": 2, "auto": "later" }"#).unwrap();
         assert_eq!(s.load_settings(), Err(Error::BadVersion(2)));
+    }
+
+    #[test]
+    fn marks_are_kept_apart_from_the_layouts() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut s = JsonStore::new(dir.path().join("lapstead/layouts.json"));
+        assert_eq!(s.load_marks(), Ok(HashMap::new()), "no window seen yet");
+        let marks = HashMap::from([(PinId::from("w"), WindowMark::from("1-2-3".to_string()))]);
+        s.save_marks(&marks).unwrap();
+        assert_eq!(s.load_marks(), Ok(marks));
+        assert!(s.load().unwrap().is_empty(), "the layouts are untouched");
+
+        fs::write(dir.path().join("lapstead/windows.json"), "{").unwrap();
+        assert!(s.load_marks().is_err());
     }
 }

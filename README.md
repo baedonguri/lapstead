@@ -16,10 +16,14 @@ macOS scatters your windows when you connect or disconnect a display. Lapstead k
 ## Features
 
 - **Automatic restore:** when the displays are connected, after a notification, or only on a click
+- **Similar displays:** another desk with the same monitors, or a closed lid, uses the positions you already saved
+- **After sleep:** windows return to where they were before the displays went dark
 - **Visual editor:** a preview of your displays, with dragging and snapping to halves and thirds
 - **App launch:** can open the apps of a workspace, and places their windows
 - **Display arrangement:** saved and restored together with the windows
+- **Keyboard shortcut:** restores the windows from any app, once you set one
 - **Undo:** for windows, displays and saved positions
+- **Updates:** installed from the settings with one click
 - **Nine languages:** English, Deutsch, Español, Français, Italiano, 日本語, 한국어, 简体中文, 繁體中文
 
 ## Installation
@@ -31,7 +35,7 @@ macOS scatters your windows when you connect or disconnect a display. Lapstead k
 3. Follow the introduction, which asks for the Accessibility permission.
 
 > [!NOTE]
-> Lapstead is not notarized by Apple, so step 2 is needed after every download. [Why?](docs/release.md#why-macos-blocks-the-first-start)
+> Lapstead is not notarized by Apple, so step 2 is needed after every download, but not for updates installed from the settings. [Why?](docs/release.md#why-macos-blocks-the-first-start)
 
 ## Usage
 
@@ -39,7 +43,7 @@ macOS scatters your windows when you connect or disconnect a display. Lapstead k
 2. Click the blue **Save** button at the top.
 3. Connect the same displays again, and the windows return.
 
-The menu bar icon restores a workspace without opening the app.
+The menu bar icon restores a workspace without opening the app. So does a shortcut you can set in the settings.
 
 ## FAQ
 
@@ -47,7 +51,7 @@ The menu bar icon restores a workspace without opening the app.
 It is the only way macOS lets an app move the windows of others. Lapstead reads their titles, positions and sizes, never their contents.
 
 **Where is my data?**\
-In `~/.config/lapstead` on your Mac. The app makes no network requests.
+In `~/.config/lapstead` on your Mac, and it never leaves it. The app uses the network only for updates: it asks GitHub for the latest version when you click **Check now**, or once a day if you turn that on.
 
 **Does it work with several desktops (Spaces)?**\
 Not yet. Only windows on the current desktop are moved.

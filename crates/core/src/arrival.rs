@@ -1,7 +1,7 @@
 //! What happens when displays are connected or removed.
 
 use crate::monitors::same_setup;
-use crate::{App, Desktop, LayoutId, LayoutStore, Restored, Status};
+use crate::{App, Desktop, Layout, LayoutId, LayoutStore, Restored, Status};
 use serde::{Deserialize, Serialize};
 
 /// What to do with a layout when its displays get connected.
@@ -64,24 +64,38 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             self.windows_moved(); // Where they are now is what later looks compare with.
             return Arrival::Unknown;
         }
-        let layouts: Vec<(LayoutId, String)> = self
-            .library
-            .layouts()
-            .iter()
-            .filter(|l| !l.pins.is_empty() && same_setup(&l.monitors, self.sight.monitors()))
-            .map(|l| (l.id.clone(), l.name.clone()))
-            .collect();
-        match layouts.as_slice() {
-            [(id, _)] if auto == AutoRestore::On => self.restore_arrived(id),
+        let ready: Vec<&Layout> = self.ready_layouts().collect();
+        match ready.as_slice() {
+            [only] if auto == AutoRestore::On => {
+                let id = only.id.clone();
+                self.restore_arrived(&id)
+            }
             // Several layouts for the same displays: only the person knows which one.
-            _ => self.ask(layouts),
+            _ => self.ask(),
+        }
+    }
+
+    /// Restores the layout in use, for someone who does not see the app. Asks when several fit and none
+    /// of them was restored on these displays yet.
+    pub fn restore_in_use(&mut self) -> Arrival {
+        self.read_monitors(); // Restoring looks at the windows itself, which is slow.
+        if let Some(id) = self.layout_in_use().map(|l| l.id.clone()) {
+            return self.restore_arrived(&id);
+        }
+        self.refresh();
+        if !self.sight.has_access() {
+            Arrival::Nothing
+        } else if self.unsaved().is_some() {
+            Arrival::Unknown
+        } else {
+            self.ask()
         }
     }
 
     /// Restores one layout, also as the answer to [`Arrival::Ask`]. Too late an answer does nothing.
     pub fn restore_arrived(&mut self, id: &LayoutId) -> Arrival {
         let Ok(result) = self.restore_certain(id) else { return Arrival::Nothing };
-        let name = self.library.layouts().iter().find(|l| l.id == *id).map(|l| l.name.clone()).unwrap_or_default();
+        let name = self.layout(id).map(|l| l.name.clone()).unwrap_or_default();
         if result.interrupted {
             // The displays changed again, so whatever settles next is an arrival, even these.
             self.session.settled = Some(vec![]);
@@ -95,8 +109,9 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         Arrival::Restored { name, result, layout: id.clone(), closed, change }
     }
 
-    /// Leaves out layouts that would not move anything.
-    fn ask(&mut self, mut layouts: Vec<(LayoutId, String)>) -> Arrival {
+    /// Asks which of the ready layouts to restore. Leaves out those that would not move anything.
+    fn ask(&mut self) -> Arrival {
+        let mut layouts: Vec<_> = self.ready_layouts().map(|l| (l.id.clone(), l.name.clone())).collect();
         let state = self.state();
         layouts.retain(|(id, _)| {
             state.layouts.iter().filter(|l| l.id == *id).any(|l| {

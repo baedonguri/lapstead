@@ -40,6 +40,10 @@ const STUDIO = [
 /** Displays no layout is for. */
 const UNKNOWN = [monitor("s", "LS32A70", HOME[0]!.frame), HOME[1]!];
 
+/** The displays at home, but another one of the same model, and the layout they borrow from. */
+const ANOTHER_DESK = [{ ...HOME[0]!, key: "benq-2" }, HOME[1]!];
+const LENDER = "Home";
+
 const LAPTOP = monitor("builtin", "Built-in", r(0, 0, 1512, 982));
 
 const APPS = [
@@ -119,6 +123,9 @@ const scaled = (a: Rect, from: Rect, to: Rect): Rect => {
   return r(to.x + (a.x - from.x) * kx, to.y + (a.y - from.y) * ky, a.w * kx, a.h * ky);
 };
 
+/** As long as a request that uses the network. */
+const soon = () => new Promise((done) => setTimeout(done, 1500));
+
 /** Sample data for working on the design in a browser. Not a copy of the real rules. */
 export function fakeDesk(options = new URLSearchParams(location.search)): Desk & { unplug: () => void } {
   let hasAccess = !options.has("no-access");
@@ -127,12 +134,14 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
     : null;
   let layouts = options.has("empty") ? [] : LAYOUTS();
   let wins = windows();
-  let connectedNow = options.has("new-displays") ? UNKNOWN : HOME;
+  let connectedNow = options.has("new-displays") ? UNKNOWN : options.has("another-desk") ? ANOTHER_DESK : HOME;
   let displaysMoved = options.has("displays-moved");
   let revision = 0;
   /** Null until something is chosen. */
   let settings: Settings | null = null;
   let login = false;
+  let version = "0.2.0";
+  let update: string | null = options.has("update") ? "0.3.0" : null;
   let next = 100;
   let docked: MonitorView[] | null = null;
   let tell: (state: AppState) => void = () => {};
@@ -155,11 +164,16 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
     const draft = (id: string, name: string, monitors: MonitorView[]): Layout[] => [
       { id, name, icon: null, openApps: false, monitors, pins: [] },
     ];
-    const external = connectedNow.find((m) => m.key !== "builtin");
-    return [
-      ...(layouts.some((l) => l.id === DEFAULT) ? [] : draft(DEFAULT, "", [LAPTOP])),
-      ...(!external || layouts.some(isConnected) ? [] : draft(keys(connectedNow), external.name, connectedNow)),
-    ];
+    /** The one for the connected displays. */
+    const here = (): Layout[] => {
+      const external = connectedNow.find((m) => m.key !== "builtin");
+      if (!external || layouts.some(isConnected)) return [];
+      const id = keys(connectedNow);
+      const lender = connectedNow === ANOTHER_DESK && layouts.find((l) => l.name === LENDER);
+      if (!lender) return draft(id, external.name, connectedNow);
+      return [structuredClone({ ...lender, id, name: `${LENDER} 2`, monitors: connectedNow })];
+    };
+    return [...(layouts.some((l) => l.id === DEFAULT) ? [] : draft(DEFAULT, "", [LAPTOP])), ...here()];
   };
   const view = (l: Layout): LayoutView => {
     const connected = isConnected(l);
@@ -186,6 +200,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
       openApps: l.openApps,
       isDefault: l.id === DEFAULT,
       saved: layouts.includes(l),
+      borrowedFrom: !layouts.includes(l) && l.pins.length ? LENDER : null,
       connected,
       monitors: l.monitors,
       displaysMoved: connected && displaysMoved,
@@ -200,7 +215,10 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
     monitors: connectedNow,
     layouts: [...layouts, ...drafts()].map(view),
     canUndo: past.length > 0,
-    settings: settings ?? { auto: "on", place: true },
+    settings: settings ?? { auto: "on", place: true, shortcut: null, updates: false },
+    shortcutRefused: false,
+    version,
+    update,
   });
   const reply = async <T>(value: T): Promise<Reply<T>> => ({ state: state(), value });
   const change = <T>(edit: () => T): Promise<Reply<T>> => {
@@ -357,6 +375,16 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
         tell(state());
       }, 1500);
     },
+    lookForUpdate: async () => {
+      await soon();
+      return reply(null);
+    },
+    installUpdate: async () => {
+      await soon();
+      [version, update] = [update ?? version, null];
+      return reply(null);
+    },
+    openDownloadPage: async () => {},
     restart: async () => location.reload(),
     onState: (listener) => {
       tell = listener;

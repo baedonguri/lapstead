@@ -17,12 +17,18 @@ export const zhHant: Strings = {
   arrivalsAsk: "先詢問",
   arrivalsOff: "關閉",
   arrivalsHint: {
-    on: "恢復符合已連接顯示器的工作區。如果有多個符合或還沒有工作區，會以通知詢問。",
+    on: "恢復符合已連接顯示器的工作區。如果有多個符合或還沒有工作區，會以通知詢問。從睡眠中喚醒後，視窗會回到之前的位置。",
     ask: "恢復工作區前會以通知詢問。需要在 macOS 中允許通知。",
     off: "連接或中斷連接顯示器時，不會移動任何視窗。",
   },
   placing: "打開 App 時移動視窗",
   placingHint: "之後打開的 App，其視窗也會移到儲存的位置。",
+  shortcut: "恢復視窗的快速鍵",
+  shortcutHint: "在任何 App 中都可使用，恢復目前所連接顯示器的工作區。",
+  shortcutHow: "按住 ⌃ ⌥ ⇧ ⌘ 中的至少兩個，再按一個字母或數字鍵。按 Esc 取消。",
+  shortcutSet: "設定快速鍵",
+  shortcutWaiting: "請按下按鍵…",
+  shortcutRemove: "移除",
   login: "登入時打開",
   loginHint: "在選單列中啟動，不打開視窗。",
   loginBlocked: "已在「系統設定」中關閉。請在該處允許 Lapstead。",
@@ -48,6 +54,11 @@ export const zhHant: Strings = {
     save: "儲存",
     savedTitle: "已儲存工作區「{name}」",
     savedText: "已儲存 {n} 個視窗的位置。可以在 Lapstead 中更改名稱。",
+    backTitle: "視窗已回到睡眠前的位置",
+    askBackTitle: "要將視窗移回睡眠前的位置嗎？",
+    askBackText: "顯示器關閉期間，有些視窗的位置改變了。",
+    updateTitle: "Lapstead {version} 已推出",
+    updateText: "可以在設定中安裝。",
     restore: "恢復",
     undo: "還原",
   },
@@ -84,6 +95,21 @@ export const zhHant: Strings = {
   access: "「輔助使用」權限",
   accessOn: "已允許。Lapstead 可以偵測和移動視窗。",
   accessOff: "未允許。Lapstead 無法偵測或移動視窗。",
+  update: {
+    label: "更新",
+    version: (now) => `版本 ${now}`,
+    latest: (now) => `版本 ${now} 已是最新版本。`,
+    available: (next, now) => `有新版本 ${next}。目前版本為 ${now}。`,
+    look: "立即檢查",
+    looking: "正在檢查…",
+    install: "安裝並重新啟動",
+    installing: "正在安裝…",
+    installingHint: "新版本準備好後，Lapstead 會重新啟動。你的工作區保持不變。",
+    page: "打開下載頁面",
+    auto: "自動檢查更新",
+    autoHint: "每天向 GitHub 查詢一次最新版本。除此之外，Lapstead 不使用網際網路。",
+    news: "有可用的更新",
+  },
   layoutsPanel: "工作區面板",
   windowsPanel: "視窗面板",
   layouts: "工作區",
@@ -153,6 +179,7 @@ export const zhHant: Strings = {
     if (!p.pins.length && p.isDefault && !p.connected)
       return "只使用筆電時的視窗位置。請拖移視窗，或照現在的樣子全部儲存。";
     if (!p.pins.length) return "開啟要儲存位置的視窗的開關，或全部儲存。";
+    if (p.borrowedFrom) return `這些位置來自顯示器相似的工作區「${p.borrowedFrom}」。在這裡所做的更改會分開儲存。`;
     if (p.connected) return p.displaysMoved ? "macOS 中的顯示器排列與儲存的不同。恢復時會一併更改。" : "";
     const when = missing.length ? `連接 ${missing.join("、")} 後，` : "中斷連接其他顯示器後，";
     return {
@@ -273,6 +300,10 @@ export const zhHant: Strings = {
     moveRefused: "此 App 不允許移動視窗。",
     notInstalled: "此 App 尚未安裝。",
     loginRefused: "macOS 無法更改登入設定。",
+    shortcutRefused: "無法使用此快速鍵。它需要包含 ⌃ ⌥ ⇧ ⌘ 中的至少兩個，而且沒有被其他 App 使用。",
+    updateUnreachable: "無法從 GitHub 取得更新。請檢查網路連線，然後再試一次。",
+    updateRefused: "無法驗證下載的更新，因此未作任何更改。請自行下載新版本。",
+    updateBlocked: "macOS 不允許 Lapstead 取代自身。請下載新版本，並將其拖到「應用程式」檔案夾。",
     unreadable: "無法讀取儲存檔（layouts.json）。",
     badVersion: (version) => `不支援此儲存檔（layouts.json）的版本（${version}）。`,
     saveFailed: (why) => `無法儲存工作區：${why}`,

@@ -4,7 +4,9 @@
 use crate::matching::Match;
 use crate::monitors::misplaced;
 use crate::sight::TOLERANCE;
-use crate::{App, Desktop, Error, Layout, LayoutId, LayoutStore, Monitor, PinId, Rect, Settings, Window, WindowId};
+use crate::{
+    App, Desktop, Error, Layout, LayoutId, LayoutStore, Monitor, PinId, Rect, Settings, Version, Window, WindowId,
+};
 use serde::Serialize;
 
 /// Everything the screen needs, sent as a whole. A higher `revision` is newer.
@@ -20,6 +22,13 @@ pub struct AppState {
     pub layouts: Vec<LayoutView>,
     pub can_undo: bool,
     pub settings: Settings,
+    /// The saved shortcut could not be used when the app started, mostly because another app had it.
+    /// Pressing it does nothing here.
+    pub shortcut_refused: bool,
+    /// The version that runs.
+    pub version: Version,
+    /// A newer version that can be installed.
+    pub update: Option<Version>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -45,6 +54,8 @@ pub struct LayoutView {
     pub is_default: bool,
     /// The person changed something in it. Until then nothing about it is stored.
     pub saved: bool,
+    /// The name of the saved layout whose positions this one shows, as long as it is not saved itself.
+    pub borrowed_from: Option<String>,
     /// The monitors of this layout are the ones connected now.
     pub connected: bool,
     pub monitors: Vec<MonitorView>,
@@ -109,6 +120,9 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             layouts: self.library.layouts().iter().chain(&self.drafts).map(|l| self.layout_view(l)).collect(),
             can_undo: !self.history.is_empty(),
             settings: self.settings(),
+            shortcut_refused: self.session.shortcut_refused,
+            version: Version::running(),
+            update: self.update(),
         };
         if next != self.last || next.revision == 0 {
             next.revision += 1;
@@ -156,13 +170,15 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             .collect();
         let monitors = self.sight.monitors_of(l);
         let open = self.open_windows(l);
+        let saved = self.library.layouts().iter().any(|saved| saved.id == l.id);
         LayoutView {
             id: l.id.clone(),
             name: l.name.clone(),
             icon: l.icon.clone(),
             open_apps: l.open_apps,
             is_default: l.is_default(),
-            saved: self.library.layouts().iter().any(|saved| saved.id == l.id),
+            saved,
+            borrowed_from: self.borrowed_from.clone().filter(|_| !saved && !l.is_default()),
             connected,
             monitors: monitors.iter().map(monitor_view).collect(),
             displays_moved: misplaced(&l.monitors, self.sight.monitors()).is_some(),
