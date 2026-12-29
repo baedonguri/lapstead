@@ -21,6 +21,7 @@ jobs:
       - run: npm run lint
       - run: cargo fmt --all --check
       - run: npm run build
+      - run: scripts/check-size.sh
       - run: npm test
       - run: cargo test -p lapstead-core -p lapstead-store
       - name: The generated types are up to date

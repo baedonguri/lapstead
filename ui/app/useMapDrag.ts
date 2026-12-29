@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type PointerEvent, type RefObject } from "react";
+import { useEffect, useRef, type PointerEvent, type RefObject } from "react";
 import type { Rect } from "../bridge";
 import { drag, keepInside, monitorOf, round, type Edge, type Monitor } from "./geometry";
 import { tileAt, tileOf, tileRect } from "./tiles";
 import type { TileName } from "./strings";
 import { snap, type Guide } from "./snap";
+import { useStore } from "./store";
 
 /** How close snapping starts, in pixels on screen. */
 const ZONE = 14;
@@ -36,12 +37,12 @@ type From = { id: number; x: number; y: number; key: string; rect: Rect; edge?: 
 
 /** All rects are in map coordinates. While dragging only the screen changes; the result is sent once, on release. */
 export function useMapDrag({ map, area, monitors, snapping, exists, others, commit, onClick }: Options) {
-  const [live, setLive] = useState<Live | null>(null);
+  const live = useStore<Live | null>(null);
   const from = useRef<From | null>(null);
 
   const cancel = () => {
     from.current = null;
-    setLive(null);
+    live.set(null);
   };
   // A window that closes takes its `pointerup` with it. Without this the drag would stay on
   // and the next click could save a position nobody chose.
@@ -67,7 +68,7 @@ export function useMapDrag({ map, area, monitors, snapping, exists, others, comm
     const under = monitors.find(({ frame: m }) => x >= m.x && x <= m.x + m.w && y >= m.y && y <= m.y + m.h);
     if (f.fromList && !under) {
       f.last = { key: f.key, rect: f.rect, guides: [], outside: { x: e.clientX, y: e.clientY } };
-      return setLive(f.last);
+      return live.set(f.last);
     }
     // From the list a window hangs on the pointer by its middle.
     let rect = f.fromList
@@ -91,7 +92,7 @@ export function useMapDrag({ map, area, monitors, snapping, exists, others, comm
     const target = monitorOf(lands, monitors);
     name ??= target && tileOf(lands, target)?.name;
     f.last = { key: f.key, rect, zone, guides, target: target?.key, tile: name, size: `${lands.w} × ${lands.h}` };
-    setLive(f.last);
+    live.set(f.last);
   };
 
   const drop = async (e: PointerEvent) => {
@@ -103,10 +104,10 @@ export function useMapDrag({ map, area, monitors, snapping, exists, others, comm
       const on = monitors.find((m) => m.key === f.last!.target);
       const rect = f.last.zone ?? (on ? keepInside(f.last.rect, on.visible) : f.last.rect);
       // Keep showing the dropped position until the answer arrives, so it does not jump back.
-      setLive({ key: f.key, rect, guides: [] });
+      live.set({ key: f.key, rect, guides: [] });
       await commit(f.key, rect);
     }
-    if (!from.current) setLive(null);
+    if (!from.current) live.set(null);
   };
   return { live, start, move, end: (e: PointerEvent) => void drop(e) };
 }

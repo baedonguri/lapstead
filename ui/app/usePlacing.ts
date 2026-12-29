@@ -2,13 +2,25 @@ import type { KeyboardEvent } from "react";
 import type { Rect } from "../bridge";
 import { ARROWS, keepInside, MIN_HEIGHT, MIN_WIDTH, monitorOf } from "./geometry";
 import { toReal, type Item } from "./items";
+import { useStore, useStored } from "./store";
 import { tileRect } from "./tiles";
+import { useBurst } from "./useBurst";
 import { useMapDrag } from "./useMapDrag";
-import type { Basics, Pins, Shown } from "./useScreen";
+import type { Basics, Pins, Placing, Shown } from "./useScreen";
+
+/** How long a burst of arrow keys goes on after the last one, in milliseconds. */
+const PAUSE = 400;
+
+/** Where a window is on the screen, also while the answer to the arrow keys has yet to arrive. */
+export const usePlace = ({ nudged }: Pick<Placing, "nudged">, w: Item): Rect =>
+  useStored(nudged, (now) => (now?.key === w.key ? now.rect : w.rect));
 
 /** Putting windows somewhere: by dragging, with the keyboard, or from the panel. */
 export function usePlacing({ desk, run, t, settings }: Basics, view: Shown, { remove }: Pins) {
   const { layout, drawn, shown, area, items, visible, map } = view;
+  /** Where the arrow keys have put a window, until the answer to it arrives. */
+  const nudged = useStore<{ key: string; rect: Rect } | null>(null);
+  const burst = useBurst(PAUSE);
 
   /** Putting a window somewhere saves that place, also when it had none before. */
   const setRect = async (key: string, rect: Rect) => {
@@ -52,15 +64,20 @@ export function usePlacing({ desk, run, t, settings }: Basics, view: Shown, { re
   });
   const onWindowKey = (e: KeyboardEvent | globalThis.KeyboardEvent, w: Item) => {
     const step = ARROWS[e.key];
-    const on = monitorOf(w.rect, drawn);
+    const waiting = nudged.get();
+    const r = waiting?.key === w.key ? waiting.rect : w.rect;
+    const on = monitorOf(r, drawn);
     if (step && on) {
       e.preventDefault();
       const [dx, dy] = step;
-      const r = w.rect;
-      const next = e.shiftKey
+      const rect = e.shiftKey
         ? { ...r, w: Math.max(MIN_WIDTH, r.w + dx), h: Math.max(MIN_HEIGHT, r.h + dy) }
         : { ...r, x: r.x + dx, y: r.y + dy };
-      void setRect(w.key, keepInside(next, on.visible));
+      const next = { key: w.key, rect: keepInside(rect, on.visible) };
+      nudged.set(next);
+      burst.soon(() => {
+        void setRect(next.key, next.rect).finally(() => nudged.get() === next && nudged.set(null));
+      });
     } else if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       view.select(w.key);
@@ -69,5 +86,5 @@ export function usePlacing({ desk, run, t, settings }: Basics, view: Shown, { re
       remove(w);
     }
   };
-  return { setRect, divide, putOn, drag, onWindowKey };
+  return { setRect, divide, putOn, drag, nudged, onWindowKey };
 }

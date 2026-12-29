@@ -71,6 +71,16 @@ const windows = (): Win[] =>
     rect: RECTS[i]!,
     running: bundleId !== "discord",
   }));
+/** Enough more windows to feel what every one of them costs. */
+const crowd = (): Win[] =>
+  Array.from({ length: 24 }, (_, i) => ({
+    id: 200 + i,
+    bundleId: `crowd-${i}`,
+    app: `App ${i + 1}`,
+    title: `Window ${i + 1}`,
+    rect: r(40 + (i % 8) * 290, 60 + Math.floor(i / 8) * 420, 270, 380),
+    running: true,
+  }));
 const LAYOUTS = (): Layout[] => [
   {
     id: "home",
@@ -133,7 +143,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
     ? { code: "unreadable", detail: "expected value at line 1" }
     : null;
   let layouts = options.has("empty") ? [] : LAYOUTS();
-  let wins = windows();
+  let wins = options.has("many") ? [...windows(), ...crowd()] : windows();
   let connectedNow = options.has("new-displays") ? UNKNOWN : options.has("another-desk") ? ANOTHER_DESK : HOME;
   let displaysMoved = options.has("displays-moved");
   let revision = 0;

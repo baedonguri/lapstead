@@ -21,6 +21,7 @@ import { keepInside, MIN_HEIGHT, MIN_WIDTH, monitorOf, type Monitor } from "./ge
 import type { Item } from "./items";
 import { assign, isSplit, splits } from "./splits";
 import { RATIOS, tileOf, tileRect, TILES, withRatio } from "./tiles";
+import { usePlace } from "./usePlacing";
 import type { Basics, Pins, Placing, Shown, Workspaces } from "./useScreen";
 import { placeOf } from "./words";
 
@@ -32,8 +33,9 @@ type WindowDetailsProps = {
 };
 
 /** Whether the position of a window is saved, and everything that changes it. */
-export function WindowDetails({ screen, window: w, allPlaces, onAllPlaces }: WindowDetailsProps) {
-  const { t, busy, blocked, icons, real, drawn, setRect, toggle, setPreview } = screen;
+export function WindowDetails({ screen, window, allPlaces, onAllPlaces }: WindowDetailsProps) {
+  const { t, busy, blocked, icons, real, drawn, setRect, toggle, preview } = screen;
+  const w = { ...window, rect: usePlace(screen, window) };
   const on = monitorOf(w.rect, drawn);
   const canPlace = on && (w.pinned || !blocked);
   const resize = (width: number, height: number) => {
@@ -72,7 +74,7 @@ export function WindowDetails({ screen, window: w, allPlaces, onAllPlaces }: Win
               parts: [tile.part],
               active: tileOf(w.rect, on) === tile,
               onPick: () => void setRect(w.key, tileRect(tile, on)),
-              onPreview: (show) => setPreview(show ? [tileRect(tile, on)] : []),
+              onPreview: (show) => preview.set(show ? [tileRect(tile, on)] : []),
             }))}
           />
           <More open={allPlaces} label={allPlaces ? t.fewerPlaces : t.morePlaces} onClick={onAllPlaces} />
@@ -102,7 +104,7 @@ export function WindowDetails({ screen, window: w, allPlaces, onAllPlaces }: Win
 
 /** How the windows of one display share it. */
 export function DisplayDetails({ screen, display: m }: { screen: Basics & Shown & Placing; display: Monitor }) {
-  const { t, onFocus, divide, setPreview } = screen;
+  const { t, onFocus, divide, preview } = screen;
   const rectsOnFocus = onFocus.map((w) => w.rect);
   return (
     <>
@@ -116,7 +118,7 @@ export function DisplayDetails({ screen, display: m }: { screen: Basics & Shown 
                 parts: s.parts,
                 active: isSplit(s, rectsOnFocus, m),
                 onPick: () => divide(assign(s, rectsOnFocus, m)),
-                onPreview: (show) => setPreview(show ? assign(s, rectsOnFocus, m) : []),
+                onPreview: (show) => preview.set(show ? assign(s, rectsOnFocus, m) : []),
               }))}
             />
             <div className="evenly">

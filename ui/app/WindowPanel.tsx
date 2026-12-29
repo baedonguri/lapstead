@@ -3,15 +3,16 @@ import { EmptyText, Panel, PanelTitle, Rows, Views, WindowRow } from "../design"
 import { DisplayDetails, LayoutDetails, WindowDetails } from "./Details";
 import { monitorOf } from "./geometry";
 import type { Item } from "./items";
+import { useStored } from "./store";
 import type { Basics, Pins, Placing, Shown, Workspaces } from "./useScreen";
 import { noteOf } from "./words";
 
 /** The right panel: the list of windows, or the details of what was clicked. */
 export function WindowPanel({ screen }: { screen: Basics & Shown & Pins & Placing & Workspaces }) {
-  const { t, layout, items, drawn, picked, focus, detailed, setDetailed, arranging, setPreview } = screen;
+  const { t, layout, items, drawn, picked, focus, detailed, setDetailed, arranging, preview } = screen;
   const [allPlaces, setAllPlaces] = useState(false);
   // What was pointed at may be gone without the pointer leaving it.
-  useEffect(() => setPreview([]), [picked?.key, focus?.key, detailed, setPreview]);
+  useEffect(() => preview.set([]), [picked?.key, focus?.key, detailed, preview]);
   /** Saved windows stand by their display, in the order of the picture. The others go by name alone. */
   const placeInList = (w: Item) => (w.pinned ? drawn.indexOf(monitorOf(w.home ?? w.rect, drawn)!) : 0);
   const byName = items.toSorted((a, b) => a.app.localeCompare(b.app) || a.title.localeCompare(b.title));
@@ -72,7 +73,8 @@ export function WindowPanel({ screen }: { screen: Basics & Shown & Pins & Placin
 }
 
 function Row({ screen, window: w }: { screen: Basics & Shown & Pins & Placing; window: Item }) {
-  const { t, busy, blocked, icons, items, drag, hovered, setHovered, selected, select, follow, toggle } = screen;
+  const { t, busy, blocked, icons, items, drag, hovered, selected, select, follow, toggle } = screen;
+  const isPointedAt = useStored(hovered, (key) => key === w.key);
   const isTwice = items.some((i) => i !== w && i.app === w.app);
   return (
     <WindowRow
@@ -84,13 +86,13 @@ function Row({ screen, window: w }: { screen: Basics & Shown & Pins & Placing; w
       moved={!!w.home}
       switchLabel={t.savePosition(w.app)}
       disabled={busy || (!w.pinned && blocked)}
-      active={w.key === hovered}
+      active={isPointedAt}
       selected={w.key === selected}
       onSelect={() => {
         select(w.key);
         follow(w.monitor);
       }}
-      onHover={(on) => setHovered(on ? w.key : null)}
+      onHover={(on) => hovered.set(on ? w.key : null)}
       onSwitch={() => toggle(w)}
       onGrab={(e) => !blocked && drag.start(e, w.key, w.rect, undefined, true)}
       onMove={drag.move}
