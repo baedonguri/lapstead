@@ -651,8 +651,7 @@ fn arrive_without(
     w.borrow_mut().away = ids.to_vec();
     plug_in(w);
     automation.on(app, Event::DisplaysChanged, now);
-    let (_, effects) = wait_out(&mut automation, app, &mut now, |_| {});
-    assert!(matches!(&effects[..], [Effect::ClearNotices, Effect::Arrived(Arrival::Restored { .. })]));
+    wait_out(&mut automation, app, &mut now, |_| {});
     (automation, now, hidden)
 }
 
@@ -880,12 +879,7 @@ fn an_edit_since_the_restore_is_taken_back_before_its_late_windows() {
         let saved = frames(&office().0);
         let (w, mut app, id) = away_from_office();
         let scattered = frames(&w);
-        let (mut automation, mut now) = in_background(&mut app, AutoRestore::On);
-        let hidden = w.borrow_mut().windows.extract_if(.., |x| ids.contains(&x.id.0)).collect();
-        w.borrow_mut().away = ids.to_vec();
-        plug_in(&w);
-        automation.on(&mut app, Event::DisplaysChanged, now);
-        wait_out(&mut automation, &mut app, &mut now, |_| {});
+        let (mut automation, mut now, hidden) = arrive_without(&w, &mut app, ids);
         app.rename_layout(&id, "Work").unwrap();
         bring_back(&w, hidden);
         automation.on(&mut app, Event::WindowsShown, now);
@@ -909,4 +903,37 @@ fn undoing_an_edit_keeps_the_wait_for_late_windows() {
     automation.on(&mut app, Event::WindowsShown, now);
     wait_out(&mut automation, &mut app, &mut now, |_| {});
     assert_eq!(frame(&w, 3), saved);
+}
+
+#[test]
+fn an_edit_stays_the_last_change_after_the_one_before_the_restore_was_undone() {
+    let saved = frames(&office().0);
+    let (w, mut app, id) = away_from_office();
+    app.rename_layout(&id, "Older").unwrap();
+    // Only the late window is out of place, so the restore itself is no change.
+    for (x, home) in w.borrow_mut().windows.iter_mut().zip(saved).take(2) {
+        x.frame = home;
+    }
+    let (mut automation, mut now, hidden) = arrive_without(&w, &mut app, &[3]);
+    app.undo().unwrap();
+    app.rename_layout(&id, "Newer").unwrap();
+    bring_back(&w, hidden);
+    automation.on(&mut app, Event::WindowsShown, now);
+    wait_out(&mut automation, &mut app, &mut now, |_| {});
+    app.undo().unwrap();
+    assert_eq!(names(&mut app), ["Office"]);
+}
+
+#[test]
+fn a_window_that_refused_and_was_moved_by_hand_hours_later_stays_there() {
+    let (w, mut app, _) = away_from_office();
+    w.borrow_mut().stuck = vec![3];
+    let (mut automation, mut now, _) = arrive_without(&w, &mut app, &[]);
+    now += 3 * HOUR;
+    w.borrow_mut().stuck.clear();
+    w.borrow_mut().windows.iter_mut().find(|x| x.id.0 == 3).unwrap().frame.x += 80.;
+    let put = frame(&w, 3);
+    automation.on(&mut app, Event::WindowsShown, now);
+    wait_out(&mut automation, &mut app, &mut now, |_| {});
+    assert_eq!(frame(&w, 3), put);
 }

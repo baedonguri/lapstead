@@ -6,7 +6,7 @@ use crate::matching::Match;
 use crate::monitors::same_setup;
 use crate::restoring::Moved;
 use crate::sight::TOLERANCE;
-use crate::{App, Desktop, LayoutId, LayoutStore, PinId, WindowId};
+use crate::{App, Desktop, LayoutId, LayoutStore, PinId, Rect, Window, WindowId};
 use std::collections::HashSet;
 
 /// What a restore could not reach.
@@ -27,6 +27,8 @@ pub(crate) struct Missing {
     pub pin: PinId,
     /// Its window, if that is known to exist. Without one, the window may only be opened later.
     pub window: Option<WindowId>,
+    /// Where that window was when it could not be moved. `None` if it was out of view.
+    pub left_at: Option<Rect>,
 }
 
 impl<D: Desktop, S: LayoutStore> App<D, S> {
@@ -57,7 +59,8 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
 
     /// Moves the windows that showed up since the last look to their saved positions. Each one only once, so
     /// nobody has to fight for a window, and only when it is certain which one it is. `any` is false when only
-    /// windows known to exist since the restore count, and not one that may have been opened after it.
+    /// windows known to exist since the restore count, and not one that may have been opened after it or was moved
+    /// by the person since.
     pub(crate) fn place_late(&mut self, any: bool) {
         self.refresh();
         let is_changing = |settled: &Vec<_>| !same_setup(settled, self.sight.monitors());
@@ -78,12 +81,14 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             if !self.sight.is_running(pin) {
                 continue; // The windows of an app that starts later are placed by `place_starting`.
             }
-            let counts = |id| !late.seen.contains(&id) && (any || missing.window == Some(id));
-            let found = m.certain().map(|i| self.sight.windows()[i].clone()).filter(|w| counts(w.id));
+            let is_untouched = |w: &Window| missing.left_at.is_none_or(|at| w.frame.near(&at, TOLERANCE));
+            let is_same = |w: &Window| missing.window == Some(w.id) && is_untouched(w);
+            let counts = |w: &Window| !late.seen.contains(&w.id) && (any || is_same(w));
+            let found = m.certain().map(|i| self.sight.windows()[i].clone()).filter(counts);
             let Some(w) = found else {
                 let window = self.sight.known(&pin.id).filter(|_| m == Match::Away);
                 if any || window.is_some() {
-                    waiting.push(Missing { pin: pin.id.clone(), window });
+                    waiting.push(Missing { pin: pin.id.clone(), window, left_at: None });
                 }
                 continue;
             };
@@ -94,7 +99,8 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             if moved == Moved::Yes {
                 before.push((w.id, w.frame));
             } else {
-                waiting.push(Missing { pin: pin.id.clone(), window: Some(w.id) });
+                let left_at = (moved == Moved::Refused).then_some(w.frame);
+                waiting.push(Missing { pin: pin.id.clone(), window: Some(w.id), left_at });
             }
             interrupted |= moved == Moved::Interrupted;
         }

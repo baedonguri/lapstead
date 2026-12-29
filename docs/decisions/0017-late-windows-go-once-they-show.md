@@ -10,7 +10,7 @@ macOS has no public way to reach a window on another desktop.
 
 - A restore remembers the pins it found no window for, only a guess for, or could not move. It looks for them again after 5, 10 and 20 seconds, and whenever the system says that another desktop or app came to the front or the screen was unlocked.
 - Only a window that was not in view before is moved, only once, and only when it is certain which one it is. One in view stays where it is even when its title fits later: the person saw it there and may have put it there.
-- A window that is known to exist when the restore runs may take as long as it likes. For a pin without one, the window may be on another desktop since before Lapstead started, or not be open at all. Those are waited for only for ten minutes, or a window opened in the afternoon would be pulled away from where the person put it.
+- A window that is known to exist when the restore runs may take as long as it likes. For a pin without one, the window may be on another desktop since before Lapstead started, or not be open at all. Those are waited for only for ten minutes, or a window opened in the afternoon would be pulled away from where the person put it. After that time, a window in view that refused to move is left alone too if it is no longer where it was.
 - Late windows belong to the undo step of their restore, even when something was edited since: an undo takes back what the person did last. Nobody is told about them.
 - The wait ends with other displays, another restore or the undo of this one. A display that is gone for a moment only pauses it.
 

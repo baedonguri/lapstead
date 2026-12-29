@@ -113,7 +113,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
                 if self.sight.is_running(pin) {
                     out.not_visible += 1;
                     let window = self.sight.known(&pin.id).filter(|_| m == Match::Away);
-                    late.push(Missing { pin: pin.id.clone(), window });
+                    late.push(Missing { pin: pin.id.clone(), window, left_at: None });
                 } else {
                     out.not_running += 1;
                 }
@@ -122,7 +122,8 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             let w = self.sight.windows()[i].clone();
             let is_unsure = !guesses && matches!(m, Match::Guess(_));
             if is_unsure {
-                late.push(Missing { pin: pin.id.clone(), window: None }); // The right one may be out of reach.
+                late.push(Missing { pin: pin.id.clone(), window: None, left_at: None });
+                // The right one may be out of reach.
             }
             if w.frame.near(&target, TOLERANCE) {
                 continue;
@@ -138,7 +139,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
                 }
                 Moved::Refused => {
                     out.failed += 1;
-                    late.push(Missing { pin: pin.id.clone(), window: Some(w.id) });
+                    late.push(Missing { pin: pin.id.clone(), window: Some(w.id), left_at: Some(w.frame) });
                 }
                 Moved::Interrupted => {
                     out.interrupted = true;

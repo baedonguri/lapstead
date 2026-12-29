@@ -266,8 +266,12 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
                 return Err(e);
             }
         }
-        if self.session.late.as_ref().is_some_and(|late| late.undo == Spot::In(step.id)) {
-            self.session.late = None; // Its windows would undo a part of this.
+        let before = self.last_change();
+        match &mut self.session.late {
+            // Its windows would undo a part of this.
+            Some(late) if late.undo == Spot::In(step.id) => self.session.late = None,
+            Some(late) if late.undo == Spot::After(Some(step.id)) => late.undo = Spot::After(before),
+            _ => {}
         }
         if step.displays.is_some() {
             self.refresh(); // Windows go with their display, so it matters where they are.
