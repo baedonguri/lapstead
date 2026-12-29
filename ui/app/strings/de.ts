@@ -48,6 +48,9 @@ export const de: Strings = {
     askManyText: "Zu den verbundenen Displays passen mehrere Arbeitsbereiche.",
     doneTitle: "Arbeitsbereich „{name}“ wiederhergestellt",
     moved: "Bewegte Fenster: {n}.",
+    sound: "Ton kommt jetzt aus: {name}.",
+    noSound: "Die Tonausgabe konnte nicht geändert werden.",
+    noWallpaper: "Ein Hintergrundbild konnte nicht geändert werden.",
     skipped: "Nicht bewegte Fenster: {n}. Öffne Lapstead, um sie zu prüfen.",
     closed: "Nicht geöffnete Apps: {n}.",
     opening: "Apps, die gerade öffnen: {n}.",
@@ -211,8 +214,11 @@ export const de: Strings = {
     const out = [];
     if (a.displaysMoved) out.push("Anordnung der Displays wiederhergestellt.");
     if (a.displaysFailed) out.push("Die Anordnung der Displays konnte nicht geändert werden.");
+    if (a.sound) out.push(`Ton kommt jetzt aus: ${a.sound}.`);
+    if (a.soundFailed) out.push("Die Tonausgabe konnte nicht geändert werden.");
+    if (a.wallpaperFailed) out.push("Ein Hintergrundbild konnte nicht geändert werden.");
     if (a.moved) out.push(`${a.moved} Fenster wiederhergestellt.`);
-    else if (!out.length && !a.failed && !a.notVisible && !a.notRunning && !a.opened)
+    else if (!out.length && !a.wallpaperChanged && !a.failed && !a.notVisible && !a.notRunning && !a.opened)
       out.push("Alle Fenster sind schon an ihrer gesicherten Position.");
     if (a.opened) out.push(`${s(a.opened, "App wird", "Apps werden")} geöffnet.`);
     if (a.failed) out.push(`${s(a.failed, "Fenster konnte", "Fenster konnten")} nicht bewegt werden.`);
@@ -249,6 +255,17 @@ export const de: Strings = {
   saveThisHint: "Einschalten, um die jetzige Position zu sichern.",
   offPlace: "Dieses Fenster ist nicht an seiner gesicherten Position.",
   layoutSummary: (displays, windows) => `${s(displays, "Display", "Displays")}, ${windows} Fenster`,
+  sound: "Tonausgabe",
+  soundLabel: "Wo der Ton herauskommt",
+  leaveAsIs: "Nicht ändern",
+  notConnected: (name) => `${name} (nicht verbunden)`,
+  notConnectedHint: "Wird verwendet, sobald das Gerät verbunden ist.",
+  wallpaper: "Hintergrundbild",
+  wallpapersDiffer: "Je nach Display anders",
+  choosePicture: "Bild auswählen …",
+  wallpaperEach: "Öffne ein Display, um ihm ein eigenes Bild zu geben.",
+  wallpaperOneWay:
+    "Das jetzige Hintergrundbild lässt sich nicht durch Widerrufen zurückholen. Wähle es dafür in den Systemeinstellungen aus.",
   detailsHint: "Klicke auf ein Fenster oder ein Display, um es hier einzustellen.",
   editLook: "Bearbeiten",
   morePlaces: "Mehr zeigen",
@@ -319,6 +336,8 @@ export const de: Strings = {
     arrangeRefused: "macOS hat diese Anordnung der Displays nicht übernommen.",
     moveRefused: "Die App lässt nicht zu, dass das Fenster bewegt wird.",
     notInstalled: "Diese App ist nicht installiert.",
+    soundRefused: "macOS hat nicht zu dieser Tonausgabe gewechselt.",
+    wallpaperRefused: "Dieses Bild kann nicht als Hintergrundbild verwendet werden. Vielleicht fehlt die Datei.",
     loginRefused: "macOS hat die Einstellung für die Anmeldung nicht geändert.",
     shortcutRefused:
       "Dieser Kurzbefehl ist nicht möglich. Er braucht mindestens zwei der Tasten ⌃ ⌥ ⇧ ⌘, und keine andere App darf ihn verwenden.",

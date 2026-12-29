@@ -4,6 +4,7 @@ use crate::on_main;
 use block2::RcBlock;
 use core_graphics::display::{CGConfigureOption, CGDisplay, CGError};
 use lapstead_core::{Display, Rect};
+use objc2::rc::Retained;
 use objc2_app_kit::{NSApplicationDidChangeScreenParametersNotification, NSScreen};
 use objc2_foundation::{ns_string, MainThreadMarker, NSNotification, NSNotificationCenter, NSNumber, NSRect};
 use std::ptr::NonNull;
@@ -27,13 +28,22 @@ pub fn arrange(mtm: MainThreadMarker, moves: &[(Rect, (f64, f64))]) -> Result<()
     main.complete_configuration(&config, CGConfigureOption::ConfigurePermanently)
 }
 
+/// The screen with this frame.
+pub fn at(mtm: MainThreadMarker, frame: &Rect) -> Option<Retained<NSScreen>> {
+    let flip = flipped(mtm);
+    NSScreen::screens(mtm).iter().find(|s| flip(s.frame()) == *frame)
+}
+
 /// AppKit measures from the bottom left of the first screen; everything else here from the top left.
+fn flipped(mtm: MainThreadMarker) -> impl Fn(NSRect) -> Rect {
+    let first = NSScreen::screens(mtm).firstObject().map_or(NSRect::ZERO, |s| s.frame());
+    let top = first.origin.y + first.size.height;
+    move |r| Rect::new(r.origin.x, top - r.origin.y - r.size.height, r.size.width, r.size.height)
+}
+
 fn read_with_ids(mtm: MainThreadMarker) -> Vec<(u32, Display)> {
-    let screens = NSScreen::screens(mtm);
-    let Some(first) = screens.iter().next() else { return vec![] };
-    let top = first.frame().origin.y + first.frame().size.height;
-    let flip = |r: NSRect| Rect::new(r.origin.x, top - r.origin.y - r.size.height, r.size.width, r.size.height);
-    screens
+    let flip = flipped(mtm);
+    NSScreen::screens(mtm)
         .iter()
         .filter_map(|s| {
             let number = s.deviceDescription().objectForKey(ns_string!("NSScreenNumber"))?;

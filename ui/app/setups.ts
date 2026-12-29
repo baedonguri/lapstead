@@ -24,6 +24,9 @@ export const detailOf = ({ name, monitors }: LayoutView) => {
   return names === name ? monitors.map((m) => m.name).join(", ") : names;
 };
 
+/** Whether restoring a layout can change anything. */
+export const hasContent = (l: LayoutView) => l.pins.length > 0 || !!l.sound || Object.keys(l.wallpapers).length > 0;
+
 /** The displays of a layout that are not connected now. */
 export const missing = (layout: LayoutView, connected: MonitorView[]) =>
   layout.monitors.filter((m) => !connected.some((c) => c.key === m.key)).map((m) => m.name);

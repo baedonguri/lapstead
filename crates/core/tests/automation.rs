@@ -61,7 +61,7 @@ fn displays_are_given_three_seconds_before_their_layout_is_restored() {
     automation.on(&mut app, Event::DisplaysChanged, now);
     assert_eq!(automation.next(now), Some(3 * SECOND));
     now += 2 * SECOND;
-    assert_eq!(automation.on(&mut app, Event::Waited, now), Reaction { effects: vec![], look: true });
+    assert_eq!(automation.on(&mut app, Event::Waited, now), Reaction { effects: vec![], look: true, show: false });
     assert_eq!(frames(&w), scattered);
 
     now += SECOND;
@@ -693,6 +693,24 @@ fn a_late_window_joins_the_undo_of_its_restore() {
     assert_ne!(frames(&w), scattered);
     automation.on(&mut app, Event::Pressed(Press::Undo(change.unwrap())), now);
     assert_eq!(frames(&w), scattered);
+}
+
+#[test]
+fn a_late_window_joins_a_restore_that_only_changed_the_sound() {
+    let output = |id: &str| SoundOutput { id: id.into(), name: id.into() };
+    let (w, mut app, id) = away_from_office();
+    w.borrow_mut().sound = Sound { outputs: vec![output("mac"), output("m1")], current: Some("mac".into()) };
+    app.set_sound(&id, Some(output("m1"))).unwrap();
+    let scattered = frames(&w);
+    let (mut automation, mut now, hidden) = arrive_without(&w, &mut app, &[1, 2, 3]);
+    let change = app.last_change();
+    assert_eq!(w.borrow().sound.current.as_deref(), Some("m1"));
+    bring_back(&w, hidden);
+    automation.on(&mut app, Event::WindowsShown, now);
+    wait_out(&mut automation, &mut app, &mut now, |_| {});
+    assert_eq!((app.last_change(), frames(&w)), (change, frames(&office().0)));
+    automation.on(&mut app, Event::Pressed(Press::Undo(change.unwrap())), now);
+    assert_eq!((w.borrow().sound.current.as_deref(), frames(&w)), (Some("mac"), scattered));
 }
 
 #[test]

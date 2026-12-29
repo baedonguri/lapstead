@@ -66,6 +66,22 @@ pub fn open_access_settings() {
     Host.open_access_settings();
 }
 
+/// The path of the picture file the person chose.
+#[tauri::command]
+pub async fn choose_picture() -> Result<Option<String>, Error> {
+    in_background(|| Ok(Host.choose_picture())).await
+}
+
+/// The bytes of a small picture, empty when the file is gone. Only for wallpapers of a workspace, so
+/// the screen can't ask for other files by accident. It is no protection: the screen also chooses the wallpapers.
+#[tauri::command]
+pub async fn small_picture(worker: State<'_, Worker>, file: String) -> Result<tauri::ipc::Response, Error> {
+    let wanted = file.clone();
+    let is_ours = worker.call(move |app| app.has_wallpaper(&wanted)).await?;
+    let picture = in_background(move || Ok(is_ours.then(|| Host.small_picture(&file)).flatten())).await?;
+    Ok(tauri::ipc::Response::new(picture.unwrap_or_default()))
+}
+
 /// Looks for a newer version. The state names it if there is one.
 #[tauri::command]
 pub async fn look_for_update(worker: State<'_, Worker>) -> Result<Reply, Error> {
@@ -98,7 +114,7 @@ pub fn open_download_page() {
     Host.open_download_page();
 }
 
-/// For work that waits for the network, which would hold up other commands.
+/// For work that waits for the network, the disk or the person, which would hold up other commands.
 async fn in_background<T: Send + 'static>(
     work: impl FnOnce() -> Result<T, Error> + Send + 'static,
 ) -> Result<T, Error> {

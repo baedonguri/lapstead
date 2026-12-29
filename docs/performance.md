@@ -36,6 +36,7 @@ The build needs Accessibility access, so sign it as `scripts/build-app.sh` does.
 ## Where the time goes
 
 - **Refresh:** over 99% is waiting for other apps to describe their windows.
+- **Wallpapers:** asking macOS for the picture of one display took 1.3 to 8 ms on an M3 Max, tried in a small program. So a refresh leaves them out. They are read when the window comes to the front, when the displays change, and before one is changed.
 - **Rename and other edits:** no window is asked any more. What remains is most likely waiting for the disk, since a workspace is saved safely before the app answers.
 - **Memory:** about 60% belongs to the web view, the rest to the app.
 

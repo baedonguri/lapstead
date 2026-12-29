@@ -99,6 +99,10 @@ test("a moved window is shown where it is, with its home next to it", () => {
     borrowedFrom: null,
     connected: true,
     displaysMoved: false,
+    sound: null,
+    wallpapers: {},
+    oneWayWallpapers: [],
+    surroundingsDiffer: false,
     monitors: [laptop],
     open: [],
     pins: [

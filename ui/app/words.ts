@@ -1,7 +1,7 @@
 import type { LayoutView } from "../bridge";
 import { monitorOf } from "./geometry";
 import type { Item } from "./items";
-import { keys, missing } from "./setups";
+import { hasContent, keys, missing } from "./setups";
 import { tileOf } from "./tiles";
 import type { Basics, Shown } from "./useScreen";
 
@@ -24,7 +24,7 @@ export function noteOf(screen: Basics & Shown, w: Item) {
 /** What the screen can't show about a layout. */
 export function textOf({ t, layouts, settings, state }: Basics & Shown, l: LayoutView) {
   // Several layouts for the same displays are never restored without asking.
-  const isOnly = !layouts.some((o) => o !== l && o.pins.length > 0 && keys(o.monitors) === keys(l.monitors));
+  const isOnly = !layouts.some((o) => o !== l && hasContent(o) && keys(o.monitors) === keys(l.monitors));
   const arrival = settings.arrivals === "on" && !isOnly ? "ask" : settings.arrivals;
   return t.layoutText(l, missing(l, state.monitors), arrival);
 }

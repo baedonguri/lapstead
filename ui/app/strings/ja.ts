@@ -46,6 +46,9 @@ export const ja: Strings = {
     askManyText: "接続中のディスプレイに合うワークスペースが複数あります。",
     doneTitle: "ワークスペース「{name}」を復元しました",
     moved: "{n}個のウインドウを移動しました。",
+    sound: "サウンドの出力先を「{name}」に変更しました。",
+    noSound: "サウンドの出力先を変更できませんでした。",
+    noWallpaper: "壁紙を変更できませんでした。",
     skipped: "{n}個のウインドウは移動していません。Lapsteadで確認してください。",
     closed: "開いていないアプリが{n}個あります。",
     opening: "{n}個のアプリを開いています。",
@@ -203,8 +206,11 @@ export const ja: Strings = {
     const out = [];
     if (a.displaysMoved) out.push("ディスプレイの配置を復元しました。");
     if (a.displaysFailed) out.push("ディスプレイの配置を変更できませんでした。");
+    if (a.sound) out.push(`サウンドの出力先を「${a.sound}」に変更しました。`);
+    if (a.soundFailed) out.push("サウンドの出力先を変更できませんでした。");
+    if (a.wallpaperFailed) out.push("壁紙を変更できませんでした。");
     if (a.moved) out.push(`${a.moved}個のウインドウを復元しました。`);
-    else if (!out.length && !a.failed && !a.notVisible && !a.notRunning && !a.opened)
+    else if (!out.length && !a.wallpaperChanged && !a.failed && !a.notVisible && !a.notRunning && !a.opened)
       out.push("すべてのウインドウは、すでに保存した位置にあります。");
     if (a.opened) out.push(`${a.opened}個のアプリを開いています。`);
     if (a.failed) out.push(`${a.failed}個のウインドウを移動できませんでした。`);
@@ -241,6 +247,16 @@ export const ja: Strings = {
   saveThisHint: "オンにすると今の位置を保存します。",
   offPlace: "保存した位置から離れています。",
   layoutSummary: (displays, windows) => `ディスプレイ${displays}・ウインドウ${windows}`,
+  sound: "サウンド出力",
+  soundLabel: "サウンドの出力先",
+  leaveAsIs: "変更しない",
+  notConnected: (name) => `${name}（未接続）`,
+  notConnectedHint: "接続されると、この装置に切り替わります。",
+  wallpaper: "壁紙",
+  wallpapersDiffer: "ディスプレイごとに異なる",
+  choosePicture: "写真を選択…",
+  wallpaperEach: "ディスプレイを開くと、個別に選べます。",
+  wallpaperOneWay: "現在の壁紙は「取り消す」では元に戻せません。もう一度使うには、システム設定で選んでください。",
   detailsHint: "ウインドウやディスプレイをクリックすると、ここで設定できます。",
   editLook: "編集",
   morePlaces: "もっと見る",
@@ -310,6 +326,8 @@ export const ja: Strings = {
     arrangeRefused: "このディスプレイ配置はmacOSに適用できませんでした。",
     moveRefused: "アプリがウインドウの移動を許可していません。",
     notInstalled: "このアプリはインストールされていません。",
+    soundRefused: "macOSのサウンド出力を切り替えられませんでした。",
+    wallpaperRefused: "この写真は壁紙に使えません。ファイルがなくなった可能性があります。",
     loginRefused: "macOSのログイン設定を変更できませんでした。",
     shortcutRefused:
       "このショートカットは使えません。⌃ ⌥ ⇧ ⌘のうち2つ以上が必要で、ほかのアプリが使っていないものに限ります。",
