@@ -69,8 +69,12 @@ export interface Desk {
   /** Answers like `opensAtLogin`. */
   setOpensAtLogin(on: boolean): Promise<boolean | null>;
   openLoginSettings(): Promise<void>;
-  /** Something an `img` can show, or null when the app is not installed. */
-  appIcon(this: void, bundleId: string): Promise<string | null>;
+  /** Something an `img` can show, at least `size` pixels wide, or null when the app is not installed. */
+  appIcon(bundleId: string, size: number): Promise<string | null>;
+  /** Puts a PNG on the clipboard. */
+  copyPicture(png: Blob): Promise<void>;
+  /** Asks where to save a PNG. Also answers when the person chose no place. */
+  savePicture(png: Blob): Promise<void>;
   /** Opens the file dialog of the system. Null when the person chose nothing. */
   choosePicture(): Promise<string | null>;
   /** A wallpaper of a workspace as something an `img` can show, or null when the file is gone. */

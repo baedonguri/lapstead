@@ -9,6 +9,7 @@ mod notify;
 mod pictures;
 mod platform;
 mod screens;
+mod share;
 mod shortcut;
 mod signature;
 mod sleep;

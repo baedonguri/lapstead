@@ -3,6 +3,7 @@ import type { AppState, Desk, Rect } from "../bridge";
 import { useStore } from "./store";
 import type { useDesk } from "./useDesk";
 import { useGlide } from "./useGlide";
+import { ON_MAP, useIcons } from "./useIcons";
 import { useImages } from "./useImages";
 import { usePins } from "./usePins";
 import { usePlacing } from "./usePlacing";
@@ -45,7 +46,7 @@ function useBasics({ desk, state, requests, settings }: Props, apps: string[]) {
     fail,
     busy,
     message,
-    icons: useImages(desk.appIcon, apps),
+    icons: useIcons(desk, apps, ON_MAP),
     /** Every wallpaper of a layout, by its file. */
     pictures: useImages(
       desk.smallPicture,

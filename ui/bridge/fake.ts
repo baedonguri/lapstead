@@ -422,6 +422,13 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
     setOpensAtLogin: async (on) => (login = on),
     openLoginSettings: async () => {},
     appIcon: async (bundleId) => fakeIcon(bundleId),
+    copyPicture: (png) => navigator.clipboard.write([new ClipboardItem({ "image/png": png })]),
+    savePicture: async (png) => {
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(png);
+      link.download = "Lapstead.png";
+      link.click();
+    },
     /** As if the person took the next one each time. */
     choosePicture: async () => PICTURES[chosen++ % PICTURES.length]!,
     smallPicture: async (file) => fakePicture(file),
