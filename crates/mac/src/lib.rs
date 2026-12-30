@@ -204,6 +204,10 @@ impl Desktop for Mac {
         sound::play_on(id)
     }
 
+    fn set_muted(&mut self, id: &str, muted: bool) -> Result<(), Error> {
+        sound::set_muted(id, muted)
+    }
+
     fn wallpaper(&mut self, display: &Rect) -> Option<Wallpaper> {
         wallpaper::read(display)
     }

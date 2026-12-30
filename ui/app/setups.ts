@@ -24,8 +24,13 @@ export const detailOf = ({ name, monitors }: LayoutView) => {
   return names === name ? monitors.map((m) => m.name).join(", ") : names;
 };
 
+/** The apps with a saved window in a layout, each once, by bundle ID. */
+export const appsOf = ({ pins }: LayoutView) =>
+  [...new Map(pins.map((p) => [p.bundleId, p.app]))].map(([id, name]) => ({ id, name }));
+
 /** Whether restoring a layout can change anything. */
-export const hasContent = (l: LayoutView) => l.pins.length > 0 || !!l.sound || Object.keys(l.wallpapers).length > 0;
+export const hasContent = (l: LayoutView) =>
+  l.pins.length > 0 || !!l.sound || l.muted || Object.keys(l.wallpapers).length > 0;
 
 /** The displays of a layout that are not connected now. */
 export const missing = (layout: LayoutView, connected: MonitorView[]) =>

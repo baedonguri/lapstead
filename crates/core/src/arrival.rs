@@ -2,6 +2,7 @@
 
 use crate::monitors::{gained, same_setup};
 use crate::restoring::Way;
+use crate::surroundings::Replaced;
 use crate::{App, Desktop, Layout, LayoutId, LayoutStore, Restored, Status};
 use serde::{Deserialize, Serialize};
 
@@ -64,6 +65,11 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         if !self.sight.has_access() || auto == AutoRestore::Off {
             return Arrival::Nothing;
         }
+        if auto == AutoRestore::On && self.ready_layouts().next().is_none() {
+            // Nothing to restore here, but the sound that a layout muted elsewhere comes back.
+            self.sight.read_sound();
+            let _ = self.mute_for(false, &mut Replaced::default());
+        }
         if self.is_unknown() {
             self.windows_moved(); // Where they are now is what later looks compare with.
             return Arrival::Unknown;
@@ -110,7 +116,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         self.session.was_interrupted |= result.interrupted;
         let closed = self.closed_count(id);
         let seen = result.moved + result.unsure + result.failed + result.opened + closed;
-        let sound = result.sound.is_some() || result.sound_failed;
+        let sound = result.sound.is_some() || result.sound_failed || result.muted.is_some() || result.mute_failed;
         let wallpaper = result.wallpaper_changed || result.wallpaper_failed;
         if seen == 0 && !result.displays_moved && !sound && !wallpaper {
             return Arrival::Nothing;

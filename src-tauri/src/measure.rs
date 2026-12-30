@@ -97,6 +97,9 @@ impl<D: Desktop> Desktop for Timed<D> {
     fn set_sound_output(&mut self, id: &str) -> Result<(), Error> {
         timed("sound output", || self.0.set_sound_output(id))
     }
+    fn set_muted(&mut self, id: &str, muted: bool) -> Result<(), Error> {
+        self.0.set_muted(id, muted)
+    }
     fn wallpaper(&mut self, display: &Rect) -> Option<Wallpaper> {
         timed("wallpaper", || self.0.wallpaper(display))
     }

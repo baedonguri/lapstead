@@ -35,6 +35,8 @@ pub enum Error {
     LoginRefused,
     /// The system refused to use another sound output.
     SoundRefused,
+    /// The sound output in use can't be muted, like the speakers of many monitors.
+    MuteRefused,
     /// The picture is gone, or the system can't show it.
     WallpaperRefused,
     /// Too few modifier keys, or the system refused because another app has the shortcut.

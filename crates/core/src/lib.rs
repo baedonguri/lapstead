@@ -16,6 +16,7 @@ mod library;
 mod matching;
 mod model;
 mod monitors;
+mod mute;
 mod opened;
 mod pinning;
 mod platform;
@@ -51,7 +52,7 @@ pub use surroundings::{Sound, SoundOutput, Wallpaper};
 pub use version::Version;
 pub use view::{AppState, LayoutView, MonitorView, OpenView, PinView, Status};
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 /// A window that is on screen right now. `id` stays the same for as long as the window exists.
 #[derive(Clone, Debug, PartialEq)]
@@ -99,6 +100,8 @@ pub trait Desktop {
     fn sound(&mut self) -> Sound;
     /// Has all sound come out of the output with this id.
     fn set_sound_output(&mut self, id: &str) -> Result<(), Error>;
+    /// Mutes the output with this id, or no longer.
+    fn set_muted(&mut self, id: &str, muted: bool) -> Result<(), Error>;
     /// What is on a display, named by its current frame. `None` when it could not be put back, such as a moving
     /// wallpaper, or the system doesn't say.
     fn wallpaper(&mut self, display: &Rect) -> Option<Wallpaper>;
@@ -113,4 +116,7 @@ pub trait LayoutStore {
     /// The window each pin stood for when it was last seen.
     fn load_marks(&mut self) -> Result<HashMap<PinId, WindowMark>, Error>;
     fn save_marks(&mut self, marks: &HashMap<PinId, WindowMark>) -> Result<(), Error>;
+    /// The ids of the sound outputs that a layout muted and that still are.
+    fn load_muted_outputs(&mut self) -> Result<BTreeSet<String>, Error>;
+    fn save_muted_outputs(&mut self, outputs: &BTreeSet<String>) -> Result<(), Error>;
 }

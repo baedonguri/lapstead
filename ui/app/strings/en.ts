@@ -20,6 +20,7 @@ const errors: ErrorWords = {
   moveRefused: "The app didn't let the window move.",
   notInstalled: "That app is not installed.",
   soundRefused: "macOS didn't switch to that sound output.",
+  muteRefused: "This sound output can't be muted.",
   wallpaperRefused: "That picture can't be used as a wallpaper. The file may be gone.",
   loginRefused: "macOS didn't change the login setting.",
   shortcutRefused: "That shortcut can't be used. It needs two or more of ⌃ ⌥ ⇧ ⌘, and no other app may be using it.",
@@ -90,6 +91,9 @@ export const en = {
     moved: "Windows moved: {n}.",
     sound: "Sound now comes out of {name}.",
     noSound: "The sound output couldn't be changed.",
+    muted: "Sound muted.",
+    unmuted: "Sound is on again.",
+    noMute: "This sound output can't be muted.",
     noWallpaper: "A wallpaper couldn't be changed.",
     skipped: "Windows left alone: {n}. Open Lapstead to check them.",
     closed: "Apps not running: {n}.",
@@ -254,6 +258,8 @@ export const en = {
     if (a.displaysFailed) out.push("The display arrangement couldn't be changed.");
     if (a.sound) out.push(`Sound now comes out of ${a.sound}.`);
     if (a.soundFailed) out.push("The sound output couldn't be changed.");
+    if (a.muted !== null) out.push(a.muted ? "Sound muted." : "Sound is on again.");
+    if (a.muteFailed) out.push("This sound output can't be muted.");
     if (a.wallpaperFailed) out.push("A wallpaper couldn't be changed.");
     if (a.moved) out.push(`${s(a.moved, "window")} restored.`);
     else if (!out.length && !a.wallpaperChanged && !a.failed && !a.notVisible && !a.notRunning && !a.opened)
@@ -295,6 +301,9 @@ export const en = {
   layoutSummary: (displays: number, windows: number) => `${s(displays, "display")}, ${s(windows, "window")}`,
   sound: "Sound output",
   soundLabel: "Where sound comes out",
+  mute: "Mute",
+  muteLayout: (name: string) => `Mute ${name}`,
+  unmuteLayout: (name: string) => `Unmute ${name}`,
   leaveAsIs: "Leave as is",
   /** For a sound output that is not connected. */
   notConnected: (name: string) => `${name} (not connected)`,

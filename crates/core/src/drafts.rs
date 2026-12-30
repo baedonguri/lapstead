@@ -24,6 +24,7 @@ impl Layout {
             icon: None,
             open_apps: false,
             sound: None,
+            muted: false,
             wallpapers: BTreeMap::new(),
             monitors,
             pins: vec![],

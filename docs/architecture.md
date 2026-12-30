@@ -16,7 +16,7 @@ ui/design ← ui/app → ui/bridge  ⇄  src-tauri → crates/mac, crates/store 
 | `src-tauri`    | Starts the app, passes requests on                                    | everything below                    |
 | `crates/core`  | The rules: workspaces, pinning, restoring, undo, what it does unasked | nothing else here                   |
 | `crates/mac`   | macOS: windows, displays, sound, wallpapers, notifications, updates   | `core`                              |
-| `crates/store` | Saves workspaces, settings and window marks as JSON files             | `core`                              |
+| `crates/store` | Saves workspaces, settings, window marks and muted outputs as JSON    | `core`                              |
 
 An arrow points to what a layer uses; nothing else is allowed. `ui/layers.test.ts` checks that for the interface, and `Cargo.toml` of each crate decides it for Rust. In `src-tauri` only `system.rs` names the system it runs on, and everything asked of that system is a method of the `Platform` trait in `crates/core`.
 
@@ -46,6 +46,7 @@ What the app does in the cases that are easy to get wrong, and why.
 - **A workspace includes how its displays are arranged.** Restoring changes the arrangement in macOS first, then moves the windows, and one undo takes back both. A display whose resolution changed since saving stays where it is.
 - **A workspace changes the sound output and the wallpaper only where the person chose one.** That happens after the displays are arranged and before the windows move, and one undo takes back all of it. Choosing one for a connected workspace applies it at once.
 - **A sound output that is missing is used once it appears.** Headphones often connect after the displays. It happens once per restore, so an output picked by hand afterwards stays. An output is known by its id, or by its name when only one has it, because the same monitor at another desk has another id. After a match by name alone, or when macOS refused, it still waits for the very same one, until another output is in use.
+- **A muted workspace is silent only while it is in use.** The next workspace turns on every output that a workspace turned off, and so do displays with nothing to restore, as long as restoring is automatic. What the person muted on the Mac stays muted. The outputs are kept in `muted.json`, so this also works after a restart. The speaker in the list shows what the Mac does now for the workspace in use, and pressing it changes both. For any other it shows and changes only the choice, also when it has the same displays. The speakers of many monitors can't be muted by the Mac, which the app says when it is tried.
 - **Undo can't bring back every wallpaper** ([why](decisions/0018-a-wallpaper-is-a-path.md)). A moving one has no file to go back to. The details of the workspace say so before the first change.
 - **Windows stay on their display when it moves.** macOS leaves some behind, cut off at the edge. After an arrangement Lapstead puts pinned windows in their saved positions and keeps the others where they were on their display, and looks again for two seconds because apps react late.
 - **An update is only installed when macOS takes it for the same app** ([why](decisions/0016-an-update-is-the-same-app.md)). The app looks for one when asked, or once a day after the person turned that on, and tells about each version once.
@@ -56,7 +57,7 @@ Lapstead runs on macOS only. This is what a version for Windows would need:
 
 1. A crate next to `crates/mac` that implements `Desktop` for windows, displays, the sound output, wallpapers and the shortcut, and `Platform` for everything else the app asks of its system: notifications, opening at login, app icons, choosing a picture, permissions, updates, and what the system reports by itself. The compiler lists what is missing.
 2. Its name in `src-tauri/src/system.rs`.
-3. In `src-tauri/src/main.rs`, a place for `layouts.json`, `settings.json` and `windows.json` that is usual there, and another way to react to a second start than the macOS event `Reopen`.
+3. In `src-tauri/src/main.rs`, a place for `layouts.json`, `settings.json`, `windows.json` and `muted.json` that is usual there, and another way to react to a second start than the macOS event `Reopen`.
 4. Its own settings in `src-tauri`: an icon, and a window without the macOS title bar options.
 5. Words in `ui/app/strings` that don't mention macOS or System Settings, other keys than ⌘ in `useKeys.ts`, and other signs than ⌃ ⌥ ⇧ ⌘ in `shortcut.ts`.
 
@@ -76,6 +77,7 @@ The interface and the code use the same words, with the exceptions below. [docs/
 | Saved position | 저장된 위치 | Where such a window belongs                            | `home`       |
 | Connected      | 연결됨      | All displays of the workspace are there, and no others | `connected`  |
 | Sound output   | 소리 출력   | Where the Mac plays sound in a workspace               | `sound`      |
+| Mute           | 음소거      | No sound comes out in a workspace                      | `muted`      |
 | Wallpaper      | 배경화면    | The picture on the desktop of a display                | `wallpapers` |
 | Arrange        | 정렬        | Say where displays stand next to each other            | `arrange`    |
 | Preview        | 미리보기    | The drawing of the displays                            | `map`        |

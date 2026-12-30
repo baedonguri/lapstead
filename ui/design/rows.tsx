@@ -4,6 +4,8 @@ import {
   MonitorIcon,
   PencilSimpleIcon,
   SlidersHorizontalIcon,
+  SpeakerHighIcon,
+  SpeakerSlashIcon,
   TrashIcon,
 } from "@phosphor-icons/react";
 import { Badge, ContextMenu, Switch, Text, TextField } from "@radix-ui/themes";
@@ -14,19 +16,57 @@ import { LayoutMark } from "./layouts";
 const row = (active: boolean, ...names: (string | false)[]) =>
   ["row", active && "active", ...names].filter(Boolean).join(" ");
 
-function Lines({ top, bottom, mark }: { top: string; bottom?: ReactNode; mark?: ReactNode }) {
+function Lines({ top, bottom }: { top: string; bottom?: ReactNode }) {
   return (
     <span className="lines">
-      <span className="first">
-        <Text as="span" size="2" truncate>
-          {top}
-        </Text>
-        {mark}
-      </span>
+      <Text as="span" size="2" truncate>
+        {top}
+      </Text>
       {bottom && (
         <Text as="span" size="1" color="gray" truncate>
           {bottom}
         </Text>
+      )}
+    </span>
+  );
+}
+
+/** An app with a saved window. */
+type SavedApp = { id: string; name: string; icon?: string };
+
+/** More would not fit next to each other in a narrow panel. */
+const APPS_SHOWN = 5;
+
+/**
+ * What a layout is, from top to bottom: its name, its displays, and the apps that belong there. `field` takes the
+ * place of the name while that is changed, and nothing else moves.
+ */
+function LayoutLines({ name, detail, connectedText, apps, field }: LayoutText & { field?: ReactNode }) {
+  const shown = apps.length > APPS_SHOWN ? apps.slice(0, APPS_SHOWN - 1) : apps;
+  return (
+    <span className="lines">
+      {field ?? (
+        <Text as="span" size="2" weight="medium" truncate>
+          {name}
+        </Text>
+      )}
+      <span className="where-it-is">
+        <Text as="span" size="1" color="gray" truncate>
+          {detail}
+        </Text>
+        {connectedText && <Connected>{connectedText}</Connected>}
+      </span>
+      {apps.length > 0 && (
+        <span className="apps" role="img" aria-label={apps.map((a) => a.name).join(", ")}>
+          {shown.map((a) => (
+            <AppIcon key={a.id} src={a.icon} />
+          ))}
+          {apps.length > shown.length && (
+            <Text as="span" size="1" color="gray">
+              +{apps.length - shown.length}
+            </Text>
+          )}
+        </span>
       )}
     </span>
   );
@@ -40,54 +80,81 @@ const Connected = ({ children }: { children: string }) => (
   </Badge>
 );
 
-type FixedRowProps = {
-  name: string;
-  detail: string;
-  icon: string | null;
-  /** Set while its displays are connected. */
-  connectedText?: string;
-  selected: boolean;
-  /** Nothing in it is stored yet. */
-  unsaved?: boolean;
-  onSelect: () => void;
+type Mute = {
+  muted: boolean;
+  /** What a click does. */
+  muteText: string;
+  muteDisabled: boolean;
+  onMute: () => void;
 };
 
+const MuteButton = ({ muted, muteText, muteDisabled, onMute }: Mute) => (
+  <IconButton label={muteText} className={muted ? "mute muted" : "mute"} disabled={muteDisabled} onClick={onMute}>
+    {muted ? <SpeakerSlashIcon size={16} /> : <SpeakerHighIcon size={16} />}
+  </IconButton>
+);
+
+type LayoutText = {
+  name: string;
+  detail: string;
+  /** Set while its displays are connected. */
+  connectedText?: string;
+  apps: SavedApp[];
+};
+
+type FixedRowProps = Mute &
+  LayoutText & {
+    icon: string | null;
+    selected: boolean;
+    /** Nothing in it is stored yet. */
+    unsaved?: boolean;
+    onSelect: () => void;
+  };
+
 /** A layout that is there on its own: nothing to rename, sort or delete, but it opens like every other. */
-export const FixedRow = ({ name, detail, icon, connectedText, selected, unsaved, onSelect }: FixedRowProps) => (
+export const FixedRow = ({
+  name,
+  detail,
+  icon,
+  connectedText,
+  apps,
+  selected,
+  unsaved,
+  onSelect,
+  ...mute
+}: FixedRowProps) => (
   <div className={row(selected, "layout", !!connectedText && "in-use", !!unsaved && "unsaved")}>
     <button type="button" className="row-main" aria-current={selected} onClick={onSelect}>
       <LayoutMark icon={icon} />
-      <Lines top={name} bottom={detail} mark={connectedText && <Connected>{connectedText}</Connected>} />
+      <LayoutLines {...{ name, detail, connectedText, apps }} />
     </button>
+    <MuteButton {...mute} />
     {selected && <i className="slide" />}
   </div>
 );
 
-type LayoutRowProps = {
-  name: string;
-  detail: string;
-  renameText: string;
-  nameLabel: string;
-  deleteText: string;
-  deleteLabel: string;
-  /** Set while its displays are connected. */
-  connectedText?: string;
-  selected: boolean;
-  icon: string | null;
-  editText: string;
-  upText: string;
-  downText: string;
-  /** Missing at the end of the list. Dragging does the same. */
-  onUp?: () => void;
-  onDown?: () => void;
-  displaysText: string;
-  onEdit: () => void;
-  onDisplays: () => void;
-  onSelect: () => void;
-  /** Until this settles the row shows the new name, so the old one never flashes back. */
-  onRename: (name: string) => Promise<unknown>;
-  onDelete: () => void;
-};
+type LayoutRowProps = Mute &
+  LayoutText & {
+    renameText: string;
+    nameLabel: string;
+    deleteText: string;
+    deleteLabel: string;
+    selected: boolean;
+    icon: string | null;
+    editText: string;
+    upText: string;
+    downText: string;
+    /** Missing at the end of the list. Dragging does the same. */
+    onUp?: () => void;
+    onDown?: () => void;
+    displaysText: string;
+    onEdit: () => void;
+    onDisplays: () => void;
+    onSelect: () => void;
+    /** Until this settles the row shows the new name, so the old one never flashes back. */
+    onRename: (name: string) => Promise<unknown>;
+    onDelete: () => void;
+  };
 
 /** Right-click opens the menu; renaming happens in the row itself, as in Finder. */
 export function LayoutRow({
@@ -98,6 +165,7 @@ export function LayoutRow({
   deleteText,
   deleteLabel,
   connectedText,
+  apps,
   selected,
   icon,
   editText,
@@ -111,6 +179,7 @@ export function LayoutRow({
   onSelect,
   onRename,
   onDelete,
+  ...mute
 }: LayoutRowProps) {
   const [renaming, setRenaming] = useState(false);
   const [typed, setTyped] = useState<string | null>(null);
@@ -129,11 +198,16 @@ export function LayoutRow({
       <div className={row(selected, "layout", !!connectedText && "in-use")}>
         <div className="row-main">
           {mini}
-          <NameField
-            label={nameLabel}
-            name={name}
-            onRename={(to) => void rename(to)}
-            onClose={() => setRenaming(false)}
+          <LayoutLines
+            {...{ name, detail, connectedText, apps }}
+            field={
+              <NameField
+                label={nameLabel}
+                name={name}
+                onRename={(to) => void rename(to)}
+                onClose={() => setRenaming(false)}
+              />
+            }
           />
         </div>
         {selected && <i className="slide" />}
@@ -146,11 +220,12 @@ export function LayoutRow({
         <div className={row(selected, "layout", !!connectedText && "in-use")}>
           <button type="button" className="row-main" aria-current={selected} onClick={onSelect}>
             {mini}
-            <Lines top={name} bottom={detail} mark={connectedText && <Connected>{connectedText}</Connected>} />
+            <LayoutLines {...{ name, detail, connectedText, apps }} />
           </button>
           <IconButton label={deleteLabel} className="reveal" onClick={onDelete}>
             <TrashIcon size={16} />
           </IconButton>
+          <MuteButton {...mute} />
           {selected && <i className="slide" />}
         </div>
       </ContextMenu.Trigger>
@@ -208,7 +283,8 @@ function NameField({
   };
   return (
     <TextField.Root
-      className="grow"
+      className="name-field"
+      size="1"
       autoFocus
       autoComplete="off"
       maxLength={30}

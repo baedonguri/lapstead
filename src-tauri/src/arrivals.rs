@@ -23,6 +23,9 @@ pub struct Arrivals {
     /// `{name}` stands for the sound output.
     sound: String,
     no_sound: String,
+    muted: String,
+    unmuted: String,
+    no_mute: String,
     no_wallpaper: String,
     skipped: String,
     /// `{n}` stands for a number of apps, here and in `open`.
@@ -117,6 +120,8 @@ impl Arrivals {
                     count(&self.moved, result.moved),
                     result.sound.map(|output| self.sound.replace("{name}", &output)),
                     result.sound_failed.then(|| self.no_sound.clone()),
+                    result.muted.map(|muted| if muted { &self.muted } else { &self.unmuted }.clone()),
+                    result.mute_failed.then(|| self.no_mute.clone()),
                     result.wallpaper_failed.then(|| self.no_wallpaper.clone()),
                     count(&self.skipped, skipped),
                     count(&self.opening, result.opened),

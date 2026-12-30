@@ -24,6 +24,9 @@ pub struct Restored {
     /// The name of the output that plays the sound since then. `None` when that did not change.
     pub sound: Option<String>,
     pub sound_failed: bool,
+    /// Whether the sound was muted or is on again. `None` when that did not change.
+    pub muted: Option<bool>,
+    pub mute_failed: bool,
     pub wallpaper_changed: bool,
     /// At least one display kept its wallpaper from before.
     pub wallpaper_failed: bool,
