@@ -47,6 +47,9 @@ export const zhHant: Strings = {
     moved: "已移動 {n} 個視窗。",
     sound: "聲音輸出已切換到「{name}」。",
     noSound: "無法更改聲音輸出。",
+    muted: "已靜音。",
+    unmuted: "已取消靜音。",
+    noMute: "此聲音輸出無法靜音。",
     noWallpaper: "無法更改背景圖片。",
     skipped: "有 {n} 個視窗未移動。請打開 Lapstead 查看。",
     closed: "有 {n} 個 App 未打開。",
@@ -198,6 +201,8 @@ export const zhHant: Strings = {
     if (a.displaysFailed) out.push("無法更改顯示器排列。");
     if (a.sound) out.push(`聲音輸出已切換到「${a.sound}」。`);
     if (a.soundFailed) out.push("無法更改聲音輸出。");
+    if (a.muted !== null) out.push(a.muted ? "已靜音。" : "已取消靜音。");
+    if (a.muteFailed) out.push("此聲音輸出無法靜音。");
     if (a.wallpaperFailed) out.push("無法更改背景圖片。");
     if (a.moved) out.push(`已恢復 ${a.moved} 個視窗。`);
     else if (!out.length && !a.wallpaperChanged && !a.failed && !a.notVisible && !a.notRunning && !a.opened)
@@ -239,6 +244,9 @@ export const zhHant: Strings = {
   layoutSummary: (displays, windows) => `${displays} 台顯示器，${windows} 個視窗`,
   sound: "聲音輸出",
   soundLabel: "聲音從哪裡播放",
+  mute: "靜音",
+  muteLayout: (name) => `將「${name}」靜音`,
+  unmuteLayout: (name) => `取消「${name}」的靜音`,
   leaveAsIs: "保持不變",
   notConnected: (name) => `${name}（未連接）`,
   notConnectedHint: "連接此裝置後就會切換。",
@@ -333,6 +341,7 @@ export const zhHant: Strings = {
     notInstalled: "此 App 尚未安裝。",
     pictureFailed: "無法拷貝或儲存圖片。請再試一次。",
     soundRefused: "macOS 無法切換到該聲音輸出。",
+    muteRefused: "此聲音輸出無法靜音。",
     wallpaperRefused: "此圖片無法用作背景圖片，檔案可能已不存在。",
     loginRefused: "macOS 無法更改登入設定。",
     shortcutRefused: "無法使用此快速鍵。它需要包含 ⌃ ⌥ ⇧ ⌘ 中的至少兩個，而且沒有被其他 App 使用。",

@@ -51,6 +51,9 @@ export const it: Strings = {
     moved: "Finestre spostate: {n}.",
     sound: "L’audio ora esce da {name}.",
     noSound: "Impossibile modificare l’uscita audio.",
+    muted: "Audio disattivato.",
+    unmuted: "Audio riattivato.",
+    noMute: "Non è possibile disattivare l’audio di questa uscita.",
     noWallpaper: "Impossibile modificare uno sfondo.",
     skipped: "Finestre non spostate: {n}. Apri Lapstead per controllarle.",
     closed: "App non aperte: {n}.",
@@ -217,6 +220,8 @@ export const it: Strings = {
     if (a.displaysFailed) out.push("Impossibile modificare la disposizione dei monitor.");
     if (a.sound) out.push(`L’audio ora esce da ${a.sound}.`);
     if (a.soundFailed) out.push("Impossibile modificare l’uscita audio.");
+    if (a.muted !== null) out.push(a.muted ? "Audio disattivato." : "Audio riattivato.");
+    if (a.muteFailed) out.push("Non è possibile disattivare l’audio di questa uscita.");
     if (a.wallpaperFailed) out.push("Impossibile modificare uno sfondo.");
     if (a.moved) out.push(`${s(a.moved, "finestra ripristinata", "finestre ripristinate")}.`);
     else if (!out.length && !a.wallpaperChanged && !a.failed && !a.notVisible && !a.notRunning && !a.opened)
@@ -258,6 +263,9 @@ export const it: Strings = {
   layoutSummary: (displays, n) => `${displays} monitor, ${windows(n)}`,
   sound: "Uscita audio",
   soundLabel: "Da dove esce l’audio",
+  mute: "Disattiva audio",
+  muteLayout: (name) => `Disattiva l’audio di ${name}`,
+  unmuteLayout: (name) => `Riattiva l’audio di ${name}`,
   leaveAsIs: "Non modificare",
   notConnected: (name) => `${name} (non collegato)`,
   notConnectedHint: "Verrà usata appena il dispositivo è collegato.",
@@ -354,6 +362,7 @@ export const it: Strings = {
     notInstalled: "Questa app non è installata.",
     pictureFailed: "Impossibile copiare o salvare l’immagine. Riprova.",
     soundRefused: "macOS non è passato a questa uscita audio.",
+    muteRefused: "Non è possibile disattivare l’audio di questa uscita.",
     wallpaperRefused: "Questa immagine non può essere usata come sfondo. Forse il file non esiste più.",
     loginRefused: "macOS non ha modificato l’impostazione di login.",
     shortcutRefused:

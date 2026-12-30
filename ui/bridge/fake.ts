@@ -19,6 +19,7 @@ type Layout = Look & {
   monitors: MonitorView[];
   pins: Pin[];
   sound?: SoundOutput | null;
+  muted?: boolean;
   wallpapers?: Record<string, string>;
 };
 type Win = OpenView & { running: boolean };
@@ -100,6 +101,7 @@ const LAYOUTS = (): Layout[] => [
     icon: "buildings",
     openApps: true,
     sound: HEADPHONES,
+    muted: true,
     wallpapers: { builtin: PICTURES[0]!, v: PICTURES[0]!, lg: PICTURES[1]! },
     monitors: OFFICE,
     pins: [
@@ -223,6 +225,8 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
       monitors: l.monitors,
       displaysMoved: connected && displaysMoved,
       sound: l.sound ?? null,
+      muted: l.muted ?? false,
+      silent: l.muted ?? false,
       wallpapers: l.wallpapers ?? {},
       oneWayWallpapers: connected ? l.monitors.map((m) => m.key).filter((key) => !hung[key]) : [],
       surroundingsDiffer: false,
@@ -349,6 +353,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
         return null;
       }),
     setSound: ({ layout, sound }) => change(() => ((at(layout).sound = sound), null)),
+    setMuted: ({ layout, muted }) => change(() => ((at(layout).muted = muted), null)),
     setWallpaper: ({ layout, monitors, file }) =>
       change(() => {
         const l = at(layout);
@@ -374,6 +379,8 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
         displaysFailed: false,
         sound: null,
         soundFailed: false,
+        muted: null,
+        muteFailed: false,
         wallpaperChanged: false,
         wallpaperFailed: false,
       };

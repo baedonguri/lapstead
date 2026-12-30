@@ -100,6 +100,8 @@ test("a moved window is shown where it is, with its home next to it", () => {
     connected: true,
     displaysMoved: false,
     sound: null,
+    muted: false,
+    silent: false,
     wallpapers: {},
     oneWayWallpapers: [],
     surroundingsDiffer: false,

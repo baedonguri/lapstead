@@ -699,7 +699,8 @@ fn a_late_window_joins_the_undo_of_its_restore() {
 fn a_late_window_joins_a_restore_that_only_changed_the_sound() {
     let output = |id: &str| SoundOutput { id: id.into(), name: id.into() };
     let (w, mut app, id) = away_from_office();
-    w.borrow_mut().sound = Sound { outputs: vec![output("mac"), output("m1")], current: Some("mac".into()) };
+    w.borrow_mut().sound =
+        Sound { outputs: vec![output("mac"), output("m1")], current: Some("mac".into()), ..Sound::default() };
     app.set_sound(&id, Some(output("m1"))).unwrap();
     let scattered = frames(&w);
     let (mut automation, mut now, hidden) = arrive_without(&w, &mut app, &[1, 2, 3]);

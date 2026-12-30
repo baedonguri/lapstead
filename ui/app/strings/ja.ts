@@ -48,6 +48,9 @@ export const ja: Strings = {
     moved: "{n}個のウインドウを移動しました。",
     sound: "サウンドの出力先を「{name}」に変更しました。",
     noSound: "サウンドの出力先を変更できませんでした。",
+    muted: "消音しました。",
+    unmuted: "消音を解除しました。",
+    noMute: "このサウンド出力は消音できません。",
     noWallpaper: "壁紙を変更できませんでした。",
     skipped: "{n}個のウインドウは移動していません。Lapsteadで確認してください。",
     closed: "開いていないアプリが{n}個あります。",
@@ -208,6 +211,8 @@ export const ja: Strings = {
     if (a.displaysFailed) out.push("ディスプレイの配置を変更できませんでした。");
     if (a.sound) out.push(`サウンドの出力先を「${a.sound}」に変更しました。`);
     if (a.soundFailed) out.push("サウンドの出力先を変更できませんでした。");
+    if (a.muted !== null) out.push(a.muted ? "消音しました。" : "消音を解除しました。");
+    if (a.muteFailed) out.push("このサウンド出力は消音できません。");
     if (a.wallpaperFailed) out.push("壁紙を変更できませんでした。");
     if (a.moved) out.push(`${a.moved}個のウインドウを復元しました。`);
     else if (!out.length && !a.wallpaperChanged && !a.failed && !a.notVisible && !a.notRunning && !a.opened)
@@ -249,6 +254,9 @@ export const ja: Strings = {
   layoutSummary: (displays, windows) => `ディスプレイ${displays}・ウインドウ${windows}`,
   sound: "サウンド出力",
   soundLabel: "サウンドの出力先",
+  mute: "消音",
+  muteLayout: (name) => `${name}を消音`,
+  unmuteLayout: (name) => `${name}の消音を解除`,
   leaveAsIs: "変更しない",
   notConnected: (name) => `${name}（未接続）`,
   notConnectedHint: "接続されると、この装置に切り替わります。",
@@ -344,6 +352,7 @@ export const ja: Strings = {
     notInstalled: "このアプリはインストールされていません。",
     pictureFailed: "画像をコピーまたは保存できませんでした。もう一度お試しください。",
     soundRefused: "macOSのサウンド出力を切り替えられませんでした。",
+    muteRefused: "このサウンド出力は消音できません。",
     wallpaperRefused: "この写真は壁紙に使えません。ファイルがなくなった可能性があります。",
     loginRefused: "macOSのログイン設定を変更できませんでした。",
     shortcutRefused:

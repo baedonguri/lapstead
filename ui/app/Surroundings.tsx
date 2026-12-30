@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { LayoutView } from "../bridge";
-import { EmptyText, Picker, Pictures, Section } from "../design";
+import { EmptyText, Picker, Pictures, Section, Setting, Toggle } from "../design";
 import type { Basics } from "./useScreen";
 
 const AS_IS = "";
@@ -30,6 +30,14 @@ export function SoundSection({ screen, layout: l }: Props) {
         onPick={pick}
       />
       {isMissing && l.connected && <EmptyText>{t.notConnectedHint}</EmptyText>}
+      <Setting label={t.mute}>
+        <Toggle
+          label={t.mute}
+          on={l.silent}
+          disabled={busy || locked}
+          onChange={(muted) => void run(desk.ask({ type: "setMuted", layout: l.id, muted }))}
+        />
+      </Setting>
     </Section>
   );
 }

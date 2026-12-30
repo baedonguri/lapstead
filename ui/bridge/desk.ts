@@ -30,6 +30,9 @@ export type Arrivals = {
   /** `{name}` is the sound output here. */
   sound: string;
   noSound: string;
+  muted: string;
+  unmuted: string;
+  noMute: string;
   noWallpaper: string;
   skipped: string;
   closed: string;

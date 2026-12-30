@@ -51,6 +51,9 @@ export const fr: Strings = {
     moved: "Fenêtres déplacées\u00a0: {n}.",
     sound: "Le son sort maintenant sur {name}.",
     noSound: "La sortie audio n’a pas pu être modifiée.",
+    muted: "Son coupé.",
+    unmuted: "Son rétabli.",
+    noMute: "Le son de cette sortie audio ne peut pas être coupé.",
     noWallpaper: "Un fond d’écran n’a pas pu être modifié.",
     skipped: "Fenêtres non déplacées\u00a0: {n}. Ouvrez Lapstead pour les vérifier.",
     closed: "Apps non ouvertes\u00a0: {n}.",
@@ -223,6 +226,8 @@ export const fr: Strings = {
     if (a.displaysFailed) out.push("La disposition des écrans n’a pas pu être modifiée.");
     if (a.sound) out.push(`Le son sort maintenant sur ${a.sound}.`);
     if (a.soundFailed) out.push("La sortie audio n’a pas pu être modifiée.");
+    if (a.muted !== null) out.push(a.muted ? "Son coupé." : "Son rétabli.");
+    if (a.muteFailed) out.push("Le son de cette sortie audio ne peut pas être coupé.");
     if (a.wallpaperFailed) out.push("Un fond d’écran n’a pas pu être modifié.");
     if (a.moved) out.push(`${s(a.moved, "fenêtre restaurée", "fenêtres restaurées")}.`);
     else if (!out.length && !a.wallpaperChanged && !a.failed && !a.notVisible && !a.notRunning && !a.opened)
@@ -267,6 +272,9 @@ export const fr: Strings = {
   layoutSummary: (displays, windows) => `${s(displays, "écran")}, ${s(windows, "fenêtre")}`,
   sound: "Sortie audio",
   soundLabel: "Où sort le son",
+  mute: "Couper le son",
+  muteLayout: (name) => `Couper le son de ${name}`,
+  unmuteLayout: (name) => `Rétablir le son de ${name}`,
   leaveAsIs: "Ne pas changer",
   notConnected: (name) => `${name} (non connecté)`,
   notConnectedHint: "Utilisée dès que l’appareil est connecté.",
@@ -365,6 +373,7 @@ export const fr: Strings = {
     notInstalled: "Cette app n’est pas installée.",
     pictureFailed: "L’image n’a pas pu être copiée ou enregistrée. Réessayez.",
     soundRefused: "macOS n’est pas passé à cette sortie audio.",
+    muteRefused: "Le son de cette sortie audio ne peut pas être coupé.",
     wallpaperRefused: "Cette image ne peut pas servir de fond d’écran. Le fichier n’existe peut-être plus.",
     loginRefused: "macOS n’a pas modifié le réglage d’ouverture de session.",
     shortcutRefused:

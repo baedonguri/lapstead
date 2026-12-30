@@ -50,6 +50,9 @@ export const es: Strings = {
     moved: "Ventanas movidas: {n}.",
     sound: "El sonido sale ahora por {name}.",
     noSound: "No se ha podido cambiar la salida de sonido.",
+    muted: "Sonido desactivado.",
+    unmuted: "Sonido activado de nuevo.",
+    noMute: "Esta salida de sonido no se puede silenciar.",
     noWallpaper: "No se ha podido cambiar un fondo de pantalla.",
     skipped: "Ventanas sin mover: {n}. Abre Lapstead para revisarlas.",
     closed: "Apps sin abrir: {n}.",
@@ -218,6 +221,8 @@ export const es: Strings = {
     if (a.displaysFailed) out.push("No se ha podido cambiar la disposición de las pantallas.");
     if (a.sound) out.push(`El sonido sale ahora por ${a.sound}.`);
     if (a.soundFailed) out.push("No se ha podido cambiar la salida de sonido.");
+    if (a.muted !== null) out.push(a.muted ? "Sonido desactivado." : "Sonido activado de nuevo.");
+    if (a.muteFailed) out.push("Esta salida de sonido no se puede silenciar.");
     if (a.wallpaperFailed) out.push("No se ha podido cambiar un fondo de pantalla.");
     if (a.moved) out.push(`${s(a.moved, "ventana restaurada", "ventanas restauradas")}.`);
     else if (!out.length && !a.wallpaperChanged && !a.failed && !a.notVisible && !a.notRunning && !a.opened)
@@ -259,6 +264,9 @@ export const es: Strings = {
   layoutSummary: (displays, windows) => `${s(displays, "pantalla")}, ${s(windows, "ventana")}`,
   sound: "Salida de sonido",
   soundLabel: "Por dónde sale el sonido",
+  mute: "Silenciar",
+  muteLayout: (name) => `Silenciar ${name}`,
+  unmuteLayout: (name) => `Dejar de silenciar ${name}`,
   leaveAsIs: "No cambiar",
   notConnected: (name) => `${name} (no conectado)`,
   notConnectedHint: "Se usará en cuanto se conecte.",
@@ -355,6 +363,7 @@ export const es: Strings = {
     notInstalled: "Esa app no está instalada.",
     pictureFailed: "No se ha podido copiar o guardar la imagen. Inténtalo de nuevo.",
     soundRefused: "macOS no ha cambiado a esa salida de sonido.",
+    muteRefused: "Esta salida de sonido no se puede silenciar.",
     wallpaperRefused: "Esa imagen no se puede usar como fondo de pantalla. Puede que el archivo ya no exista.",
     loginRefused: "macOS no ha cambiado el ajuste de inicio de sesión.",
     shortcutRefused:
