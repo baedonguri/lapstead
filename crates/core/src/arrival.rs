@@ -1,6 +1,7 @@
 //! What happens when displays are connected or removed.
 
-use crate::monitors::same_setup;
+use crate::monitors::{gained, same_setup};
+use crate::restoring::Way;
 use crate::{App, Desktop, Layout, LayoutId, LayoutStore, Restored, Status};
 use serde::{Deserialize, Serialize};
 
@@ -52,10 +53,10 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             return Arrival::Same; // Every display is asleep.
         }
         let before = self.session.settled.replace(self.sight.monitors().to_vec());
-        let arrived = before.is_some_and(|before| !same_setup(&before, self.sight.monitors()));
-        if !arrived {
+        let is_again = std::mem::take(&mut self.session.was_interrupted);
+        let Some(before) = before.filter(|before| is_again || !same_setup(before, self.sight.monitors())) else {
             return Arrival::Same;
-        }
+        };
         self.session.active = None;
         self.session.late = None;
         self.session.awaited_sound = None;
@@ -71,7 +72,9 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         match ready.as_slice() {
             [only] if auto == AutoRestore::On => {
                 let id = only.id.clone();
-                self.restore_arrived(&id)
+                // Someone who unplugs a display is about to leave and should not have to wait.
+                let way = if gained(&before, self.sight.monitors()) { Way::Shown } else { Way::Unasked };
+                self.restore_and_tell(&id, way)
             }
             // Several layouts for the same displays: only the person knows which one.
             _ => self.ask(),
@@ -97,13 +100,14 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
 
     /// Restores one layout, also as the answer to [`Arrival::Ask`]. Too late an answer does nothing.
     pub fn restore_arrived(&mut self, id: &LayoutId) -> Arrival {
+        self.restore_and_tell(id, Way::Unasked)
+    }
+
+    fn restore_and_tell(&mut self, id: &LayoutId, way: Way) -> Arrival {
         let before = self.last_change();
-        let Ok(result) = self.restore_certain(id) else { return Arrival::Nothing };
+        let Ok(result) = self.restore_windows(id, way) else { return Arrival::Nothing };
         let name = self.layout(id).map(|l| l.name.clone()).unwrap_or_default();
-        if result.interrupted {
-            // The displays changed again, so whatever settles next is an arrival, even these.
-            self.session.settled = Some(vec![]);
-        }
+        self.session.was_interrupted |= result.interrupted;
         let closed = self.closed_count(id);
         let seen = result.moved + result.unsure + result.failed + result.opened + closed;
         let sound = result.sound.is_some() || result.sound_failed;

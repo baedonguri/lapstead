@@ -39,6 +39,11 @@ pub struct World {
     /// The picture on each display, by its model.
     pub wallpapers: HashMap<u32, Wallpaper>,
     pub wallpaper_reads: u32,
+    pub scenes: Vec<Scene>,
+    /// The last scene still covers the desktop.
+    pub is_covered: bool,
+    /// How many windows were moved while it did.
+    pub moves_covered: usize,
 }
 
 #[derive(Clone)]
@@ -81,6 +86,7 @@ impl Desktop for Fake {
             return Err(Error::MoveRefused);
         }
         w.moves += 1;
+        w.moves_covered += usize::from(w.is_covered);
         if w.unplug_after == Some(w.moves) {
             w.displays.pop();
         }
@@ -88,6 +94,14 @@ impl Desktop for Fake {
         let win = w.windows.iter_mut().find(|x| x.id == id).ok_or(Error::WindowClosed)?;
         win.frame = Rect { w: to.w.max(min), ..to };
         Ok(win.frame)
+    }
+    fn play_scene(&mut self, scene: &Scene) {
+        let mut w = self.0.borrow_mut();
+        w.scenes.push(scene.clone());
+        w.is_covered = true;
+    }
+    fn end_scene(&mut self) {
+        self.0.borrow_mut().is_covered = false;
     }
     fn open_app(&mut self, bundle_id: &str) -> Result<(), Error> {
         self.0.borrow_mut().opened.push(bundle_id.into());

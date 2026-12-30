@@ -74,6 +74,14 @@ pub fn same_setup(a: &[Monitor], b: &[Monitor]) -> bool {
     !a.is_empty() && keys(a) == keys(b)
 }
 
+/// Whether an external monitor is connected that was not there before.
+pub fn gained(before: &[Monitor], now: &[Monitor]) -> bool {
+    // The number of an identical monitor changes when another one comes or goes.
+    let base = |m: &Monitor| m.key.split('#').next().map(str::to_owned);
+    let count = |monitors: &[Monitor], m: &Monitor| monitors.iter().filter(|other| base(other) == base(m)).count();
+    now.iter().filter(|m| m.key != BUILTIN).any(|m| count(now, m) > count(before, m))
+}
+
 /// The part of the key of an external monitor that all of its model share. The rest is the serial number.
 fn model(key: &str) -> &str {
     key.rsplit_once(':').map_or(key, |(model, _)| model)

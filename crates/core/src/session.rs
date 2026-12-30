@@ -10,6 +10,8 @@ use std::collections::{HashMap, HashSet};
 pub(crate) struct Session {
     /// The displays that were last settled, see `App::displays_settled`. `None` until the first time.
     pub settled: Option<Vec<Monitor>>,
+    /// Displays changed during the last restore, so whatever settles next is an arrival, even the same ones.
+    pub was_interrupted: bool,
     /// The layout restored last on these displays.
     pub active: Option<LayoutId>,
     /// Apps that just started, by bundle ID, each with the windows already put in place.
@@ -25,6 +27,8 @@ pub(crate) struct Session {
     pub slept: Option<Slept>,
     /// Windows the last restore could not reach.
     pub late: Option<Late>,
+    /// The lock screen is in front of everything.
+    pub is_locked: bool,
     /// The system refused the saved shortcut when the app started.
     pub shortcut_refused: bool,
     /// The newest released version, as of the last answer.

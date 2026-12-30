@@ -33,6 +33,17 @@ pub struct Restored {
     pub interrupted: bool,
 }
 
+/// How a restore treats the person.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Way {
+    /// They see on screen which windows are guesses, so those move too.
+    Seen,
+    /// They don't, so guesses stay where they are.
+    Unasked,
+    /// Like `Unasked`, and a scene shows where the windows go.
+    Shown,
+}
+
 /// What came of moving one window of a layout.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum Moved {
@@ -92,15 +103,15 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     /// Arranges the displays as saved, changes their wallpaper and the sound output, then moves every pinned window it
     /// can find to its saved position. All of it is one undo step.
     pub fn restore(&mut self, layout: &LayoutId) -> Result<Restored, Error> {
-        self.restore_windows(layout, true)
+        self.restore_windows(layout, Way::Seen)
     }
 
     /// Like [`App::restore`], for when nobody sees which windows are guesses: those stay where they are.
     pub fn restore_certain(&mut self, layout: &LayoutId) -> Result<Restored, Error> {
-        self.restore_windows(layout, false)
+        self.restore_windows(layout, Way::Unasked)
     }
 
-    fn restore_windows(&mut self, layout: &LayoutId, guesses: bool) -> Result<Restored, Error> {
+    pub(crate) fn restore_windows(&mut self, layout: &LayoutId, way: Way) -> Result<Restored, Error> {
         self.refresh();
         let l = self.connected(layout)?.clone();
         let mut out = Restored::default();
@@ -116,6 +127,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         let mut late = vec![];
         let replaced = self.change_surroundings(&l, &mut out);
         let started_with = self.sight.monitors().to_vec();
+        let is_covered = way == Way::Shown && self.play_scene(&l);
         let mut before = vec![];
         for ((pin, target), m) in self.sight.targets(&l).into_iter().zip(self.sight.matches(&l)) {
             let Some(i) = m.window() else {
@@ -129,7 +141,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
                 continue;
             };
             let w = self.sight.windows()[i].clone();
-            let is_unsure = !guesses && matches!(m, Match::Guess(_));
+            let is_unsure = way != Way::Seen && matches!(m, Match::Guess(_));
             if is_unsure {
                 late.push(Missing { pin: pin.id.clone(), window: None, left_at: None });
                 // The right one may be out of reach.
@@ -155,6 +167,9 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
                     break;
                 }
             }
+        }
+        if is_covered {
+            self.sight.end_scene();
         }
         if l.open_apps && !out.interrupted {
             for bundle_id in self.closed_apps(&l) {

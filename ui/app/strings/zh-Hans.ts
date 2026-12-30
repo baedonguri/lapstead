@@ -21,6 +21,8 @@ export const zhHans: Strings = {
     ask: "恢复工作区前会通过通知询问。需要在 macOS 中允许通知。",
     off: "连接或断开显示器时，不会移动任何窗口。",
   },
+  animate: "显示窗口移动动画",
+  animateHint: "连接显示器时，App 图标会飞到窗口要去的位置。",
   placing: "打开 App 时移动窗口",
   placingHint: "之后打开的 App，其窗口也会移到保存的位置。",
   shortcut: "恢复窗口的快捷键",

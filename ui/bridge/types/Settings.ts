@@ -8,6 +8,10 @@ export type Settings = {
  */
 auto: AutoRestore, 
 /**
+ * Show where windows go when displays get connected. Files up to 0.2 don't have it.
+ */
+animate: boolean, 
+/**
  * Also put the windows of apps that start later in place.
  */
 place: boolean, 

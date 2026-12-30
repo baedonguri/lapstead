@@ -61,6 +61,8 @@ export const en = {
     ask: "A notification asks before restoring the workspace. Notifications must be allowed in macOS.",
     off: "Connecting or disconnecting displays doesn't move any windows.",
   },
+  animate: "Animate windows",
+  animateHint: "When you connect displays, app icons fly to where their windows go.",
   placing: "Move windows when an app opens",
   placingHint: "Windows of an app you open later go to their saved positions.",
   shortcut: "Shortcut to restore windows",

@@ -8,6 +8,7 @@ mod login;
 mod notify;
 mod pictures;
 mod platform;
+mod scene;
 mod screens;
 mod shortcut;
 mod signature;
@@ -20,7 +21,9 @@ pub use platform::MacPlatform;
 
 use ax::Element;
 use dispatch2::run_on_main;
-use lapstead_core::{Desktop, Display, Error, Rect, Scan, Shortcut, Sound, Wallpaper, Window, WindowId, WindowMark};
+use lapstead_core::{
+    Desktop, Display, Error, Rect, Scan, Scene, Shortcut, Sound, Wallpaper, Window, WindowId, WindowMark,
+};
 use objc2_app_kit::{NSApplicationActivationPolicy, NSWorkspace};
 use objc2_foundation::MainThreadMarker;
 use shortcut::Registered;
@@ -174,6 +177,14 @@ impl Desktop for Mac {
             app.set_enhanced_ui(true);
         }
         result.map_err(|_| Error::MoveRefused)
+    }
+
+    fn play_scene(&mut self, scene: &Scene) {
+        scene::play(scene);
+    }
+
+    fn end_scene(&mut self) {
+        scene::end();
     }
 
     fn open_app(&mut self, bundle_id: &str) -> Result<(), Error> {

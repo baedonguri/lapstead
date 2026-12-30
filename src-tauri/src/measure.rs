@@ -4,7 +4,7 @@
 use crate::commands::{self, Reply};
 use crate::worker::Worker;
 use lapstead_core::{
-    Answer, Desktop, Display, Error, LayoutId, Look, OpenView, Rect, Request, Scan, Shortcut, Sound, Wallpaper,
+    Answer, Desktop, Display, Error, LayoutId, Look, OpenView, Rect, Request, Scan, Scene, Shortcut, Sound, Wallpaper,
     WindowId,
 };
 use std::fs::OpenOptions;
@@ -78,6 +78,12 @@ impl<D: Desktop> Desktop for Timed<D> {
     }
     fn move_window(&mut self, id: WindowId, to: Rect) -> Result<Rect, Error> {
         timed("move", || self.0.move_window(id, to))
+    }
+    fn play_scene(&mut self, scene: &Scene) {
+        timed("scene", || self.0.play_scene(scene));
+    }
+    fn end_scene(&mut self) {
+        timed("scene end", || self.0.end_scene());
     }
     fn open_app(&mut self, bundle_id: &str) -> Result<(), Error> {
         timed("open", || self.0.open_app(bundle_id))

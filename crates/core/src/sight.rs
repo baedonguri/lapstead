@@ -2,7 +2,9 @@
 
 use crate::matching::{match_windows, Match};
 use crate::monitors::{carry, identify, owner, rearrange, renumber, same_setup, Display, Monitor, Origins};
-use crate::{Desktop, Error, Layout, Pin, PinId, Rect, Scan, Shortcut, Sound, Wallpaper, Window, WindowId, WindowMark};
+use crate::{
+    Desktop, Error, Layout, Pin, PinId, Rect, Scan, Scene, Shortcut, Sound, Wallpaper, Window, WindowId, WindowMark,
+};
 use std::collections::HashMap;
 
 /// A window within this many points of its saved position counts as "in place".
@@ -146,6 +148,16 @@ impl<D: Desktop> Sight<D> {
         } else {
             self.put(id, inside)
         }
+    }
+
+    /// See [`Desktop::play_scene`].
+    pub fn play_scene(&mut self, scene: &Scene) {
+        self.desktop.play_scene(scene);
+    }
+
+    /// See [`Desktop::end_scene`].
+    pub fn end_scene(&mut self) {
+        self.desktop.end_scene();
     }
 
     pub fn open_app(&mut self, bundle_id: &str) -> Result<(), Error> {
