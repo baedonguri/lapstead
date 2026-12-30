@@ -67,7 +67,7 @@ pub trait Platform: Send + Sync + 'static {
     /// Opens the settings of the system where the person allows moving the windows of other apps.
     fn open_access_settings(&self);
 
-    /// The icon of an installed app as a PNG about `size` pixels wide.
+    /// The icon of an installed app as a PNG at least `size` pixels wide.
     fn app_icon(&self, bundle_id: &str, size: u32) -> Option<Vec<u8>>;
 
     /// Puts a PNG on the clipboard.

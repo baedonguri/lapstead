@@ -5,7 +5,8 @@ use objc2::AllocAnyThread;
 use objc2_app_kit::{NSBitmapImageFileType, NSBitmapImageRep, NSWorkspace};
 use objc2_foundation::{NSDictionary, NSPoint, NSRect, NSSize, NSString};
 
-/// The icon an installed app shows in the Dock, as a PNG about `size` pixels wide.
+/// The icon an installed app shows in the Dock, as a PNG. `size` is in points, so a Retina display makes it twice as many
+/// pixels wide.
 pub fn app_icon(bundle_id: &str, size: u32) -> Option<Vec<u8>> {
     let bundle_id = bundle_id.to_owned();
     run_on_main(move |_| {
