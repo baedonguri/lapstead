@@ -123,7 +123,7 @@ test("saved windows are on top, display by display, and a switch moves a window 
   const flip = (app: string) =>
     act(async () => void fireEvent.click(screen.getByRole("switch", { name: `Save position of ${app}` })));
   const names = () =>
-    [...document.querySelectorAll(".rows > *")].map((r) => r.querySelector(".first, h2")!.textContent);
+    [...document.querySelectorAll(".rows > *")].map((r) => r.querySelector(".lines > :first-child, h2")!.textContent);
   const before = names();
   expect(before).toEqual(["Position saved", "Chrome", "Zed", "Discord", "iTerm2", "Notion", "Not saved", "Figma"]);
   await flip("Zed");
@@ -188,7 +188,7 @@ test("the default layout is apart from the others, and every layout opens to loo
   await start("new-displays");
   expect(rows()).toEqual([
     "Laptop onlyWith no other display",
-    "LS32A70ConnectedNot saved yet",
+    "LS32A70Not saved yetConnected",
     "HomeBenQ PD2705U",
     "OfficeV32UE, LG SDQHD",
     "StudioBenQ EL2870U",
@@ -211,22 +211,22 @@ test("the displays in use become a layout with the first change, and stay where 
   await act(async () => void fireEvent.click(screen.getByRole("switch", { name: "Save position of Figma" })));
   expect(rows().slice(0, 3)).toEqual([
     "Laptop onlyWith no other display",
-    "LS32A70ConnectedLS32A70, Built-in",
+    "LS32A70LS32A70, Built-inConnected",
     "HomeBenQ PD2705U",
   ]);
   expect(title()).toBe("LS32A70");
   await click(/Undo/);
-  expect(rows()[1]).toBe("LS32A70ConnectedNot saved yet");
+  expect(rows()[1]).toBe("LS32A70Not saved yetConnected");
 });
 
 test("displays like saved ones show whose positions they use, until the first change", async () => {
   await start("another-desk");
   check();
-  expect(rows()[1]).toBe("Home 2ConnectedNot saved yet");
+  expect(rows()[1]).toBe("Home 2Not saved yetConnected");
   expect([title(), primaries()[0]!.textContent]).toEqual(["Home 2", "Restore 1 window"]);
   expect(status()).toContain("These positions come from Home");
   await act(async () => void fireEvent.click(screen.getByRole("switch", { name: "Save position of Notion" })));
-  expect(rows()[1]).toBe("Home 2ConnectedBenQ PD2705U");
+  expect(rows()[1]).toBe("Home 2BenQ PD2705UConnected");
   expect(status()).toBe("");
 });
 
@@ -234,17 +234,26 @@ test("the list always says which displays are connected", async () => {
   const desk = fakeDesk(new URLSearchParams());
   render(<App desk={desk} />);
   await act(async () => {});
-  expect(inUse()).toEqual(["HomeConnectedBenQ PD2705U"]);
+  expect(inUse()).toEqual(["HomeBenQ PD2705UConnected"]);
   expect(status()).toBe("");
   await click(/^Laptop only/);
   await click("Save 5 windows");
   expect(status()).toBe("Disconnect the other displays and this workspace is restored automatically.");
   await act(async () => desk.unplug());
-  expect(inUse()).toEqual(["Laptop onlyConnectedWith no other display"]);
+  expect(inUse()).toEqual(["Laptop onlyWith no other displayConnected"]);
   expect(title()).toBe("Laptop only");
   await act(async () => desk.unplug());
-  expect(inUse()).toEqual(["HomeConnectedBenQ PD2705U"]);
+  expect(inUse()).toEqual(["HomeBenQ PD2705UConnected"]);
   expect(title()).toBe("Home");
+});
+
+test("a workspace shows the apps with a saved window, each once", async () => {
+  await start();
+  const apps = () => screen.queryAllByRole("img", { name: /Chrome/ }).map((e) => [e.ariaLabel, e.textContent]);
+  const row = (name: string) => apps().find(([label]) => label === name);
+  expect(row("Chrome, Zed, Notion, iTerm2, Discord")?.[1]).toBe("");
+  await act(async () => void fireEvent.click(screen.getByRole("switch", { name: "Save position of Figma" })));
+  expect(row("Chrome, Zed, Notion, iTerm2, Discord, Figma")?.[1]).toBe("+2");
 });
 
 test("the delete key takes the chosen window off the map, wherever it was chosen", async () => {

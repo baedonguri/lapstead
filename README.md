@@ -21,7 +21,7 @@ macOS scatters your windows when you connect or disconnect a display. Lapstead k
 - **Visual editor:** a preview of your displays, with dragging and snapping to halves and thirds
 - **App launch:** can open the apps of a workspace, and places their windows
 - **Display arrangement:** saved and restored together with the windows
-- **Sound and wallpaper:** a workspace can have its own sound output and wallpapers, and leaves them alone until you choose
+- **Sound and wallpaper:** a workspace can have its own sound output and wallpapers, or be muted, and leaves all that alone until you choose
 - **Keyboard shortcut:** restores the windows from any app, once you set one
 - **Undo:** for windows, displays and saved positions
 - **Updates:** installed from the settings with one click

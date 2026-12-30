@@ -4,7 +4,11 @@
 #![allow(dead_code)]
 
 use lapstead_core::*;
-use std::{cell::RefCell, collections::HashMap, rc::Rc};
+use std::{
+    cell::RefCell,
+    collections::{BTreeSet, HashMap},
+    rc::Rc,
+};
 
 #[derive(Default)]
 pub struct World {
@@ -27,6 +31,7 @@ pub struct World {
     pub opened: Vec<String>,
     pub settings: Option<Settings>,
     pub marks: HashMap<PinId, WindowMark>,
+    pub muted_outputs: BTreeSet<String>,
     /// How often the marks were written.
     pub marks_saved: usize,
     /// The shortcut the system reports to this app.
@@ -112,6 +117,11 @@ impl Desktop for Fake {
         w.sound.current = Some(id.into());
         Ok(())
     }
+    fn set_muted(&mut self, id: &str, muted: bool) -> Result<(), Error> {
+        let mut w = self.0.borrow_mut();
+        *w.sound.muted.get_mut(id).ok_or(Error::MuteRefused)? = muted;
+        Ok(())
+    }
     fn wallpaper(&mut self, display: &Rect) -> Option<Wallpaper> {
         let mut w = self.0.borrow_mut();
         w.wallpaper_reads += 1;
@@ -155,6 +165,13 @@ impl LayoutStore for Fake {
         }
         w.marks = marks.clone();
         w.marks_saved += 1;
+        Ok(())
+    }
+    fn load_muted_outputs(&mut self) -> Result<BTreeSet<String>, Error> {
+        Ok(self.0.borrow().muted_outputs.clone())
+    }
+    fn save_muted_outputs(&mut self, outputs: &BTreeSet<String>) -> Result<(), Error> {
+        self.0.borrow_mut().muted_outputs = outputs.clone();
         Ok(())
     }
 }

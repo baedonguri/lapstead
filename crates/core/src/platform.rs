@@ -28,7 +28,7 @@ pub enum Signal {
     DisplaysChanged,
     /// The displays or the computer sleep or wake up. Any of these can come twice, or not at all.
     Power(Power),
-    /// A sound output came or went, or another one is in use.
+    /// A sound output came or went, another one is in use, or one was muted or no longer is.
     SoundChanged,
     /// An app started, named by its bundle ID.
     AppStarted(String),

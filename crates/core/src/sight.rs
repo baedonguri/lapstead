@@ -172,6 +172,13 @@ impl<D: Desktop> Sight<D> {
         Ok(())
     }
 
+    /// Mutes the output with this id, or no longer.
+    pub fn mute(&mut self, id: &str, muted: bool) -> Result<(), Error> {
+        self.desktop.set_muted(id, muted)?;
+        self.sound.muted.insert(id.into(), muted);
+        Ok(())
+    }
+
     pub fn read_wallpapers(&mut self) {
         let desktop = &mut self.desktop;
         let read = |m: &Monitor| Some((m.key.clone(), desktop.wallpaper(&m.frame)?));

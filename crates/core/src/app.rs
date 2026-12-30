@@ -40,6 +40,7 @@ impl<D: Desktop, S: LayoutStore + SettingsStore> App<D, S> {
         };
         app.listen_for_saved();
         app.sight.read_sound();
+        app.forget_unmuted();
         app
     }
 }
@@ -93,6 +94,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             icon: look.icon,
             open_apps: look.open_apps,
             sound: None,
+            muted: false,
             wallpapers: BTreeMap::new(),
             monitors: vec![],
             pins: vec![],

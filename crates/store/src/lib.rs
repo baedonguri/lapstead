@@ -1,12 +1,12 @@
-//! Saves layouts as one JSON file, with the settings and the marks of windows in files of their own next to
-//! it. Replace this crate to switch to a database.
+//! Saves layouts as one JSON file, with the settings, the marks of windows and the muted outputs in files of
+//! their own next to it. Replace this crate to switch to a database.
 
 #![forbid(unsafe_code)]
 
 use lapstead_core::{Error, Layout, LayoutStore, PinId, Settings, SettingsStore, WindowMark};
-use serde::{Deserialize, Serialize};
+use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use serde_json::Value;
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::fmt::Display;
 use std::fs::{self, DirBuilder, OpenOptions};
 use std::io::{ErrorKind, Write};
@@ -66,6 +66,10 @@ impl JsonStore {
 
     fn settings_path(&self) -> PathBuf {
         self.path.with_file_name("settings.json")
+    }
+
+    fn muted_path(&self) -> PathBuf {
+        self.path.with_file_name("muted.json")
     }
 
     fn marks_path(&self) -> PathBuf {
@@ -158,18 +162,32 @@ impl LayoutStore for JsonStore {
 
     /// Any trouble with this file is an error the caller may ignore: it is written again as windows are seen.
     fn load_marks(&mut self) -> Result<HashMap<PinId, WindowMark>, Error> {
-        let text = match fs::read_to_string(self.marks_path()) {
-            Ok(t) => t,
-            Err(e) if e.kind() == ErrorKind::NotFound => return Ok(HashMap::new()),
-            Err(e) => return Err(unreadable(&e)),
-        };
-        serde_json::from_str(&text).map_err(|e| unreadable(&e))
+        read_or_default(&self.marks_path())
     }
 
     fn save_marks(&mut self, marks: &HashMap<PinId, WindowMark>) -> Result<(), Error> {
         let text = serde_json::to_string_pretty(marks).map_err(|e| failed(&e))?;
         write(&self.marks_path(), &text).map_err(|e| failed(&e))
     }
+
+    fn load_muted_outputs(&mut self) -> Result<BTreeSet<String>, Error> {
+        read_or_default(&self.muted_path())
+    }
+
+    fn save_muted_outputs(&mut self, outputs: &BTreeSet<String>) -> Result<(), Error> {
+        let text = serde_json::to_string_pretty(outputs).map_err(|e| failed(&e))?;
+        write(&self.muted_path(), &text).map_err(|e| failed(&e))
+    }
+}
+
+/// For the small files without a version. A missing one is empty.
+fn read_or_default<T: DeserializeOwned + Default>(path: &Path) -> Result<T, Error> {
+    let text = match fs::read_to_string(path) {
+        Ok(t) => t,
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(T::default()),
+        Err(e) => return Err(unreadable(&e)),
+    };
+    serde_json::from_str(&text).map_err(|e| unreadable(&e))
 }
 
 /// The version of the settings file. A change to its shape needs steps like those for layouts.
@@ -222,6 +240,7 @@ mod tests {
             icon: Some("buildings".into()),
             open_apps: true,
             sound: Some(SoundOutput { id: "BuiltInSpeakerDevice".into(), name: "Speakers".into() }),
+            muted: true,
             wallpapers: [("builtin".into(), "/Users/me/Pictures/Sea.heic".into())].into(),
             monitors: vec![SavedMonitor { key: "builtin".into(), name: "Built-in".into(), frame: r, visible: r }],
             pins: vec![Pin {
@@ -358,6 +377,16 @@ mod tests {
 
         fs::write(dir.path().join("lapstead/settings.json"), r#"{ "version": 2, "auto": "later" }"#).unwrap();
         assert_eq!(s.load_settings(), Err(Error::BadVersion(2)));
+    }
+
+    #[test]
+    fn muted_outputs_are_kept_apart_from_the_layouts() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut s = JsonStore::new(dir.path().join("lapstead/layouts.json"));
+        assert_eq!(s.load_muted_outputs(), Ok(BTreeSet::new()));
+        let outputs = BTreeSet::from(["BuiltInSpeakerDevice".to_string()]);
+        s.save_muted_outputs(&outputs).unwrap();
+        assert_eq!(s.load_muted_outputs(), Ok(outputs));
     }
 
     #[test]

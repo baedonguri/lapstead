@@ -21,6 +21,9 @@ pub struct Layout {
     /// Where sound comes out here. Missing leaves it as it is.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sound: Option<SoundOutput>,
+    /// No sound comes out here.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub muted: bool,
     /// The picture file on a monitor, by its key. Missing ones keep what they have.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub wallpapers: BTreeMap<String, String>,
@@ -31,7 +34,7 @@ pub struct Layout {
 impl Layout {
     /// Whether restoring it can change anything.
     pub(crate) fn has_content(&self) -> bool {
-        !self.pins.is_empty() || self.sound.is_some() || !self.wallpapers.is_empty()
+        !self.pins.is_empty() || self.sound.is_some() || self.muted || !self.wallpapers.is_empty()
     }
 }
 

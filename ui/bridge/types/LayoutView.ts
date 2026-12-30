@@ -31,6 +31,14 @@ displaysMoved: boolean,
  */
 sound: SoundOutput | null, 
 /**
+ * Whether restoring this mutes the sound.
+ */
+muted: boolean, 
+/**
+ * Whether no sound comes out here: what the Mac does now if this is in use, and otherwise the same as `muted`.
+ */
+silent: boolean, 
+/**
  * The picture file on a display, by its key. Missing ones keep what they have.
  */
 wallpapers: { [key in string]: string }, 
