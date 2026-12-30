@@ -5,8 +5,8 @@ use objc2::AllocAnyThread;
 use objc2_app_kit::{NSBitmapImageFileType, NSBitmapImageRep, NSWorkspace};
 use objc2_foundation::{NSDictionary, NSPoint, NSRect, NSSize, NSString};
 
-/// Large enough for the map on a Retina screen.
-const SIZE: f64 = 128.;
+/// Large enough for the picture of a desk, where icons are larger than on the map.
+const SIZE: f64 = 256.;
 
 /// The icon an installed app shows in the Dock, as a PNG.
 pub fn app_icon(bundle_id: &str) -> Option<Vec<u8>> {

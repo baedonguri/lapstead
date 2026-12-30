@@ -258,6 +258,22 @@ export const ja: Strings = {
   rotate: "場所を入れ替え",
   windowsRefused: (n) => (n ? `${n}個のウインドウを移動できませんでした。` : ""),
 
+  picture: {
+    share: "画像で共有",
+    title: "自分のデスクの画像",
+    mood: "雰囲気",
+    sunset: "夕焼け",
+    day: "昼",
+    night: "夜",
+    shape: "形",
+    wide: "横長",
+    square: "正方形",
+    apps: "画像に入れるアプリ",
+    appsHint: "表示されるのはアプリのアイコンだけです。タイトルや名前は入りません。",
+    save: "ファイルに保存",
+    copy: "画像をコピー",
+    copied: "コピーしました",
+  },
   place: "ウインドウ配置",
   arrange: "ディスプレイ配置",
   arrangeText: (connected) =>
@@ -310,6 +326,7 @@ export const ja: Strings = {
     arrangeRefused: "このディスプレイ配置はmacOSに適用できませんでした。",
     moveRefused: "アプリがウインドウの移動を許可していません。",
     notInstalled: "このアプリはインストールされていません。",
+    pictureFailed: "画像をコピーまたは保存できませんでした。もう一度お試しください。",
     loginRefused: "macOSのログイン設定を変更できませんでした。",
     shortcutRefused:
       "このショートカットは使えません。⌃ ⌥ ⇧ ⌘のうち2つ以上が必要で、ほかのアプリが使っていないものに限ります。",

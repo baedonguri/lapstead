@@ -1,5 +1,12 @@
-import { LayoutIcon, ListBulletsIcon, MonitorIcon, SlidersHorizontalIcon, type Icon } from "@phosphor-icons/react";
-import { Heading, Tabs, Text } from "@radix-ui/themes";
+import {
+  ExportIcon,
+  LayoutIcon,
+  ListBulletsIcon,
+  MonitorIcon,
+  SlidersHorizontalIcon,
+  type Icon,
+} from "@phosphor-icons/react";
+import { Button, Heading, Tabs, Text } from "@radix-ui/themes";
 import { useRef, type ReactNode } from "react";
 import { useSlide } from "./slide";
 
@@ -56,6 +63,24 @@ export const Head = ({ title, views, children }: HeadProps) => (
     {views}
     <div className="next">{children}</div>
   </header>
+);
+
+/** Quieter than what comes next. */
+export const ShareButton = ({ label, onClick }: { label: string; onClick: () => void }) => (
+  <Button
+    type="button"
+    size="2"
+    variant="soft"
+    color="gray"
+    highContrast
+    className="share"
+    title={label}
+    aria-label={label}
+    onClick={onClick}
+  >
+    <ExportIcon size={18} />
+    <span>{label}</span>
+  </Button>
 );
 
 type CaptionProps = {

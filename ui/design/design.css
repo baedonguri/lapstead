@@ -198,6 +198,18 @@ header:not(:has(.views)) {
     display: none;
   }
 }
+/* Where the name would have to give way, only the sign for sharing stays. */
+.share svg {
+  display: none;
+}
+@container (min-width: 641px) and (max-width: 800px) {
+  .share:not(:lang(ko), :lang(zh)) svg {
+    display: block;
+  }
+  .share:not(:lang(ko), :lang(zh)) span {
+    display: none;
+  }
+}
 /* No room for the name next to the tabs, so they get a line of their own. */
 @container (max-width: 640px) {
   header:has(.views) {
@@ -1743,4 +1755,66 @@ header:not(:has(.views)) {
     transition: none !important;
     animation: none !important;
   }
+}
+
+/* The picture of a desk. The box keeps its height, so the dialog stays where it is for every shape. */
+.desk-picture {
+  height: min(400px, 48vh);
+  display: grid;
+  place-items: center;
+  margin: 8px 0 4px;
+}
+.desk-picture canvas {
+  display: block;
+  max-width: 100%;
+  max-height: min(400px, 48vh);
+  border-radius: var(--radius-4);
+  box-shadow: var(--lift-2);
+}
+.picture-settings {
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: 40px;
+}
+.picture-settings .setting {
+  border-top: 0;
+  min-height: 48px;
+}
+.picture-settings .setting:last-child {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--gray-a4);
+}
+.picture-settings + .dialog-end {
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.failure {
+  flex: 1;
+}
+.app-picks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  max-width: 60%;
+}
+.app-picks button {
+  padding: 4px;
+  border: 0;
+  border-radius: var(--radius-3);
+  background: none;
+  transition:
+    background 0.15s,
+    opacity 0.15s;
+}
+.app-picks button:hover {
+  background: var(--gray-a3);
+}
+.app-picks button[aria-pressed="false"] {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+.app-picks button:focus-visible {
+  outline: 2px solid var(--focus-8);
 }

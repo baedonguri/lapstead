@@ -268,6 +268,22 @@ export const es: Strings = {
   rotate: "Intercambiar",
   windowsRefused: (n) => (n ? `No se ha podido mover ${s(n, "ventana")}.` : ""),
 
+  picture: {
+    share: "Compartir imagen",
+    title: "Una imagen de tu escritorio",
+    mood: "Ambiente",
+    sunset: "Atardecer",
+    day: "Día",
+    night: "Noche",
+    shape: "Formato",
+    wide: "Horizontal",
+    square: "Cuadrado",
+    apps: "Apps en la imagen",
+    appsHint: "Solo se ven los iconos de las apps, nunca títulos ni nombres.",
+    save: "Guardar como archivo",
+    copy: "Copiar imagen",
+    copied: "Copiada",
+  },
   place: "Colocar ventanas",
   arrange: "Ordenar pantallas",
   arrangeText: (connected) =>
@@ -320,6 +336,7 @@ export const es: Strings = {
     arrangeRefused: "macOS no ha aceptado esa disposición de las pantallas.",
     moveRefused: "La app no ha permitido mover la ventana.",
     notInstalled: "Esa app no está instalada.",
+    pictureFailed: "No se ha podido copiar o guardar la imagen. Inténtalo de nuevo.",
     loginRefused: "macOS no ha cambiado el ajuste de inicio de sesión.",
     shortcutRefused:
       "Ese atajo no se puede usar. Necesita dos o más de las teclas ⌃ ⌥ ⇧ ⌘, y ninguna otra app debe usarlo.",

@@ -68,6 +68,12 @@ pub trait Platform: Send + Sync + 'static {
     /// The icon of an installed app as a PNG.
     fn app_icon(&self, bundle_id: &str) -> Option<Vec<u8>>;
 
+    /// Puts a PNG on the clipboard.
+    fn copy_picture(&self, png: &[u8]) -> Result<(), Error>;
+    /// Lets the person choose where to save a PNG. Choosing nothing is no failure. Waits for them, so never call it on
+    /// a thread others wait for.
+    fn save_picture(&self, png: &[u8]) -> Result<(), Error>;
+
     /// Asks for the newest released version. Uses the network, so never call it on a thread others wait for.
     fn newest_version(&self) -> Result<Version, Error>;
     /// Downloads a version, checks that it comes from the maker of this app, and puts it in the place of this

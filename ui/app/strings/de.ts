@@ -267,6 +267,22 @@ export const de: Strings = {
   rotate: "Plätze tauschen",
   windowsRefused: (n) => (n ? `${s(n, "Fenster konnte", "Fenster konnten")} nicht bewegt werden.` : ""),
 
+  picture: {
+    share: "Als Bild teilen",
+    title: "Ein Bild deines Schreibtischs",
+    mood: "Stimmung",
+    sunset: "Abendrot",
+    day: "Tag",
+    night: "Nacht",
+    shape: "Format",
+    wide: "Breit",
+    square: "Quadrat",
+    apps: "Apps im Bild",
+    appsHint: "Nur App-Symbole sind zu sehen, keine Titel oder Namen.",
+    save: "Als Datei sichern",
+    copy: "Bild kopieren",
+    copied: "Kopiert",
+  },
   place: "Fenster platzieren",
   arrange: "Displays anordnen",
   arrangeText: (connected) =>
@@ -319,6 +335,7 @@ export const de: Strings = {
     arrangeRefused: "macOS hat diese Anordnung der Displays nicht übernommen.",
     moveRefused: "Die App lässt nicht zu, dass das Fenster bewegt wird.",
     notInstalled: "Diese App ist nicht installiert.",
+    pictureFailed: "Das Bild konnte nicht kopiert oder gesichert werden. Versuche es erneut.",
     loginRefused: "macOS hat die Einstellung für die Anmeldung nicht geändert.",
     shortcutRefused:
       "Dieser Kurzbefehl ist nicht möglich. Er braucht mindestens zwei der Tasten ⌃ ⌥ ⇧ ⌘, und keine andere App darf ihn verwenden.",

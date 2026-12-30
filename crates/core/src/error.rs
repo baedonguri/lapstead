@@ -31,6 +31,8 @@ pub enum Error {
     /// The app refused to move its window.
     MoveRefused,
     NotInstalled,
+    /// The system could not copy or save the picture of a desk.
+    PictureFailed,
     /// The system refused to change what opens at login.
     LoginRefused,
     /// Too few modifier keys, or the system refused because another app has the shortcut.

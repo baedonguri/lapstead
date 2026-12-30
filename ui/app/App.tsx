@@ -6,6 +6,7 @@ import { DisplayPicker } from "./DisplayPicker";
 import { Header } from "./Header";
 import { LayoutDialogs } from "./LayoutDialogs";
 import { LayoutList } from "./LayoutList";
+import { PictureDialog } from "./PictureDialog";
 import { SettingsDialog } from "./SettingsDialog";
 import { errorText } from "./strings/errors";
 import { useDesk } from "./useDesk";
@@ -44,8 +45,11 @@ function Main(props: MainProps) {
   const [left, setLeft] = useState(true);
   const [right, setRight] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  /** The id of the workspace whose picture is open. */
+  const [pictured, setPictured] = useState<string | null>(null);
+  const isSharing = !!layout && layout.id === pictured;
   const openSettings = () => setSettingsOpen(true);
-  const inDialog = !!welcome.step || settingsOpen || dialog.open || !!screen.toChange || !!screen.toDelete;
+  const inDialog = !!welcome.step || settingsOpen || isSharing || dialog.open || !!screen.toChange || !!screen.toDelete;
   useKeys(screen, inDialog, openSettings);
   const caption = <Status screen={screen} />;
 
@@ -78,7 +82,8 @@ function Main(props: MainProps) {
       />
       <WelcomeSteps screen={screen} welcome={welcome} />
       <LayoutDialogs screen={screen} />
-      {layout && <Header screen={screen} layout={layout} />}
+      {layout && <Header screen={screen} layout={layout} onPicture={() => setPictured(layout.id)} />}
+      {isSharing && <PictureDialog screen={screen} layout={layout} onClose={() => setPictured(null)} />}
       {!state.hasAccess && !welcome.step && (
         <Banner text={t.needAccess}>
           <Button onClick={() => void desk.openAccessSettings()}>{t.openSettings}</Button>

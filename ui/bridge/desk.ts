@@ -64,6 +64,10 @@ export interface Desk {
   openLoginSettings(): Promise<void>;
   /** Something an `img` can show, or null when the app is not installed. */
   appIcon(bundleId: string): Promise<string | null>;
+  /** Puts a PNG on the clipboard. */
+  copyPicture(png: Blob): Promise<void>;
+  /** Asks where to save a PNG. Also answers when the person chose no place. */
+  savePicture(png: Blob): Promise<void>;
   openAccessSettings(): Promise<void>;
   /** Asks for the newest version. The state names it when it is newer than this one. */
   lookForUpdate(): Promise<Reply>;

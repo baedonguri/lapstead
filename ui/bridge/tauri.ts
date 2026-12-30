@@ -14,6 +14,8 @@ export const tauriDesk: Desk = {
     const png = await invoke<ArrayBuffer>("app_icon", { bundleId });
     return png.byteLength ? URL.createObjectURL(new Blob([png], { type: "image/png" })) : null;
   },
+  copyPicture: async (png) => invoke("copy_picture", await png.arrayBuffer()),
+  savePicture: async (png) => invoke("save_picture", await png.arrayBuffer()),
   openAccessSettings: () => invoke("open_access_settings"),
   lookForUpdate: () => invoke("look_for_update"),
   installUpdate: () => invoke("install_update"),

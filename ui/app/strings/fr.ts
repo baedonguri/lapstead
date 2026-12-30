@@ -277,6 +277,22 @@ export const fr: Strings = {
   windowsRefused: (n) =>
     n ? `${s(n, "fenêtre n’a pas pu être déplacée", "fenêtres n’ont pas pu être déplacées")}.` : "",
 
+  picture: {
+    share: "Partager en image",
+    title: "Une image de votre bureau",
+    mood: "Ambiance",
+    sunset: "Couchant",
+    day: "Jour",
+    night: "Nuit",
+    shape: "Format",
+    wide: "Large",
+    square: "Carré",
+    apps: "Apps dans l’image",
+    appsHint: "Seules les icônes des apps sont visibles, jamais les titres ni les noms.",
+    save: "Enregistrer le fichier",
+    copy: "Copier l’image",
+    copied: "Copiée",
+  },
   place: "Placer les fenêtres",
   arrange: "Disposer les écrans",
   arrangeText: (connected) =>
@@ -330,6 +346,7 @@ export const fr: Strings = {
     arrangeRefused: "macOS n’a pas accepté cette disposition des écrans.",
     moveRefused: "L’app n’a pas laissé la fenêtre se déplacer.",
     notInstalled: "Cette app n’est pas installée.",
+    pictureFailed: "L’image n’a pas pu être copiée ou enregistrée. Réessayez.",
     loginRefused: "macOS n’a pas modifié le réglage d’ouverture de session.",
     shortcutRefused:
       "Ce raccourci est inutilisable. Il lui faut au moins deux des touches ⌃ ⌥ ⇧ ⌘, et aucune autre app ne doit l’utiliser.",

@@ -1,6 +1,6 @@
 export { AddButton, AppIcon, Banner, Button, EmptyText } from "./basics";
 export { Panel, PanelTitle, Shell, Stage, TopBar } from "./shell";
-export { Caption, Head, Views } from "./head";
+export { Caption, Head, ShareButton, Views } from "./head";
 export { ArrangeMap, Carried, LeavingWindow, MapWindow, MiniMap, MonitorMap, Overlay } from "./map";
 export { DisplayRow, FixedRow, LayoutRow, Rows, WindowRow } from "./rows";
 export { DetailHead, Group, More, Notice, Section, SizeFields, Tiles } from "./tools";
@@ -9,3 +9,6 @@ export { Confirm, Modal } from "./modal";
 export { Sortable } from "./sortable";
 export { AccessPicture, Allowed, Answers, LanguageField, Logo, Picture, Privacy, Scenes, Welcome } from "./welcome";
 export { Choice, Picker, Setting, SettingsButton, Toggle, Keys } from "./settings";
+export { AppPicks, DeskPicture, Failure } from "./picture";
+export type { Scene, Shape } from "./drawDesk";
+export type { Mood } from "./moods";

@@ -267,6 +267,22 @@ export const it: Strings = {
   rotate: "Scambia i posti",
   windowsRefused: (n) => (n ? `Impossibile spostare ${windows(n)}.` : ""),
 
+  picture: {
+    share: "Condividi immagine",
+    title: "Un’immagine della tua scrivania",
+    mood: "Atmosfera",
+    sunset: "Tramonto",
+    day: "Giorno",
+    night: "Notte",
+    shape: "Formato",
+    wide: "Largo",
+    square: "Quadrato",
+    apps: "App nell’immagine",
+    appsHint: "Si vedono solo le icone delle app, mai titoli o nomi.",
+    save: "Salva come file",
+    copy: "Copia immagine",
+    copied: "Copiata",
+  },
   place: "Posiziona finestre",
   arrange: "Disponi monitor",
   arrangeText: (connected) =>
@@ -319,6 +335,7 @@ export const it: Strings = {
     arrangeRefused: "macOS non ha accettato questa disposizione dei monitor.",
     moveRefused: "L’app non ha permesso di spostare la finestra.",
     notInstalled: "Questa app non è installata.",
+    pictureFailed: "Impossibile copiare o salvare l’immagine. Riprova.",
     loginRefused: "macOS non ha modificato l’impostazione di login.",
     shortcutRefused:
       "Questa abbreviazione non si può usare. Servono almeno due tasti tra ⌃ ⌥ ⇧ ⌘ e nessun’altra app deve usarla.",
