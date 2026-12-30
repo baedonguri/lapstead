@@ -11,4 +11,5 @@ export { AccessPicture, Allowed, Answers, LanguageField, Logo, Picture, Privacy,
 export { Choice, Picker, Setting, SettingsButton, Toggle, Keys } from "./settings";
 export { AppPicks, DeskPicture, Failure } from "./picture";
 export type { Scene, Shape } from "./drawDesk";
+export type { Exporter } from "./picture";
 export type { Mood } from "./moods";

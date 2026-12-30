@@ -30,6 +30,11 @@ test("a monitor above the laptop stays above it", () => {
   expect(bottom(others[0]!)).toBeLessThan(laptop.y);
 });
 
+test("a monitor only a little above the laptop stays above it too, so neither covers the other", () => {
+  const { laptop, others } = standing(LAPTOP, monitor("up", r(1300, -1440, 2560, 1440)));
+  expect(bottom(others[0]!)).toBeLessThan(laptop.y);
+});
+
 test("windows keep their place on their display", () => {
   const up = monitor("up", r(-500, -1440, 2560, 1440));
   const { displays, windows } = sceneOf([LAPTOP, up], [{ bundleId: "zed", rect: r(-400, -1400, 800, 600) }]);

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { DeskError } from "../bridge";
+import type { AppState, DeskError } from "../bridge";
 import { fakeDesk } from "../bridge/fake";
 import { App } from "./App";
 
@@ -15,7 +15,7 @@ const context = new Proxy(
   {},
   {
     get: (_, name) => {
-      if (name === "fillText") return (text: string) => written.push(text);
+      if (name === "fillText" || name === "strokeText") return (text: string) => written.push(text);
       if (name === "drawImage") return () => (drawnImages += 1);
       return () => ({ addColorStop() {} });
     },
@@ -56,6 +56,20 @@ const open = async () => {
   await act(async () => {});
   await click("Share as picture");
   return desk;
+};
+/** Like `open`, and lets a test send a state as Rust does. */
+const openAndListen = async () => {
+  const listen = vi.fn<(state: AppState) => void>();
+  const desk = fakeDesk(new URLSearchParams());
+  const { state } = await desk.ask({ type: "getState" });
+  desk.onState = (listener) => (listen.mockImplementation(listener), () => {});
+  render(<App desk={desk} />);
+  await act(async () => {});
+  await click("Share as picture");
+  let { revision } = state;
+  const push = (layouts: AppState["layouts"]) =>
+    act(async () => listen(structuredClone({ ...state, layouts, revision: (revision += 10) })));
+  return { layouts: state.layouts, push };
 };
 
 test("the only words in the picture are the name of the app and where to find it", async () => {
@@ -101,4 +115,44 @@ test("a workspace without saved windows has no picture to share", async () => {
   render(<App desk={fakeDesk(new URLSearchParams("empty"))} />);
   await act(async () => {});
   expect(screen.queryByRole("button", { name: "Share as picture" })).toBeNull();
+});
+
+test("a picture that is copied while the windows still come in is finished", async () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  // No frame ever comes, so nothing is drawn on screen.
+  vi.stubGlobal("requestAnimationFrame", () => 0);
+  const desk = await open();
+  vi.spyOn(desk, "copyPicture").mockResolvedValue();
+  drawnImages = 0;
+  await click("Copy picture");
+  // The five icons of the workspace, the logo, and what is behind the windows.
+  expect(drawnImages).toBe(7);
+});
+
+test("a second file dialog can't be opened while the first one waits", async () => {
+  const desk = await open();
+  const save = vi.spyOn(desk, "savePicture").mockReturnValue(new Promise(() => {}));
+  await click("Save as file");
+  await click("Save as file");
+  await click("Copy picture");
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole("button", { name: "Copy picture" })).toHaveProperty("disabled", true);
+});
+
+test("the picture is not drawn again when windows move", async () => {
+  const { layouts, push } = await openAndListen();
+  drawnImages = 0;
+  await push(layouts);
+  expect(drawnImages).toBe(0);
+});
+
+test("the dialog goes away with its workspace and does not come back by itself", async () => {
+  const { layouts, push } = await openAndListen();
+  const connect = (id: string) => push(layouts.map((l) => ({ ...l, connected: l.id === id })));
+  const dialog = () => screen.queryByRole("dialog", { name: "A picture of your desk" });
+  expect(dialog()).not.toBeNull();
+  await connect("office");
+  expect(dialog()).toBeNull();
+  await connect("home");
+  expect(dialog()).toBeNull();
 });

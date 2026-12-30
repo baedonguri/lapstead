@@ -56,8 +56,8 @@ impl Platform for MacPlatform {
         ax::open_access_settings();
     }
 
-    fn app_icon(&self, bundle_id: &str) -> Option<Vec<u8>> {
-        icons::app_icon(bundle_id)
+    fn app_icon(&self, bundle_id: &str, size: u32) -> Option<Vec<u8>> {
+        icons::app_icon(bundle_id, size)
     }
 
     fn copy_picture(&self, png: &[u8]) -> Result<(), Error> {

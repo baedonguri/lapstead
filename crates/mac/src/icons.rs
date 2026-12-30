@@ -5,17 +5,14 @@ use objc2::AllocAnyThread;
 use objc2_app_kit::{NSBitmapImageFileType, NSBitmapImageRep, NSWorkspace};
 use objc2_foundation::{NSDictionary, NSPoint, NSRect, NSSize, NSString};
 
-/// Large enough for the picture of a desk, where icons are larger than on the map.
-const SIZE: f64 = 256.;
-
-/// The icon an installed app shows in the Dock, as a PNG.
-pub fn app_icon(bundle_id: &str) -> Option<Vec<u8>> {
+/// The icon an installed app shows in the Dock, as a PNG about `size` pixels wide.
+pub fn app_icon(bundle_id: &str, size: u32) -> Option<Vec<u8>> {
     let bundle_id = bundle_id.to_owned();
     run_on_main(move |_| {
         let workspace = NSWorkspace::sharedWorkspace();
         let app = workspace.URLForApplicationWithBundleIdentifier(&NSString::from_str(&bundle_id))?;
         let icon = workspace.iconForFile(&*app.path()?);
-        let mut rect = NSRect::new(NSPoint::new(0., 0.), NSSize::new(SIZE, SIZE));
+        let mut rect = NSRect::new(NSPoint::new(0., 0.), NSSize::new(size.into(), size.into()));
         // SAFETY: `rect` outlives the call, and the two missing arguments are optional.
         let image = unsafe { icon.CGImageForProposedRect_context_hints(&mut rect, None, None) }?;
         let bitmap = NSBitmapImageRep::initWithCGImage(NSBitmapImageRep::alloc(), &image);

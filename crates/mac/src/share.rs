@@ -22,13 +22,14 @@ fn put(clipboard: &NSPasteboard, png: &[u8]) -> Result<(), Error> {
 
 /// Opens the file dialog of macOS and waits for the person, so never call it on the main thread.
 pub fn save(png: &[u8]) -> Result<(), Error> {
-    match choose_place() {
+    match choose_place()? {
         Some(file) => std::fs::write(file, png).map_err(|_| Error::PictureFailed),
         None => Ok(()),
     }
 }
 
-fn choose_place() -> Option<PathBuf> {
+/// `None` when the person chose nothing.
+fn choose_place() -> Result<Option<PathBuf>, Error> {
     let (sender, receiver) = channel();
     run_on_main(move |mtm| {
         let panel = NSSavePanel::savePanel(mtm);
@@ -38,12 +39,15 @@ fn choose_place() -> Option<PathBuf> {
         panel.setAllowedFileTypes(Some(&NSArray::from_slice(&[ns_string!("public.png")])));
         let chosen = panel.clone();
         let done = RcBlock::new(move |response: NSModalResponse| {
-            let url = chosen.URL().filter(|_| response == NSModalResponseOK);
-            let _ = sender.send(url.and_then(|url| url.path()).map(|path| PathBuf::from(path.to_string())));
+            let place = (response == NSModalResponseOK).then(|| {
+                let path = chosen.URL().and_then(|url| url.path()).ok_or(Error::PictureFailed)?;
+                Ok(PathBuf::from(path.to_string()))
+            });
+            let _ = sender.send(place.transpose());
         });
         panel.beginWithCompletionHandler(&done);
     });
-    receiver.recv().ok()?
+    receiver.recv().map_err(|_| Error::PictureFailed)?
 }
 
 #[cfg(test)]

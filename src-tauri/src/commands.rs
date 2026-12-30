@@ -58,8 +58,8 @@ pub fn open_login_settings() {
 
 /// PNG bytes, empty when the app is not installed.
 #[tauri::command]
-pub async fn app_icon(bundle_id: String) -> ipc::Response {
-    ipc::Response::new(Host.app_icon(&bundle_id).unwrap_or_default())
+pub async fn app_icon(bundle_id: String, size: u32) -> ipc::Response {
+    ipc::Response::new(Host.app_icon(&bundle_id, size).unwrap_or_default())
 }
 
 /// The body of the request is the PNG itself: as JSON it would be several times as large.

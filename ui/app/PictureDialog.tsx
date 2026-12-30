@@ -1,6 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { DeskError, LayoutView } from "../bridge";
-import { AppPicks, Button, Choice, DeskPicture, Failure, Modal, Setting, type Mood, type Shape } from "../design";
+import {
+  AppPicks,
+  Button,
+  Choice,
+  DeskPicture,
+  Failure,
+  Modal,
+  Setting,
+  type Exporter,
+  type Mood,
+  type Shape,
+} from "../design";
 import { sceneOf } from "./scene";
 import { errorText } from "./strings/errors";
 import type { Basics } from "./useScreen";
@@ -11,17 +22,22 @@ const LINK = "github.com/baedonguri/lapstead";
 /** How long the button says that the picture was copied, in milliseconds. */
 const COPIED = 2000;
 
-type Props = { screen: Basics; layout: LayoutView; onClose: () => void };
+/** `layout` is a copy from when the dialog opened, so the picture is not drawn again for every window that moves. */
+type Props = { screen: Basics; layout: LayoutView; icons: Record<string, string>; onClose: () => void };
 
 /** A picture of the desk to show others. Of everything that is saved it has only the displays and the app icons. */
-export function PictureDialog({ screen, layout: l, onClose }: Props) {
-  const { t, desk, icons } = screen;
+export function PictureDialog({ screen, layout: l, icons: large, onClose }: Props) {
+  const { t, desk, icons: small } = screen;
   const words = t.picture;
-  const canvas = useRef<HTMLCanvasElement>(null);
+  // The ones from the map stand in until the large ones are there.
+  const icons = useMemo(() => ({ ...small, ...large }), [small, large]);
+  const picture = useRef<Exporter>(null);
   const [mood, setMood] = useState<Mood>("sunset");
   const [shape, setShape] = useState<Shape>("wide");
   /** Apps that are left out. */
   const [without, setWithout] = useState<string[]>([]);
+  /** Until the picture is out. The file dialog doesn't block the window, so this keeps a second one away. */
+  const [isBusy, setIsBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<unknown>(null);
   useEffect(() => {
@@ -43,19 +59,27 @@ export function PictureDialog({ screen, layout: l, onClose }: Props) {
   const pick = (id: string) => setWithout(without.includes(id) ? without.filter((w) => w !== id) : [...without, id]);
   const share = async (send: (png: Blob) => Promise<void>) => {
     setError(null);
+    setIsBusy(true);
     try {
-      await send(await pngOf(canvas.current!));
+      const png = await picture.current!.png();
+      if (!png) {
+        setError({ code: "pictureFailed" } satisfies DeskError);
+        return false;
+      }
+      await send(png);
       return true;
     } catch (e) {
       setError(e);
       return false;
+    } finally {
+      setIsBusy(false);
     }
   };
 
   return (
     <Modal open title={words.title} close={t.close} width="760px" onClose={onClose}>
       <DeskPicture
-        ref={canvas}
+        ref={picture}
         scene={scene}
         mood={mood}
         shape={shape}
@@ -98,20 +122,13 @@ export function PictureDialog({ screen, layout: l, onClose }: Props) {
       </div>
       <div className="dialog-end">
         {error !== null && <Failure>{errorText(t.errors, error)}</Failure>}
-        <Button large onClick={() => void share((png) => desk.savePicture(png))}>
+        <Button large disabled={isBusy} onClick={() => void share((png) => desk.savePicture(png))}>
           {words.save}
         </Button>
-        <Button primary onClick={() => void share((png) => desk.copyPicture(png)).then(setCopied)}>
+        <Button primary disabled={isBusy} onClick={() => void share((png) => desk.copyPicture(png)).then(setCopied)}>
           {copied ? words.copied : words.copy}
         </Button>
       </div>
     </Modal>
   );
 }
-
-const pngOf = (canvas: HTMLCanvasElement) =>
-  new Promise<Blob>((resolve, reject) => {
-    const failed = { code: "pictureFailed" } satisfies DeskError;
-    // oxlint-disable-next-line typescript/prefer-promise-reject-errors -- failures from Rust look the same
-    canvas.toBlob((png) => (png ? resolve(png) : reject(failed)), "image/png");
-  });

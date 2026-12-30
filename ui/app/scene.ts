@@ -7,7 +7,8 @@ import { isExternal } from "./setups";
 const STAND = 0.046;
 const GAP = 0.028;
 
-const overlaps = (a: Rect, b: Rect) => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > Math.min(a.w, b.w) * 0.2;
+/** Even a little is enough: side by side on the desk they would cover each other. */
+const overlaps = (a: Rect, b: Rect) => Math.min(a.x + a.w, b.x + b.w) > Math.max(a.x, b.x);
 
 /**
  * The displays as they stand on a desk, whose top is at y = 0. macOS only knows where they touch, so a laptop

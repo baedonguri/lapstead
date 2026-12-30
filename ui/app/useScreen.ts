@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import type { AppState, Desk, Rect } from "../bridge";
 import type { useDesk } from "./useDesk";
 import { useGlide } from "./useGlide";
-import { useIcons } from "./useIcons";
+import { ON_MAP, useIcons } from "./useIcons";
 import { usePins } from "./usePins";
 import { usePlacing } from "./usePlacing";
 import type { useSettings } from "./useSettings";
@@ -44,7 +44,7 @@ function useBasics({ desk, state, requests, settings }: Props, apps: string[]) {
     fail,
     busy,
     message,
-    icons: useIcons(desk, apps),
+    icons: useIcons(desk, apps, ON_MAP),
     /** Nothing can be saved, so nothing new can be pinned either. */
     blocked: !state.hasAccess || state.storeError !== null,
     /** What was saved can't be read, so nothing about it can be changed. */

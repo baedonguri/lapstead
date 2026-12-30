@@ -143,6 +143,7 @@ export function drawWindow(
     c.arc(x + bar * (0.62 + i * 0.62), y + bar / 2, bar * 0.19, 0, 7);
     c.fill();
   });
+  // Without its icon a window stays, empty: it is still part of how the desk is laid out.
   if (icon) {
     const side = Math.min(150 * u, Math.max(50 * u, Math.min(w, h - bar) * 0.46), (h - bar) * 0.86, w * 0.86);
     lifted(c, 14 * u, 6 * u, 0.24, () => c.drawImage(icon, -side / 2, bar / 2 - side / 2, side, side));

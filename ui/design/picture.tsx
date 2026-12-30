@@ -1,5 +1,5 @@
 import { Text } from "@radix-ui/themes";
-import { useEffect, useRef, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useImperativeHandle, useRef, type ReactNode, type Ref } from "react";
 import { AppIcon } from "./basics";
 import { prepareDesk, SHAPES, type Scene, type Shape } from "./drawDesk";
 import logo from "./icon.png";
@@ -19,8 +19,13 @@ const load = async (src: string) => {
   );
 };
 
+export type Exporter = {
+  /** The finished picture as a PNG, also while the windows on screen still come in. Null when that fails. */
+  png: () => Promise<Blob | null>;
+};
+
 type DeskPictureProps = {
-  ref: RefObject<HTMLCanvasElement | null>;
+  ref: Ref<Exporter>;
   scene: Scene;
   mood: Mood;
   shape: Shape;
@@ -31,41 +36,62 @@ type DeskPictureProps = {
   label: string;
 };
 
-/** The picture of a desk. What is on this canvas is what gets shared. */
+/** The picture of a desk, as it will be shared. */
 export function DeskPicture({ ref, scene, mood, shape, icons, name, link, label }: DeskPictureProps) {
-  const loaded = useRef(new Map<string, HTMLImageElement | null>());
-  /** The windows only come in once, not again for every choice. */
-  const hasArrived = useRef(false);
+  const shown = useRef<HTMLCanvasElement>(null);
+  /** By address, so that nothing is read twice. */
+  const images = useRef(new Map<string, ReturnType<typeof load>>());
+  /** When the windows began to come in. They do that once, whatever is chosen meanwhile. */
+  const began = useRef<number | null>(null);
+
+  const prepare = useCallback(
+    async (canvas: HTMLCanvasElement) => {
+      const read = async ([id, src]: [string, string]) => {
+        if (!images.current.has(src)) images.current.set(src, load(src));
+        const image = await images.current.get(src);
+        return image ? [[id, image] as const] : [];
+      };
+      const { [LOGO]: mark, ...found } = Object.fromEntries(
+        (await Promise.all(Object.entries({ ...icons, [LOGO]: logo }).map(read))).flat(),
+      );
+      return prepareDesk(canvas, scene, { mood, shape, icons: found, logo: mark, name, link });
+    },
+    [scene, mood, shape, icons, name, link],
+  );
+
+  useImperativeHandle(ref, () => ({
+    png: async () => {
+      const canvas = document.createElement("canvas");
+      ({ width: canvas.width, height: canvas.height } = SHAPES[shape]);
+      (await prepare(canvas))(1);
+      return new Promise((done) => canvas.toBlob(done, "image/png"));
+    },
+  }));
+
   useEffect(() => {
     let frame = 0;
     let isGone = false;
-    const start = async () => {
-      const images = loaded.current;
-      const missing = Object.entries({ ...icons, [LOGO]: logo }).filter(([id]) => !images.has(id));
-      await Promise.all(missing.map(async ([id, src]) => images.set(id, await load(src))));
-      if (isGone || !ref.current) return;
-      const found = Object.fromEntries([...images].flatMap(([id, image]) => (image ? [[id, image]] : [])));
-      const draw = prepareDesk(ref.current, scene, { mood, shape, icons: found, logo: found[LOGO], name, link });
-      if (hasArrived.current || matchMedia("(prefers-reduced-motion: reduce)").matches) return draw(1);
-      const began = performance.now();
+    void prepare(shown.current!).then((draw) => {
+      if (isGone) return;
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return draw(1);
       const step = (now: number) => {
-        const progress = Math.min(1, Math.max(0, now - began) / ARRIVAL);
+        began.current ??= now;
+        const progress = Math.min(1, (now - began.current) / ARRIVAL);
         draw(progress);
         if (progress < 1) frame = requestAnimationFrame(step);
-        else hasArrived.current = true;
       };
       frame = requestAnimationFrame(step);
-    };
-    void start();
+    });
     return () => {
       isGone = true;
       cancelAnimationFrame(frame);
     };
-  }, [ref, scene, mood, shape, icons, name, link]);
+  }, [prepare]);
+
   const { width, height } = SHAPES[shape];
   return (
     <div className="desk-picture">
-      <canvas ref={ref} width={width} height={height} role="img" aria-label={label} />
+      <canvas ref={shown} width={width} height={height} role="img" aria-label={label} />
     </div>
   );
 }

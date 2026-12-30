@@ -10,8 +10,8 @@ export const tauriDesk: Desk = {
   opensAtLogin: () => invoke("opens_at_login"),
   setOpensAtLogin: (on) => invoke("set_opens_at_login", { on }),
   openLoginSettings: () => invoke("open_login_settings"),
-  async appIcon(bundleId) {
-    const png = await invoke<ArrayBuffer>("app_icon", { bundleId });
+  async appIcon(bundleId, size) {
+    const png = await invoke<ArrayBuffer>("app_icon", { bundleId, size });
     return png.byteLength ? URL.createObjectURL(new Blob([png], { type: "image/png" })) : null;
   },
   copyPicture: async (png) => invoke("copy_picture", await png.arrayBuffer()),
