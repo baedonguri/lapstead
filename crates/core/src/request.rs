@@ -2,7 +2,8 @@
 //! its line in `carry_out`; its type for the screen is generated from this.
 
 use crate::{
-    App, Desktop, Error, LayoutId, LayoutStore, Look, Origins, PinId, Rect, Restored, Settings, SettingsStore, WindowId,
+    App, Desktop, Error, LayoutId, LayoutStore, Look, Origins, PinId, Rect, Restored, Settings, SettingsStore,
+    SoundOutput, WindowId,
 };
 use serde::{Deserialize, Serialize};
 
@@ -64,6 +65,17 @@ pub enum Request {
     Restore {
         layout: LayoutId,
     },
+    /// Where sound comes out in a layout, or null to leave it as it is.
+    SetSound {
+        layout: LayoutId,
+        sound: Option<SoundOutput>,
+    },
+    /// The picture file on these displays of a layout, or null to leave them as they are.
+    SetWallpaper {
+        layout: LayoutId,
+        monitors: Vec<String>,
+        file: Option<String>,
+    },
     Undo,
     SetSettings {
         settings: Settings,
@@ -104,6 +116,8 @@ impl Request {
             | Self::DeleteLayout { .. }
             | Self::Pin { .. }
             | Self::Unpin { .. }
+            | Self::SetSound { .. }
+            | Self::SetWallpaper { .. }
             | Self::SetSettings { .. }
             | Self::AdoptSettings { .. } => false,
         }
@@ -141,6 +155,10 @@ impl<D: Desktop, S: LayoutStore + SettingsStore> App<D, S> {
             Request::SetPinRects { layout, rects } => self.set_pin_rects(&layout, &rects).map(Answer::Count),
             Request::Arrange { layout, origins } => self.arrange(&layout, &origins).map(done),
             Request::Restore { layout } => self.restore(&layout).map(Answer::Restored),
+            Request::SetSound { layout, sound } => self.set_sound(&layout, sound).map(done),
+            Request::SetWallpaper { layout, monitors, file } => {
+                self.set_wallpaper(&layout, &monitors, file.as_deref()).map(done)
+            }
             Request::Undo => self.undo().map(done),
             Request::SetSettings { settings } => self.set_settings(settings).map(done),
             Request::AdoptSettings { settings } => self.adopt_settings(settings).map(done),

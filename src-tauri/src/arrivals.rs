@@ -20,6 +20,10 @@ pub struct Arrivals {
     done_title: String,
     /// `{n}` stands for a number of windows.
     moved: String,
+    /// `{name}` stands for the sound output.
+    sound: String,
+    no_sound: String,
+    no_wallpaper: String,
     skipped: String,
     /// `{n}` stands for a number of apps, here and in `open`.
     closed: String,
@@ -111,6 +115,9 @@ impl Arrivals {
                 let skipped = result.unsure + result.failed;
                 let lines = [
                     count(&self.moved, result.moved),
+                    result.sound.map(|output| self.sound.replace("{name}", &output)),
+                    result.sound_failed.then(|| self.no_sound.clone()),
+                    result.wallpaper_failed.then(|| self.no_wallpaper.clone()),
                     count(&self.skipped, skipped),
                     count(&self.opening, result.opened),
                     count(&self.closed, closed),

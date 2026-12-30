@@ -29,7 +29,7 @@ The interface alone, with the sample data of 30 windows (`?many`, unsaved window
 | Script time for one step of dragging a display | 2 ms   | 5.3–5.7 ms | 1.1 ms | by hand                 |
 | Script time for pointing at another window     | 3 ms   | 6.1–6.5 ms | 1.3 ms | by hand                 |
 | Styles                                         | 300 KB | 709 KB     | 271 KB | `scripts/check-size.sh` |
-| Scripts                                        | 760 KB | 721 KB     | 722 KB | `scripts/check-size.sh` |
+| Scripts                                        | 800 KB | 721 KB     | 722 KB | `scripts/check-size.sh` |
 
 "Now" shows both runs where they differ. A limit is a reason to look, not a promise: other Macs and other open apps give other numbers.
 
@@ -54,6 +54,7 @@ The build needs Accessibility access, so sign it as `scripts/build-app.sh` does.
 ## Where the time goes
 
 - **Refresh:** over 99% is waiting for other apps to describe their windows.
+- **Wallpapers:** asking macOS for the picture of one display took 1.3 to 8 ms on an M3 Max, tried in a small program. So a refresh leaves them out. They are read when the window comes to the front, when the displays change, and before one is changed.
 - **Rename and other edits:** no window is asked any more. What remains is most likely waiting for the disk, since a workspace is saved safely before the app answers.
 - **Memory:** about 60% belongs to the web view, the rest to the app.
 

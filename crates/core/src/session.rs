@@ -2,6 +2,7 @@
 
 use crate::late::Late;
 use crate::sleep::Slept;
+use crate::surroundings::Awaited;
 use crate::{LayoutId, Monitor, Rect, Version, WindowId};
 use std::collections::{HashMap, HashSet};
 
@@ -13,6 +14,7 @@ pub(crate) struct Session {
     pub active: Option<LayoutId>,
     /// Apps that just started, by bundle ID, each with the windows already put in place.
     pub starting: HashMap<String, Vec<WindowId>>,
+    pub awaited_sound: Option<Awaited>,
     /// Bundle IDs of apps this app started itself.
     pub requested: HashSet<String>,
     /// Displays without a layout that the person was already asked about.

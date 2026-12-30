@@ -5,9 +5,11 @@ use crate::matching::Match;
 use crate::monitors::misplaced;
 use crate::sight::TOLERANCE;
 use crate::{
-    App, Desktop, Error, Layout, LayoutId, LayoutStore, Monitor, PinId, Rect, Settings, Version, Window, WindowId,
+    App, Desktop, Error, Layout, LayoutId, LayoutStore, Monitor, PinId, Rect, Settings, SoundOutput, Version, Window,
+    WindowId,
 };
 use serde::Serialize;
+use std::collections::BTreeMap;
 
 /// Everything the screen needs, sent as a whole. A higher `revision` is newer.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
@@ -22,6 +24,8 @@ pub struct AppState {
     pub layouts: Vec<LayoutView>,
     pub can_undo: bool,
     pub settings: Settings,
+    /// Every connected device that can play the sound of the system.
+    pub sound_outputs: Vec<SoundOutput>,
     /// The saved shortcut could not be used when the app started, mostly because another app had it.
     /// Pressing it does nothing here.
     pub shortcut_refused: bool,
@@ -61,6 +65,15 @@ pub struct LayoutView {
     pub monitors: Vec<MonitorView>,
     /// The displays are arranged differently in macOS than in this layout. Restoring changes that too.
     pub displays_moved: bool,
+    /// Where sound comes out here, one of the `sound_outputs` while it is connected. `None` leaves it as it is.
+    pub sound: Option<SoundOutput>,
+    /// The picture file on a display, by its key. Missing ones keep what they have.
+    pub wallpapers: BTreeMap<String, String>,
+    /// The keys of connected displays whose wallpaper has no file to go back to, such as a moving one. Once it is
+    /// replaced, only the settings of the system bring it back.
+    pub one_way_wallpapers: Vec<String>,
+    /// The sound output or a wallpaper is another one now. Restoring changes that too.
+    pub surroundings_differ: bool,
     pub pins: Vec<PinView>,
     /// Windows on screen that are not pinned here. While not connected, `rect` is where
     /// pinning would put them, not where they are.
@@ -120,6 +133,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             layouts: self.library.layouts().iter().chain(&self.drafts).map(|l| self.layout_view(l)).collect(),
             can_undo: !self.history.is_empty(),
             settings: self.settings(),
+            sound_outputs: self.sight.sound().outputs.clone(),
             shortcut_refused: self.session.shortcut_refused,
             version: Version::running(),
             update: self.update(),
@@ -182,6 +196,10 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             connected,
             monitors: monitors.iter().map(monitor_view).collect(),
             displays_moved: misplaced(&l.monitors, self.sight.monitors()).is_some(),
+            sound: l.sound.as_ref().map(|sound| self.sight.sound().find(sound).unwrap_or(sound).clone()),
+            one_way_wallpapers: self.one_way_wallpapers(l),
+            wallpapers: l.wallpapers.clone(),
+            surroundings_differ: self.surroundings_differ(l),
             pins,
             open,
         }

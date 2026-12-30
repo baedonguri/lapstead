@@ -17,7 +17,7 @@ type MapScreen = Basics & Shown & Pins & Placing & Workspaces;
 /** The displays with the windows on them. A step of a drag draws only the window that is dragged and the marks. */
 export function WindowMap({ screen, caption }: Props<MapScreen>) {
   const { t, area, items, visible, drawn, shown, focus, isEmpty } = screen;
-  const { map, fitRef, zoom, addDisplays, drag } = screen;
+  const { map, fitRef, zoom, addDisplays, drag, layout, pictures } = screen;
   const target = useStored(drag.live, (live) => live?.target);
   const dragged = useStored(drag.live, (live) => (live && !live.outside ? live.key : null));
   // A window dragged in from the list may not be on the map yet.
@@ -35,6 +35,7 @@ export function WindowMap({ screen, caption }: Props<MapScreen>) {
         laptop: !isExternal(m),
         rect: m.frame,
         size: `${m.frame.w} × ${m.frame.h}`,
+        picture: pictures[layout?.wallpapers[m.key] ?? ""],
         target: target === m.key,
         hint: isEmpty ? t.addDisplays(drawn.length) : t.zoomIn(m.name),
         ghost: isEmpty,
@@ -125,7 +126,7 @@ function Marks({ screen }: { screen: MapScreen }) {
 
 /** The displays alone, to say where they stand. */
 export function DisplayMap({ screen, caption, layout }: Props<Basics & Shown & Workspaces> & { layout: LayoutView }) {
-  const { t, real, visible, icons, map, fitRef, arranging } = screen;
+  const { t, real, visible, icons, map, fitRef, arranging, pictures } = screen;
   const live = arranging.landing(useStored(arranging.drag, (drag) => drag));
   /** The same windows where the displays really are, without the space for their names. */
   const leaving = layoutItems(
@@ -147,6 +148,7 @@ export function DisplayMap({ screen, caption, layout }: Props<Basics & Shown & W
           key: m.key,
           name: m.name,
           size: `${m.frame.w} × ${m.frame.h}`,
+          picture: pictures[layout.wallpapers[m.key] ?? ""],
           rect: isDragged ? live!.rect : frame,
           main: m.key === mainOf(real),
           dragging: isDragged,

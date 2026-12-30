@@ -58,6 +58,8 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         }
         self.session.active = None;
         self.session.late = None;
+        self.session.awaited_sound = None;
+        self.sight.read_wallpapers(); // The system may have changed them while the displays came up.
         if !self.sight.has_access() || auto == AutoRestore::Off {
             return Arrival::Nothing;
         }
@@ -95,6 +97,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
 
     /// Restores one layout, also as the answer to [`Arrival::Ask`]. Too late an answer does nothing.
     pub fn restore_arrived(&mut self, id: &LayoutId) -> Arrival {
+        let before = self.last_change();
         let Ok(result) = self.restore_certain(id) else { return Arrival::Nothing };
         let name = self.layout(id).map(|l| l.name.clone()).unwrap_or_default();
         if result.interrupted {
@@ -103,10 +106,12 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         }
         let closed = self.closed_count(id);
         let seen = result.moved + result.unsure + result.failed + result.opened + closed;
-        if seen == 0 && !result.displays_moved {
+        let sound = result.sound.is_some() || result.sound_failed;
+        let wallpaper = result.wallpaper_changed || result.wallpaper_failed;
+        if seen == 0 && !result.displays_moved && !sound && !wallpaper {
             return Arrival::Nothing;
         }
-        let change = if result.moved > 0 || result.displays_moved { self.last_change() } else { None };
+        let change = self.last_change().filter(|change| Some(*change) != before);
         Arrival::Restored { name, result, layout: id.clone(), closed, change }
     }
 
@@ -118,6 +123,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             state.layouts.iter().filter(|l| l.id == *id).any(|l| {
                 l.open_apps && l.pins.iter().any(|p| p.status == Status::NotRunning)
                     || l.displays_moved
+                    || l.surroundings_differ
                     || l.pins.iter().any(|p| p.status == Status::Moved && !p.guessed)
             })
         });

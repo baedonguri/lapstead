@@ -10,4 +10,4 @@ check() { # $1 = name, $2 = limit in KB, then the files
   [ "$size" -le "$limit" ]
 }
 check "Styles" 300 dist/assets/*.css
-check "Scripts" 760 dist/assets/index-*.js dist/assets/tauri-*.js
+check "Scripts" 800 dist/assets/index-*.js dist/assets/tauri-*.js

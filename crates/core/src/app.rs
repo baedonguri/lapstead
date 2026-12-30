@@ -9,6 +9,7 @@ use crate::session::Session;
 use crate::sight::Sight;
 use crate::view::AppState;
 use crate::{Desktop, Error, Layout, LayoutId, LayoutStore, Look, PinId, Rect, SettingsStore, Version, WindowId};
+use std::collections::BTreeMap;
 
 /// The single owner of the data. Every change goes through here.
 ///
@@ -38,6 +39,7 @@ impl<D: Desktop, S: LayoutStore + SettingsStore> App<D, S> {
             last: AppState::default(),
         };
         app.listen_for_saved();
+        app.sight.read_sound();
         app
     }
 }
@@ -90,6 +92,8 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             name,
             icon: look.icon,
             open_apps: look.open_apps,
+            sound: None,
+            wallpapers: BTreeMap::new(),
             monitors: vec![],
             pins: vec![],
         });
@@ -121,6 +125,13 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
                 if pin.monitor != to {
                     pin.monitor = to;
                     moved += 1;
+                }
+            }
+            for (key, file) in std::mem::take(&mut l.wallpapers) {
+                let to = successor(&key, &l.monitors, &monitors);
+                // A monitor that was there before keeps its own, also when it has none.
+                if to == key || !l.monitors.iter().any(|m| m.key == to) {
+                    l.wallpapers.entry(to).or_insert(file);
                 }
             }
             l.monitors = monitors;
@@ -299,6 +310,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
                 Err(e) => result = Err(e),
             }
         }
+        moved |= self.put_surroundings_back(&step.replaced);
         if edited || moved {
             Ok(())
         } else {

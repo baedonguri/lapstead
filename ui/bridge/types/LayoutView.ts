@@ -3,6 +3,7 @@ import type { LayoutId } from "./LayoutId";
 import type { MonitorView } from "./MonitorView";
 import type { OpenView } from "./OpenView";
 import type { PinView } from "./PinView";
+import type { SoundOutput } from "./SoundOutput";
 
 export type LayoutView = { id: LayoutId, name: string, icon: string | null, openApps: boolean, 
 /**
@@ -24,7 +25,24 @@ connected: boolean, monitors: Array<MonitorView>,
 /**
  * The displays are arranged differently in macOS than in this layout. Restoring changes that too.
  */
-displaysMoved: boolean, pins: Array<PinView>, 
+displaysMoved: boolean, 
+/**
+ * Where sound comes out here, one of the `sound_outputs` while it is connected. `None` leaves it as it is.
+ */
+sound: SoundOutput | null, 
+/**
+ * The picture file on a display, by its key. Missing ones keep what they have.
+ */
+wallpapers: { [key in string]: string }, 
+/**
+ * The keys of connected displays whose wallpaper has no file to go back to, such as a moving one. Once it is
+ * replaced, only the settings of the system bring it back.
+ */
+oneWayWallpapers: Array<string>, 
+/**
+ * The sound output or a wallpaper is another one now. Restoring changes that too.
+ */
+surroundingsDiffer: boolean, pins: Array<PinView>, 
 /**
  * Windows on screen that are not pinned here. While not connected, `rect` is where
  * pinning would put them, not where they are.

@@ -19,6 +19,7 @@ import type { LayoutView } from "../bridge";
 import { DisplayPicker } from "./DisplayPicker";
 import { keepInside, MIN_HEIGHT, MIN_WIDTH, monitorOf, type Monitor } from "./geometry";
 import type { Item } from "./items";
+import { SoundSection, WallpaperSection } from "./Surroundings";
 import { assign, isSplit, splits } from "./splits";
 import { RATIOS, tileOf, tileRect, TILES, withRatio } from "./tiles";
 import { usePlace } from "./usePlacing";
@@ -104,11 +105,12 @@ export function WindowDetails({ screen, window, allPlaces, onAllPlaces }: Window
 
 /** How the windows of one display share it. */
 export function DisplayDetails({ screen, display: m }: { screen: Basics & Shown & Placing; display: Monitor }) {
-  const { t, onFocus, divide, preview } = screen;
+  const { t, layout, onFocus, divide, preview } = screen;
   const rectsOnFocus = onFocus.map((w) => w.rect);
   return (
     <>
       <DetailHead icon={<DisplayMark />} title={m.name} text={`${m.frame.w} × ${m.frame.h}`} />
+      {layout && <WallpaperSection screen={screen} layout={layout} displays={[m.key]} />}
       <Section title={t.splitText}>
         {onFocus.length > 1 ? (
           <>
@@ -156,6 +158,8 @@ export function LayoutDetails({ screen, layout: l }: { screen: Basics & Shown & 
           }
         />
       </Setting>
+      <SoundSection screen={screen} layout={l} />
+      <WallpaperSection screen={screen} layout={l} displays={real.map((m) => m.key)} />
       <Section title={t.displays}>
         <div>
           {real.map((m) => (

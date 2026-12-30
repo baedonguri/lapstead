@@ -57,6 +57,10 @@ impl Worker {
         self.tell(Event::Power(power));
     }
 
+    pub fn sound_changed(&self) {
+        self.tell(Event::SoundChanged);
+    }
+
     pub fn app_started(&self, bundle_id: String) {
         self.tell(Event::AppStarted(bundle_id));
     }
@@ -146,6 +150,8 @@ fn run(
         }
         if reaction.look {
             app.refresh();
+        }
+        if reaction.look || reaction.show {
             let state = app.state();
             if state.revision != seen {
                 seen = state.revision;

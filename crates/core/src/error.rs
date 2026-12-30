@@ -33,6 +33,10 @@ pub enum Error {
     NotInstalled,
     /// The system refused to change what opens at login.
     LoginRefused,
+    /// The system refused to use another sound output.
+    SoundRefused,
+    /// The picture is gone, or the system can't show it.
+    WallpaperRefused,
     /// Too few modifier keys, or the system refused because another app has the shortcut.
     ShortcutRefused,
     /// The page with the releases did not answer, or not with a version.
