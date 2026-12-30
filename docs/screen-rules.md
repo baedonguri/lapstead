@@ -10,7 +10,7 @@ Someone who opens the app for the first time should be able to use it without le
 6. **Details are a screen of their own.** The right panel has two tabs, like the header: the list, and the details of what was clicked: a window, a display, or the workspace when nothing is. It starts with the name of that thing, and everything below has a label.
 7. **Displays are chosen on a picture of the displays,** not from tabs or names.
 8. **No words of our own.** A label that needs explaining gets replaced, not explained.
-9. **The list of workspaces always says what is connected now.** Green means that and nothing else.
+9. **The list of workspaces always says what is connected now.** Green means that and nothing else. Each one shows what tells it from the others: its name, its displays, and the apps with a saved window. Buttons stand next to the name.
 10. **The default workspace is apart from the others.** The laptop on its own has a place of its own above the list. Displays without a workspace stand in the list like any other, as not saved yet.
 11. **Every row opens something to look at.** Clicking one never starts a dialog, and never changes anything. Only a button at its end does, such as the speaker that mutes a workspace.
 
