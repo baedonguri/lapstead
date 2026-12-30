@@ -45,6 +45,9 @@ export const zhHans: Strings = {
     askManyText: "有多个工作区与已连接的显示器相符。",
     doneTitle: "已恢复工作区“{name}”",
     moved: "已移动 {n} 个窗口。",
+    sound: "声音输出已切换到“{name}”。",
+    noSound: "无法更改声音输出。",
+    noWallpaper: "无法更改墙纸。",
     skipped: "有 {n} 个窗口未移动。请打开 Lapstead 查看。",
     closed: "有 {n} 个 App 未打开。",
     opening: "正在打开 {n} 个 App。",
@@ -194,8 +197,11 @@ export const zhHans: Strings = {
     const out = [];
     if (a.displaysMoved) out.push("已恢复显示器排列。");
     if (a.displaysFailed) out.push("无法更改显示器排列。");
+    if (a.sound) out.push(`声音输出已切换到“${a.sound}”。`);
+    if (a.soundFailed) out.push("无法更改声音输出。");
+    if (a.wallpaperFailed) out.push("无法更改墙纸。");
     if (a.moved) out.push(`已恢复 ${a.moved} 个窗口。`);
-    else if (!out.length && !a.failed && !a.notVisible && !a.notRunning && !a.opened)
+    else if (!out.length && !a.wallpaperChanged && !a.failed && !a.notVisible && !a.notRunning && !a.opened)
       out.push("所有窗口都已在保存的位置。");
     if (a.opened) out.push(`正在打开 ${a.opened} 个 App。`);
     if (a.failed) out.push(`有 ${a.failed} 个窗口无法移动。`);
@@ -232,6 +238,16 @@ export const zhHans: Strings = {
   saveThisHint: "打开后会保存当前位置。",
   offPlace: "此窗口不在保存的位置。",
   layoutSummary: (displays, windows) => `${displays} 台显示器，${windows} 个窗口`,
+  sound: "声音输出",
+  soundLabel: "声音从哪里播放",
+  leaveAsIs: "保持不变",
+  notConnected: (name) => `${name}（未连接）`,
+  notConnectedHint: "连接此设备后就会切换。",
+  wallpaper: "墙纸",
+  wallpapersDiffer: "各显示器不同",
+  choosePicture: "选取图片…",
+  wallpaperEach: "打开某个显示器，可以为它单独选图片。",
+  wallpaperOneWay: "撤销无法恢复当前的墙纸。如需再次使用，请在系统设置中选择。",
   detailsHint: "点按窗口或显示器，即可在这里设置。",
   editLook: "编辑",
   morePlaces: "显示更多",
@@ -300,6 +316,8 @@ export const zhHans: Strings = {
     arrangeRefused: "macOS 未能应用这种显示器排列方式。",
     moveRefused: "该 App 不允许移动窗口。",
     notInstalled: "该 App 尚未安装。",
+    soundRefused: "macOS 未能切换到该声音输出。",
+    wallpaperRefused: "此图片无法用作墙纸，文件可能已不存在。",
     loginRefused: "macOS 未能更改登录设置。",
     shortcutRefused: "无法使用此快捷键。它需要包含 ⌃ ⌥ ⇧ ⌘ 中的至少两个，并且没有被其他 App 使用。",
     updateUnreachable: "无法从 GitHub 获取更新。请检查网络连接，然后重试。",

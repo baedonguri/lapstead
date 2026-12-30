@@ -49,6 +49,9 @@ export const fr: Strings = {
     askManyText: "Plusieurs espaces de travail correspondent aux écrans connectés.",
     doneTitle: "Espace de travail {name} restauré",
     moved: "Fenêtres déplacées\u00a0: {n}.",
+    sound: "Le son sort maintenant sur {name}.",
+    noSound: "La sortie audio n’a pas pu être modifiée.",
+    noWallpaper: "Un fond d’écran n’a pas pu être modifié.",
     skipped: "Fenêtres non déplacées\u00a0: {n}. Ouvrez Lapstead pour les vérifier.",
     closed: "Apps non ouvertes\u00a0: {n}.",
     opening: "Apps en cours d’ouverture\u00a0: {n}.",
@@ -218,8 +221,11 @@ export const fr: Strings = {
     const out = [];
     if (a.displaysMoved) out.push("Disposition des écrans restaurée.");
     if (a.displaysFailed) out.push("La disposition des écrans n’a pas pu être modifiée.");
+    if (a.sound) out.push(`Le son sort maintenant sur ${a.sound}.`);
+    if (a.soundFailed) out.push("La sortie audio n’a pas pu être modifiée.");
+    if (a.wallpaperFailed) out.push("Un fond d’écran n’a pas pu être modifié.");
     if (a.moved) out.push(`${s(a.moved, "fenêtre restaurée", "fenêtres restaurées")}.`);
-    else if (!out.length && !a.failed && !a.notVisible && !a.notRunning && !a.opened)
+    else if (!out.length && !a.wallpaperChanged && !a.failed && !a.notVisible && !a.notRunning && !a.opened)
       out.push("Toutes les fenêtres sont déjà à leur position enregistrée.");
     if (a.opened) out.push(`Ouverture de ${s(a.opened, "app")}.`);
     if (a.failed)
@@ -259,6 +265,17 @@ export const fr: Strings = {
   saveThisHint: "Activez pour enregistrer sa position actuelle.",
   offPlace: "Cette fenêtre n’est pas à sa position enregistrée.",
   layoutSummary: (displays, windows) => `${s(displays, "écran")}, ${s(windows, "fenêtre")}`,
+  sound: "Sortie audio",
+  soundLabel: "Où sort le son",
+  leaveAsIs: "Ne pas changer",
+  notConnected: (name) => `${name} (non connecté)`,
+  notConnectedHint: "Utilisée dès que l’appareil est connecté.",
+  wallpaper: "Fond d’écran",
+  wallpapersDiffer: "Différent sur chaque écran",
+  choosePicture: "Choisir une image…",
+  wallpaperEach: "Ouvrez un écran pour lui donner sa propre image.",
+  wallpaperOneWay:
+    "Annuler ne peut pas rétablir le fond d’écran actuel. Pour le réutiliser, choisissez-le dans Réglages Système.",
   detailsHint: "Cliquez sur une fenêtre ou un écran pour le régler ici.",
   editLook: "Modifier",
   morePlaces: "Afficher plus",
@@ -330,6 +347,8 @@ export const fr: Strings = {
     arrangeRefused: "macOS n’a pas accepté cette disposition des écrans.",
     moveRefused: "L’app n’a pas laissé la fenêtre se déplacer.",
     notInstalled: "Cette app n’est pas installée.",
+    soundRefused: "macOS n’est pas passé à cette sortie audio.",
+    wallpaperRefused: "Cette image ne peut pas servir de fond d’écran. Le fichier n’existe peut-être plus.",
     loginRefused: "macOS n’a pas modifié le réglage d’ouverture de session.",
     shortcutRefused:
       "Ce raccourci est inutilisable. Il lui faut au moins deux des touches ⌃ ⌥ ⇧ ⌘, et aucune autre app ne doit l’utiliser.",

@@ -7,6 +7,7 @@
 use crate::monitors::{has_builtin, same_setup, stand_ins, BUILTIN};
 use crate::{App, Desktop, Layout, LayoutId, LayoutStore, Monitor, Pin, Rect};
 use std::cmp::Reverse;
+use std::collections::BTreeMap;
 
 /// The id of the default layout. Its name stays empty, because the interface has a word for it.
 pub(crate) const DEFAULT: &str = "laptop";
@@ -17,7 +18,16 @@ impl Layout {
     }
 
     fn draft(id: LayoutId, name: String, monitors: Vec<Monitor>) -> Self {
-        Self { id, name, icon: None, open_apps: false, monitors, pins: vec![] }
+        Self {
+            id,
+            name,
+            icon: None,
+            open_apps: false,
+            sound: None,
+            wallpapers: BTreeMap::new(),
+            monitors,
+            pins: vec![],
+        }
     }
 }
 
@@ -41,21 +51,21 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         let same = before.into_iter().find(|l| !l.is_default() && same_setup(&l.monitors, self.sight.monitors()));
         let id = same.map_or_else(LayoutId::random, |l| l.id);
         let monitors = self.sight.monitors().to_vec();
-        let Some((lender, pins)) = self.lender() else {
+        let Some((lender, pins, wallpapers)) = self.lender() else {
             self.drafts.push(Layout::draft(id, self.numbered(display.name.trim()), monitors));
             return;
         };
         let from = lender.name.clone();
-        let draft = Layout { id, name: self.numbered(&from), monitors, pins, ..lender.clone() };
+        let draft = Layout { id, name: self.numbered(&from), monitors, pins, wallpapers, ..lender.clone() };
         self.drafts.push(draft);
         self.borrowed_from = Some(from);
     }
 
-    /// The saved layout whose positions fit the connected displays, and its pins on these: the one with the most
-    /// of the very same external displays, then one with the lid in the same position, then the first in the list.
+    /// The saved layout whose positions fit the connected displays, and its pins and wallpapers on these: the one
+    /// with the most of the very same external displays, then one with the lid in the same position, then the first in the list.
     /// A pin whose display has no stand-in is left out.
     /// `None` as well when several layouts are for the displays of that one: only the person knows which.
-    fn lender(&self) -> Option<(&Layout, Vec<Pin>)> {
+    fn lender(&self) -> Option<(&Layout, Vec<Pin>, BTreeMap<String, String>)> {
         let monitors = self.sight.monitors();
         let (lender, pairs) = self
             .pinned_layouts()
@@ -69,7 +79,9 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         }
         let moved = |pin: &Pin| Some(Pin { monitor: pairs.get(&pin.monitor)?.clone(), ..pin.clone() });
         let pins: Vec<Pin> = lender.pins.iter().filter_map(moved).collect();
-        (!pins.is_empty()).then_some((lender, pins))
+        let hung = |(key, file): (&String, &String)| Some((pairs.get(key)?.clone(), file.clone()));
+        let wallpapers = lender.wallpapers.iter().filter_map(hung).collect();
+        (!pins.is_empty()).then_some((lender, pins, wallpapers))
     }
 
     /// The saved layouts that have a position for any window.
@@ -79,9 +91,8 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
 
     /// Every layout that could be restored now, saved or with borrowed positions.
     pub(crate) fn ready_layouts(&self) -> impl Iterator<Item = &Layout> {
-        self.pinned_layouts()
-            .chain(self.drafts.iter().filter(|l| !l.pins.is_empty()))
-            .filter(|l| self.sight.is_connected(l))
+        let saved = self.library.layouts().iter().filter(|l| l.has_content());
+        saved.chain(self.drafts.iter().filter(|l| !l.pins.is_empty())).filter(|l| self.sight.is_connected(l))
     }
 
     /// The layout for the connected displays, as long as it is not saved. `None` for the laptop on its own.

@@ -33,6 +33,12 @@ pub struct World {
     pub shortcut: Option<Shortcut>,
     /// Another app has every shortcut.
     pub shortcuts_taken: bool,
+    pub sound: Sound,
+    /// The system keeps the output as it is.
+    pub fixed_sound: bool,
+    /// The picture on each display, by its model.
+    pub wallpapers: HashMap<u32, Wallpaper>,
+    pub wallpaper_reads: u32,
 }
 
 #[derive(Clone)]
@@ -93,6 +99,32 @@ impl Desktop for Fake {
             return Err(Error::ShortcutRefused);
         }
         w.shortcut = shortcut.cloned();
+        Ok(())
+    }
+    fn sound(&mut self) -> Sound {
+        self.0.borrow().sound.clone()
+    }
+    fn set_sound_output(&mut self, id: &str) -> Result<(), Error> {
+        let mut w = self.0.borrow_mut();
+        if w.fixed_sound || !w.sound.outputs.iter().any(|o| o.id == id) {
+            return Err(Error::SoundRefused);
+        }
+        w.sound.current = Some(id.into());
+        Ok(())
+    }
+    fn wallpaper(&mut self, display: &Rect) -> Option<Wallpaper> {
+        let mut w = self.0.borrow_mut();
+        w.wallpaper_reads += 1;
+        let on = w.displays.iter().find(|d| d.frame == *display)?;
+        w.wallpapers.get(&on.model).cloned()
+    }
+    fn set_wallpaper(&mut self, display: &Rect, wallpaper: &Wallpaper) -> Result<(), Error> {
+        let mut w = self.0.borrow_mut();
+        let on = w.displays.iter().find(|d| d.frame == *display).map(|d| d.model).ok_or(Error::NoDisplay)?;
+        if wallpaper.file.contains("gone") {
+            return Err(Error::WallpaperRefused);
+        }
+        w.wallpapers.insert(on, wallpaper.clone());
         Ok(())
     }
 }

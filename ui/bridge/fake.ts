@@ -9,10 +9,18 @@ import type { OpenView } from "./types/OpenView";
 import type { LayoutView } from "./types/LayoutView";
 import type { Rect } from "./types/Rect";
 import type { Request } from "./types/Request";
+import { fakePicture, PICTURES } from "./fakePictures";
 import type { Settings } from "./types/Settings";
+import type { SoundOutput } from "./types/SoundOutput";
 
 type Pin = { id: string; window: string; rect: Rect };
-type Layout = Look & { id: string; monitors: MonitorView[]; pins: Pin[] };
+type Layout = Look & {
+  id: string;
+  monitors: MonitorView[];
+  pins: Pin[];
+  sound?: SoundOutput | null;
+  wallpapers?: Record<string, string>;
+};
 type Win = OpenView & { running: boolean };
 
 const r = (x: number, y: number, w: number, h: number): Rect => ({ x, y, w, h });
@@ -91,6 +99,8 @@ const LAYOUTS = (): Layout[] => [
     name: "Office",
     icon: "buildings",
     openApps: true,
+    sound: HEADPHONES,
+    wallpapers: { builtin: PICTURES[0]!, v: PICTURES[0]!, lg: PICTURES[1]! },
     monitors: OFFICE,
     pins: [
       ["iterm", r(0, 30, 1512, 952)],
@@ -113,6 +123,11 @@ const LAYOUTS = (): Layout[] => [
     ].map(([window, rect], i) => ({ id: `s${i}`, window: window as string, rect: rect as Rect })),
   },
 ];
+const OUTPUTS: SoundOutput[] = [
+  { id: "mac", name: "MacBook Pro Speakers" },
+  { id: "benq", name: "BenQ PD2705U" },
+];
+const HEADPHONES: SoundOutput = { id: "pods", name: "AirPods Pro" };
 const DEFAULT = "laptop";
 const near = (a: Rect, b: Rect) => (["x", "y", "w", "h"] as const).every((k) => Math.abs(a[k] - b[k]) <= 3);
 
@@ -143,6 +158,9 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
   let version = "0.2.0";
   let update: string | null = options.has("update") ? "0.3.0" : null;
   let next = 100;
+  /** The picture files on the displays. Without one the wallpaper is a moving one. */
+  const hung: Record<string, string> = {};
+  let chosen = 0;
   let docked: MonitorView[] | null = null;
   let tell: (state: AppState) => void = () => {};
   let past: { layouts: Layout[]; wins: Win[]; connectedNow: MonitorView[] }[] = [];
@@ -204,6 +222,10 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
       connected,
       monitors: l.monitors,
       displaysMoved: connected && displaysMoved,
+      sound: l.sound ?? null,
+      wallpapers: l.wallpapers ?? {},
+      oneWayWallpapers: connected ? l.monitors.map((m) => m.key).filter((key) => !hung[key]) : [],
+      surroundingsDiffer: false,
       pins,
       open: hasAccess ? loose.map((w) => ({ ...open(w), rect: connected ? w.rect : placed(w.rect, l.monitors) })) : [],
     };
@@ -215,6 +237,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
     monitors: connectedNow,
     layouts: [...layouts, ...drafts()].map(view),
     canUndo: past.length > 0,
+    soundOutputs: OUTPUTS,
     settings: settings ?? { auto: "on", place: true, shortcut: null, updates: false },
     shortcutRefused: false,
     version,
@@ -325,6 +348,16 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
         }
         return null;
       }),
+    setSound: ({ layout, sound }) => change(() => ((at(layout).sound = sound), null)),
+    setWallpaper: ({ layout, monitors, file }) =>
+      change(() => {
+        const l = at(layout);
+        const kept = Object.entries(l.wallpapers ?? {}).filter(([key]) => !monitors.includes(key));
+        const chosen = file ? monitors.map((key) => [key, file] as const) : [];
+        l.wallpapers = Object.fromEntries([...kept, ...chosen]);
+        if (isConnected(l)) Object.assign(hung, l.wallpapers);
+        return null;
+      }),
     restore: ({ layout }) => {
       const away = view(at(layout)).pins.filter((p) => p.status === "notRunning").length;
       const out = view(at(layout)).pins.filter((p) => p.status === "moved");
@@ -339,6 +372,10 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
         interrupted: false,
         displaysMoved,
         displaysFailed: false,
+        sound: null,
+        soundFailed: false,
+        wallpaperChanged: false,
+        wallpaperFailed: false,
       };
       const opened = at(layout).openApps ? at(layout).pins.map((pin) => pin.window) : [];
       if (!out.length && !displaysMoved && !answer.opened) return reply(answer);
@@ -368,6 +405,9 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
     setOpensAtLogin: async (on) => (login = on),
     openLoginSettings: async () => {},
     appIcon: async (bundleId) => fakeIcon(bundleId),
+    /** As if the person took the next one each time. */
+    choosePicture: async () => PICTURES[chosen++ % PICTURES.length]!,
+    smallPicture: async (file) => fakePicture(file),
     /** As if Lapstead was turned on there a moment later. */
     openAccessSettings: async () => {
       setTimeout(() => {

@@ -49,6 +49,9 @@ export const it: Strings = {
     askManyText: "Più aree di lavoro corrispondono ai monitor collegati.",
     doneTitle: "Area di lavoro {name} ripristinata",
     moved: "Finestre spostate: {n}.",
+    sound: "L’audio ora esce da {name}.",
+    noSound: "Impossibile modificare l’uscita audio.",
+    noWallpaper: "Impossibile modificare uno sfondo.",
     skipped: "Finestre non spostate: {n}. Apri Lapstead per controllarle.",
     closed: "App non aperte: {n}.",
     opening: "App in apertura: {n}.",
@@ -212,8 +215,11 @@ export const it: Strings = {
     const out = [];
     if (a.displaysMoved) out.push("Disposizione dei monitor ripristinata.");
     if (a.displaysFailed) out.push("Impossibile modificare la disposizione dei monitor.");
+    if (a.sound) out.push(`L’audio ora esce da ${a.sound}.`);
+    if (a.soundFailed) out.push("Impossibile modificare l’uscita audio.");
+    if (a.wallpaperFailed) out.push("Impossibile modificare uno sfondo.");
     if (a.moved) out.push(`${s(a.moved, "finestra ripristinata", "finestre ripristinate")}.`);
-    else if (!out.length && !a.failed && !a.notVisible && !a.notRunning && !a.opened)
+    else if (!out.length && !a.wallpaperChanged && !a.failed && !a.notVisible && !a.notRunning && !a.opened)
       out.push("Tutte le finestre sono già nella posizione salvata.");
     if (a.opened) out.push(`Apertura di ${a.opened} app.`);
     if (a.failed) out.push(`Impossibile spostare ${windows(a.failed)}.`);
@@ -250,6 +256,17 @@ export const it: Strings = {
   saveThisHint: "Attiva per salvare la posizione attuale.",
   offPlace: "Questa finestra non è nella posizione salvata.",
   layoutSummary: (displays, n) => `${displays} monitor, ${windows(n)}`,
+  sound: "Uscita audio",
+  soundLabel: "Da dove esce l’audio",
+  leaveAsIs: "Non modificare",
+  notConnected: (name) => `${name} (non collegato)`,
+  notConnectedHint: "Verrà usata appena il dispositivo è collegato.",
+  wallpaper: "Sfondo",
+  wallpapersDiffer: "Diverso su ogni monitor",
+  choosePicture: "Scegli un’immagine…",
+  wallpaperEach: "Apri un monitor per dargli un’immagine tutta sua.",
+  wallpaperOneWay:
+    "Annulla non può ripristinare lo sfondo attuale. Per usarlo di nuovo, sceglilo in Impostazioni di Sistema.",
   detailsHint: "Fai clic su una finestra o un monitor per regolarlo qui.",
   editLook: "Modifica",
   morePlaces: "Mostra altro",
@@ -319,6 +336,8 @@ export const it: Strings = {
     arrangeRefused: "macOS non ha accettato questa disposizione dei monitor.",
     moveRefused: "L’app non ha permesso di spostare la finestra.",
     notInstalled: "Questa app non è installata.",
+    soundRefused: "macOS non è passato a questa uscita audio.",
+    wallpaperRefused: "Questa immagine non può essere usata come sfondo. Forse il file non esiste più.",
     loginRefused: "macOS non ha modificato l’impostazione di login.",
     shortcutRefused:
       "Questa abbreviazione non si può usare. Servono almeno due tasti tra ⌃ ⌥ ⇧ ⌘ e nessun’altra app deve usarla.",

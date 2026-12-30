@@ -33,6 +33,8 @@ type MapMonitor = {
   name: string;
   size: string;
   rect: Rect;
+  /** The wallpaper. Without one it is drawn with the colors of the app. */
+  picture?: string;
   target: boolean;
   hint: string;
   /** Not part of the layout yet: only an outline that waits to be added. */
@@ -46,6 +48,9 @@ const footOf = (m: MapMonitor, all: MapMonitor[]) => {
   const isTaken = all.some(({ rect: o }) => o.y >= y + h && o.x < x + w && o.x + o.w > x);
   return isTaken || m.ghost ? false : m.laptop ? "laptop" : "stand";
 };
+
+/** A display with its own wallpaper instead of the colors of the app. */
+const hung = (src?: string) => src && ({ "--wallpaper": `center / cover url("${src}")` } as CSSProperties);
 
 export function MonitorMap({
   ref,
@@ -75,10 +80,16 @@ export function MonitorMap({
           <div
             key={m.key}
             data-display={m.key}
-            className={["monitor", m.target && "target", m.ghost ? "ghost" : "screen", !back && footOf(m, monitors)]
+            className={[
+              "monitor",
+              m.target && "target",
+              m.ghost ? "ghost" : "screen",
+              m.picture && "pictured",
+              !back && footOf(m, monitors),
+            ]
               .filter(Boolean)
               .join(" ")}
-            style={at(m.rect, area)}
+            style={{ ...at(m.rect, area), ...hung(m.picture) }}
             onClick={m.ghost ? m.onPick : undefined}
             onDoubleClick={m.ghost ? undefined : m.onPick}
           >
@@ -152,7 +163,15 @@ type ArrangeMapProps = {
   /** Right under the displays. One that is dragged there covers it. */
   caption: ReactNode;
   mainLabel: string;
-  displays: { key: string; name: string; size: string; rect: Rect; main: boolean; dragging: boolean }[];
+  displays: {
+    key: string;
+    name: string;
+    size: string;
+    rect: Rect;
+    picture?: string;
+    main: boolean;
+    dragging: boolean;
+  }[];
   /** Where the dragged display lands. */
   zone?: Rect;
   onStart: (e: PointerEvent<HTMLElement>, key: string) => void;
@@ -189,8 +208,8 @@ export function ArrangeMap({
             key={d.key}
             type="button"
             data-display={d.key}
-            className={d.dragging ? "display screen dragging" : "display screen"}
-            style={at(d.rect, area)}
+            className={["display screen", d.picture && "pictured", d.dragging && "dragging"].filter(Boolean).join(" ")}
+            style={{ ...at(d.rect, area), ...hung(d.picture) }}
             onPointerDown={(e) => onStart(e, d.key)}
             onPointerMove={onMove}
             onPointerUp={onEnd}

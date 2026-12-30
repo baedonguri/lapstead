@@ -27,6 +27,10 @@ export type Arrivals = {
   askManyText: string;
   doneTitle: string;
   moved: string;
+  /** `{name}` is the sound output here. */
+  sound: string;
+  noSound: string;
+  noWallpaper: string;
   skipped: string;
   closed: string;
   opening: string;
@@ -63,7 +67,11 @@ export interface Desk {
   setOpensAtLogin(on: boolean): Promise<boolean | null>;
   openLoginSettings(): Promise<void>;
   /** Something an `img` can show, or null when the app is not installed. */
-  appIcon(bundleId: string): Promise<string | null>;
+  appIcon(this: void, bundleId: string): Promise<string | null>;
+  /** Opens the file dialog of the system. Null when the person chose nothing. */
+  choosePicture(): Promise<string | null>;
+  /** A wallpaper of a workspace as something an `img` can show, or null when the file is gone. */
+  smallPicture(this: void, file: string): Promise<string | null>;
   openAccessSettings(): Promise<void>;
   /** Asks for the newest version. The state names it when it is newer than this one. */
   lookForUpdate(): Promise<Reply>;

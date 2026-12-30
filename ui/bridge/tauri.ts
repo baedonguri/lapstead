@@ -3,6 +3,10 @@ import { listen } from "@tauri-apps/api/event";
 import type { Desk } from "./desk";
 import type { AppState } from "./types/AppState";
 
+/** No bytes stand for no image. */
+const image = (bytes: ArrayBuffer, type: string) =>
+  bytes.byteLength ? URL.createObjectURL(new Blob([bytes], { type })) : null;
+
 export const tauriDesk: Desk = {
   ask: (request) => invoke("ask", { request }),
   setArrivals: (arrivals) => invoke("set_arrivals", { arrivals }),
@@ -11,8 +15,11 @@ export const tauriDesk: Desk = {
   setOpensAtLogin: (on) => invoke("set_opens_at_login", { on }),
   openLoginSettings: () => invoke("open_login_settings"),
   async appIcon(bundleId) {
-    const png = await invoke<ArrayBuffer>("app_icon", { bundleId });
-    return png.byteLength ? URL.createObjectURL(new Blob([png], { type: "image/png" })) : null;
+    return image(await invoke("app_icon", { bundleId }), "image/png");
+  },
+  choosePicture: () => invoke("choose_picture"),
+  async smallPicture(file) {
+    return image(await invoke("small_picture", { file }), "image/jpeg");
   },
   openAccessSettings: () => invoke("open_access_settings"),
   lookForUpdate: () => invoke("look_for_update"),
