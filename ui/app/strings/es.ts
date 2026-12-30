@@ -48,6 +48,9 @@ export const es: Strings = {
     askManyText: "Hay varios espacios de trabajo para las pantallas conectadas.",
     doneTitle: "Espacio de trabajo {name} restaurado",
     moved: "Ventanas movidas: {n}.",
+    sound: "El sonido sale ahora por {name}.",
+    noSound: "No se ha podido cambiar la salida de sonido.",
+    noWallpaper: "No se ha podido cambiar un fondo de pantalla.",
     skipped: "Ventanas sin mover: {n}. Abre Lapstead para revisarlas.",
     closed: "Apps sin abrir: {n}.",
     opening: "Apps abriéndose: {n}.",
@@ -213,8 +216,11 @@ export const es: Strings = {
     const out = [];
     if (a.displaysMoved) out.push("Disposición de las pantallas restaurada.");
     if (a.displaysFailed) out.push("No se ha podido cambiar la disposición de las pantallas.");
+    if (a.sound) out.push(`El sonido sale ahora por ${a.sound}.`);
+    if (a.soundFailed) out.push("No se ha podido cambiar la salida de sonido.");
+    if (a.wallpaperFailed) out.push("No se ha podido cambiar un fondo de pantalla.");
     if (a.moved) out.push(`${s(a.moved, "ventana restaurada", "ventanas restauradas")}.`);
-    else if (!out.length && !a.failed && !a.notVisible && !a.notRunning && !a.opened)
+    else if (!out.length && !a.wallpaperChanged && !a.failed && !a.notVisible && !a.notRunning && !a.opened)
       out.push("Todas las ventanas están ya en su posición guardada.");
     if (a.opened) out.push(`Abriendo ${s(a.opened, "app")}.`);
     if (a.failed) out.push(`No se ha podido mover ${s(a.failed, "ventana")}.`);
@@ -251,6 +257,17 @@ export const es: Strings = {
   saveThisHint: "Actívalo para guardar dónde está ahora.",
   offPlace: "Esta ventana no está en su posición guardada.",
   layoutSummary: (displays, windows) => `${s(displays, "pantalla")}, ${s(windows, "ventana")}`,
+  sound: "Salida de sonido",
+  soundLabel: "Por dónde sale el sonido",
+  leaveAsIs: "No cambiar",
+  notConnected: (name) => `${name} (no conectado)`,
+  notConnectedHint: "Se usará en cuanto se conecte.",
+  wallpaper: "Fondo de pantalla",
+  wallpapersDiffer: "Distinto en cada pantalla",
+  choosePicture: "Elegir imagen…",
+  wallpaperEach: "Abre una pantalla para darle su propia imagen.",
+  wallpaperOneWay:
+    "Deshacer no puede recuperar el fondo de pantalla actual. Para volver a usarlo, elígelo en Ajustes del Sistema.",
   detailsHint: "Haz clic en una ventana o una pantalla para ajustarla aquí.",
   editLook: "Editar",
   morePlaces: "Mostrar más",
@@ -337,6 +354,8 @@ export const es: Strings = {
     moveRefused: "La app no ha permitido mover la ventana.",
     notInstalled: "Esa app no está instalada.",
     pictureFailed: "No se ha podido copiar o guardar la imagen. Inténtalo de nuevo.",
+    soundRefused: "macOS no ha cambiado a esa salida de sonido.",
+    wallpaperRefused: "Esa imagen no se puede usar como fondo de pantalla. Puede que el archivo ya no exista.",
     loginRefused: "macOS no ha cambiado el ajuste de inicio de sesión.",
     shortcutRefused:
       "Ese atajo no se puede usar. Necesita dos o más de las teclas ⌃ ⌥ ⇧ ⌘, y ninguna otra app debe usarlo.",

@@ -1,4 +1,4 @@
-import { CaretDownIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, PlusIcon, ProhibitIcon } from "@phosphor-icons/react";
 import { Button as RadixButton, Text, TextField, Tooltip } from "@radix-ui/themes";
 import { useState, type ReactNode } from "react";
 import type { Rect } from "./map";
@@ -62,7 +62,7 @@ export const Tiles = ({ tiles }: { tiles: TileButton[] }) => (
       <button
         key={t.name}
         type="button"
-        className={t.active ? "tile active" : "tile"}
+        className="tile"
         aria-pressed={t.active}
         onPointerEnter={() => t.onPreview(true)}
         onPointerLeave={() => t.onPreview(false)}
@@ -75,6 +75,47 @@ export const Tiles = ({ tiles }: { tiles: TileButton[] }) => (
         <span>{t.name}</span>
       </button>
     ))}
+  </div>
+);
+
+type PictureButton = { name: string; active: boolean; onPick: () => void };
+type PicturesProps = {
+  none: PictureButton;
+  /** `src` is missing while a picture loads, and when its file is gone. */
+  pictures: (PictureButton & { key: string; src?: string })[];
+  add: Omit<PictureButton, "active">;
+  disabled: boolean;
+};
+
+/** Pictures to choose one from, after the choice of none and before the way to add another. */
+export const Pictures = ({ none, pictures, add, disabled }: PicturesProps) => (
+  <div className="pictures">
+    <button type="button" className="tile" aria-pressed={none.active} disabled={disabled} onClick={none.onPick}>
+      <i>
+        <ProhibitIcon size={18} />
+      </i>
+      <span>{none.name}</span>
+    </button>
+    {pictures.map((p) => (
+      <button
+        key={p.key}
+        type="button"
+        className="tile"
+        title={p.name}
+        aria-pressed={p.active}
+        disabled={disabled}
+        onClick={p.onPick}
+      >
+        <i style={p.src ? { backgroundImage: `url("${p.src}")` } : undefined} />
+        <span>{p.name}</span>
+      </button>
+    ))}
+    <button type="button" className="tile" disabled={disabled} onClick={add.onPick}>
+      <i>
+        <PlusIcon size={18} />
+      </i>
+      <span>{add.name}</span>
+    </button>
   </div>
 );
 

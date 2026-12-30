@@ -3,6 +3,7 @@ import type { AppState, Desk, Rect } from "../bridge";
 import type { useDesk } from "./useDesk";
 import { useGlide } from "./useGlide";
 import { ON_MAP, useIcons } from "./useIcons";
+import { useImages } from "./useImages";
 import { usePins } from "./usePins";
 import { usePlacing } from "./usePlacing";
 import type { useSettings } from "./useSettings";
@@ -45,6 +46,11 @@ function useBasics({ desk, state, requests, settings }: Props, apps: string[]) {
     busy,
     message,
     icons: useIcons(desk, apps, ON_MAP),
+    /** Every wallpaper of a layout, by its file. */
+    pictures: useImages(
+      desk.smallPicture,
+      state.layouts.flatMap((l) => Object.values(l.wallpapers)),
+    ),
     /** Nothing can be saved, so nothing new can be pinned either. */
     blocked: !state.hasAccess || state.storeError !== null,
     /** What was saved can't be read, so nothing about it can be changed. */

@@ -50,6 +50,8 @@ pub enum Event {
     DisplaysChanged,
     /// The displays or the computer sleep or wake up, or the screen is locked or unlocked.
     Power(Power),
+    /// A sound output came or went, or another one is in use.
+    SoundChanged,
     /// An app started, named by its bundle ID.
     AppStarted(String),
     /// Another desktop or another app came to the front, which can bring windows into view.
@@ -123,6 +125,8 @@ pub struct Reaction {
     pub effects: Vec<Effect>,
     /// Look at the desktop again and show the screen what changed.
     pub look: bool,
+    /// Show the screen what changed without looking again.
+    pub show: bool,
 }
 
 /// Decides when to look at the desktop and what to do then. It keeps no thread and reads no clock:
@@ -200,6 +204,7 @@ impl Automation {
 
     pub fn on<D: Desktop, S: LayoutStore>(&mut self, app: &mut App<D, S>, event: Event, now: Instant) -> Reaction {
         let mut effects = vec![];
+        let mut show = false;
         let look = match event {
             // The reply to the request carries the new state.
             Event::Requested => {
@@ -209,6 +214,9 @@ impl Automation {
             }
             Event::Watching(on) => {
                 self.watching = on;
+                if on {
+                    app.read_wallpapers();
+                }
                 on
             }
             Event::DisplaysChanged => {
@@ -219,6 +227,11 @@ impl Automation {
             }
             Event::Power(power) => {
                 self.on_power(app, power, now);
+                false
+            }
+            Event::SoundChanged => {
+                app.sound_changed();
+                show = self.watching; // Windows have nothing to do with it.
                 false
             }
             Event::AppStarted(id) => {
@@ -281,7 +294,7 @@ impl Automation {
         }
         let looks_for_versions = app.settings().updates && !self.waiting;
         self.version_at = looks_for_versions.then(|| self.version_at.unwrap_or(now + LOOK_FOR_VERSION_AFTER));
-        Reaction { effects, look }
+        Reaction { effects, look, show }
     }
 
     fn on_power<D: Desktop, S: LayoutStore>(&mut self, app: &mut App<D, S>, power: Power, now: Instant) {

@@ -1,7 +1,8 @@
 //! What gets saved.
 
-use crate::{LayoutId, PinId, Rect};
+use crate::{LayoutId, PinId, Rect, SoundOutput};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 /// A monitor setup and the windows pinned on it.
 /// A new one has no monitors until the person adds them.
@@ -17,8 +18,21 @@ pub struct Layout {
     /// Restoring also opens the apps that are not running.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub open_apps: bool,
+    /// Where sound comes out here. Missing leaves it as it is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sound: Option<SoundOutput>,
+    /// The picture file on a monitor, by its key. Missing ones keep what they have.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub wallpapers: BTreeMap<String, String>,
     pub monitors: Vec<SavedMonitor>,
     pub pins: Vec<Pin>,
+}
+
+impl Layout {
+    /// Whether restoring it can change anything.
+    pub(crate) fn has_content(&self) -> bool {
+        !self.pins.is_empty() || self.sound.is_some() || !self.wallpapers.is_empty()
+    }
 }
 
 /// What a person chooses about a layout: everything except its monitors and windows.

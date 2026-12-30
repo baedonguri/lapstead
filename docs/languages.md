@@ -30,3 +30,5 @@ Every language but English and Korean was translated by Claude and has not been 
 | Display       | Display          | Pantalla           | Écran                   | Monitor         | ディスプレイ   | 디스플레이 | 显示器   | 顯示器   |
 | Window        | Fenster          | Ventana            | Fenêtre                 | Finestra        | ウインドウ     | 창         | 窗口     | 視窗     |
 | Connected     | Verbunden        | Conectado          | Connecté                | Collegata       | 接続中         | 연결됨     | 已连接   | 已連接   |
+| Sound output  | Tonausgabe       | Salida de sonido   | Sortie audio            | Uscita audio    | サウンド出力   | 소리 출력  | 声音输出 | 聲音輸出 |
+| Wallpaper     | Hintergrundbild  | Fondo de pantalla  | Fond d’écran            | Sfondo          | 壁紙           | 배경화면   | 墙纸     | 背景圖片 |

@@ -3,6 +3,7 @@ import type { DeskError } from "./DeskError";
 import type { LayoutView } from "./LayoutView";
 import type { MonitorView } from "./MonitorView";
 import type { Settings } from "./Settings";
+import type { SoundOutput } from "./SoundOutput";
 import type { Version } from "./Version";
 
 /**
@@ -13,6 +14,10 @@ export type AppState = { revision: number, hasAccess: boolean, storeError: DeskE
  * While displays are connected, at least one of these is for them.
  */
 layouts: Array<LayoutView>, canUndo: boolean, settings: Settings, 
+/**
+ * Every connected device that can play the sound of the system.
+ */
+soundOutputs: Array<SoundOutput>, 
 /**
  * The saved shortcut could not be used when the app started, mostly because another app had it.
  * Pressing it does nothing here.

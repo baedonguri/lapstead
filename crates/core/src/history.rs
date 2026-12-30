@@ -1,6 +1,7 @@
 //! What can be taken back, newest last.
 
 use crate::monitors::Origins;
+use crate::surroundings::Replaced;
 use crate::{Layout, Rect, WindowId};
 
 const LIMIT: usize = 40;
@@ -13,6 +14,7 @@ pub(crate) struct Step {
     pub windows: Vec<(WindowId, Rect)>,
     /// The real displays that were moved, and where they were.
     pub displays: Option<Origins>,
+    pub replaced: Replaced,
 }
 
 /// Where windows that move later belong in the history.
@@ -45,7 +47,7 @@ impl History {
         displays: Option<Origins>,
     ) -> u64 {
         self.count += 1;
-        self.steps.insert(at, Step { id: self.count, layouts, windows, displays });
+        self.steps.insert(at, Step { id: self.count, layouts, windows, displays, replaced: Replaced::default() });
         if self.steps.len() > LIMIT {
             self.steps.remove(0);
         }

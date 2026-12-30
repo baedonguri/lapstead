@@ -10,6 +10,7 @@ const at = (revision: number): AppState => ({
   storeError: null,
   monitors: [],
   layouts: [],
+  soundOutputs: [],
   canUndo: true,
   settings: { auto: "on", place: true, shortcut: null, updates: false },
   shortcutRefused: false,

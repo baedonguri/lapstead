@@ -15,7 +15,7 @@ export function WindowMap({ screen, caption }: Props<Basics & Shown & Pins & Pla
   const { t, area, items, visible, drawn, shown, focus, isEmpty, icons, selected, hovered } = screen;
   const { map, fitRef, zoom, addDisplays, drag, toggle, remove, onWindowKey } = screen;
   const { live } = drag;
-  const { setHovered, preview } = screen;
+  const { setHovered, preview, layout, pictures } = screen;
   // A window dragged in from the list may not be on the map yet.
   const onMap = live && !live.outside ? items.filter((i) => visible.includes(i) || i.key === live.key) : visible;
   const isDragged = (w: Item) => live?.key === w.key && !live.outside;
@@ -32,6 +32,7 @@ export function WindowMap({ screen, caption }: Props<Basics & Shown & Pins & Pla
         laptop: !isExternal(m),
         rect: m.frame,
         size: `${m.frame.w} × ${m.frame.h}`,
+        picture: pictures[layout?.wallpapers[m.key] ?? ""],
         target: live?.target === m.key,
         hint: isEmpty ? t.addDisplays(drawn.length) : t.zoomIn(m.name),
         ghost: isEmpty,
@@ -100,7 +101,7 @@ export function WindowMap({ screen, caption }: Props<Basics & Shown & Pins & Pla
 
 /** The displays alone, to say where they stand. */
 export function DisplayMap({ screen, caption, layout }: Props<Basics & Shown & Workspaces> & { layout: LayoutView }) {
-  const { t, real, visible, icons, map, fitRef, arranging } = screen;
+  const { t, real, visible, icons, map, fitRef, arranging, pictures } = screen;
   /** The same windows where the displays really are, without the space for their names. */
   const leaving = layoutItems(
     layout,
@@ -121,6 +122,7 @@ export function DisplayMap({ screen, caption, layout }: Props<Basics & Shown & W
           key: m.key,
           name: m.name,
           size: `${m.frame.w} × ${m.frame.h}`,
+          picture: pictures[layout.wallpapers[m.key] ?? ""],
           rect: isDragged ? arranging.live!.rect : frame,
           main: m.key === mainOf(real),
           dragging: isDragged,

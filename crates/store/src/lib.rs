@@ -207,7 +207,7 @@ impl SettingsStore for JsonStore {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lapstead_core::{AutoRestore, Pin, Rect, SavedMonitor};
+    use lapstead_core::{AutoRestore, Pin, Rect, SavedMonitor, SoundOutput};
 
     #[test]
     fn saves_privately_and_reads_back() {
@@ -221,6 +221,8 @@ mod tests {
             name: "사무실".into(),
             icon: Some("buildings".into()),
             open_apps: true,
+            sound: Some(SoundOutput { id: "BuiltInSpeakerDevice".into(), name: "Speakers".into() }),
+            wallpapers: [("builtin".into(), "/Users/me/Pictures/Sea.heic".into())].into(),
             monitors: vec![SavedMonitor { key: "builtin".into(), name: "Built-in".into(), frame: r, visible: r }],
             pins: vec![Pin {
                 id: "w".into(),

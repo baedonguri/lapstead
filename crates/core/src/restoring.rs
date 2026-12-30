@@ -21,6 +21,12 @@ pub struct Restored {
     pub failed: u32,
     pub displays_moved: bool,
     pub displays_failed: bool,
+    /// The name of the output that plays the sound since then. `None` when that did not change.
+    pub sound: Option<String>,
+    pub sound_failed: bool,
+    pub wallpaper_changed: bool,
+    /// At least one display kept its wallpaper from before.
+    pub wallpaper_failed: bool,
     /// Left alone because it was not certain which window it is. Only when restoring unasked.
     pub unsure: u32,
     /// The monitors changed halfway, so the rest was left alone.
@@ -58,6 +64,8 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
                     pin.monitor = key.clone();
                 }
             }
+            let hung = std::mem::take(&mut l.wallpapers);
+            l.wallpapers = hung.into_iter().map(|(key, file)| (keys.get(&key).cloned().unwrap_or(key), file)).collect();
         });
         match (&saved, back) {
             (Err(_), Some(back)) => drop(self.arrange_desktop(&back)),
@@ -81,8 +89,8 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         back
     }
 
-    /// Arranges the displays as saved, then moves every pinned window it can find to its saved position.
-    /// All of it is one undo step.
+    /// Arranges the displays as saved, changes their wallpaper and the sound output, then moves every pinned window it
+    /// can find to its saved position. All of it is one undo step.
     pub fn restore(&mut self, layout: &LayoutId) -> Result<Restored, Error> {
         self.restore_windows(layout, true)
     }
@@ -106,6 +114,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         self.session.active = Some(l.id.clone());
         self.session.late = None;
         let mut late = vec![];
+        let replaced = self.change_surroundings(&l, &mut out);
         let started_with = self.sight.monitors().to_vec();
         let mut before = vec![];
         for ((pin, target), m) in self.sight.targets(&l).into_iter().zip(self.sight.matches(&l)) {
@@ -156,9 +165,10 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             }
         }
         let mut undo = Spot::After(self.last_change());
-        if !before.is_empty() || displays.is_some() {
+        if !before.is_empty() || displays.is_some() || !replaced.is_empty() {
             let layouts = self.library.layouts().to_vec();
             undo = Spot::In(self.history.push(layouts, before, displays));
+            self.history.last_mut().expect("it was just added").replaced = replaced;
         }
         if !out.interrupted {
             self.wait_for_late(l.id, late, undo);

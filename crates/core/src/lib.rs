@@ -26,6 +26,7 @@ mod settings;
 mod shortcut;
 mod sight;
 mod sleep;
+mod surroundings;
 mod unknown;
 mod version;
 mod view;
@@ -44,6 +45,7 @@ pub use restoring::Restored;
 pub use settings::{Settings, SettingsStore};
 pub use shortcut::Shortcut;
 pub use sleep::{Power, PutBack};
+pub use surroundings::{Sound, SoundOutput, Wallpaper};
 pub use version::Version;
 pub use view::{AppState, LayoutView, MonitorView, OpenView, PinView, Status};
 
@@ -71,7 +73,8 @@ pub struct Scan {
     pub running: Vec<String>,
 }
 
-/// The Mac as this crate needs it: its displays, the windows on them, and the keys that restore those.
+/// The Mac as this crate needs it: its displays with their wallpaper, the windows on them, the sound, and the keys
+/// that restore all that.
 pub trait Desktop {
     fn has_access(&self) -> bool;
     fn displays(&mut self) -> Vec<Display>;
@@ -86,6 +89,14 @@ pub trait Desktop {
     /// Reports [`Signal::ShortcutPressed`] for these keys from now on, whichever app is in front, and no
     /// longer for those before. After a failure those before still count.
     fn listen_for(&mut self, shortcut: Option<&Shortcut>) -> Result<(), Error>;
+    fn sound(&mut self) -> Sound;
+    /// Has all sound come out of the output with this id.
+    fn set_sound_output(&mut self, id: &str) -> Result<(), Error>;
+    /// What is on a display, named by its current frame. `None` when it could not be put back, such as a moving
+    /// wallpaper, or the system doesn't say.
+    fn wallpaper(&mut self, display: &Rect) -> Option<Wallpaper>;
+    /// Fails for a file the system can't show as a picture.
+    fn set_wallpaper(&mut self, display: &Rect, wallpaper: &Wallpaper) -> Result<(), Error>;
 }
 
 /// Where layouts are kept. [`SettingsStore`] is its other half.

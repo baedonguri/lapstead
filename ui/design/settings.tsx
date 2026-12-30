@@ -69,8 +69,8 @@ export function Choice({ label, value, options, onPick }: ChoiceProps) {
 }
 
 /** A `Choice` with too many options to show side by side. */
-export const Picker = ({ label, value, options, onPick }: ChoiceProps) => (
-  <Select.Root value={value} onValueChange={onPick}>
+export const Picker = ({ label, value, options, disabled, onPick }: ChoiceProps & { disabled?: boolean }) => (
+  <Select.Root value={value} disabled={disabled} onValueChange={onPick}>
     <Select.Trigger className="control" variant="soft" color="gray" aria-label={label} />
     <Select.Content position="popper">
       {options.map(([v, text]) => (

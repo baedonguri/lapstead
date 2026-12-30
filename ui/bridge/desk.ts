@@ -27,6 +27,10 @@ export type Arrivals = {
   askManyText: string;
   doneTitle: string;
   moved: string;
+  /** `{name}` is the sound output here. */
+  sound: string;
+  noSound: string;
+  noWallpaper: string;
   skipped: string;
   closed: string;
   opening: string;
@@ -68,6 +72,10 @@ export interface Desk {
   copyPicture(png: Blob): Promise<void>;
   /** Asks where to save a PNG. Also answers when the person chose no place. */
   savePicture(png: Blob): Promise<void>;
+  /** Opens the file dialog of the system. Null when the person chose nothing. */
+  choosePicture(): Promise<string | null>;
+  /** A wallpaper of a workspace as something an `img` can show, or null when the file is gone. */
+  smallPicture(this: void, file: string): Promise<string | null>;
   openAccessSettings(): Promise<void>;
   /** Asks for the newest version. The state names it when it is newer than this one. */
   lookForUpdate(): Promise<Reply>;
