@@ -1544,6 +1544,7 @@ dependencies = [
  "lapstead-core",
  "lapstead-mac",
  "lapstead-store",
+ "lapstead-windows",
  "serde",
  "serde_json",
  "tauri",
@@ -1586,6 +1587,14 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+]
+
+[[package]]
+name = "lapstead-windows"
+version = "0.2.0"
+dependencies = [
+ "lapstead-core",
+ "windows",
 ]
 
 [[package]]

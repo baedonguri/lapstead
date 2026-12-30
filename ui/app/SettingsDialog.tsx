@@ -74,9 +74,11 @@ export function SettingsDialog({ screen, open, onClose, onWelcome }: SettingsDia
       <Setting label={t.showUnpinned} hint={t.showUnpinnedHint}>
         <Toggle label={t.showUnpinned} on={settings.unpinned} onChange={settings.setUnpinned} />
       </Setting>
-      <Setting label={t.access} hint={state.hasAccess ? t.accessOn : t.accessOff}>
-        <Button onClick={() => void desk.openAccessSettings()}>{t.openSettings}</Button>
-      </Setting>
+      {desk.system === "macos" && (
+        <Setting label={t.access} hint={state.hasAccess ? t.accessOn : t.accessOff}>
+          <Button onClick={() => void desk.openAccessSettings()}>{t.openSettings}</Button>
+        </Setting>
+      )}
       <Setting label={t.welcome.again} hint={t.welcome.againHint}>
         <Button onClick={onWelcome}>{t.welcome.show}</Button>
       </Setting>

@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Desk, Settings, Shortcut } from "../bridge";
-import { languages, strings, systemLanguage } from "./strings";
+import { languages, stringsFor, systemLanguage } from "./strings";
 import type { useDesk } from "./useDesk";
 
 const OPTIONS = {
@@ -40,8 +40,8 @@ function oldChoices(): Settings | null {
 }
 
 /**
- * Kept on this Mac. How the screen looks is kept by the screen; what the app does by itself is kept
- * by the app, which needs it while no window is open. Language and light or dark follow macOS unless
+ * Kept on this computer. How the screen looks is kept by the screen; what the app does by itself is kept
+ * by the app, which needs it while no window is open. Language and light or dark follow the system unless
  * chosen in the app.
  */
 export function useSettings(desk: Desk, { state, run }: ReturnType<typeof useDesk>) {
@@ -77,7 +77,7 @@ export function useSettings(desk: Desk, { state, run }: ReturnType<typeof useDes
   const used = language === "system" ? systemLanguage(navigator.languages) : language;
   useEffect(() => void (document.documentElement.lang = used), [used]);
   return {
-    t: strings[used],
+    t: useMemo(() => stringsFor(used, desk.system), [used, desk.system]),
     dark: appearance === "system" ? systemDark : appearance === "dark",
     language,
     /** What the app speaks, also while it follows macOS. */

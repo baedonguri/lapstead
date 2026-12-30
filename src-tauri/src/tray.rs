@@ -1,13 +1,15 @@
-//! The icon in the menu bar. It shows that the app is running and restores layouts without its window.
+//! The icon in the menu bar, or next to the clock on Windows. It shows that the app is running and restores layouts
+//! without its window.
 
 use crate::arrivals::{press_from, press_id};
+use crate::system::with_icon;
 use crate::worker::Worker;
 use lapstead_core::{LayoutId, Press};
 use serde::Deserialize;
 use std::sync::Mutex;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
-use tauri::{include_image, AppHandle, Manager, Result, Wry};
+use tauri::{AppHandle, Manager, Result, Wry};
 
 const ID: &str = "menu";
 const OPEN: &str = "open";
@@ -42,8 +44,7 @@ pub struct Tray(Mutex<(Words, Vec<Entry>)>);
 
 pub fn create(app: &AppHandle) -> Result<()> {
     app.manage(Tray::default());
-    TrayIconBuilder::with_id(ID)
-        .icon_templated(include_image!("icons/menu.png"))
+    with_icon(TrayIconBuilder::with_id(ID))
         .tooltip("Lapstead")
         .menu(&menu(app)?)
         .on_menu_event(|app, event| match event.id().as_ref() {

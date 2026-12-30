@@ -3,6 +3,7 @@ import type { Strings } from "./en";
 const s = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export const de: Strings = {
+  systemName: "macOS",
   settings: "Einstellungen",
   close: "Schließen",
   language: "Sprache",
@@ -192,7 +193,7 @@ export const de: Strings = {
   restore: "Wiederherstellen",
   restoreCount: (n) => `${n} Fenster wiederherstellen`,
   nothingToRestore: "Nichts wiederherzustellen",
-  layoutText(p, missing, arrival) {
+  layoutText(p, missing, arrival, system) {
     if (!p.monitors.length)
       return "Diese Displays sind gerade verbunden. Füge sie hinzu, um Fensterpositionen zu sichern.";
     if (!p.pins.length && p.isDefault && !p.connected)
@@ -202,7 +203,7 @@ export const de: Strings = {
       return `Diese Positionen stammen aus „${p.borrowedFrom}“ mit ähnlichen Displays. Änderungen hier werden getrennt gesichert.`;
     if (p.connected)
       return p.displaysMoved
-        ? "Die Displays sind in macOS anders angeordnet. Beim Wiederherstellen ändert sich auch das."
+        ? `Die Displays sind in ${system} anders angeordnet. Beim Wiederherstellen ändert sich auch das.`
         : "";
     const when = missing.length ? `Verbinde ${missing.join(", ")}` : "Trenne die anderen Displays";
     return {
@@ -310,10 +311,10 @@ export const de: Strings = {
   },
   place: "Fenster platzieren",
   arrange: "Displays anordnen",
-  arrangeText: (connected) =>
+  arrangeText: (connected, system) =>
     connected
-      ? "Ziehe sie so, wie sie auf deinem Tisch stehen. macOS übernimmt das sofort."
-      : "Ziehe sie so, wie sie auf deinem Tisch stehen. macOS übernimmt das beim Wiederherstellen.",
+      ? `Ziehe sie so, wie sie auf deinem Tisch stehen. ${system} übernimmt das sofort.`
+      : `Ziehe sie so, wie sie auf deinem Tisch stehen. ${system} übernimmt das beim Wiederherstellen.`,
   displays: "Displays",
   mainDisplay: "Hauptdisplay",
 

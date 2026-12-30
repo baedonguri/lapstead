@@ -6,7 +6,7 @@ import type { Basics } from "./useScreen";
 
 /** The shortcut that restores the windows from any app. It is removed before another one is set. */
 export function ShortcutSetting({ screen }: { screen: Basics }) {
-  const { t, state, settings } = screen;
+  const { t, desk, state, settings } = screen;
   const { shortcut, setShortcut } = settings;
   const recorder = useRecorder(setShortcut);
   const failed = recorder.failed ?? (state.shortcutRefused ? { code: "shortcutRefused" } : null);
@@ -14,7 +14,7 @@ export function ShortcutSetting({ screen }: { screen: Basics }) {
   return (
     <Setting label={t.shortcut} hint={failed ? errorText(t.errors, failed) : hint}>
       {shortcut ? (
-        <Keys signs={signsOf(shortcut)}>
+        <Keys signs={signsOf(shortcut, desk.system)}>
           <Button onClick={() => void setShortcut(null)}>{t.shortcutRemove}</Button>
         </Keys>
       ) : (

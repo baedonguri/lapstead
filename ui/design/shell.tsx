@@ -4,9 +4,17 @@ import { useRef, type ReactNode } from "react";
 import { IconButton } from "./basics";
 import { useSlide } from "./slide";
 
-type ShellProps = { dark: boolean; top: ReactNode; left: ReactNode; right: ReactNode; children: ReactNode };
+type ShellProps = {
+  dark: boolean;
+  /** The system draws a title bar above, so its window buttons are not in the corner. */
+  hasTitleBar: boolean;
+  top: ReactNode;
+  left: ReactNode;
+  right: ReactNode;
+  children: ReactNode;
+};
 
-export function Shell({ dark, top, left, right, children }: ShellProps) {
+export function Shell({ dark, hasTitleBar, top, left, right, children }: ShellProps) {
   return (
     <Theme
       appearance={dark ? "dark" : "light"}
@@ -14,7 +22,7 @@ export function Shell({ dark, top, left, right, children }: ShellProps) {
       grayColor="gray"
       radius="medium"
       scaling="95%"
-      className="shell"
+      className={hasTitleBar ? "shell has-title-bar" : "shell"}
     >
       {top}
       <div className="body">
@@ -39,7 +47,7 @@ type TopBarProps = {
 };
 
 /**
- * The buttons of the app window itself, next to those of macOS and in the opposite corner. They never
+ * The buttons of the app window itself, next to those of macOS if they are there, and in the opposite corner. They never
  * move. There is no bar around them: panels and header reach up to the edge, and their empty parts
  * drag the window.
  */

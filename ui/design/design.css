@@ -13,7 +13,9 @@ body {
   overflow: hidden;
 }
 .radix-themes {
-  --default-font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif;
+  --default-font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "Apple SD Gothic Neo", "Pretendard",
+    sans-serif;
   --heading-font-family: var(--default-font-family);
   cursor: default;
   user-select: none;
@@ -160,9 +162,16 @@ header {
 header:not(:has(.views)) {
   grid-template-columns: minmax(0, 1fr) auto;
 }
+/* What the window buttons of macOS take up of the corner. */
+.shell {
+  --corner: 90px;
+}
+.shell.has-title-bar {
+  --corner: 20px;
+}
 /* Room for the buttons in the corners while no panel is under them. */
 .body:not(:has(> .panel.left)) .where {
-  padding-left: 140px;
+  padding-left: calc(var(--corner) + 50px);
 }
 .body:not(:has(> .panel.right)) .next {
   margin-right: 34px;
@@ -282,12 +291,13 @@ header:not(:has(.views)) {
 .link:hover {
   text-decoration: underline;
 }
-/* The first 48px of every column are the title bar. macOS draws its window buttons in the middle of it. */
+/* The first 48px of every column are the title bar. macOS draws its window buttons in the middle of it.
+   Windows has a title bar of its own above. */
 .top > div {
   position: absolute;
   z-index: 1;
   top: 0;
-  left: 90px;
+  left: var(--corner);
   height: 48px;
   display: flex;
   align-items: center;

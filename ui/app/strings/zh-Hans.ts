@@ -1,6 +1,7 @@
 import type { Strings } from "./en";
 
 export const zhHans: Strings = {
+  systemName: "macOS",
   settings: "设置",
   close: "关闭",
   language: "语言",
@@ -181,13 +182,13 @@ export const zhHans: Strings = {
   restore: "恢复工作区",
   restoreCount: (n) => `恢复 ${n} 个窗口`,
   nothingToRestore: "无需恢复",
-  layoutText(p, missing, arrival) {
+  layoutText(p, missing, arrival, system) {
     if (!p.monitors.length) return "这些是当前已连接的显示器。添加后即可保存窗口位置。";
     if (!p.pins.length && p.isDefault && !p.connected)
       return "只使用笔记本时的窗口位置。请拖移窗口，或按现在的样子全部保存。";
     if (!p.pins.length) return "打开要保存位置的窗口的开关，或全部保存。";
     if (p.borrowedFrom) return `这些位置来自显示器相似的工作区“${p.borrowedFrom}”。在这里所做的更改会单独保存。`;
-    if (p.connected) return p.displaysMoved ? "macOS 中的显示器排列与保存的不同。恢复时会一并更改。" : "";
+    if (p.connected) return p.displaysMoved ? `${system} 中的显示器排列与保存的不同。恢复时会一并更改。` : "";
     const when = missing.length ? `连接 ${missing.join("、")} 后，` : "断开其他显示器后，";
     return {
       on: `${when}会自动恢复此工作区。`,
@@ -291,10 +292,10 @@ export const zhHans: Strings = {
   },
   place: "摆放窗口",
   arrange: "排列显示器",
-  arrangeText: (connected) =>
+  arrangeText: (connected, system) =>
     connected
-      ? "请拖移成与桌上实际一致的样子。macOS 会立即应用。"
-      : "请拖移成与桌上实际一致的样子。恢复时 macOS 会应用。",
+      ? `请拖移成与桌上实际一致的样子。${system} 会立即应用。`
+      : `请拖移成与桌上实际一致的样子。恢复时 ${system} 会应用。`,
   displays: "显示器",
   mainDisplay: "主显示器",
 

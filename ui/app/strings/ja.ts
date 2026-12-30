@@ -1,6 +1,7 @@
 import type { Strings } from "./en";
 
 export const ja: Strings = {
+  systemName: "macOS",
   settings: "設定",
   close: "閉じる",
   language: "言語",
@@ -187,7 +188,7 @@ export const ja: Strings = {
   restore: "ワークスペースを復元",
   restoreCount: (n) => `${n}個のウインドウを復元`,
   nothingToRestore: "復元するものなし",
-  layoutText(p, missing, arrival) {
+  layoutText(p, missing, arrival, system) {
     if (!p.monitors.length) return "今接続中のディスプレイです。追加すると、ウインドウの位置を保存できます。";
     if (!p.pins.length && p.isDefault && !p.connected)
       return "ノートだけで使うときのウインドウの位置です。ドラッグして置くか、今のまますべて保存してください。";
@@ -195,7 +196,9 @@ export const ja: Strings = {
     if (p.borrowedFrom)
       return `似たディスプレイ構成のワークスペース「${p.borrowedFrom}」の位置を使っています。ここでの変更は別に保存されます。`;
     if (p.connected)
-      return p.displaysMoved ? "macOSのディスプレイの配置が保存したものと違います。復元すると一緒に変わります。" : "";
+      return p.displaysMoved
+        ? `${system}のディスプレイの配置が保存したものと違います。復元すると一緒に変わります。`
+        : "";
     const when = missing.length ? `${missing.join("、")}を接続すると、` : "ほかのディスプレイを外すと、";
     return {
       on: `${when}このワークスペースが自動で復元されます。`,
@@ -300,10 +303,10 @@ export const ja: Strings = {
   },
   place: "ウインドウ配置",
   arrange: "ディスプレイ配置",
-  arrangeText: (connected) =>
+  arrangeText: (connected, system) =>
     connected
-      ? "実際の机と同じ並びになるようにドラッグしてください。macOSにすぐ反映されます。"
-      : "実際の机と同じ並びになるようにドラッグしてください。復元するとmacOSに反映されます。",
+      ? `実際の机と同じ並びになるようにドラッグしてください。${system}にすぐ反映されます。`
+      : `実際の机と同じ並びになるようにドラッグしてください。復元すると${system}に反映されます。`,
   displays: "ディスプレイ",
   mainDisplay: "主ディスプレイ",
 
