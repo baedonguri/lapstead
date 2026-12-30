@@ -9,9 +9,10 @@ use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
 use objc2::MainThreadOnly;
 use objc2_app_kit::{
-    NSApplication, NSBackingStoreType, NSColor, NSImage, NSScreen, NSStatusWindowLevel, NSWindow,
-    NSWindowCollectionBehavior, NSWindowStyleMask, NSWorkspace,
+    NSApplication, NSBackingStoreType, NSColor, NSScreen, NSStatusWindowLevel, NSWindow, NSWindowCollectionBehavior,
+    NSWindowStyleMask, NSWorkspace,
 };
+use objc2_core_graphics::CGImage;
 use objc2_foundation::{ns_string, MainThreadMarker, NSArray, NSNumber, NSPoint, NSRect, NSSize, NSString, NSValue};
 use objc2_quartz_core::{kCAFillModeBoth, CACurrentMediaTime, CAKeyframeAnimation, CALayer, CAMediaTiming};
 use std::cell::RefCell;
@@ -44,7 +45,7 @@ pub fn play(scene: &Scene) {
             return false;
         }
         let show = Show::new(mtm, &scene);
-        // Working out the show takes a moment, so its time starts after that.
+        // Drawing icons for the first time can take a few tenths of a second, so the time starts after that.
         let begin = CACurrentMediaTime() + START;
         let stage: Vec<_> = NSScreen::screens(mtm).iter().filter_map(|s| show.put_on(mtm, &s, begin)).collect();
         let is_shown = !stage.is_empty();
@@ -134,8 +135,9 @@ struct Show {
 
 /// What belongs to one window.
 struct Track {
-    /// `None` for an app that is gone by now.
-    image: Option<Retained<NSImage>>,
+    /// All its layers share it, so it is drawn only once, before the scene begins. `None` for an app that is gone by
+    /// now.
+    image: Option<Retained<CGImage>>,
     places: Values,
     sizes: Values,
     /// The center of the sheet.
@@ -151,7 +153,7 @@ impl Show {
             let is_open = |time| number(f64::from(u8::from(time >= flight.lands())));
             let icons: Vec<_> = moments(scene).map(|time| flight.icon_at(time)).collect();
             Track {
-                image: icons::image_of(&flight.bundle_id),
+                image: icons::image_of(mtm, &flight.bundle_id),
                 places: icons.iter().map(|(center, _)| value(upwards(*center))).collect(),
                 sizes: icons.iter().map(|(_, size)| number(*size)).collect(),
                 center: upwards(flight.to.center()),
@@ -177,7 +179,6 @@ impl Show {
             let Some(image) = &track.image else { continue };
             for (delay, opacity) in TRAIL {
                 let icon = self.icon(track, image, begin + delay);
-                icon.setContentsScale(screen.backingScaleFactor());
                 icon.setOpacity(opacity);
                 board.addSublayer(&icon);
             }
@@ -186,11 +187,11 @@ impl Show {
         Some(window)
     }
 
-    fn icon(&self, track: &Track, image: &NSImage, begin: f64) -> Retained<CALayer> {
+    fn icon(&self, track: &Track, image: &CGImage, begin: f64) -> Retained<CALayer> {
         let layer = CALayer::new();
         layer.setBounds(sized((Flight::ICON, Flight::ICON)));
         // SAFETY: an image is something a layer can show.
-        unsafe { layer.setContents(Some(image)) };
+        unsafe { layer.setContents(Some(image.as_ref())) };
         layer.addAnimation_forKey(&keyframes(ns_string!("position"), &track.places, self.seconds, begin), None);
         layer.addAnimation_forKey(&keyframes(ns_string!("transform.scale"), &track.sizes, self.seconds, begin), None);
         layer
