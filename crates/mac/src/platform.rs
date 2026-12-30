@@ -1,6 +1,6 @@
 //! macOS as the app sees it: every part of this crate behind the one trait of the core.
 
-use crate::{apps, ax, icons, login, notify, pictures, screens, shortcut, sleep, sound, update, Mac};
+use crate::{apps, ax, icons, login, notify, pictures, screens, share, shortcut, sleep, sound, update, Mac};
 use lapstead_core::{Error, Notice, Platform, Signal, Version};
 use std::sync::Arc;
 
@@ -58,8 +58,16 @@ impl Platform for MacPlatform {
         ax::open_access_settings();
     }
 
-    fn app_icon(&self, bundle_id: &str) -> Option<Vec<u8>> {
-        icons::app_icon(bundle_id)
+    fn app_icon(&self, bundle_id: &str, size: u32) -> Option<Vec<u8>> {
+        icons::app_icon(bundle_id, size)
+    }
+
+    fn copy_picture(&self, png: &[u8]) -> Result<(), Error> {
+        share::copy(png)
+    }
+
+    fn save_picture(&self, png: &[u8]) -> Result<(), Error> {
+        share::save(png)
     }
 
     fn choose_picture(&self) -> Option<String> {

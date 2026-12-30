@@ -14,13 +14,15 @@ export const tauriDesk: Desk = {
   opensAtLogin: () => invoke("opens_at_login"),
   setOpensAtLogin: (on) => invoke("set_opens_at_login", { on }),
   openLoginSettings: () => invoke("open_login_settings"),
-  async appIcon(bundleId) {
-    return image(await invoke("app_icon", { bundleId }), "image/png");
+  async appIcon(bundleId, size) {
+    return image(await invoke("app_icon", { bundleId, size }), "image/png");
   },
   choosePicture: () => invoke("choose_picture"),
   async smallPicture(file) {
     return image(await invoke("small_picture", { file }), "image/jpeg");
   },
+  copyPicture: async (png) => invoke("copy_picture", await png.arrayBuffer()),
+  savePicture: async (png) => invoke("save_picture", await png.arrayBuffer()),
   openAccessSettings: () => invoke("open_access_settings"),
   lookForUpdate: () => invoke("look_for_update"),
   installUpdate: () => invoke("install_update"),
