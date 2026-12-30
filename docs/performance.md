@@ -18,7 +18,25 @@ Measured on an M3 Max with 36 GB, macOS 27.2, two displays and 12 open windows. 
 | CPU while in the background                       | 0.5%   | 0 to 0.05%  |
 | App size                                          | 10 MB  | 6.7 MB      |
 
+The interface alone, with the sample data of 30 windows (`?many`, unsaved windows shown on the map) in Chrome 1280 × 800 on Linux:
+
+| Metric                                         | Limit  | Before     | Now    | Checked by              |
+| ---------------------------------------------- | ------ | ---------- | ------ | ----------------------- |
+| Requests for a burst of arrow keys on a window | 2      | 1 per key  | 2      | `ui/app/load.test.tsx`  |
+| Windows drawn for one step of a drag           | 1      | all        | 1      | `ui/app/load.test.tsx`  |
+| Rows drawn for one step of a drag              | 0      | all        | 0      | `ui/app/load.test.tsx`  |
+| Script time for one step of a drag             | 2 ms   | 5.7–6.8 ms | 0.6 ms | by hand                 |
+| Script time for one step of dragging a display | 2 ms   | 5.3–5.7 ms | 1.1 ms | by hand                 |
+| Script time for pointing at another window     | 3 ms   | 6.1–6.5 ms | 1.3 ms | by hand                 |
+| Styles                                         | 300 KB | 709 KB     | 271 KB | `scripts/check-size.sh` |
+| Scripts                                        | 800 KB | 721 KB     | 722 KB | `scripts/check-size.sh` |
+
 "Now" shows both runs where they differ. A limit is a reason to look, not a promise: other Macs and other open apps give other numbers.
+
+## Rules for the interface
+
+- What changes with every movement of the pointer goes into a store (`ui/app/store.ts`), and only the part that shows it reads it with `useStored`. State in `useScreen` draws everything again.
+- Keys that repeat go through `useBurst`: the screen follows at once, the requests in between are left out.
 
 ## Measure
 
@@ -42,6 +60,16 @@ The build needs Accessibility access, so sign it as `scripts/build-app.sh` does.
 
 ## Changes
 
+### 2026-12-30
+
+| Change                                                                    | Effect                                                                                     |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Of a burst of arrow keys on a window only the first and the last are sent | Two moves, writes to the disk and steps to undo instead of one of each for every key       |
+| Dragging and pointing draw only what they are about                       | Script time for one step of dragging a window down by about 90%, for pointing by about 80% |
+| Radix styles without unused colors and widths of the window               | Styles 709 KB to 271 KB. The start of the page showed no clear difference in Chrome        |
+
+Resizing the window still draws everything, 7 to 8 ms of script for each step, as before.
+
 ### 2026-12-26
 
 | Change                                              | Effect                                                                                                                |
@@ -57,4 +85,3 @@ Tried and left out: a higher thread priority for the worker. It showed no steady
 ### Next
 
 - React to window events instead of looking every two seconds.
-- Load only the Radix styles in use: the style sheet is 695 KB.

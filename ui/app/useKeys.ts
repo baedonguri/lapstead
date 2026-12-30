@@ -28,7 +28,7 @@ export function useKeys(screen: Basics & Shown & Placing & Workspaces, inDialog:
       // A click on a window doesn't give it the keyboard on macOS, so its keys are also heard here.
       const isDelete = e.key === "Delete" || e.key === "Backspace";
       const isArrow = e.target === document.body && ARROWS[e.key];
-      if (screen.picked && !screen.drag.live && !e.defaultPrevented && (isDelete || isArrow))
+      if (screen.picked && !screen.drag.live.get() && !e.defaultPrevented && (isDelete || isArrow))
         screen.onWindowKey(e, screen.picked);
     };
     addEventListener("keydown", onKey);

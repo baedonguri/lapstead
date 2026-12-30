@@ -1,5 +1,6 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import type { AppState, Desk, Rect } from "../bridge";
+import { useStore } from "./store";
 import type { useDesk } from "./useDesk";
 import { useGlide } from "./useGlide";
 import { ON_MAP, useIcons } from "./useIcons";
@@ -61,11 +62,12 @@ function useBasics({ desk, state, requests, settings }: Props, apps: string[]) {
 
 function useShown({ state, settings }: Props) {
   const view = useView(state, settings.t, settings.unpinned);
-  const [hovered, setHovered] = useState<string | null>(null);
+  /** The window that is pointed at, on the map or in the list. */
+  const hovered = useStore<string | null>(null);
   /** Where windows would go with what is pointed at in the panel. */
-  const [preview, setPreview] = useState<Rect[]>([]);
+  const preview = useStore<Rect[]>([]);
   const map = useRef<HTMLDivElement>(null);
-  return { ...view, map, hovered, setHovered, preview, setPreview };
+  return { ...view, map, hovered, preview };
 }
 
 /** Puts the pieces together, in the order they build on each other. */
