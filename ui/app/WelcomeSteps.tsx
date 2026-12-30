@@ -18,7 +18,7 @@ import { bounds, spreadToFit } from "./geometry";
 import { layoutItems } from "./items";
 import { languageNames, languagesFor } from "./strings";
 import { errorText } from "./strings/errors";
-import { useImages } from "./useImages";
+import { ON_MAP, useIcons } from "./useIcons";
 import { useLogin } from "./useLogin";
 import type { Basics, Shown } from "./useScreen";
 import { STEPS, type useWelcome } from "./useWelcome";
@@ -60,7 +60,7 @@ export function WelcomeSteps({ screen, welcome }: { screen: Basics & Shown; welc
   const monitors = layout?.monitors ?? [];
   const drawn = spreadToFit(monitors, BOX, 26);
   const items = layout ? layoutItems(layout, drawn) : [];
-  const icons = useImages(desk.appIcon, [...STORY.map((w) => w.app), ...items.map((i) => i.bundleId)]);
+  const icons = useIcons(desk, [...STORY.map((w) => w.app), ...items.map((i) => i.bundleId)], ON_MAP);
   if (!step) return null;
 
   const frame = { step: at, steps: STEPS.length, back: words.back, next: words.next, onNext: welcome.next };

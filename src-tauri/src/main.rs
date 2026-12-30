@@ -96,6 +96,8 @@ fn main() {
             commands::set_opens_at_login,
             commands::open_login_settings,
             commands::app_icon,
+            commands::copy_picture,
+            commands::save_picture,
             commands::open_access_settings,
             commands::choose_picture,
             commands::small_picture,

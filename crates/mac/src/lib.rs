@@ -10,6 +10,7 @@ mod pictures;
 mod platform;
 mod scene;
 mod screens;
+mod share;
 mod shortcut;
 mod signature;
 mod sleep;
