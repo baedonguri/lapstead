@@ -24,5 +24,6 @@ A decision is never rewritten. When one no longer holds, a new record says so an
 | 16  | [An update is the same app to macOS](0016-an-update-is-the-same-app.md)            |
 | 17  | [Late windows go once they show up](0017-late-windows-go-once-they-show.md)        |
 | 18  | [A wallpaper is a path](0018-a-wallpaper-is-a-path.md)                             |
+| 19  | [Windows in the words of the rules](0019-windows-in-the-words-of-the-rules.md)     |
 
 To add one, copy the three headings of any record and take the next number.
