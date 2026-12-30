@@ -94,3 +94,18 @@ test("a missing output stays chosen and says when it is used", async () => {
   expect(output()).toBe("AirPods Pro (not connected)");
   expect(hint()).toBeNull();
 });
+
+test("the speaker in the list mutes a workspace without opening it", async () => {
+  await details(/^Home/);
+  const toggle = () => screen.getByRole("switch", { name: "Mute" }).getAttribute("aria-checked");
+  expect(toggle()).toBe("false");
+  await click("Mute Home");
+  expect(toggle()).toBe("true");
+  await click("Unmute Home");
+  expect(toggle()).toBe("false");
+
+  expect(screen.getByRole("button", { name: "Unmute Office" })).toBeTruthy();
+  await click("Unmute Office");
+  expect(screen.getByRole("button", { name: "Mute Office" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: /^Home/ }).getAttribute("aria-current")).toBe("true");
+});

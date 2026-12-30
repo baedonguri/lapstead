@@ -50,6 +50,9 @@ export const de: Strings = {
     moved: "Bewegte Fenster: {n}.",
     sound: "Ton kommt jetzt aus: {name}.",
     noSound: "Die Tonausgabe konnte nicht geändert werden.",
+    muted: "Ton ausgeschaltet.",
+    unmuted: "Ton wieder eingeschaltet.",
+    noMute: "Diese Tonausgabe lässt sich nicht stummschalten.",
     noWallpaper: "Ein Hintergrundbild konnte nicht geändert werden.",
     skipped: "Nicht bewegte Fenster: {n}. Öffne Lapstead, um sie zu prüfen.",
     closed: "Nicht geöffnete Apps: {n}.",
@@ -216,6 +219,8 @@ export const de: Strings = {
     if (a.displaysFailed) out.push("Die Anordnung der Displays konnte nicht geändert werden.");
     if (a.sound) out.push(`Ton kommt jetzt aus: ${a.sound}.`);
     if (a.soundFailed) out.push("Die Tonausgabe konnte nicht geändert werden.");
+    if (a.muted !== null) out.push(a.muted ? "Ton ausgeschaltet." : "Ton wieder eingeschaltet.");
+    if (a.muteFailed) out.push("Diese Tonausgabe lässt sich nicht stummschalten.");
     if (a.wallpaperFailed) out.push("Ein Hintergrundbild konnte nicht geändert werden.");
     if (a.moved) out.push(`${a.moved} Fenster wiederhergestellt.`);
     else if (!out.length && !a.wallpaperChanged && !a.failed && !a.notVisible && !a.notRunning && !a.opened)
@@ -257,6 +262,9 @@ export const de: Strings = {
   layoutSummary: (displays, windows) => `${s(displays, "Display", "Displays")}, ${windows} Fenster`,
   sound: "Tonausgabe",
   soundLabel: "Wo der Ton herauskommt",
+  mute: "Stummschalten",
+  muteLayout: (name) => `${name} stummschalten`,
+  unmuteLayout: (name) => `Stummschaltung von ${name} aufheben`,
   leaveAsIs: "Nicht ändern",
   notConnected: (name) => `${name} (nicht verbunden)`,
   notConnectedHint: "Wird verwendet, sobald das Gerät verbunden ist.",
@@ -337,6 +345,7 @@ export const de: Strings = {
     moveRefused: "Die App lässt nicht zu, dass das Fenster bewegt wird.",
     notInstalled: "Diese App ist nicht installiert.",
     soundRefused: "macOS hat nicht zu dieser Tonausgabe gewechselt.",
+    muteRefused: "Diese Tonausgabe lässt sich nicht stummschalten.",
     wallpaperRefused: "Dieses Bild kann nicht als Hintergrundbild verwendet werden. Vielleicht fehlt die Datei.",
     loginRefused: "macOS hat die Einstellung für die Anmeldung nicht geändert.",
     shortcutRefused:

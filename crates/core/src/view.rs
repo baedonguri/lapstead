@@ -67,6 +67,10 @@ pub struct LayoutView {
     pub displays_moved: bool,
     /// Where sound comes out here, one of the `sound_outputs` while it is connected. `None` leaves it as it is.
     pub sound: Option<SoundOutput>,
+    /// Whether restoring this mutes the sound.
+    pub muted: bool,
+    /// Whether no sound comes out here: what the Mac does now if this is in use, and otherwise the same as `muted`.
+    pub silent: bool,
     /// The picture file on a display, by its key. Missing ones keep what they have.
     pub wallpapers: BTreeMap<String, String>,
     /// The keys of connected displays whose wallpaper has no file to go back to, such as a moving one. Once it is
@@ -197,6 +201,8 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             monitors: monitors.iter().map(monitor_view).collect(),
             displays_moved: misplaced(&l.monitors, self.sight.monitors()).is_some(),
             sound: l.sound.as_ref().map(|sound| self.sight.sound().find(sound).unwrap_or(sound).clone()),
+            muted: l.muted,
+            silent: self.is_silent(l),
             one_way_wallpapers: self.one_way_wallpapers(l),
             wallpapers: l.wallpapers.clone(),
             surroundings_differ: self.surroundings_differ(l),

@@ -1,11 +1,20 @@
 import { AddButton, EmptyText, FixedRow, LayoutRow, Panel, PanelTitle, SettingsButton, Sortable } from "../design";
-import { detailOf } from "./setups";
+import type { LayoutView } from "../bridge";
+import { appsOf, detailOf } from "./setups";
 import type { Basics, Shown, Workspaces } from "./useScreen";
 
 /** The left panel: the default layout, and below it the others in the order the person gave them. */
 export function LayoutList({ screen, onSettings }: { screen: Basics & Shown & Workspaces; onSettings: () => void }) {
-  const { t, desk, state, run, layout, standard, own, unsaved, dialog, open } = screen;
+  const { t, desk, state, icons, run, layout, standard, own, unsaved, dialog, open, busy, locked } = screen;
   const moveLayout = (from: number, to: number) => run(desk.ask({ type: "moveLayout", layout: own[from]!.id, to }));
+  /** What every row shows the same way: the apps with a saved window, and the speaker. */
+  const common = (l: LayoutView) => ({
+    apps: appsOf(l).map((app) => ({ ...app, icon: icons[app.id] })),
+    muted: l.silent,
+    muteText: l.silent ? t.unmuteLayout(l.name) : t.muteLayout(l.name),
+    muteDisabled: busy || locked,
+    onMute: () => void run(desk.ask({ type: "setMuted", layout: l.id, muted: !l.silent })),
+  });
   return (
     <Panel
       side="left"
@@ -25,6 +34,7 @@ export function LayoutList({ screen, onSettings }: { screen: Basics & Shown & Wo
             connectedText={standard.connected ? t.connected : undefined}
             selected={standard === layout}
             onSelect={() => open(standard.id)}
+            {...common(standard)}
           />
         </>
       )}
@@ -40,6 +50,7 @@ export function LayoutList({ screen, onSettings }: { screen: Basics & Shown & Wo
           selected={unsaved === layout}
           unsaved
           onSelect={() => open(unsaved.id)}
+          {...common(unsaved)}
         />
       )}
       <Sortable ids={own.map((p) => p.id)} onMove={moveLayout}>
@@ -68,6 +79,7 @@ export function LayoutList({ screen, onSettings }: { screen: Basics & Shown & Wo
               onSelect={() => open(p.id)}
               onRename={(to) => run(desk.ask({ type: "renameLayout", layout: p.id, name: to }))}
               onDelete={() => screen.setDeleting(p.id)}
+              {...common(p)}
             />
           );
         }}

@@ -72,9 +72,10 @@ function useShown({ state, settings }: Props) {
 /** Puts the pieces together, in the order they build on each other. */
 export function useScreen(props: Props): Screen {
   const shown = useShown(props);
+  const saved = props.state.layouts.flatMap((l) => l.pins);
   const basics = useBasics(
     props,
-    shown.items.map((i) => i.bundleId),
+    [...shown.items, ...saved].map((w) => w.bundleId),
   );
   const pins = usePins(basics, shown);
   const placing = usePlacing(basics, shown, pins);

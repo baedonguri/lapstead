@@ -37,7 +37,7 @@ const DESK: &str = "1:1:0";
 
 /// Office without any window, on a system with two outputs and a picture on each display.
 fn empty_office() -> (Rc<RefCell<World>>, App<Fake, Fake>, LayoutId) {
-    let sound = Sound { outputs: vec![speakers(), monitor()], current: Some("mac".into()) };
+    let sound = Sound { outputs: vec![speakers(), monitor()], current: Some("mac".into()), ..Sound::default() };
     let wallpapers = old_wallpapers();
     let (w, mut app) = start(World { sound, wallpapers, ..two_monitors() });
     let id = make(&mut app, "Office", &[]).unwrap();
@@ -256,11 +256,12 @@ fn other_displays_end_the_wait_for_an_output() {
 fn an_output_with_another_id_is_known_by_a_name_that_only_it_has() {
     let (w, mut app, id) = empty_office();
     app.set_sound(&id, Some(monitor())).unwrap();
-    w.borrow_mut().sound = Sound { outputs: vec![speakers(), output("m2", "M1")], current: Some("mac".into()) };
+    w.borrow_mut().sound =
+        Sound { outputs: vec![speakers(), output("m2", "M1")], current: Some("mac".into()), ..Sound::default() };
     app.restore(&id).unwrap();
     assert_eq!(sound(&w), "m2");
     let twins = vec![speakers(), output("m2", "M1"), output("m3", "M1")];
-    w.borrow_mut().sound = Sound { outputs: twins, current: Some("mac".into()) };
+    w.borrow_mut().sound = Sound { outputs: twins, current: Some("mac".into()), ..Sound::default() };
     app.restore(&id).unwrap();
     assert_eq!(sound(&w), "mac");
 }
@@ -323,4 +324,179 @@ fn a_similar_desk_borrows_the_wallpapers_and_the_sound_too() {
     let l = view(&mut app, &layout);
     assert!(!l.saved && l.wallpapers.contains_key("1:1:7") && l.wallpapers.contains_key(LAPTOP));
     assert_eq!((sound(&w), wallpapers(&w)[1].as_str()), ("m7".into(), "/sea.jpg"));
+}
+
+/// Like [`empty_office`], with speakers that can be muted. The monitor can't be.
+fn office_with_sound() -> (Rc<RefCell<World>>, App<Fake, Fake>, LayoutId) {
+    let (w, mut app, id) = empty_office();
+    w.borrow_mut().sound.muted = [("mac".into(), false), ("pods".into(), false)].into();
+    app.sound_changed();
+    (w, app, id)
+}
+fn is_muted(w: &Rc<RefCell<World>>) -> bool {
+    w.borrow().sound.muted["mac"]
+}
+
+#[test]
+fn muting_a_connected_layout_counts_right_away_and_undo_takes_it_back() {
+    let (w, mut app, id) = office_with_sound();
+    app.set_muted(&id, true).unwrap();
+    assert!(is_muted(&w) && view(&mut app, &id).muted);
+    app.undo().unwrap();
+    assert!(!is_muted(&w) && !view(&mut app, &id).muted);
+}
+
+#[test]
+fn a_muted_layout_is_silent_only_while_it_is_in_use() {
+    let (w, mut app, id) = office_with_sound();
+    app.displays_settled(AutoRestore::On);
+    app.set_muted(&id, true).unwrap();
+    let laptop = w.borrow_mut().displays.pop().unwrap();
+    app.displays_settled(AutoRestore::On);
+    assert!(!is_muted(&w), "also where there is nothing else to restore");
+    assert!(view(&mut app, &id).muted, "it will be when it is connected");
+
+    w.borrow_mut().displays.push(laptop);
+    let Arrival::Restored { result, change, .. } = app.displays_settled(AutoRestore::On) else { panic!() };
+    assert_eq!((result.muted, is_muted(&w)), (Some(true), true));
+    app.undo_change(change.unwrap()).unwrap();
+    assert!(!is_muted(&w));
+}
+
+#[test]
+fn a_layout_that_is_not_connected_only_remembers_to_be_muted() {
+    let (w, mut app, id) = office_with_sound();
+    w.borrow_mut().displays.pop();
+    app.set_muted(&id, true).unwrap();
+    assert!(!is_muted(&w) && view(&mut app, &id).muted);
+}
+
+#[test]
+fn what_the_person_muted_on_the_mac_shows_and_stays_muted() {
+    let (w, mut app, id) = office_with_sound();
+    app.set_muted(&id, true).unwrap();
+    for muted in [false, true] {
+        w.borrow_mut().sound.muted.insert("mac".into(), muted);
+        app.sound_changed();
+        assert_eq!(view(&mut app, &id).silent, muted);
+    }
+    app.displays_settled(AutoRestore::On);
+    w.borrow_mut().displays.pop();
+    app.displays_settled(AutoRestore::On);
+    assert!(is_muted(&w));
+}
+
+#[test]
+fn an_output_that_connects_later_is_muted_too() {
+    let (w, mut app, id) = office_with_sound();
+    app.set_muted(&id, true).unwrap();
+    app.set_sound(&id, Some(headphones())).unwrap();
+    w.borrow_mut().sound.outputs.push(headphones());
+    app.sound_changed();
+    assert_eq!((sound(&w).as_str(), w.borrow().sound.muted["pods"]), ("pods", true));
+}
+
+#[test]
+fn an_output_that_cannot_be_muted_says_so() {
+    let (w, mut app, id) = office_with_sound();
+    w.borrow_mut().sound.current = Some("m1".into());
+    assert_eq!(app.set_muted(&id, true), Err(Error::MuteRefused));
+    assert!(!view(&mut app, &id).muted);
+    w.borrow_mut().sound.current = Some("mac".into());
+    app.set_muted(&id, true).unwrap();
+    w.borrow_mut().sound.current = Some("m1".into());
+    app.sound_changed();
+    assert!(app.restore(&id).unwrap().mute_failed);
+    app.set_muted(&id, false).unwrap(); // Nothing to refuse: it is on already.
+    assert!(!view(&mut app, &id).silent && !is_muted(&w));
+}
+
+#[test]
+fn every_output_that_a_layout_muted_comes_back_after_a_restart_too() {
+    let (w, mut app, id) = office_with_sound();
+    w.borrow_mut().sound.outputs.push(headphones());
+    app.sound_changed();
+    app.set_muted(&id, true).unwrap();
+    app.set_sound(&id, Some(headphones())).unwrap();
+    assert!(w.borrow().sound.muted.values().all(|muted| *muted));
+    let mut app = restart(&w);
+    app.start_as_arrival();
+    w.borrow_mut().displays.pop();
+    app.displays_settled(AutoRestore::On);
+    assert!(w.borrow().sound.muted.values().all(|muted| !muted));
+    assert!(w.borrow().muted_outputs.is_empty());
+}
+
+#[test]
+fn undo_remembers_who_muted_an_output() {
+    let (w, mut app, id) = office_with_sound();
+    w.borrow_mut().sound.muted.insert("mac".into(), true);
+    app.sound_changed();
+    app.set_muted(&id, false).unwrap();
+    assert!(!is_muted(&w));
+    app.undo().unwrap();
+    assert!(is_muted(&w) && w.borrow().muted_outputs.is_empty(), "it was the person");
+}
+
+#[test]
+fn the_sound_that_would_come_back_is_a_reason_to_ask() {
+    let (w, mut app, office) = office_with_sound();
+    let desk = w.borrow_mut().displays.pop().unwrap();
+    app.displays_settled(AutoRestore::Ask);
+    let home = make(&mut app, "Home", &[]).unwrap();
+    app.set_sound(&home, Some(speakers())).unwrap(); // It plays there anyway, so nothing else would change.
+    w.borrow_mut().displays.push(desk);
+    app.displays_settled(AutoRestore::Ask);
+    app.set_muted(&office, true).unwrap();
+
+    w.borrow_mut().displays.pop();
+    let asks = Arrival::Ask(vec![(home.clone(), "Home".into())]);
+    assert_eq!((app.displays_settled(AutoRestore::Ask), is_muted(&w)), (asks, true));
+    assert!(view(&mut app, &home).surroundings_differ);
+    app.restore_arrived(&home);
+    assert!(!is_muted(&w));
+}
+
+#[test]
+fn unknown_displays_turn_the_sound_on_again_too() {
+    let (w, mut app, id) = office_with_sound();
+    app.displays_settled(AutoRestore::On);
+    app.set_muted(&id, true).unwrap();
+    w.borrow_mut().displays[1].model += 40;
+    assert_eq!(app.displays_settled(AutoRestore::On), Arrival::Unknown);
+    assert!(!is_muted(&w));
+}
+
+#[test]
+fn only_the_layout_in_use_shows_what_the_mac_does() {
+    let (w, mut app, office) = office_with_sound();
+    let quiet = make(&mut app, "Quiet", &[]).unwrap();
+    app.restore(&office).unwrap();
+    app.set_muted(&quiet, true).unwrap();
+    assert!(!is_muted(&w), "Quiet has the same displays, but Office is in use");
+    let silent = |app: &mut App<Fake, Fake>| [&office, &quiet].map(|id| view(app, id).silent);
+    assert_eq!(silent(&mut app), [false, true]);
+    app.restore(&quiet).unwrap();
+    assert_eq!((is_muted(&w), silent(&mut app)), (true, [false, true]));
+}
+
+#[test]
+fn choosing_for_a_layout_that_is_not_in_use_leaves_the_mute_of_the_mac() {
+    let (w, mut app, office) = office_with_sound();
+    let quiet = make(&mut app, "Quiet", &[]).unwrap();
+    app.set_muted(&quiet, true).unwrap();
+    assert!(!is_muted(&w), "nothing was restored yet, so neither is in use");
+    assert_eq!([&office, &quiet].map(|id| view(&mut app, id).silent), [false, true]);
+    app.restore(&quiet).unwrap();
+    app.set_sound(&office, Some(speakers())).unwrap();
+    assert!(is_muted(&w));
+}
+
+#[test]
+fn what_the_person_turned_on_while_the_app_was_closed_is_theirs_again() {
+    let (w, mut app, id) = office_with_sound();
+    app.set_muted(&id, true).unwrap();
+    w.borrow_mut().sound.muted.insert("mac".into(), false);
+    restart(&w);
+    assert!(w.borrow().muted_outputs.is_empty());
 }
