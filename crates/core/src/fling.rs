@@ -37,14 +37,15 @@ impl Path {
         (speed.0.hypot(speed.1) >= FAST).then_some(speed)
     }
 
-    /// The display a window was thrown to that was dragged from `start`. It is the next one in that direction, or the
-    /// one that the mouse has already reached.
+    /// The display a window was thrown to that was dragged from `start`. It is the next one in that direction. When
+    /// the mouse has already reached another one, it is that one, unless the throw goes right back to where the drag began.
     pub fn target<'a>(&self, start: &Monitor, monitors: &'a [Monitor]) -> Option<&'a Monitor> {
         let speed = self.throw()?;
         let (_, mouse) = *self.0.back()?;
         let others = || monitors.iter().filter(|m| m.key != start.key);
         if let Some(reached) = others().find(|m| m.frame.contains(mouse)) {
-            return Some(reached);
+            let back = monitors.iter().find(|m| m.key == start.key && angle(mouse, speed, &m.frame) <= 0.);
+            return back.or(Some(reached));
         }
         let ways = others().map(|m| (angle(mouse, speed, &m.frame), m)).filter(|(angle, _)| *angle <= MISS);
         let closer = |a: &(f64, &Monitor), b: &(f64, &Monitor)| {
@@ -153,6 +154,12 @@ mod tests {
     #[test]
     fn the_display_that_the_mouse_reached_wins_over_the_one_behind_it() {
         assert_eq!(target(&path((1600., 500.), (20., 0.))).as_deref(), Some("right"));
+    }
+
+    #[test]
+    fn a_window_can_be_thrown_back_from_a_display_it_was_dragged_to() {
+        assert_eq!(target(&path((1600., 500.), (-20., 0.))).as_deref(), Some("laptop"));
+        assert_eq!(target(&path((1600., 500.), (0., -20.))).as_deref(), Some("right"), "not towards the laptop");
     }
 
     #[test]
