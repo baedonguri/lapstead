@@ -5,6 +5,7 @@ const s = (n: number, one: string, many = `${one}s`) => `${n} ${n < 2 ? one : ma
 
 export const fr: Strings = {
   settings: "Réglages",
+  settingsGroups: { general: "Général", restoring: "Restauration" },
   close: "Fermer",
   language: "Langue",
   appearance: "Apparence",

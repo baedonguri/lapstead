@@ -5,6 +5,7 @@ const windows = (n: number) => s(n, "finestra", "finestre");
 
 export const it: Strings = {
   settings: "Impostazioni",
+  settingsGroups: { general: "Generali", restoring: "Ripristino" },
   close: "Chiudi",
   language: "Lingua",
   appearance: "Aspetto",

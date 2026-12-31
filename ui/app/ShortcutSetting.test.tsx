@@ -27,6 +27,9 @@ afterEach(() => {
 /** The first one: every shortcut has the same buttons, and the one that restores the windows comes first. */
 const button = (name: string) => screen.getAllByRole("button", { name })[0]!;
 const click = (name: string) => act(async () => void fireEvent.click(button(name)));
+/** Radix answers to the press, not to the click after it. */
+const pick = (name: string) =>
+  act(async () => void fireEvent.mouseDown(screen.getByRole("tab", { name: new RegExp(`^${name}`) })));
 const press = (key: string, more = {}) =>
   act(async () => void fireEvent.keyDown(document.activeElement!, { key, ...more }));
 const R = { code: "KeyR", keyCode: 82, ctrlKey: true, altKey: true };
@@ -40,6 +43,7 @@ async function openSettings(edit: (desk: Desk) => Partial<Desk> = () => ({})) {
   render(<App desk={{ ...desk, ...edit(desk) }} />);
   await act(async () => {});
   await click("Settings");
+  await pick("Restore windows");
   return desk;
 }
 

@@ -1,4 +1,5 @@
-import { Button, Choice, Modal, Picker, Setting, Toggle } from "../design";
+import { useState } from "react";
+import { Button, Choice, Picker, Setting, SettingsWindow, Toggle, type SettingsGroup } from "../design";
 import { ShortcutSetting } from "./ShortcutSetting";
 import { languageNames, languages } from "./strings";
 import { errorText } from "./strings/errors";
@@ -16,11 +17,48 @@ type SettingsDialogProps = {
 };
 
 export function SettingsDialog({ screen, open, onClose, onWelcome }: SettingsDialogProps) {
-  const { t, desk, state, settings } = screen;
+  const { t, desk, state } = screen;
   const login = useLogin(desk, open);
   const update = useUpdate(screen, open);
+  const [group, setGroup] = useState<SettingsGroup>("general");
+  const [wasOpen, setWasOpen] = useState(false);
+  // Chosen on opening, not on closing: the dialog still shows its group while it fades away. The button that opens
+  // the settings announces a newer version, so they start there.
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setGroup(state.update ? "updates" : "general");
+  }
   return (
-    <Modal open={open} title={t.settings} close={t.close} onClose={onClose}>
+    <SettingsWindow
+      open={open}
+      title={t.settings}
+      close={t.close}
+      group={group}
+      groups={[
+        ["general", t.settingsGroups.general],
+        ["restoring", t.settingsGroups.restoring],
+        ["placing", t.place],
+        ["updates", t.update.label],
+      ]}
+      news={state.update ? { group: "updates", text: t.update.news } : undefined}
+      onPick={setGroup}
+      onClose={onClose}
+    >
+      {group === "general" && <GeneralSettings screen={screen} login={login} onWelcome={onWelcome} />}
+      {group === "restoring" && <RestoringSettings screen={screen} />}
+      {group === "placing" && <PlacingSettings screen={screen} />}
+      {group === "updates" && <UpdateSettings screen={screen} update={update} />}
+    </SettingsWindow>
+  );
+}
+
+type GeneralSettingsProps = { screen: Basics; login: ReturnType<typeof useLogin>; onWelcome: () => void };
+
+/** The app itself. */
+function GeneralSettings({ screen, login, onWelcome }: GeneralSettingsProps) {
+  const { t, desk, state, settings } = screen;
+  return (
+    <>
       <Setting label={t.language}>
         <Picker
           label={t.language}
@@ -41,8 +79,32 @@ export function SettingsDialog({ screen, open, onClose, onWelcome }: SettingsDia
           ]}
         />
       </Setting>
-      <UpdateSettings screen={screen} update={update} />
-      <Setting label={t.arrivals} hint={t.arrivalsHint[settings.arrivals]}>
+      <Setting
+        label={t.login}
+        hint={login.failed ? errorText(t.errors, login.failed) : login.on === null ? t.loginBlocked : t.loginHint}
+      >
+        {login.on === null ? (
+          <Button onClick={() => void desk.openLoginSettings()}>{t.openSettings}</Button>
+        ) : (
+          <Toggle label={t.login} on={login.on} onChange={(on) => void login.change(on)} />
+        )}
+      </Setting>
+      <Setting label={t.access} hint={state.hasAccess ? t.accessOn : t.accessOff}>
+        <Button onClick={() => void desk.openAccessSettings()}>{t.openSettings}</Button>
+      </Setting>
+      <Setting label={t.welcome.again} hint={t.welcome.againHint}>
+        <Button onClick={onWelcome}>{t.welcome.show}</Button>
+      </Setting>
+    </>
+  );
+}
+
+/** When windows go back to their places. */
+function RestoringSettings({ screen }: { screen: Basics }) {
+  const { t, settings } = screen;
+  return (
+    <>
+      <Setting long label={t.arrivals} hint={t.arrivalsHint[settings.arrivals]}>
         <Choice
           label={t.arrivals}
           value={settings.arrivals}
@@ -65,28 +127,20 @@ export function SettingsDialog({ screen, open, onClose, onWelcome }: SettingsDia
       <ShortcutSetting screen={screen} action="restore" />
       <ShortcutSetting screen={screen} action="unfold" />
       <ShortcutSetting screen={screen} action="peek" />
-      <Setting
-        label={t.login}
-        hint={login.failed ? errorText(t.errors, login.failed) : login.on === null ? t.loginBlocked : t.loginHint}
-      >
-        {login.on === null ? (
-          <Button onClick={() => void desk.openLoginSettings()}>{t.openSettings}</Button>
-        ) : (
-          <Toggle label={t.login} on={login.on} onChange={(on) => void login.change(on)} />
-        )}
-      </Setting>
+    </>
+  );
+}
+
+/** The map on which windows are positioned. */
+function PlacingSettings({ screen: { t, settings } }: { screen: Basics }) {
+  return (
+    <>
       <Setting label={t.snapping} hint={t.snappingHint}>
         <Toggle label={t.snapping} on={settings.snapping} onChange={settings.setSnapping} />
       </Setting>
       <Setting label={t.showUnpinned} hint={t.showUnpinnedHint}>
         <Toggle label={t.showUnpinned} on={settings.unpinned} onChange={settings.setUnpinned} />
       </Setting>
-      <Setting label={t.access} hint={state.hasAccess ? t.accessOn : t.accessOff}>
-        <Button onClick={() => void desk.openAccessSettings()}>{t.openSettings}</Button>
-      </Setting>
-      <Setting label={t.welcome.again} hint={t.welcome.againHint}>
-        <Button onClick={onWelcome}>{t.welcome.show}</Button>
-      </Setting>
-    </Modal>
+    </>
   );
 }

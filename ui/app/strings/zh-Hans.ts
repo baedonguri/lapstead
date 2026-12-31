@@ -2,6 +2,7 @@ import type { Strings } from "./en";
 
 export const zhHans: Strings = {
   settings: "设置",
+  settingsGroups: { general: "通用", restoring: "恢复窗口" },
   close: "关闭",
   language: "语言",
   appearance: "外观",

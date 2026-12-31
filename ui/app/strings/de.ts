@@ -4,6 +4,7 @@ const s = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many
 
 export const de: Strings = {
   settings: "Einstellungen",
+  settingsGroups: { general: "Allgemein", restoring: "Wiederherstellen" },
   close: "Schließen",
   language: "Sprache",
   appearance: "Erscheinungsbild",

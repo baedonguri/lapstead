@@ -44,6 +44,7 @@ type Arrival = "on" | "ask" | "off";
  */
 export const en = {
   settings: "Settings",
+  settingsGroups: { general: "General", restoring: "Restore windows" },
   close: "Close",
   language: "Language",
   appearance: "Appearance",

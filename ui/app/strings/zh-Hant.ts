@@ -2,6 +2,7 @@ import type { Strings } from "./en";
 
 export const zhHant: Strings = {
   settings: "設定",
+  settingsGroups: { general: "一般", restoring: "恢復視窗" },
   close: "關閉",
   language: "語言",
   appearance: "外觀",

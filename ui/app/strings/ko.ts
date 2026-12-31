@@ -2,6 +2,7 @@ import type { Strings } from "./en";
 
 export const ko: Strings = {
   settings: "설정",
+  settingsGroups: { general: "일반", restoring: "창 복원" },
   close: "닫기",
   language: "언어",
   appearance: "화면 모드",

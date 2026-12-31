@@ -14,6 +14,8 @@ Someone who opens the app for the first time should be able to use it without le
 10. **The default workspace is apart from the others.** The laptop on its own has a place of its own above the list. Displays without a workspace stand in the list like any other, as not saved yet.
 11. **Every row opens something to look at.** Clicking one never starts a dialog, and never changes anything. Only a button at its end does, such as the speaker that mutes a workspace.
 
+The settings are grouped by what they are about: the app itself, restoring, positioning windows, and updates (`ui/app/SettingsDialog.tsx`). The groups stand on the side of the dialog and one group shows next to them, without another level below. A new setting goes into the group where someone would look for it. The dialog keeps its size, so nothing jumps between groups.
+
 The picture of the desk, the one thing the app makes for other people, is no part of the daily work. So it stands only in the menu of a workspace, a right-click away, and never in the header. It opens in a dialog of its own (`ui/app/PictureDialog.tsx`). On screen it is called an image to share, because pictures are what wallpapers are chosen from. It shows the picture as it will be shared, with every choice below it, and drops the windows into place once. Its colors are part of the picture and stand in `ui/design/moods.ts`.
 
 The small displays that show while a shortcut is held are the one exception to the second rule (`ui/app/Peek.tsx`). They float above every app, but only as long as the keys are down, so there is nothing to close and nothing that stays behind. They never show up unasked. They are the displays and one line below them, with no buttons, and they are there at once, without a movement.
