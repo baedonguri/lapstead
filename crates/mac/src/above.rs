@@ -9,7 +9,7 @@ use objc2::rc::Retained;
 use objc2::MainThreadOnly;
 use objc2_app_kit::{
     NSApplication, NSBackingStoreType, NSColor, NSEvent, NSPanel, NSScreen, NSStatusWindowLevel, NSView,
-    NSWindowCollectionBehavior, NSWindowStyleMask,
+    NSWindowAnimationBehavior, NSWindowCollectionBehavior, NSWindowStyleMask,
 };
 use objc2_foundation::{MainThreadMarker, NSMouseInRect, NSRect};
 use std::cell::RefCell;
@@ -77,6 +77,8 @@ fn new_panel(mtm: MainThreadMarker) -> Retained<NSPanel> {
     panel.setOpaque(false);
     panel.setBackgroundColor(Some(&NSColor::clearColor()));
     panel.setHasShadow(true);
+    // macOS would grow it in and shrink it out, which takes a fifth of a second.
+    panel.setAnimationBehavior(NSWindowAnimationBehavior::None);
     // Panels hide while another app is in front, which is when this one is needed.
     panel.setHidesOnDeactivate(false);
     // Above the Dock and the menu bar.
