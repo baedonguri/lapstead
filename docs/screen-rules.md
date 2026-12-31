@@ -16,6 +16,8 @@ Someone who opens the app for the first time should be able to use it without le
 
 The picture of the desk, the one thing the app makes for other people, is no part of the daily work. So it stands only in the menu of a workspace, a right-click away, and never in the header. It opens in a dialog of its own (`ui/app/PictureDialog.tsx`). On screen it is called an image to share, because pictures are what wallpapers are chosen from. It shows the picture as it will be shared, with every choice below it, and drops the windows into place once. Its colors are part of the picture and stand in `ui/design/moods.ts`.
 
+A picture from somebody else comes in where things are put down anyway: anywhere on the window. The page gets a frame while a file is held over it, and the line under the map says what will happen. The dialog for a new workspace has a button for people who look for one. What arrives is drawn like the picture to share, but on the person's own displays (`ui/app/ReceivedDialog.tsx`), and has one button.
+
 The first start is the one exception to the first rule: a dialog that goes from the language over how the app works and access to saving the open windows and what happens on the next connection, one thing at a time (`ui/app/WelcomeSteps.tsx`). Its pictures are drawn with the parts of the real screen, so they are never out of date and need no translation. macOS is asked for access only from there or from the banner. The settings can show it again.
 
 `ui/app/App.test.tsx` checks the first six and the last three.

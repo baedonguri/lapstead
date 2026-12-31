@@ -8,15 +8,15 @@ How the code is divided, why it is built this way, and what its words mean.
 ui/design ← ui/app → ui/bridge  ⇄  src-tauri → crates/mac, crates/store → crates/core
 ```
 
-| Folder         | Job                                                                   | May use                             |
-| -------------- | --------------------------------------------------------------------- | ----------------------------------- |
-| `ui/design`    | Looks only: gets values, reports clicks                               | React, Radix Themes, Phosphor Icons |
-| `ui/app`       | Screen state, dragging, all text in every language (`strings/`)       | `design`, `bridge`                  |
-| `ui/bridge`    | Talks to Rust, or to sample data in a browser                         | Tauri                               |
-| `src-tauri`    | Starts the app, passes requests on                                    | everything below                    |
-| `crates/core`  | The rules: workspaces, pinning, restoring, undo, what it does unasked | nothing else here                   |
-| `crates/mac`   | macOS: windows, displays, sound, wallpapers, notifications, updates   | `core`                              |
-| `crates/store` | Saves workspaces, settings, window marks and muted outputs as JSON    | `core`                              |
+| Folder         | Job                                                                   | May use                                 |
+| -------------- | --------------------------------------------------------------------- | --------------------------------------- |
+| `ui/design`    | Looks only: gets values, reports clicks                               | React, Radix Themes, Phosphor Icons     |
+| `ui/app`       | Screen state, dragging, all text in every language (`strings/`)       | `design`, `bridge`, and `qr` in `qr.ts` |
+| `ui/bridge`    | Talks to Rust, or to sample data in a browser                         | Tauri                                   |
+| `src-tauri`    | Starts the app, passes requests on                                    | everything below                        |
+| `crates/core`  | The rules: workspaces, pinning, restoring, undo, what it does unasked | nothing else here                       |
+| `crates/mac`   | macOS: windows, displays, sound, wallpapers, notifications, updates   | `core`                                  |
+| `crates/store` | Saves workspaces, settings, window marks and muted outputs as JSON    | `core`                                  |
 
 An arrow points to what a layer uses; nothing else is allowed. `ui/layers.test.ts` checks that for the interface, and `Cargo.toml` of each crate decides it for Rust. In `src-tauri` only `system.rs` names the system it runs on, and everything asked of that system is a method of the `Platform` trait in `crates/core`.
 
@@ -26,7 +26,7 @@ Inside `ui/app`, `App.tsx` puts the parts of the window together. `useScreen.ts`
 
 ## Decisions
 
-Why the code is divided this way is written down one decision at a time in [docs/decisions](decisions/README.md): the rules know nothing about the system, one thread owns all data, the screen gets the whole state, an error is a code, positions are shares of a display, the file is written first, time is a value for the rules about waiting, every id has its type, the app is four parts behind one door, a system is one trait, a request is a value, the app keeps what it acts on, a part of the screen names what it uses, a window is known by its mark, the rules hold the shortcut, an update is the same app to macOS, a wallpaper is a path, a scene covers the move, and a fit is asked for.
+Why the code is divided this way is written down one decision at a time in [docs/decisions](decisions/README.md): the rules know nothing about the system, one thread owns all data, the screen gets the whole state, an error is a code, positions are shares of a display, the file is written first, time is a value for the rules about waiting, every id has its type, the app is four parts behind one door, a system is one trait, a request is a value, the app keeps what it acts on, a part of the screen names what it uses, a window is known by its mark, the rules hold the shortcut, an update is the same app to macOS, a wallpaper is a path, a scene covers the move, a fit is asked for, and a desk travels in its link.
 
 ## Behavior
 
@@ -45,6 +45,7 @@ What the app does in the cases that are easy to get wrong, and why.
 - **The shortcut restores what the displays call for.** That is the only workspace for them, or the one restored last. When several fit and none was restored yet, a notification asks. For displays without a workspace it offers to fit a saved one, or to save the windows when there is none. Like the menu, it leaves windows alone that are only a guess.
 - **There is no shortcut until someone sets one,** because it is taken away from every other app. It needs two modifier keys, so it never replaces typing or something like copy and paste. A key is remembered by its place on the keyboard, and shown with the letter printed on it.
 - **The picture of a desk shows app icons and nothing else about the windows.** Titles, and the names of displays and workspaces, can tell more than someone wants to share, so the drawing code never gets them. Single apps can be left out. Displays stand on the desk in their order from left to right, and one above another stays there, but heights are not to scale: macOS only knows where displays touch, not what they stand on. The app sends the picture nowhere, it only copies or saves it.
+- **The picture of a desk is a workspace for whoever gets it** ([why](decisions/0024-a-desk-travels-in-its-link.md)). Its QR code says which app has a window where, only for the apps in the picture, and can be left out. An image that is dropped on the window, pasted or chosen for a new workspace is shown first, on the displays connected now. Apps that aren't installed are left out, and so are windows of displays that have no counterpart. Only the button adds it, as a workspace like any other. Its positions then belong to the open windows of these apps, the closest first.
 - **A workspace includes how its displays are arranged.** Restoring changes the arrangement in macOS first, then moves the windows, and one undo takes back both. A display whose resolution changed since saving stays where it is.
 - **A workspace changes the sound output and the wallpaper only where the person chose one.** That happens after the displays are arranged and before the windows move, and one undo takes back all of it. Choosing one for a connected workspace applies it at once.
 - **A sound output that is missing is used once it appears.** Headphones often connect after the displays. It happens once per restore, so an output picked by hand afterwards stays. An output is known by its id, or by its name when only one has it, because the same monitor at another desk has another id. After a match by name alone, or when macOS refused, it still waits for the very same one, until another output is in use.
@@ -69,20 +70,21 @@ The rules, the waiting and the storage are ready: `Automation` in `crates/core` 
 
 The interface and the code use the same words, with the exceptions below. [docs/languages.md](languages.md) has the words of the other languages, and how to add one.
 
-| English        | Korean      | Meaning                                                | In code      |
-| -------------- | ----------- | ------------------------------------------------------ | ------------ |
-| Workspace      | 작업 공간   | Saved window positions for one display configuration   | `Layout`     |
-| Default        | 기본        | The workspace for the laptop with no other display     | `is_default` |
-| Save position  | 위치 저장   | Keep a window's place in the workspace                 | `pin`        |
-| Restore        | 복원        | Move windows to their saved positions                  | `restore`    |
-| Display        | 디스플레이  | A connected screen                                     | `monitor`    |
-| Saved position | 저장된 위치 | Where such a window belongs                            | `home`       |
-| Connected      | 연결됨      | All displays of the workspace are there, and no others | `connected`  |
-| Sound output   | 소리 출력   | Where the Mac plays sound in a workspace               | `sound`      |
-| Mute           | 음소거      | No sound comes out in a workspace                      | `muted`      |
-| Wallpaper      | 배경화면    | The picture on the desktop of a display                | `wallpapers` |
-| Arrange        | 정렬        | Say where displays stand next to each other            | `arrange`    |
-| Preview        | 미리보기    | The drawing of the displays                            | `map`        |
+| English        | Korean        | Meaning                                                | In code      |
+| -------------- | ------------- | ------------------------------------------------------ | ------------ |
+| Workspace      | 작업 공간     | Saved window positions for one display configuration   | `Layout`     |
+| Default        | 기본          | The workspace for the laptop with no other display     | `is_default` |
+| Save position  | 위치 저장     | Keep a window's place in the workspace                 | `pin`        |
+| Restore        | 복원          | Move windows to their saved positions                  | `restore`    |
+| Display        | 디스플레이    | A connected screen                                     | `monitor`    |
+| Saved position | 저장된 위치   | Where such a window belongs                            | `home`       |
+| Connected      | 연결됨        | All displays of the workspace are there, and no others | `connected`  |
+| Sound output   | 소리 출력     | Where the Mac plays sound in a workspace               | `sound`      |
+| Mute           | 음소거        | No sound comes out in a workspace                      | `muted`      |
+| Wallpaper      | 배경화면      | The picture on the desktop of a display                | `wallpapers` |
+| Arrange        | 정렬          | Say where displays stand next to each other            | `arrange`    |
+| Image to share | 공유용 이미지 | A picture of a workspace that others can add as theirs | `Desk`       |
+| Preview        | 미리보기      | The drawing of the displays                            | `map`        |
 
 A workspace added with the plus button starts without displays. The person adds the ones connected now, or a set saved in another workspace, and can change them later. Saved positions then stay on displays that remain, and the others move to the new ones.
 
