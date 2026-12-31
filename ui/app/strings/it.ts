@@ -26,6 +26,8 @@ export const it: Strings = {
     ask: "Una notifica chiede prima di ripristinare. Le notifiche devono essere consentite in macOS.",
     off: "Collegare o scollegare i monitor non sposta nessuna finestra.",
   },
+  animate: "Mostra il movimento delle finestre",
+  animateHint: "Quando colleghi dei monitor, le icone delle app volano dove andranno le loro finestre.",
   placing: "Sposta le finestre quando si apre un’app",
   placingHint: "Anche le finestre delle app che apri in seguito vanno nella posizione salvata.",
   shortcut: "Abbreviazione per ripristinare le finestre",

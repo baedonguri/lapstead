@@ -19,6 +19,7 @@ export function SettingsDialog({ screen, open, onClose, onWelcome }: SettingsDia
   const { t, desk, state, settings } = screen;
   const login = useLogin(desk, open);
   const update = useUpdate(screen, open);
+  const canAnimate = desk.system === "macos"; // Nothing draws the scene on Windows yet.
   return (
     <Modal open={open} title={t.settings} close={t.close} onClose={onClose}>
       <Setting label={t.language}>
@@ -54,6 +55,11 @@ export function SettingsDialog({ screen, open, onClose, onWelcome }: SettingsDia
           ]}
         />
       </Setting>
+      {settings.arrivals === "on" && canAnimate && (
+        <Setting label={t.animate} hint={t.animateHint}>
+          <Toggle label={t.animate} on={settings.animate} onChange={settings.setAnimate} />
+        </Setting>
+      )}
       <Setting label={t.placing} hint={t.placingHint}>
         <Toggle label={t.placing} on={settings.placing} onChange={settings.setPlacing} />
       </Setting>

@@ -25,6 +25,8 @@ export const de: Strings = {
     ask: "Eine Mitteilung fragt vor dem Wiederherstellen. Mitteilungen müssen in macOS erlaubt sein.",
     off: "Beim Verbinden oder Trennen von Displays werden keine Fenster bewegt.",
   },
+  animate: "Fensterbewegung zeigen",
+  animateHint: "Wenn du Displays anschließt, fliegen die App-Symbole dorthin, wo ihre Fenster hinkommen.",
   placing: "Fenster beim Öffnen einer App bewegen",
   placingHint: "Auch Fenster von Apps, die du später öffnest, kommen an ihre gesicherte Position.",
   shortcut: "Kurzbefehl zum Wiederherstellen",

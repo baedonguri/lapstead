@@ -33,6 +33,7 @@ function oldChoices(): Settings | null {
   if (auto === null && placing === null) return null;
   return {
     auto: auto === "ask" || auto === "off" ? auto : "on",
+    animate: true,
     place: placing !== "off",
     shortcut: null,
     updates: false,
@@ -60,7 +61,13 @@ export function useSettings(desk: Desk, { state, run }: ReturnType<typeof useDes
     });
   }, [desk, run]);
   // Nothing is shown before the first state, so this default is never seen.
-  const chosen: Settings = state?.settings ?? { auto: "on", place: true, shortcut: null, updates: false };
+  const chosen: Settings = state?.settings ?? {
+    auto: "on",
+    animate: true,
+    place: true,
+    shortcut: null,
+    updates: false,
+  };
   const choose = (next: Partial<Settings>) => {
     const request = desk.ask({ type: "setSettings", settings: { ...chosen, ...next } });
     void run(request);
@@ -92,6 +99,8 @@ export function useSettings(desk: Desk, { state, run }: ReturnType<typeof useDes
     ready,
     arrivals: chosen.auto,
     setArrivals: (auto: string) => void choose({ auto: auto as Settings["auto"] }),
+    animate: chosen.animate,
+    setAnimate: (animate: boolean) => void choose({ animate }),
     placing: chosen.place,
     setPlacing: (place: boolean) => void choose({ place }),
     shortcut: chosen.shortcut,

@@ -30,7 +30,9 @@ pub use platform::WindowsPlatform;
 
 use apps::RunningApp;
 use com::Apartment;
-use lapstead_core::{Desktop, Display, Error, Rect, Scan, Shortcut, Sound, Wallpaper, Window, WindowId, WindowMark};
+use lapstead_core::{
+    Desktop, Display, Error, Rect, Scan, Scene, Shortcut, Sound, Wallpaper, Window, WindowId, WindowMark,
+};
 use shortcut::Registered;
 use sound::Outputs;
 use std::collections::HashSet;
@@ -139,6 +141,11 @@ impl Desktop for WindowsDesktop {
         }
         known.handle.set_frame(&to).ok_or(Error::MoveRefused)
     }
+
+    /// Not drawn on Windows yet. Returning at once lets the windows move right away.
+    fn play_scene(&mut self, _: &Scene) {}
+
+    fn end_scene(&mut self) {}
 
     fn open_app(&mut self, bundle_id: &str) -> Result<(), Error> {
         apps::open(bundle_id)

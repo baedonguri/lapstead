@@ -62,7 +62,8 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     pub fn fall_asleep(&mut self) -> bool {
         self.refresh();
         let monitors = self.sight.monitors().to_vec();
-        if !self.session.settled.as_ref().is_some_and(|settled| same_setup(settled, &monitors)) {
+        let is_settled = self.session.settled.as_ref().is_some_and(|settled| same_setup(settled, &monitors));
+        if !is_settled || self.session.was_interrupted {
             return false; // A display is gone already, and macOS has moved its windows.
         }
         let older = self.session.slept.take().filter(|slept| !self.was_touched(slept));
@@ -108,7 +109,8 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     /// Answers whether others had settled meanwhile.
     pub fn settle_after_sleep(&mut self) -> bool {
         let before = self.session.settled.replace(self.sight.monitors().to_vec());
-        let was_away = !before.is_some_and(|before| same_setup(&before, self.sight.monitors()));
+        let was_interrupted = std::mem::take(&mut self.session.was_interrupted);
+        let was_away = was_interrupted || !before.is_some_and(|before| same_setup(&before, self.sight.monitors()));
         if was_away {
             self.session.active = self.session.slept.as_ref().and_then(|slept| slept.active.clone());
         }

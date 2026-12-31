@@ -26,6 +26,8 @@ export const fr: Strings = {
     ask: "Une notification demande avant de restaurer. Les notifications doivent être autorisées dans macOS.",
     off: "Connecter ou déconnecter un écran ne déplace aucune fenêtre.",
   },
+  animate: "Montrer le déplacement des fenêtres",
+  animateHint: "Quand vous connectez des écrans, les icônes des apps volent jusqu’à la place de leurs fenêtres.",
   placing: "Déplacer les fenêtres à l’ouverture d’une app",
   placingHint: "Les fenêtres des apps ouvertes plus tard vont aussi à leur position enregistrée.",
   shortcut: "Raccourci pour restaurer les fenêtres",

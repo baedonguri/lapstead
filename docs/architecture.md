@@ -27,7 +27,7 @@ Inside `ui/app`, `App.tsx` puts the parts of the window together. `useScreen.ts`
 
 ## Decisions
 
-Why the code is divided this way is written down one decision at a time in [docs/decisions](decisions/README.md): the rules know nothing about the system, one thread owns all data, the screen gets the whole state, an error is a code, positions are shares of a display, the file is written first, time is a value for the rules about waiting, every id has its type, the app is four parts behind one door, a system is one trait, a request is a value, the app keeps what it acts on, a part of the screen names what it uses, a window is known by its mark, the rules hold the shortcut, an update is the same app to macOS, a wallpaper is a path, and Windows is told in the words of the rules.
+Why the code is divided this way is written down one decision at a time in [docs/decisions](decisions/README.md): the rules know nothing about the system, one thread owns all data, the screen gets the whole state, an error is a code, positions are shares of a display, the file is written first, time is a value for the rules about waiting, every id has its type, the app is four parts behind one door, a system is one trait, a request is a value, the app keeps what it acts on, a part of the screen names what it uses, a window is known by its mark, the rules hold the shortcut, an update is the same app to macOS, a wallpaper is a path, a scene covers the move, and Windows is told in the words of the rules.
 
 ## Behavior
 
@@ -35,6 +35,7 @@ What the app does in the cases that are easy to get wrong, and why.
 
 - **A pinned window is found again in four steps:** the window seen last, also before a restart of Lapstead ([why](decisions/0014-a-window-is-known-by-its-mark.md)), then the exact title, then the same title with another count of unread messages in front, as in "(3) Inbox", then the closest window of the same app. The third one counts only when it fits a single window and a single saved position. The last one is a guess. It is shown as such, and nothing may move it without being asked. One exception: when an app has just started, its only window belongs in its only saved position.
 - **Displays are given three seconds to settle.** They come up one by one, and macOS moves windows itself meanwhile. Only a different set of displays counts as an arrival. Closing the window keeps the app running, since it can't notice displays otherwise. Being opened at login counts as an arrival too.
+- **Connecting displays shows where the windows go** ([why](decisions/0019-a-scene-covers-the-move.md)). One after the other, the icons of their apps fly to the saved positions and open there, and the windows move there unseen. This happens only when the app restores by itself, and a setting turns it off.
 - **After sleep, windows go back to where they were before it,** not to their saved positions, so a window moved by hand stays where it was put. macOS mixes them up while displays are dark, also those without a saved position. The places are remembered when the first display goes to sleep, but only of windows on the desktop in view, because the app doesn't see the others. Once all displays from before are back, each window is put back once. Apps that don't answer yet get 35 more seconds, and more time after the screen is unlocked. If the displays aren't back two minutes after waking up or unlocking, connecting them later is an arrival. A restore the person asks for, or any other change to windows in the app, ends all this.
 - **Windows of an app that starts are looked for six times in 20 seconds,** because they appear late, and each is placed once, so nobody has to fight for a window. macOS says when an app starts; nothing is watched in between.
 - **A window that a restore could not reach goes to its place once it shows up** ([why](decisions/0017-late-windows-go-once-they-show.md)). It may be on another desktop, minimized, hidden, or of an app that did not answer. Lapstead looks again after 5, 10 and 20 seconds, and when another desktop or app comes to the front or the screen is unlocked. A window that was in view all along is not touched, and neither is one that may have been opened more than ten minutes after the restore. Other displays, another restore or the undo of this one end the wait.
@@ -54,7 +55,7 @@ What the app does in the cases that are easy to get wrong, and why.
 
 ## Windows
 
-There is a first version for Windows 10 (1809 or later) and 11, which is not released yet. `crates/windows` does there what `crates/mac` does on a Mac, and [decision 19](decisions/0019-windows-in-the-words-of-the-rules.md) says how it fits Windows to the rules. A few things are different by design:
+There is a first version for Windows 10 (1809 or later) and 11, which is not released yet. `crates/windows` does there what `crates/mac` does on a Mac, and [decision 20](decisions/0020-windows-in-the-words-of-the-rules.md) says how it fits Windows to the rules. A few things are different by design:
 
 - **No access is asked for.** Windows lets every app move the windows of others, so the first start and the settings leave that out.
 - **What the system reports comes to a window nobody sees,** on a thread of its own (`listener.rs`): displays, sleep, the lock screen, windows that open or come to the front, and a second start of the app, which only shows the first one. Only sound outputs report on their own.
@@ -62,6 +63,7 @@ There is a first version for Windows 10 (1809 or later) and 11, which is not rel
 - **A shortcut goes by the letter it types,** not by the place of the key, because that is how Windows names keys.
 - **The sound output is chosen in a way that is not official** (`sound.rs`), because Windows has no other for all apps. If a later version drops it, the app says that the output couldn't be changed. Calls keep their own device. Every output can be muted, also the speakers of a monitor.
 - **How a wallpaper covers a display counts for all displays,** so choosing one lets the others fill theirs, too. Undo brings back both.
+- **There is no scene yet when displays are connected.** Windows go to their places at once, and the settings leave that choice out.
 - **Layouts and settings are in `%LOCALAPPDATA%`,** in a folder with the identifier of the app.
 
 ## Another system

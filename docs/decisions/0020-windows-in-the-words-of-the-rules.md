@@ -1,4 +1,4 @@
-# 19. Windows in the words of the rules
+# 20. Windows in the words of the rules
 
 ## Situation
 

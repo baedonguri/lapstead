@@ -307,6 +307,7 @@ test("choices an older version kept in the screen are handed to the app once, be
   await act(async () => {});
   expect((await desk.ask({ type: "getState" })).state.settings).toEqual({
     auto: "ask",
+    animate: true,
     place: false,
     shortcut: null,
     updates: false,

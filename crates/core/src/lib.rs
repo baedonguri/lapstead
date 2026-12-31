@@ -22,6 +22,7 @@ mod pinning;
 mod platform;
 mod request;
 mod restoring;
+mod scene;
 mod session;
 mod settings;
 mod shortcut;
@@ -43,6 +44,7 @@ pub use monitors::{Display, Monitor, Origins};
 pub use platform::{Notice, Platform, Signal, Topic};
 pub use request::{Answer, Request};
 pub use restoring::Restored;
+pub use scene::{Flight, Scene};
 pub use settings::{Settings, SettingsStore};
 pub use shortcut::Shortcut;
 pub use sleep::{Power, PutBack};
@@ -86,6 +88,11 @@ pub trait Desktop {
     fn scan(&mut self) -> Scan;
     /// Moves and resizes a window, then returns the frame it really ended up with.
     fn move_window(&mut self, id: WindowId, to: Rect) -> Result<Rect, Error>;
+    /// Shows the scene over everything else, and returns once it covers the places of the windows, or at once for a
+    /// person who asked the system for less motion. The mouse and the keyboard work as always meanwhile.
+    fn play_scene(&mut self, scene: &Scene);
+    /// Uncovers the places again. Returns at once.
+    fn end_scene(&mut self);
     /// Starts an app without bringing it to the front.
     fn open_app(&mut self, bundle_id: &str) -> Result<(), Error>;
     /// Reports [`Signal::ShortcutPressed`] for these keys from now on, whichever app is in front, and no
