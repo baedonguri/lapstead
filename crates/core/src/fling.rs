@@ -38,13 +38,13 @@ impl Path {
     }
 
     /// The display a window was thrown to that was dragged from `start`. It is the next one in that direction. When
-    /// the mouse has already reached another one, it is that one, unless the throw goes back to where the drag began.
+    /// the mouse has already reached another one, it is that one, unless the throw goes right back to where the drag began.
     pub fn target<'a>(&self, start: &Monitor, monitors: &'a [Monitor]) -> Option<&'a Monitor> {
         let speed = self.throw()?;
         let (_, mouse) = *self.0.back()?;
         let others = || monitors.iter().filter(|m| m.key != start.key);
         if let Some(reached) = others().find(|m| m.frame.contains(mouse)) {
-            let back = monitors.iter().find(|m| m.key == start.key && angle(mouse, speed, &m.frame) <= MISS);
+            let back = monitors.iter().find(|m| m.key == start.key && angle(mouse, speed, &m.frame) <= 0.);
             return back.or(Some(reached));
         }
         let ways = others().map(|m| (angle(mouse, speed, &m.frame), m)).filter(|(angle, _)| *angle <= MISS);
