@@ -29,6 +29,7 @@ A decision is never rewritten. When one no longer holds, a new record says so an
 | 22  | [Unfolded windows are the real ones](0022-unfolded-windows-are-real.md)            |
 | 23  | [The window server tells of a drag](0023-the-window-server-tells-of-a-drag.md)     |
 | 24  | [A desk travels in its link](0024-a-desk-travels-in-its-link.md)                   |
+| 25  | [A link only shows a desk](0025-a-link-only-shows-a-desk.md)                       |
 | 26  | [The small displays are a panel](0026-the-small-displays-are-a-panel.md)           |
 
 To add one, copy the three headings of any record and take the next number.

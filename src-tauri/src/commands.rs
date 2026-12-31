@@ -2,6 +2,7 @@
 //! whole new state, and a few about the app itself and the system.
 
 use crate::arrivals::Arrivals;
+use crate::opened::OpenedLink;
 use crate::peek;
 use crate::system::Host;
 use crate::tray::{self, Words};
@@ -22,6 +23,8 @@ pub struct Reply {
 pub async fn ask(app: AppHandle, worker: State<'_, Worker>, request: Request) -> Result<Reply, Error> {
     #[cfg(feature = "measure")]
     let first = request == Request::GetState;
+    #[cfg(feature = "measure")]
+    let is_link = matches!(request, Request::ReadDesk { .. });
     let reply = worker.call(|app| app.handle(request).map(|value| Reply { state: app.state(), value })).await?;
     #[cfg(feature = "measure")]
     if first {
@@ -30,6 +33,10 @@ pub async fn ask(app: AppHandle, worker: State<'_, Worker>, request: Request) ->
     if let Ok(reply) = &reply {
         // Without this window the app only lacks the small displays.
         let _ = peek::prepare(&app, &reply.state.settings);
+    }
+    #[cfg(feature = "measure")]
+    if is_link && reply.is_ok() {
+        crate::measure::mark("link_to_desk");
     }
     reply
 }
@@ -74,6 +81,11 @@ pub async fn copy_picture(request: ipc::Request<'_>) -> Result<(), Error> {
 }
 
 #[tauri::command]
+pub async fn copy_text(text: String) -> Result<(), Error> {
+    Host.copy_text(&text)
+}
+
+#[tauri::command]
 pub async fn save_picture(request: ipc::Request<'_>) -> Result<(), Error> {
     let png = png_of(&request)?.to_vec();
     in_background(move || Host.save_picture(&png)).await
@@ -84,6 +96,12 @@ fn png_of<'a>(request: &'a ipc::Request<'_>) -> Result<&'a [u8], Error> {
         InvokeBody::Raw(png) => Ok(png),
         InvokeBody::Json(_) => Err(Error::PictureFailed),
     }
+}
+
+/// The link the app was opened with. Only the first to ask gets it.
+#[tauri::command]
+pub fn take_link(opened: State<'_, OpenedLink>) -> Option<String> {
+    opened.take()
 }
 
 #[tauri::command]

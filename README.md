@@ -31,6 +31,7 @@ macOS scatters your windows when you connect or disconnect a display. Lapstead k
 - **All displays in small:** hold a shortcut to see them in the middle of your screen, and drag a window there to move the real one
 - **Your displays on the laptop:** on the road, another shortcut shows the windows of each external display on the laptop, one display after the other
 - **Image to share:** right-click a workspace for an image of its displays with nothing but app icons on them. Whoever drops it on their Lapstead gets the same workspace, fitted to their displays
+- **Link to share:** the same desk as a link. It opens in 3D in the browser, and in Lapstead with one more click
 - **Undo:** for windows, displays and saved positions
 - **Updates:** installed from the settings with one click
 - **Nine languages:** English, Deutsch, Español, Français, Italiano, 日本語, 한국어, 简体中文, 繁體中文

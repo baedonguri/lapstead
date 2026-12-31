@@ -88,12 +88,15 @@ export function monitor([w, h], hue) {
   s.position.z = 0.135;
   g.add(s);
   g.screen = s;
-  g.stand = (height) => {
+  /** Without a foot it hangs on the stand of the one below. */
+  g.stand = (height, hasFoot) => {
     const neck = mesh(slab(1.15, height + 0.9, 0.16, 0.05, 0.04), paint(hue.pale), 0, -h / 2 - height / 2 + 0.35, -0.5);
     neck.rotation.x = 0.1;
+    g.add(neck);
+    if (!hasFoot) return;
     const foot = mesh(slab(2.2, 1.8, 0.12, 0.16, 0.04), paint(hue.pale), 0, -h / 2 - height + 0.02, -0.1);
     foot.rotation.x = -Math.PI / 2;
-    g.add(neck, foot);
+    g.add(foot);
   };
   return g;
 }
@@ -141,7 +144,7 @@ export function mouse(hue) {
   m.scale.set(0.58, 0.3, 0.92);
   return new T.Group().add(m);
 }
-export function mug(color) {
+export function mug(hue) {
   const g = new T.Group(),
     p = [
       [0, 0],
@@ -152,7 +155,7 @@ export function mug(color) {
       [0.35, 0.1],
       [0, 0.1],
     ].map(([x, y]) => new T.Vector2(x, y));
-  const m = paint(color, { side: T.DoubleSide });
+  const m = paint(hue.mug ?? "#ffffff", { side: T.DoubleSide });
   const handle = mesh(new T.TorusGeometry(0.23, 0.055, 12, 30, Math.PI * 1.1), m, 0.4, 0.46, 0);
   handle.rotation.z = -Math.PI * 0.55;
   const coffee = mesh(
@@ -167,10 +170,11 @@ export function mug(color) {
   return g;
 }
 /** What everything stands on. Matt, so it keeps its hue. */
-export const plinth = (w, d, h, color, r = 0.45) => {
+export const plinth = (hue, w, d, r = 0.45) => {
+  const h = 1.3;
   const m = mesh(
     slab(w, d, h, r, 0.09, r > 1 ? 72 : 10),
-    paint(color, { roughness: 0.95, clearcoat: 0, specularIntensity: 0.25, envMapIntensity: 0.8 }),
+    paint(hue.body, { roughness: 0.95, clearcoat: 0, specularIntensity: 0.25, envMapIntensity: 0.8 }),
     0,
     -h / 2,
     0,

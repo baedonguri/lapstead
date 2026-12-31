@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import type { AppState, DeskError } from "../bridge";
 import { fakeDesk } from "../bridge/fake";
 import { App } from "./App";
@@ -23,6 +23,8 @@ const context = new Proxy(
   },
 );
 
+// The app loads this dialog when it opens for the first time. A test shouldn't wait for that.
+beforeAll(() => import("./PictureDialog"));
 beforeEach(() => {
   written = [];
   drawnImages = 0;
@@ -196,4 +198,24 @@ test("a desk that doesn't fit into a code still has a picture", async () => {
   await click("Chrome");
   expect(screen.getByText(/too many windows for a QR code/)).toBeTruthy();
   expect(screen.getByRole("button", { name: "Copy image" })).toHaveProperty("disabled", false);
+});
+
+test("the link can be copied, also without a code in the picture, but not while it is an earlier one", async () => {
+  const desk = await open();
+  const { value } = await desk.ask({ type: "shareDesk", layout: "home", apps: [] });
+  const copy = vi.spyOn(desk, "copyText").mockResolvedValue();
+  await toggleCode();
+  await click("Copy link");
+  expect(copy).toHaveBeenCalledExactlyOnceWith(value);
+  expect(screen.getByRole("button", { name: "Copied" })).toBeTruthy();
+  vi.spyOn(desk, "ask").mockReturnValue(new Promise(() => {}));
+  await click("Chrome");
+  expect(screen.getByRole("button", { name: /Copy link|Copied/ })).toHaveProperty("disabled", true);
+});
+
+test("a desk that is too large for a link has none to copy", async () => {
+  const desk = await open();
+  vi.spyOn(desk, "ask").mockRejectedValue({ code: "deskTooLarge" } satisfies DeskError);
+  await click("Chrome");
+  expect(screen.getByRole("button", { name: "Copy link" })).toHaveProperty("disabled", true);
 });
