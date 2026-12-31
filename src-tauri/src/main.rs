@@ -9,7 +9,7 @@ mod system;
 mod tray;
 mod worker;
 
-use lapstead_core::{Action, Platform, Signal};
+use lapstead_core::{Action, Platform, Power, Signal};
 use lapstead_store::JsonStore;
 use system::Host;
 use tauri::plugin::{self, TauriPlugin};
@@ -54,7 +54,13 @@ fn main() {
                 let worker = handle.state::<Worker>();
                 match signal {
                     Signal::DisplaysChanged => worker.displays_changed(),
-                    Signal::Power(power) => worker.power(power),
+                    Signal::Power(power) => {
+                        // The keys may be let go behind the lock screen, where the system reports none.
+                        if matches!(power, Power::Sleeping | Power::Locked) {
+                            peek::hide(&handle);
+                        }
+                        worker.power(power);
+                    }
                     Signal::SoundChanged => worker.sound_changed(),
                     Signal::AppStarted(id) => worker.app_started(id),
                     Signal::WindowsShown => worker.windows_shown(),

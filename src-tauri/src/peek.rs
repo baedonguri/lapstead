@@ -11,7 +11,7 @@ const LABEL: &str = "peek";
 const TITLE: &str = "Lapstead displays";
 
 /// Loads the window ahead of the first press, which is too late to start with that. Without a shortcut there is none,
-/// since it takes as much memory as the main one. Call it whenever the settings may have changed, but not on the main
+/// since it takes about half the memory of the main one. Call it whenever the settings may have changed, but not on the main
 /// thread.
 pub fn prepare(app: &AppHandle, settings: &Settings) -> tauri::Result<()> {
     if !settings.shortcuts.contains_key(&Action::Peek) || app.get_webview_window(LABEL).is_some() {

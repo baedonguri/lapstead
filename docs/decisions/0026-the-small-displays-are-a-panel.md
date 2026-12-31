@@ -17,7 +17,7 @@ On macOS a click on a normal window brings its app to the front, and the windows
 
 ## What follows
 
-- Whoever sets this shortcut pays for a second web view in memory, also when they remove the shortcut, until the app starts again. Everyone else pays nothing.
+- Whoever sets this shortcut pays for a second web view in memory, about 25 MB, also when they remove the shortcut, until the app starts again. Everyone else pays nothing.
 - The panel has no title bar and never gets the keyboard, so nothing in it can be typed or reached with keys.
 - The content is moved out of a window that Tauri still owns. An update of Tauri may change what that window expects, so this is to be tried after one.
 - Since the keys are held during the drag, Option can't turn off snapping there as it does on the map.
