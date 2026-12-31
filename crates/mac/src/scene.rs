@@ -153,7 +153,7 @@ impl Show {
             let is_open = |time| number(f64::from(u8::from(time >= flight.lands())));
             let icons: Vec<_> = moments(scene).map(|time| flight.icon_at(time)).collect();
             Track {
-                image: icons::image_of(mtm, &flight.bundle_id, Flight::ICON),
+                image: icons::image_of(&flight.bundle_id, Flight::ICON),
                 places: icons.iter().map(|(center, _)| value(upwards(*center))).collect(),
                 sizes: icons.iter().map(|(_, size)| number(*size)).collect(),
                 center: upwards(flight.to.center()),
