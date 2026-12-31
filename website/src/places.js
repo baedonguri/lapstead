@@ -1,7 +1,7 @@
 /**
  * Three desks, one set of rules. Everything in a place is painted in its hue; only screens and windows are not.
  * 1 unit is 10 cm. `at` is [x, y, z] of a display and `turn` its angle. A window is [display, x, y, width, height]
- * in shares of that display. `mid` is the height the camera looks at, `plinth` the width, depth and corners of what
+ * in shares of that display. `above` is how far a display hangs above the one whose stand it shares. `mid` is the height the camera looks at, `plinth` the width, depth and corners of what
  * everything stands on, and `things` are the rest, by their name in desk.js.
  */
 import GLYPHS from "./glyphs.json" with { type: "json" };

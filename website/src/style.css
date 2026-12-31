@@ -335,6 +335,7 @@ html:not(.shared) #desk {
   font-size: clamp(32px, 3.6vw, 76px);
 }
 #desk #apps {
+  overflow-wrap: anywhere;
   font-size: 16px;
   opacity: 0.85;
 }
