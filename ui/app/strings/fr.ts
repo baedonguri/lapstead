@@ -34,6 +34,10 @@ export const fr: Strings = {
       label: "Raccourci pour restaurer les fenêtres",
       hint: "Fonctionne dans toutes les apps. Restaure l’espace de travail des écrans connectés.",
     },
+    unfold: {
+      label: "Raccourci pour voir un écran sur le portable",
+      hint: "Avec le portable seul, montre les fenêtres comme sur votre écran externe. Appuyez encore pour l’écran suivant ; à la fin, tout est comme avant.",
+    },
   },
   shortcutHow: "Maintenez au moins deux des touches ⌃ ⌥ ⇧ ⌘ et appuyez sur une lettre ou un chiffre. Échap annule.",
   shortcutSet: "Définir un raccourci",

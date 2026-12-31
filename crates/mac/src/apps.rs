@@ -28,6 +28,11 @@ pub fn open(bundle_id: &str) -> Result<(), Error> {
     })
 }
 
+/// The process of the app the person works in.
+pub fn front() -> Option<i32> {
+    run_on_main(|_| Some(NSWorkspace::sharedWorkspace().frontmostApplication()?.processIdentifier()))
+}
+
 /// Call it on the main thread. Calls back there with the bundle ID of every app with a Dock icon that starts.
 pub fn on_start(started: impl Fn(String) + 'static) {
     on_main();

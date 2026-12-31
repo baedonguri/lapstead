@@ -24,12 +24,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const click = (name: string) => act(async () => void fireEvent.click(screen.getByRole("button", { name })));
+/** The first one: every shortcut has the same buttons, and the one that restores the windows comes first. */
+const button = (name: string) => screen.getAllByRole("button", { name })[0]!;
+const click = (name: string) => act(async () => void fireEvent.click(button(name)));
 const press = (key: string, more = {}) =>
   act(async () => void fireEvent.keyDown(document.activeElement!, { key, ...more }));
 const R = { code: "KeyR", keyCode: 82, ctrlKey: true, altKey: true };
 const dialog = () => screen.getByRole("dialog", { name: "Settings" });
-const saved = async (desk: Desk) => (await desk.ask({ type: "getState" })).state.settings.shortcuts.restore;
+const all = async (desk: Desk) => (await desk.ask({ type: "getState" })).state.settings.shortcuts;
+const saved = async (desk: Desk) => (await all(desk)).restore;
 
 /** Opens the settings of an app whose Rust side is changed by `edit`. */
 async function openSettings(edit: (desk: Desk) => Partial<Desk> = () => ({})) {
@@ -50,14 +53,24 @@ test("the keys pressed next become the shortcut, until it is removed", async () 
   expect(await saved(desk)).toEqual({ key: "KeyR", label: "R", ctrl: true, alt: true, shift: false, meta: false });
   await click("Remove");
   expect(await saved(desk)).toBeUndefined();
-  expect(screen.getByRole("button", { name: "Set shortcut" })).toBeTruthy();
+  expect(button("Set shortcut")).toBeTruthy();
+});
+
+test("a shortcut for something else leaves the first one as it is", async () => {
+  const desk = await openSettings();
+  await click("Set shortcut");
+  await press("®", R);
+  await click("Set shortcut");
+  await press("¥", { ...R, code: "KeyY", keyCode: 89 });
+  const { restore, unfold } = await all(desk);
+  expect([restore?.label, unfold?.label]).toEqual(["R", "Y"]);
 });
 
 test("Escape ends the recording first, then closes the settings", async () => {
   const desk = await openSettings();
   await click("Set shortcut");
   await press("Escape");
-  expect(screen.getByRole("button", { name: "Set shortcut" })).toBeTruthy();
+  expect(button("Set shortcut")).toBeTruthy();
   await press("®", R);
   expect(await saved(desk)).toBeUndefined();
   await press("Escape");

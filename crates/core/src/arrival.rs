@@ -61,6 +61,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         self.session.active = None;
         self.session.late = None;
         self.session.awaited_sound = None;
+        self.session.unfolded = None;
         self.sight.read_wallpapers(); // The system may have changed them while the displays came up.
         if !self.sight.has_access() || auto == AutoRestore::Off {
             return Arrival::Nothing;

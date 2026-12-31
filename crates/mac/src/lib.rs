@@ -178,6 +178,20 @@ impl Desktop for Mac {
         result.map_err(|_| Error::MoveRefused)
     }
 
+    fn front_window(&mut self) -> Option<WindowId> {
+        let window = Element::app(apps::front()?).focused_window()?;
+        self.known.iter().find(|k| k.element.same_as(&window)).map(|k| k.id)
+    }
+
+    fn bring_forward(&mut self, windows: &[WindowId]) {
+        for id in windows {
+            let Some(known) = self.known.iter().find(|k| k.id == *id) else { continue };
+            // First the window among those of its app. An app that comes to the front only takes along that one.
+            known.element.raise();
+            Element::app(known.pid).set_frontmost();
+        }
+    }
+
     fn play_scene(&mut self, scene: &Scene) {
         scene::play(scene);
     }

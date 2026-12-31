@@ -64,6 +64,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         self.update_drafts();
         self.sight.learn(self.library.layouts().iter().chain(&self.drafts), self.library.marks());
         self.library.remember(&self.sight.marks());
+        self.remember_desk();
     }
 
     /// From now on these pins stand for these windows, whatever their titles become.
@@ -278,6 +279,9 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
                 self.history.put_back(step);
                 return Err(e);
             }
+        }
+        if self.session.unfolded.as_ref().is_some_and(|unfolded| unfolded.change == step.id) {
+            self.session.unfolded = None;
         }
         let before = self.last_change();
         match &mut self.session.late {

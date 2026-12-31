@@ -44,6 +44,8 @@ pub struct World {
     /// The picture on each display, by its model.
     pub wallpapers: HashMap<u32, Wallpaper>,
     pub wallpaper_reads: u32,
+    /// The windows from the back to the front, as far as they were brought forward.
+    pub stack: Vec<WindowId>,
     pub scenes: Vec<Scene>,
     /// The last scene still covers the desktop.
     pub is_covered: bool,
@@ -99,6 +101,14 @@ impl Desktop for Fake {
         let win = w.windows.iter_mut().find(|x| x.id == id).ok_or(Error::WindowClosed)?;
         win.frame = Rect { w: to.w.max(min), ..to };
         Ok(win.frame)
+    }
+    fn front_window(&mut self) -> Option<WindowId> {
+        self.0.borrow().stack.last().copied()
+    }
+    fn bring_forward(&mut self, windows: &[WindowId]) {
+        let mut w = self.0.borrow_mut();
+        w.stack.retain(|id| !windows.contains(id));
+        w.stack.extend(windows);
     }
     fn play_scene(&mut self, scene: &Scene) {
         let mut w = self.0.borrow_mut();

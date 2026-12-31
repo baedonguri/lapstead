@@ -33,6 +33,10 @@ export const de: Strings = {
       label: "Kurzbefehl zum Wiederherstellen",
       hint: "Funktioniert in jeder App. Stellt den Arbeitsbereich für die verbundenen Displays wieder her.",
     },
+    unfold: {
+      label: "Kurzbefehl, um ein Display auf dem Laptop zu sehen",
+      hint: "Zeigt die Fenster, wenn nur der Laptop da ist, so wie auf deinem externen Display. Nochmal drücken wechselt zum nächsten, am Ende ist alles wie vorher.",
+    },
   },
   shortcutHow: "Halte mindestens zwei der Tasten ⌃ ⌥ ⇧ ⌘ und drücke einen Buchstaben oder eine Zahl. Esc bricht ab.",
   shortcutSet: "Kurzbefehl festlegen",

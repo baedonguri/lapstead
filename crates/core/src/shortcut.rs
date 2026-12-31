@@ -11,6 +11,8 @@ use std::collections::{BTreeMap, BTreeSet};
 pub enum Action {
     /// Restores the layout for the connected displays.
     Restore,
+    /// Shows the windows of an external display on that of the laptop, see [`App::unfold`].
+    Unfold,
 }
 
 /// The shortcuts a person has set. An action without one is not in here.

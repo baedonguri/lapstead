@@ -127,6 +127,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         }
         self.session.active = Some(l.id.clone());
         self.session.late = None;
+        self.session.unfolded = None;
         let mut late = vec![];
         let replaced = self.change_surroundings(&l, &mut out);
         let started_with = self.sight.monitors().to_vec();

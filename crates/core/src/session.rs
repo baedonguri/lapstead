@@ -3,6 +3,7 @@
 use crate::late::Late;
 use crate::sleep::Slept;
 use crate::surroundings::Awaited;
+use crate::unfolding::Unfolded;
 use crate::{Action, LayoutId, Monitor, Rect, Version, WindowId};
 use std::collections::{BTreeSet, HashMap, HashSet};
 
@@ -14,6 +15,9 @@ pub(crate) struct Session {
     pub was_interrupted: bool,
     /// The layout restored last on these displays.
     pub active: Option<LayoutId>,
+    /// The layout with external displays that was in use last.
+    pub last_desk: Option<LayoutId>,
+    pub unfolded: Option<Unfolded>,
     /// Apps that just started, by bundle ID, each with the windows already put in place.
     pub starting: HashMap<String, Vec<WindowId>>,
     pub awaited_sound: Option<Awaited>,
