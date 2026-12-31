@@ -113,3 +113,14 @@ test("without access there is nothing to save, so that step is left out", async 
   await click("Back");
   expect(title()).toBe("Allow Lapstead to move windows");
 });
+
+test("on Windows nobody is asked for access", async () => {
+  localStorage.setItem("language", "en");
+  await start("empty&windows");
+  await click("Continue");
+  expect(title()).toBe("Save once, and windows come back");
+  await click("Continue");
+  expect(title()).toBe("Save your windows as they are now?");
+  await click("Back");
+  expect(title()).toBe("Save once, and windows come back");
+});

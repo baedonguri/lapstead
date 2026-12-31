@@ -34,3 +34,11 @@ test("the scene can be turned off, and is no question while nothing is restored 
   await act(async () => void fireEvent.click(screen.getByRole("radio", { name: "Ask" })));
   expect(animate()).toBeNull();
 });
+
+test("Windows has no scene to turn off", async () => {
+  render(<App desk={fakeDesk(new URLSearchParams("windows"))} />);
+  await act(async () => {});
+  await act(async () => void fireEvent.click(screen.getByRole("button", { name: /^Settings/ })));
+  expect(screen.getByRole("radio", { name: "Ask" })).toBeTruthy();
+  expect(screen.queryByRole("switch", { name: "Animate windows" })).toBeNull();
+});

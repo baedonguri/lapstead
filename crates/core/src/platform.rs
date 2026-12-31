@@ -38,12 +38,18 @@ pub enum Signal {
     NoticePressed(Option<String>),
     /// The keys of [`Desktop::listen_for`] were pressed.
     ShortcutPressed,
+    /// The person started the app while it was running.
+    StartedAgain,
 }
 
 /// One system Lapstead runs on. A crate next to `crates/mac` implements it for another one, and
 /// the compiler then lists everything that is missing.
 pub trait Platform: Send + Sync + 'static {
     type Desktop: Desktop;
+
+    /// Call it before anything else. When another copy of the app runs already, this one has to end, and the other
+    /// one gets [`Signal::StartedAgain`].
+    fn is_only_one(&self) -> bool;
 
     /// Call it on the thread that will use the desktop: its windows may be bound to that thread.
     fn desktop(&self) -> Self::Desktop;

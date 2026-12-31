@@ -29,8 +29,8 @@ const click = (name: string | RegExp) => act(async () => void fireEvent.click(bu
 const settings = () => screen.getByRole("dialog", { name: "Settings" }).textContent;
 
 /** An app with version 0.2.0 and its settings open. Each request waits until the test answers it. */
-async function openSettings() {
-  const desk = fakeDesk(new URLSearchParams());
+async function openSettings(options = "") {
+  const desk = fakeDesk(new URLSearchParams(options));
   const state = async (update: Version | null): Promise<Reply> => {
     const reply = await desk.ask({ type: "getState" });
     return { ...reply, state: { ...reply.state, update } };
@@ -115,4 +115,13 @@ test("the app only looks by itself once that is turned on", async () => {
   expect(await chosen()).toBe(false);
   await act(async () => void fireEvent.click(screen.getByRole("switch", { name: "Check for updates automatically" })));
   expect(await chosen()).toBe(true);
+});
+
+test("on Windows a newer version is downloaded from its page", async () => {
+  const { found, openDownloadPage } = await openSettings("windows");
+  await click("Check now");
+  await found("0.10.0");
+  expect(button("Install and restart")).toBeNull();
+  await click("Open download page");
+  expect(openDownloadPage).toHaveBeenCalledOnce();
 });

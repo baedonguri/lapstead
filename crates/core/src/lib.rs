@@ -1,4 +1,4 @@
-//! The rules of Lapstead. Knows nothing about Tauri, macOS or files:
+//! The rules of Lapstead. Knows nothing about Tauri, macOS, Windows or files:
 //! the outside world comes in through the [`Desktop`], [`LayoutStore`], [`SettingsStore`] and [`Platform`] traits.
 
 #![forbid(unsafe_code)]
@@ -60,6 +60,7 @@ pub struct Window {
     pub id: WindowId,
     /// `None` when the system has none for it.
     pub mark: Option<WindowMark>,
+    /// The ID of its app. macOS calls it that; on Windows it can be a path.
     pub bundle_id: String,
     pub app: String,
     pub title: String,
@@ -76,8 +77,8 @@ pub struct Scan {
     pub running: Vec<String>,
 }
 
-/// The Mac as this crate needs it: its displays with their wallpaper, the windows on them, the sound, and the keys
-/// that restore all that.
+/// The computer as this crate needs it: its displays with their wallpaper, the windows on them, the sound, and the
+/// keys that restore all that.
 pub trait Desktop {
     fn has_access(&self) -> bool;
     fn displays(&mut self) -> Vec<Display>;

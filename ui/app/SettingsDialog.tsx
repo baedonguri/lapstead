@@ -19,6 +19,7 @@ export function SettingsDialog({ screen, open, onClose, onWelcome }: SettingsDia
   const { t, desk, state, settings } = screen;
   const login = useLogin(desk, open);
   const update = useUpdate(screen, open);
+  const canAnimate = desk.system === "macos"; // Nothing draws the scene on Windows yet.
   return (
     <Modal open={open} title={t.settings} close={t.close} onClose={onClose}>
       <Setting label={t.language}>
@@ -54,7 +55,7 @@ export function SettingsDialog({ screen, open, onClose, onWelcome }: SettingsDia
           ]}
         />
       </Setting>
-      {settings.arrivals === "on" && (
+      {settings.arrivals === "on" && canAnimate && (
         <Setting label={t.animate} hint={t.animateHint}>
           <Toggle label={t.animate} on={settings.animate} onChange={settings.setAnimate} />
         </Setting>
@@ -79,9 +80,11 @@ export function SettingsDialog({ screen, open, onClose, onWelcome }: SettingsDia
       <Setting label={t.showUnpinned} hint={t.showUnpinnedHint}>
         <Toggle label={t.showUnpinned} on={settings.unpinned} onChange={settings.setUnpinned} />
       </Setting>
-      <Setting label={t.access} hint={state.hasAccess ? t.accessOn : t.accessOff}>
-        <Button onClick={() => void desk.openAccessSettings()}>{t.openSettings}</Button>
-      </Setting>
+      {desk.system === "macos" && (
+        <Setting label={t.access} hint={state.hasAccess ? t.accessOn : t.accessOff}>
+          <Button onClick={() => void desk.openAccessSettings()}>{t.openSettings}</Button>
+        </Setting>
+      )}
       <Setting label={t.welcome.again} hint={t.welcome.againHint}>
         <Button onClick={onWelcome}>{t.welcome.show}</Button>
       </Setting>

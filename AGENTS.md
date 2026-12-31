@@ -1,6 +1,6 @@
 # Working on Lapstead with a coding agent
 
-Lapstead saves where windows belong on every set of displays and puts them back. It is a macOS app in Rust and Tauri with an interface in React, and a website in `website`.
+Lapstead saves where windows belong on every set of displays and puts them back. It is a macOS app in Rust and Tauri with an interface in React, and a website in `website`. A version for Windows is in the making.
 
 This page is a short start for any agent. [CONTRIBUTING.md](CONTRIBUTING.md) has the rules in full and applies to people and agents alike. Read it before the first change.
 
@@ -17,7 +17,7 @@ This page is a short start for any agent. [CONTRIBUTING.md](CONTRIBUTING.md) has
 npm run check
 cargo fmt --all --check
 cargo test -p lapstead-core -p lapstead-store
-cargo clippy --workspace --all-targets -- -D warnings   # needs macOS
+cargo clippy --workspace --all-targets -- -D warnings   # needs macOS or Windows
 scripts/check-titles.sh origin/develop
 ```
 
@@ -30,7 +30,7 @@ Read [docs/architecture.md](docs/architecture.md) before a change to the structu
 - `crates/core` decides, with a test for every rule. The interface shows the result and decides nothing.
 - `ui/design` only knows looks, `ui/app` the state and the words, and `ui/bridge` talks to Rust.
 - `cargo test` writes `ui/bridge/types`. Never edit those files by hand, and commit them when they change.
-- A new text goes into every language in `ui/app/strings`.
+- A new text goes into every language in `ui/app/strings`, and into `windows.ts` there when it names macOS or its keys.
 - People's saved files must stay readable: a new shape of `layouts.json` needs a step that converts the old one.
 - Comments say why, in plain and full sentences.
 

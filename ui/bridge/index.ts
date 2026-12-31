@@ -1,6 +1,6 @@
 import type { Desk } from "./desk";
 
-export type { Arrivals, Desk, Reply } from "./desk";
+export type { Arrivals, Desk, Reply, System } from "./desk";
 export type { Request } from "./types/Request";
 export type { Settings } from "./types/Settings";
 export type { Shortcut } from "./types/Shortcut";

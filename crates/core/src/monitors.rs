@@ -10,9 +10,10 @@ pub struct Display {
     pub model: u32,
     pub serial: u32,
     pub builtin: bool,
+    /// Only the display of a laptop may have none. The screen has a word for it.
     pub name: String,
     pub frame: Rect,
-    /// `frame` without the menu bar and the Dock.
+    /// `frame` without the menu bar and the Dock, or without the taskbar.
     pub visible: Rect,
 }
 

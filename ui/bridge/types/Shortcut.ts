@@ -17,6 +17,6 @@ label: string, ctrl: boolean,
  */
 alt: boolean, shift: boolean, 
 /**
- * Command on a Mac.
+ * Command on a Mac, the Windows key on Windows.
  */
 meta: boolean, };

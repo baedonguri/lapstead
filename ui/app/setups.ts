@@ -1,4 +1,4 @@
-import type { LayoutView, MonitorView } from "../bridge";
+import type { AppState, LayoutView, MonitorView } from "../bridge";
 import { bounds } from "./geometry";
 import type { Strings } from "./strings";
 
@@ -13,6 +13,13 @@ export const keys = (monitors: MonitorView[]) =>
     .join();
 
 export const isExternal = (m: { key: string }) => m.key !== "builtin";
+
+/** Gives the display of the laptop a name where the system has none for it, as on Windows. */
+export function nameLaptop(state: AppState, name: string): AppState {
+  const named = (monitors: MonitorView[]) => monitors.map((m) => (isExternal(m) || m.name ? m : { ...m, name }));
+  const layouts = state.layouts.map((l) => ({ ...l, monitors: named(l.monitors) }));
+  return { ...state, monitors: named(state.monitors), layouts };
+}
 
 /** What tells one set of displays from another. The laptop's own is almost always there, so it only counts alone. */
 const namesOf = (monitors: MonitorView[]) =>

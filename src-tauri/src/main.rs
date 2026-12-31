@@ -1,5 +1,8 @@
 //! Starts the app and connects its parts: window, menu bar, notifications and the worker thread.
 
+// Without it Windows opens a console next to the app. Other systems ignore it.
+#![windows_subsystem = "windows"]
+
 mod arrivals;
 mod commands;
 #[cfg(feature = "measure")]
@@ -10,22 +13,22 @@ mod worker;
 
 use lapstead_core::{Platform, Signal};
 use lapstead_store::JsonStore;
-use system::Host;
+use system::{Host, OWN_PAGE};
 use tauri::plugin::{self, TauriPlugin};
-use tauri::{AppHandle, Emitter, Manager, RunEvent, Url, WindowEvent, Wry};
+use tauri::{AppHandle, Emitter, Manager, Url, WindowEvent, Wry};
 use worker::Worker;
 
 fn main() {
+    if !Host.is_only_one() {
+        return;
+    }
     #[cfg(feature = "measure")]
     measure::mark("launch_to_main");
     tauri::Builder::default()
         .plugin(stay())
         .setup(|app| {
-            // The development build has its own file, so trying things out never touches real layouts.
             #[cfg(not(feature = "measure"))]
-            let folder = if app.config().identifier.ends_with(".dev") { "lapstead-dev" } else { "lapstead" };
-            #[cfg(not(feature = "measure"))]
-            let file = app.path().home_dir()?.join(".config").join(folder).join("layouts.json");
+            let file = system::folder(app.handle())?.join("layouts.json");
             #[cfg(feature = "measure")]
             let file = measure::layouts_file();
             let at_login = Host.started_at_login();
@@ -64,6 +67,7 @@ fn main() {
                     }
                     Signal::NoticePressed(None) => show(&handle),
                     Signal::ShortcutPressed => worker.shortcut_pressed(),
+                    Signal::StartedAgain => show(&handle),
                 }
             });
             // At login it only waits for displays, so its window would be in the way.
@@ -109,7 +113,7 @@ fn main() {
         .build(tauri::generate_context!())
         .expect("Lapstead failed to start")
         .run(|app, event| {
-            if let RunEvent::Reopen { has_visible_windows: false, .. } = event {
+            if system::is_reopened(&event) {
                 show(app);
             }
         });
@@ -124,7 +128,8 @@ fn stay() -> TauriPlugin<Wry> {
 fn is_own_page(url: &Url) -> bool {
     let place = (url.scheme(), url.host_str(), url.port());
     // With `npx tauri dev` the page comes from Vite.
-    place == ("tauri", Some("localhost"), None) || (tauri::is_dev() && place == ("http", Some("localhost"), Some(5173)))
+    place == (OWN_PAGE.0, Some(OWN_PAGE.1), None)
+        || (tauri::is_dev() && place == ("http", Some("localhost"), Some(5173)))
 }
 
 fn show(app: &AppHandle) {
@@ -142,10 +147,10 @@ mod tests {
     #[test]
     fn only_the_own_page_opens() {
         let own = |url: &str| is_own_page(&url.parse().unwrap());
-        assert!(own("tauri://localhost") && own("tauri://localhost/index.html"));
-        for other in
-            ["https://example.com/?title=a", "http://localhost:1234", "tauri://example.com", "file:///a", "data:,a"]
-        {
+        let (scheme, host) = OWN_PAGE;
+        assert!(own(&format!("{scheme}://{host}")) && own(&format!("{scheme}://{host}/index.html")));
+        let elsewhere = format!("{scheme}://example.com");
+        for other in ["https://example.com/?title=a", "http://localhost:1234", &elsewhere, "file:///a", "data:,a"] {
             assert!(!own(other), "{other}");
         }
     }

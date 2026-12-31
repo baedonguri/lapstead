@@ -4,6 +4,7 @@ import type { Strings } from "./en";
 const s = (n: number, one: string, many = `${one}s`) => `${n} ${n < 2 ? one : many}`;
 
 export const fr: Strings = {
+  systemName: "macOS",
   settings: "Réglages",
   close: "Fermer",
   language: "Langue",
@@ -200,7 +201,7 @@ export const fr: Strings = {
   restore: "Restaurer",
   restoreCount: (n) => `Restaurer ${s(n, "fenêtre")}`,
   nothingToRestore: "Rien à restaurer",
-  layoutText(p, missing, arrival) {
+  layoutText(p, missing, arrival, system) {
     if (!p.monitors.length)
       return "Ces écrans sont connectés maintenant. Ajoutez-les pour enregistrer la place de vos fenêtres.";
     if (!p.pins.length && p.isDefault && !p.connected)
@@ -211,7 +212,7 @@ export const fr: Strings = {
       return `Ces positions viennent de ${p.borrowedFrom}, qui a des écrans similaires. Vos changements ici sont enregistrés à part.`;
     if (p.connected)
       return p.displaysMoved
-        ? "Les écrans sont disposés autrement dans macOS. La restauration changera cela aussi."
+        ? `Les écrans sont disposés autrement dans ${system}. La restauration changera cela aussi.`
         : "";
     const when = missing.length ? `Connectez ${missing.join(", ")}` : "Déconnectez les autres écrans";
     return {
@@ -322,10 +323,10 @@ export const fr: Strings = {
   },
   place: "Placer les fenêtres",
   arrange: "Disposer les écrans",
-  arrangeText: (connected) =>
+  arrangeText: (connected, system) =>
     connected
-      ? "Faites-les glisser comme sur votre bureau. macOS suit aussitôt."
-      : "Faites-les glisser comme sur votre bureau. macOS suivra à la restauration.",
+      ? `Faites-les glisser comme sur votre bureau. ${system} suit aussitôt.`
+      : `Faites-les glisser comme sur votre bureau. ${system} suivra à la restauration.`,
   displays: "Écrans",
   mainDisplay: "Écran principal",
 

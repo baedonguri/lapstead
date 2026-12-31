@@ -1,6 +1,7 @@
 import { AddButton, EmptyText, FixedRow, LayoutRow, Panel, PanelTitle, SettingsButton, Sortable } from "../design";
 import type { LayoutView } from "../bridge";
 import { appsOf, detailOf } from "./setups";
+import { commandSigns } from "./shortcut";
 import type { Basics, Shown, Workspaces } from "./useScreen";
 
 /** The left panel: the default layout, and below it the others in the order the person gave them. */
@@ -38,7 +39,11 @@ export function LayoutList({ screen, onSettings }: { screen: Basics & Shown & Wo
           />
         </>
       )}
-      <PanelTitle action={<AddButton label={`${t.newLayout} (⌘N)`} onClick={() => dialog.startNew()} />}>
+      <PanelTitle
+        action={
+          <AddButton label={`${t.newLayout} (${commandSigns("N", desk.system)})`} onClick={() => dialog.startNew()} />
+        }
+      >
         {t.layouts}
       </PanelTitle>
       {unsaved && (

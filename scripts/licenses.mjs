@@ -1,5 +1,5 @@
 // Prints the licenses of everything that ends up in the app, for the copy that is handed out with it.
-// Run `npm ci` first. scripts/build-release.sh puts the result into the app.
+// Run `npm ci` first, and name the targets the app is built for. The scripts that build it put the result into it.
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -40,7 +40,9 @@ for (const name of [...Object.keys(read(root).dependencies), "simple-icons"]) ad
 
 const cargo = (...args) => execFileSync("cargo", args, { encoding: "utf8", maxBuffer: 1 << 28 });
 const crates = JSON.parse(cargo("metadata", "--format-version", "1", "--locked")).packages;
-for (const target of ["aarch64-apple-darwin", "x86_64-apple-darwin"]) {
+const targets = process.argv.slice(2);
+if (!targets.length) throw new Error("Name at least one target, such as aarch64-apple-darwin.");
+for (const target of targets) {
   const used = cargo("tree", "-p", "lapstead", "-e", "normal", "--target", target, "--prefix", "none", "--locked");
   for (const line of new Set(used.split("\n").filter(Boolean))) {
     const [name, version] = line.split(" ");

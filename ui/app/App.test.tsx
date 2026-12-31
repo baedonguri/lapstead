@@ -315,3 +315,12 @@ test("choices an older version kept in the screen are handed to the app once, be
   expect(order.indexOf("adoptSettings")).toBeLessThan(order.indexOf("words"));
   expect([localStorage.getItem("arrivals"), localStorage.getItem("placing")]).toEqual([null, null]);
 });
+
+test("on Windows commands are given with the Ctrl key", async () => {
+  await start("windows");
+  const newWorkspace = () => screen.queryByRole("dialog", { name: "New workspace" });
+  await act(async () => void fireEvent.keyDown(document.body, { key: "n", metaKey: true }));
+  expect(newWorkspace()).toBeNull();
+  await act(async () => void fireEvent.keyDown(document.body, { key: "n", ctrlKey: true }));
+  expect(newWorkspace()).toBeTruthy();
+});
