@@ -69,7 +69,8 @@ fn only_a_request_that_may_move_something_looks_at_the_desktop_again() {
 fn settings_are_kept_and_an_older_choice_is_adopted_only_once() {
     let (w, mut app, _) = office();
     assert_eq!(app.state().settings, Settings::default(), "before any choice");
-    let old = request(json!({ "type": "adoptSettings", "settings": { "auto": "ask", "place": false } }));
+    let old =
+        request(json!({ "type": "adoptSettings", "settings": { "auto": "ask", "place": false, "shortcuts": {} } }));
     app.handle(old).unwrap();
     assert_eq!(
         w.borrow().settings,

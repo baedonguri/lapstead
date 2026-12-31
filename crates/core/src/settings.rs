@@ -16,8 +16,7 @@ pub struct Settings {
     /// Also put the windows of apps that start later in place.
     pub place: bool,
     /// What works from anywhere. Empty until the person picks one, since it is taken away from every
-    /// other app. Files of 0.1.0 don't have it.
-    #[serde(default)]
+    /// other app.
     pub shortcuts: Shortcuts,
     /// Look for a newer version once a day. Off until the person turns it on, since nothing else in the
     /// app uses the network by itself. Files of 0.1.0 don't have it.

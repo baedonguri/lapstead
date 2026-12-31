@@ -46,8 +46,12 @@ pub fn listen_for(shortcuts: &Shortcuts) -> BTreeSet<Action> {
         }
         let Ok(manager) = GlobalHotKeyManager::new() else { return shortcuts.into_keys().collect() };
         let mut registered = Registered { manager, actions: HashMap::new() };
-        let refused = shortcuts.iter().filter(|(action, shortcut)| registered.add(**action, shortcut).is_err());
-        let refused = refused.map(|(action, _)| *action).collect();
+        let mut refused = BTreeSet::new();
+        for (action, shortcut) in shortcuts {
+            if registered.add(action, &shortcut).is_err() {
+                refused.insert(action);
+            }
+        }
         REGISTERED.set(Some(registered));
         refused
     })

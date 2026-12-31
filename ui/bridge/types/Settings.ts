@@ -18,7 +18,7 @@ animate: boolean,
 place: boolean, 
 /**
  * What works from anywhere. Empty until the person picks one, since it is taken away from every
- * other app. Files of 0.1.0 don't have it.
+ * other app.
  */
 shortcuts: { [key in Action]?: Shortcut }, 
 /**
