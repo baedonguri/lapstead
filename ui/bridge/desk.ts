@@ -1,5 +1,6 @@
 import type { AppState } from "./types/AppState";
 import type { LayoutId } from "./types/LayoutId";
+import type { ReceivedDesk } from "./types/ReceivedDesk";
 import type { Request } from "./types/Request";
 import type { Restored } from "./types/Restored";
 
@@ -13,6 +14,10 @@ type Values = {
   /** How many windows refused to move. */
   setPinRects: number;
   restore: Restored;
+  /** A link. */
+  shareDesk: string;
+  readDesk: ReceivedDesk;
+  addDesk: LayoutId;
   fit: Restored;
 };
 /** Null for a request that is not named in `Values`. */

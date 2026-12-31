@@ -1525,6 +1525,9 @@ header:not(:has(.views)) {
   justify-content: flex-end;
   margin-top: 24px;
 }
+.dialog-end .aside {
+  margin-right: auto;
+}
 .confirm {
   display: grid;
   gap: 8px;
@@ -2005,7 +2008,7 @@ header:not(:has(.views)) {
   border-top: 0;
   min-height: 48px;
 }
-.picture-settings .setting:last-child {
+.picture-settings .setting:is(:nth-child(n + 3), :only-child) {
   grid-column: 1 / -1;
   border-top: 1px solid var(--gray-a4);
 }
@@ -2042,4 +2045,9 @@ header:not(:has(.views)) {
 }
 .app-picks button:focus-visible {
   outline: 2px solid var(--focus-8);
+}
+
+/* A file is held over the window and can be dropped. */
+.shell.receiving main {
+  box-shadow: inset 0 0 0 3px var(--accent-8);
 }

@@ -7,12 +7,14 @@ import { Header } from "./Header";
 import { LayoutDialogs } from "./LayoutDialogs";
 import { LayoutList } from "./LayoutList";
 import { PictureDialog } from "./PictureDialog";
+import { ReceivedDialog } from "./ReceivedDialog";
 import { SettingsDialog } from "./SettingsDialog";
 import { useStored } from "./store";
 import { errorText } from "./strings/errors";
 import { useDesk } from "./useDesk";
 import { IN_PICTURE, useIcons } from "./useIcons";
 import { useKeys } from "./useKeys";
+import { useReceived } from "./useReceived";
 import { useScreen, type Basics, type Placing, type Shown, type Workspaces } from "./useScreen";
 import { useSettings } from "./useSettings";
 import { useWelcome } from "./useWelcome";
@@ -51,14 +53,15 @@ function Main(props: MainProps) {
   const [pictured, setPictured] = useState<LayoutView | null>(null);
   const largeIcons = useIcons(desk, pictured?.pins.map((p) => p.bundleId) ?? [], IN_PICTURE);
   const openSettings = () => setSettingsOpen(true);
-  const inDialog =
-    !!welcome.step || settingsOpen || !!pictured || dialog.open || !!screen.toChange || !!screen.toDelete;
-  useKeys(screen, inDialog, openSettings);
-  const caption = <Status screen={screen} />;
+  const inOther = !!welcome.step || settingsOpen || !!pictured || dialog.open || !!screen.toChange || !!screen.toDelete;
+  const { received, isOver, readImage, close: closeReceived } = useReceived(screen, inOther);
+  useKeys(screen, inOther || !!received, openSettings);
+  const caption = <Status screen={screen} isOver={isOver} />;
 
   return (
     <Shell
       dark={props.settings.dark}
+      receiving={isOver}
       top={
         <TopBar
           leftLabel={t.layoutsPanel}
@@ -84,11 +87,12 @@ function Main(props: MainProps) {
         }}
       />
       <WelcomeSteps screen={screen} welcome={welcome} />
-      <LayoutDialogs screen={screen} />
+      <LayoutDialogs screen={screen} onImage={(file) => void readImage(file)} />
       {layout && <Header screen={screen} layout={layout} />}
       {pictured && (
         <PictureDialog screen={screen} layout={pictured} icons={largeIcons} onClose={() => setPictured(null)} />
       )}
+      {received && <ReceivedDialog screen={screen} received={received} onClose={closeReceived} />}
       {!state.hasAccess && !welcome.step && (
         <Banner text={t.needAccess}>
           <Button onClick={() => void desk.openAccessSettings()}>{t.openSettings}</Button>
@@ -125,16 +129,18 @@ function CarriedWindow({ screen: { drag, icons, items } }: { screen: Basics & Sh
 }
 
 /** The one line for results and hints. */
-function Status({ screen }: { screen: Basics & Shown & Workspaces }) {
+function Status({ screen, isOver }: { screen: Basics & Shown & Workspaces; isOver: boolean }) {
   const { t, layout, arranging, message, undo } = screen;
   return (
     <Caption
       text={!layout ? "" : arranging.on ? t.arrangeText(layout.connected) : textOf(screen, layout)}
       message={
-        message &&
-        ("error" in message
-          ? { text: errorText(t.errors, message.error), failed: true }
-          : { text: message.text, onUndo: message.undo ? undo : undefined })
+        isOver
+          ? { text: t.received.drop }
+          : message &&
+            ("error" in message
+              ? { text: errorText(t.errors, message.error), failed: true }
+              : { text: message.text, onUndo: message.undo ? undo : undefined })
       }
       undo={t.undo}
     />

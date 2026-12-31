@@ -245,7 +245,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     }
 }
 
-fn monitor_view(m: &Monitor) -> MonitorView {
+pub(crate) fn monitor_view(m: &Monitor) -> MonitorView {
     MonitorView { key: m.key.clone(), name: m.name.clone(), frame: m.frame, visible: m.visible }
 }
 

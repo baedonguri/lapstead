@@ -1,0 +1,4 @@
+# Links to desks and what they say: the displays with their frames, then the display, app and edges of every window.
+# The app and the website both read them in their tests. A line never changes, because people keep such links.
+https://baedonguri.github.io/lapstead/#desk=AQEBAAAAAAXoA9YBAgEAAADw8A -> laptop 0 0 1512 982, 0 com.apple.Safari 0 0 240 240
+https://baedonguri.github.io/lapstead/#desk=AQMB-hgBygXoA9YAAAAAAAoABaAACgD-cAWgCgAFJi8-NQATY29tLmV4YW1wbGUub3duLWFwcAYgAAB48CF4APDwQgAA8FBDAFDw8AQeKNLIAAAA7wE -> laptop -1512 458 1512 982, monitor 0 0 2560 1440, monitor 2560 -400 1440 2560, 1 com.google.Chrome 0 0 120 240, 1 dev.zed.Zed 120 0 240 240, 2 com.tinyspeck.slackmacgap 0 0 240 80, 2 com.googlecode.iterm2 0 80 240 240, 0 com.example.own-app 30 40 210 200, 0 com.google.Chrome 0 0 239 1

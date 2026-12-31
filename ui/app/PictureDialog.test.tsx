@@ -53,6 +53,7 @@ const click = (name: string) => act(async () => void fireEvent.click(screen.getB
 /** A right-click on a workspace. */
 const openMenu = (workspace: RegExp) =>
   act(async () => void fireEvent.contextMenu(screen.getByRole("button", { name: workspace })));
+const toggleCode = () => act(async () => void fireEvent.click(screen.getByRole("switch", { name: "QR code" })));
 const item = () => screen.getByRole("menuitem", { name: "Create image to share…" });
 const openPicture = async (workspace = /^Home/) => {
   await openMenu(workspace);
@@ -87,6 +88,8 @@ test("the only words in the picture are the name of the app and where to find it
 
 test("an app that is turned off leaves the picture, and can come back", async () => {
   await open();
+  // The code changes along with the apps, and would have the picture drawn a second time.
+  await toggleCode();
   const count = async (name?: string) => {
     drawnImages = 0;
     if (name) await click(name);
@@ -163,4 +166,34 @@ test("the dialog shows the workspace that was clicked, and stays when other disp
   await push(layouts.map((l) => ({ ...l, connected: l.id === "studio" })));
   expect(dialog()).not.toBeNull();
   expect(drawnImages).toBe(0);
+});
+
+test("the code is made for the apps in the picture and no others", async () => {
+  const desk = await open();
+  const ask = vi.spyOn(desk, "ask");
+  await click("Chrome");
+  expect(ask).toHaveBeenCalledExactlyOnceWith({
+    type: "shareDesk",
+    layout: "home",
+    apps: ["zed", "notion", "iterm", "discord"],
+  });
+});
+
+test("the picture can't leave with the code of an earlier choice", async () => {
+  const desk = await open();
+  const copy = () => screen.getByRole("button", { name: "Copy image" });
+  expect(copy()).toHaveProperty("disabled", false);
+  vi.spyOn(desk, "ask").mockReturnValue(new Promise(() => {}));
+  await click("Chrome");
+  expect(copy()).toHaveProperty("disabled", true);
+  await toggleCode();
+  expect(copy()).toHaveProperty("disabled", false);
+});
+
+test("a desk that doesn't fit into a code still has a picture", async () => {
+  const desk = await open();
+  vi.spyOn(desk, "ask").mockRejectedValue({ code: "deskTooLarge" } satisfies DeskError);
+  await click("Chrome");
+  expect(screen.getByText(/too many windows for a QR code/)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Copy image" })).toHaveProperty("disabled", false);
 });

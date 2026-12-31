@@ -142,6 +142,16 @@ const OUTPUTS: SoundOutput[] = [
 ];
 const HEADPHONES: SoundOutput = { id: "pods", name: "AirPods Pro" };
 const DEFAULT = "laptop";
+/** What `shareDesk` answers with, a link the website understands. */
+const LINK =
+  "https://baedonguri.github.io/lapstead/#desk=AQMB-hgBygXoA9YAAAAAAAoABaAACgD-cAWgCgAFJi8-NQATY29tLmV4YW1wbGUub3duLWFwcAYgAAB48CF4APDwQgAA8FBDAFDw8AQeKNLIAAAA7wE";
+/** The desk of somebody else, as shares of the first display. The last app is not installed. */
+const RECEIVED: [string, string, Rect][] = [
+  ["zed", "Zed", r(0, 0, 0.6, 1)],
+  ["chrome", "Chrome", r(0.6, 0, 0.4, 0.5)],
+  ["figma", "Figma", r(0.6, 0.5, 0.4, 0.5)],
+  ["com.example.Tool", "Tool", r(0, 0, 0.5, 0.5)],
+];
 const NOTHING_RESTORED: Restored = {
   moved: 0,
   notVisible: 0,
@@ -201,6 +211,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
     const from = connectedNow.find((m) => inside(rect, m.frame))!.visible;
     return scaled(rect, from, monitors[0]?.visible ?? from);
   };
+  const onFirst = (share: Rect) => scaled(share, r(0, 0, 1, 1), connectedNow[0]!.visible);
   const keys = (list: MonitorView[]) =>
     list
       .map((m) => m.key)
@@ -437,6 +448,20 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
         const out = view(drafts().find(isConnected)!).pins.filter((p) => p.status === "moved");
         out.forEach((p) => move(p.bundleId, p.rect));
         return { ...NOTHING_RESTORED, moved: out.length };
+      }),
+    shareDesk: () => reply(LINK),
+    readDesk: async ({ link }) => {
+      if (!link.includes("#desk=")) throw { code: "notADesk" } satisfies DeskError;
+      const windows = RECEIVED.map(([bundleId, app, rect]) => ({ bundleId, app, rect: onFirst(rect) }));
+      return reply({ monitors: connectedNow, windows, leftOut: 1 });
+    },
+    addDesk: ({ name, apps }) =>
+      change(() => {
+        const id = `p${next++}`;
+        const kept = RECEIVED.filter(([app]) => apps.includes(app));
+        const pins = kept.map(([window, , rect]) => ({ id: `f${next++}`, window, rect: onFirst(rect) }));
+        layouts = [...layouts, { id, name, icon: null, openApps: false, monitors: connectedNow, pins }];
+        return id;
       }),
     undo: () => {
       const before = past.pop();

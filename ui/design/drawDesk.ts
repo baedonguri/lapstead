@@ -22,9 +22,10 @@ export type Look = {
   shape: Shape;
   /** App icons by the `app` of a window. */
   icons: Record<string, CanvasImageSource>;
-  logo?: CanvasImageSource;
-  name: string;
-  link: string;
+  /** Where the picture comes from. A picture that stays in the app needs none. */
+  signature?: { logo?: CanvasImageSource; name: string; link: string };
+  /** The dark parts of a QR code by row, to go next to the signature. */
+  code?: boolean[][];
 };
 
 /**
@@ -60,7 +61,8 @@ export function prepareDesk(canvas: HTMLCanvasElement, scene: Scene, look: Look)
   // Laptops stand in front, and a display above another one stands behind it.
   displays.sort((one, other) => Number(one.laptop) - Number(other.laptop) || one.rect.y - other.rect.y);
   for (const d of displays) drawDisplay(b, d.rect, d.laptop, floor, u, colors);
-  drawSignature(b, W, H, u, look, colors);
+  const card = look.code ? drawCode(b, look.code, W - 20 * u, H - 20 * u, CARD * u) : 0;
+  if (look.signature) drawSignature(b, card ? W - 48 * u - card : W - 60 * u, H, u, look.signature, colors);
 
   // Smaller windows go on top, like on the map.
   const windows = scene.windows.map((w) => ({ rect: place(w.rect), on: place(w.on), icon: look.icons[w.app] }));
@@ -81,8 +83,43 @@ const LAST_START = 0.55;
 /** Goes a little too far and comes back, like `--settle` in design.css. */
 const settle = (progress: number) => 1 + 2.2 * (progress - 1) ** 3 + 1.2 * (progress - 1) ** 2;
 
-/** Where the picture comes from, for whoever sees it. */
-function drawSignature(c: Context, W: number, H: number, u: number, { logo, name, link }: Look, colors: Colors) {
+/** How large the card with the code can be, in units. It ends where the plant on the desk stands. */
+const CARD = 196;
+/** The light space around a code that readers need, in parts of it. */
+const QUIET = 3;
+
+/**
+ * A card with the code in the corner that ends at `right` and `bottom`. Answers with how large it is. Always dark on
+ * light, whatever the mood: many readers know nothing else.
+ */
+function drawCode(c: Context, code: boolean[][], right: number, bottom: number, most: number): number {
+  // Whole pixels, so no part gets a blurred edge.
+  const parts = code.length + 2 * QUIET;
+  const part = Math.floor(most / parts);
+  const size = part * parts;
+  const [x, y] = [Math.round(right - size), Math.round(bottom - size)];
+  c.fillStyle = "#fff";
+  c.beginPath();
+  c.roundRect(x, y, size, size, size * 0.06);
+  c.fill();
+  c.fillStyle = "#1a1a1f";
+  code.forEach((row, j) =>
+    row.forEach((dark, i) => {
+      if (dark) c.fillRect(x + (i + QUIET) * part, y + (j + QUIET) * part, part, part);
+    }),
+  );
+  return size;
+}
+
+/** Where the picture comes from, for whoever sees it. The link ends at `end`. */
+function drawSignature(
+  c: Context,
+  end: number,
+  H: number,
+  u: number,
+  { logo, name, link }: NonNullable<Look["signature"]>,
+  colors: Colors,
+) {
   const y = H - 66 * u;
   const font = (weight: number, size: number) =>
     `${weight} ${size * u}px system-ui, -apple-system, "Helvetica Neue", Inter, sans-serif`;
@@ -95,6 +132,6 @@ function drawSignature(c: Context, W: number, H: number, u: number, { logo, name
   c.font = font(500, 27);
   c.textAlign = "right";
   c.globalAlpha = 0.86;
-  c.fillText(link, W - 60 * u, y);
+  c.fillText(link, end, y);
   c.globalAlpha = 1;
 }
