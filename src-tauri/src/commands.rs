@@ -22,10 +22,16 @@ pub struct Reply {
 pub async fn ask(worker: State<'_, Worker>, request: Request) -> Result<Reply, Error> {
     #[cfg(feature = "measure")]
     let first = request == Request::GetState;
+    #[cfg(feature = "measure")]
+    let is_link = matches!(request, Request::ReadDesk { .. });
     let reply = worker.call(|app| app.handle(request).map(|value| Reply { state: app.state(), value })).await?;
     #[cfg(feature = "measure")]
     if first {
         crate::measure::first_state();
+    }
+    #[cfg(feature = "measure")]
+    if is_link && reply.is_ok() {
+        crate::measure::mark("link_to_desk");
     }
     reply
 }
