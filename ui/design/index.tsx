@@ -3,7 +3,7 @@ export { Panel, PanelTitle, Shell, Stage, TopBar } from "./shell";
 export { Caption, Head, ShareButton, Views } from "./head";
 export { ArrangeMap, Carried, LeavingWindow, MapWindow, MiniMap, MonitorMap, Overlay } from "./map";
 export { DisplayRow, FixedRow, LayoutRow, Rows, WindowRow } from "./rows";
-export { DetailHead, Group, More, Notice, Pictures, Section, SizeFields, Tiles } from "./tools";
+export { BackButton, DetailHead, Group, More, Notice, Pictures, Section, SizeFields, Tiles } from "./tools";
 export { DisplayMark, LayoutDialog, LayoutMark, SetupList, Start } from "./layouts";
 export { Confirm, Modal } from "./modal";
 export { Sortable } from "./sortable";

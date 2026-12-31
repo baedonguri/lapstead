@@ -182,6 +182,7 @@ export const zhHant: Strings = {
   restore: "恢復工作區",
   restoreCount: (n) => `恢復 ${n} 個視窗`,
   nothingToRestore: "不需恢復",
+  severalFit: "有多個工作區使用這些顯示器，因此連接時會詢問恢復哪一個。",
   layoutText(p, missing, arrival) {
     if (!p.monitors.length) return "這些是目前已連接的顯示器。加入後即可儲存視窗位置。";
     if (!p.pins.length && p.isDefault && !p.connected)
@@ -235,7 +236,7 @@ export const zhHant: Strings = {
   windowList: "視窗",
   savedWindows: "已儲存位置",
   otherWindows: "未儲存",
-  details: "詳細資訊",
+  workspaceSettings: "工作區設定",
   noWindows: "沒有打開的視窗。",
   putOn: "顯示器",
   position: "位置",
@@ -257,7 +258,7 @@ export const zhHant: Strings = {
   choosePicture: "選擇圖片…",
   wallpaperEach: "打開某個顯示器，可以為它單獨選圖片。",
   wallpaperOneWay: "還原無法恢復目前的背景圖片。如要再次使用，請在系統設定中選擇。",
-  detailsHint: "點按視窗或顯示器，即可在這裡設定。",
+  detailsHint: "點按視窗或顯示器，即可單獨設定。",
   editLook: "編輯",
   morePlaces: "顯示更多",
   fewerPlaces: "顯示較少",

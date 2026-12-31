@@ -40,7 +40,7 @@ export function Header({ screen, layout: l, onPicture }: Props) {
 /** At most one primary button. */
 function Next({ screen, layout: l }: Omit<Props, "onPicture">) {
   const { t, desk, state, run, busy, blocked, locked, isEmpty, drawn, own, pinned, loose, moved } = screen;
-  const { arranging, setChanging, addDisplays, pin } = screen;
+  const { arranging, setChanging, addDisplays, pin, keep } = screen;
   const opens = l.openApps && l.pins.some((p) => p.status === "notRunning");
   const canRestore = moved.length > 0 || l.displaysMoved || l.surroundingsDiffer || opens;
   if (isEmpty)
@@ -59,9 +59,10 @@ function Next({ screen, layout: l }: Omit<Props, "onPicture">) {
   if (arranging.on) return null;
   return (
     <>
-      {!l.connected && own.includes(l) && (
-        <Button large onClick={() => setChanging(l.id)}>
-          {t.changeDisplays}
+      {/* With the displays arranged differently, the windows are not where the person put them. */}
+      {l.connected && moved.length > 0 && !l.displaysMoved && (
+        <Button large disabled={busy || blocked} onClick={() => keep(moved)}>
+          {t.pinHere}
         </Button>
       )}
       {!pinned.length && loose.length > 0 ? (

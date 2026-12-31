@@ -197,6 +197,7 @@ export const it: Strings = {
   restore: "Ripristina",
   restoreCount: (n) => `Ripristina ${windows(n)}`,
   nothingToRestore: "Niente da ripristinare",
+  severalFit: "Più aree di lavoro hanno questi monitor, quindi al collegamento viene chiesto quale ripristinare.",
   layoutText(p, missing, arrival) {
     if (!p.monitors.length)
       return "Questi monitor sono collegati ora. Aggiungili per salvare la posizione delle finestre.";
@@ -254,7 +255,7 @@ export const it: Strings = {
   windowList: "Finestre",
   savedWindows: "Posizione salvata",
   otherWindows: "Non salvata",
-  details: "Dettagli",
+  workspaceSettings: "Area di lavoro",
   noWindows: "Nessuna finestra aperta.",
   putOn: "Monitor",
   position: "Posizione",
@@ -277,7 +278,7 @@ export const it: Strings = {
   wallpaperEach: "Apri un monitor per dargli un’immagine tutta sua.",
   wallpaperOneWay:
     "Annulla non può ripristinare lo sfondo attuale. Per usarlo di nuovo, sceglilo in Impostazioni di Sistema.",
-  detailsHint: "Fai clic su una finestra o un monitor per regolarlo qui.",
+  detailsHint: "Fai clic su una finestra o un monitor per regolarlo separatamente.",
   editLook: "Modifica",
   morePlaces: "Mostra altro",
   fewerPlaces: "Mostra meno",

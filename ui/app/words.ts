@@ -26,5 +26,6 @@ export function textOf({ t, layouts, settings, state }: Basics & Shown, l: Layou
   // Several layouts for the same displays are never restored without asking.
   const isOnly = !layouts.some((o) => o !== l && hasContent(o) && keys(o.monitors) === keys(l.monitors));
   const arrival = settings.arrivals === "on" && !isOnly ? "ask" : settings.arrivals;
-  return t.layoutText(l, missing(l, state.monitors), arrival);
+  const text = t.layoutText(l, missing(l, state.monitors), arrival);
+  return text || (settings.arrivals === "on" && !isOnly ? t.severalFit : "");
 }

@@ -50,6 +50,17 @@ export function WelcomeSteps({ screen, welcome }: { screen: Basics & Shown; welc
   const [playing, setPlaying] = useState(!still);
   /** System Settings was opened from here, so it may be time for a restart. */
   const [asked, setAsked] = useState(false);
+  /** Null until the switch is touched. */
+  const [pickedLogin, setPickedLogin] = useState<boolean | null>(null);
+  /** The first start suggests it: after a restart of the Mac, only a running app can bring the windows back. */
+  const wantsLogin = pickedLogin ?? (login.on || !welcome.isAgain);
+  /** Only now, so nothing is added to the login items before the person has seen it and gone on. */
+  const finish = async () => {
+    const isRefused = login.failed !== null || login.on === null;
+    // When macOS refuses, the step stays to say so. The next click goes on without it.
+    if (!isRefused && wantsLogin !== login.on && (await login.change(wantsLogin)) !== wantsLogin) return;
+    welcome.next();
+  };
   const isHow = step === "how";
   useEffect(() => {
     if (!isHow || !playing) return;
@@ -176,7 +187,14 @@ export function WelcomeSteps({ screen, welcome }: { screen: Basics & Shown; welc
   }
 
   return (
-    <Welcome {...frame} onBack={onBack} title={words.settings} text={words.settingsText} next={words.start}>
+    <Welcome
+      {...frame}
+      onBack={onBack}
+      title={words.settings}
+      text={words.settingsText}
+      next={words.start}
+      onNext={() => void finish()}
+    >
       <Answers
         label={words.settings}
         value={settings.arrivals}
@@ -190,7 +208,7 @@ export function WelcomeSteps({ screen, welcome }: { screen: Basics & Shown; welc
         {login.on === null ? (
           <Button onClick={() => void desk.openLoginSettings()}>{t.openSettings}</Button>
         ) : (
-          <Toggle label={t.login} on={login.on} onChange={(on) => void login.change(on)} />
+          <Toggle label={t.login} on={wantsLogin} onChange={setPickedLogin} />
         )}
       </Setting>
     </Welcome>

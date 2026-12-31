@@ -5,11 +5,19 @@ import type { Desk } from "../bridge";
 export function useLogin(desk: Desk, open: boolean) {
   const [on, setOn] = useState<boolean | null>(false);
   const [failed, setFailed] = useState<unknown>(null);
+  /** Answers with what macOS says. */
   const read = (answer: Promise<boolean | null>) =>
-    answer.then((now) => {
-      setOn(now);
-      setFailed(null);
-    }, setFailed);
+    answer.then(
+      (now) => {
+        setOn(now);
+        setFailed(null);
+        return now;
+      },
+      (error: unknown) => {
+        setFailed(error);
+        return false;
+      },
+    );
   useEffect(() => {
     if (open) void read(desk.opensAtLogin());
   }, [desk, open]);

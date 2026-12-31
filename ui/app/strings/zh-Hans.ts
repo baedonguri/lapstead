@@ -183,6 +183,7 @@ export const zhHans: Strings = {
   restore: "恢复工作区",
   restoreCount: (n) => `恢复 ${n} 个窗口`,
   nothingToRestore: "无需恢复",
+  severalFit: "有多个工作区使用这些显示器，因此连接时会询问恢复哪一个。",
   layoutText(p, missing, arrival) {
     if (!p.monitors.length) return "这些是当前已连接的显示器。添加后即可保存窗口位置。";
     if (!p.pins.length && p.isDefault && !p.connected)
@@ -236,7 +237,7 @@ export const zhHans: Strings = {
   windowList: "窗口",
   savedWindows: "已保存位置",
   otherWindows: "未保存",
-  details: "详细信息",
+  workspaceSettings: "工作区设置",
   noWindows: "没有打开的窗口。",
   putOn: "显示器",
   position: "位置",
@@ -258,7 +259,7 @@ export const zhHans: Strings = {
   choosePicture: "选取图片…",
   wallpaperEach: "打开某个显示器，可以为它单独选图片。",
   wallpaperOneWay: "撤销无法恢复当前的墙纸。如需再次使用，请在系统设置中选择。",
-  detailsHint: "点按窗口或显示器，即可在这里设置。",
+  detailsHint: "点按窗口或显示器，即可单独设置。",
   editLook: "编辑",
   morePlaces: "显示更多",
   fewerPlaces: "显示更少",

@@ -200,6 +200,7 @@ export const fr: Strings = {
   restore: "Restaurer",
   restoreCount: (n) => `Restaurer ${s(n, "fenêtre")}`,
   nothingToRestore: "Rien à restaurer",
+  severalFit: "Plusieurs espaces de travail ont ces écrans. À la connexion, une notification demande lequel restaurer.",
   layoutText(p, missing, arrival) {
     if (!p.monitors.length)
       return "Ces écrans sont connectés maintenant. Ajoutez-les pour enregistrer la place de vos fenêtres.";
@@ -263,7 +264,7 @@ export const fr: Strings = {
   windowList: "Fenêtres",
   savedWindows: "Position enregistrée",
   otherWindows: "Non enregistrée",
-  details: "Détails",
+  workspaceSettings: "Espace",
   noWindows: "Aucune fenêtre ouverte.",
   putOn: "Écran",
   position: "Position",
@@ -286,7 +287,7 @@ export const fr: Strings = {
   wallpaperEach: "Ouvrez un écran pour lui donner sa propre image.",
   wallpaperOneWay:
     "Annuler ne peut pas rétablir le fond d’écran actuel. Pour le réutiliser, choisissez-le dans Réglages Système.",
-  detailsHint: "Cliquez sur une fenêtre ou un écran pour le régler ici.",
+  detailsHint: "Cliquez sur une fenêtre ou un écran pour le régler séparément.",
   editLook: "Modifier",
   morePlaces: "Afficher plus",
   fewerPlaces: "Afficher moins",

@@ -176,8 +176,61 @@ test("the right panel shows the details of what was clicked, and the list when n
   expect(panel()).toContain("Divide between windows");
   await click("Show all displays");
   expect(isList()).toBe(true);
-  await view("Details");
+  await view("Workspace");
   expect(panel()).toContain("2 displays, 5 windows");
+});
+
+const openTab = () =>
+  screen.getAllByRole("tab", { selected: true }).at(-1)!.getAttribute("aria-controls")!.split("-").at(-1);
+
+test("the workspace has a tab of its own, and what was clicked opens in place of the list", async () => {
+  await start();
+  await click(/^Chrome ?Left/);
+  expect(openTab()).toBe("list");
+  await view("Workspace");
+  expect([openTab(), panel().includes("2 displays, 5 windows")]).toEqual(["workspace", true]);
+  await click(/^BenQ/);
+  expect([openTab(), panel().includes("Divide between windows")]).toEqual(["list", true]);
+  await click("Windows");
+  expect(screen.queryAllByRole("switch").length).toBeGreaterThan(2);
+  await view("Workspace");
+  expect(screen.queryByRole("button", { name: "Show all displays" })).toBeNull();
+  expect(panel()).toContain("2 displays, 5 windows");
+});
+
+test("windows that were moved are saved where they are in one step", async () => {
+  await start();
+  const zed = () => document.querySelector(".rows .row:has([aria-label*=Zed])")!.textContent;
+  const save = () => screen.queryByRole("button", { name: "Save here" });
+  expect(zed()).toContain("Moved");
+  await click("Save here");
+  check();
+  expect([zed()!.includes("Moved"), save(), primaries()[0]!.textContent]).toEqual([false, null, "Nothing to restore"]);
+  await click(/Undo/);
+  expect(zed()).toContain("Moved");
+  await click(/^Office/);
+  expect([save(), document.querySelector("main header")!.textContent!.includes("Change displays")]).toEqual([
+    null,
+    false,
+  ]);
+});
+
+test("with the displays arranged differently, moved windows can only be restored", async () => {
+  await start("displays-moved");
+  expect(screen.queryByRole("button", { name: "Save here" })).toBeNull();
+  expect(primaries()[0]!.textContent).toBe("Restore 1 window");
+});
+
+test("a second workspace for the same displays says that connecting them asks", async () => {
+  await start();
+  expect(status()).toBe("");
+  await click(/^New workspace/);
+  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Meeting" } });
+  await click("Save");
+  await click("Add 2 displays");
+  await click("Save 5 windows");
+  await click(/^Home/);
+  expect(status()).toBe("Several workspaces have these displays, so connecting them asks which one to restore.");
 });
 
 const rows = () => [...document.querySelectorAll(".panel.left .row.layout")].map((r) => r.textContent);

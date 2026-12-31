@@ -1,3 +1,4 @@
+import type { Rect } from "../bridge";
 import type { Item } from "./items";
 import type { Basics, Shown } from "./useScreen";
 
@@ -13,11 +14,19 @@ export function usePins({ desk, run }: Basics, view: Shown) {
     if (w.pinId) void run(desk.ask({ type: "unpin", layout: layout.id, pin: w.pinId }));
     else pin([w]);
   };
+  /** Saves the windows that were moved where they are, all in one step to undo. */
+  const keep = (windows: Item[]) => {
+    const rects = windows.flatMap(({ pinId }): [string, Rect][] => {
+      const pin = layout?.pins.find((p) => p.id === pinId);
+      return pin?.now ? [[pin.id, pin.now.rect]] : [];
+    });
+    if (layout && rects.length) void run(desk.ask({ type: "setPinRects", layout: layout.id, rects }));
+  };
   /** Takes a window off the map, for the x on it and the delete key. The list on the right still has it. */
   const remove = (w: Item) => {
     view.hide(w.key);
     if (w.key === view.selected) view.clear();
     if (w.pinId) toggle(w);
   };
-  return { pin, toggle, remove };
+  return { pin, toggle, keep, remove };
 }

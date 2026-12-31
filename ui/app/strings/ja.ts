@@ -189,6 +189,7 @@ export const ja: Strings = {
   restore: "ワークスペースを復元",
   restoreCount: (n) => `${n}個のウインドウを復元`,
   nothingToRestore: "復元するものなし",
+  severalFit: "同じディスプレイのワークスペースが複数あるため、接続するとどれを復元するか確認します。",
   layoutText(p, missing, arrival) {
     if (!p.monitors.length) return "今接続中のディスプレイです。追加すると、ウインドウの位置を保存できます。";
     if (!p.pins.length && p.isDefault && !p.connected)
@@ -245,7 +246,7 @@ export const ja: Strings = {
   windowList: "ウインドウ",
   savedWindows: "位置を保存済み",
   otherWindows: "保存していないウインドウ",
-  details: "詳細",
+  workspaceSettings: "ワークスペース",
   noWindows: "開いているウインドウはありません。",
   putOn: "ディスプレイ",
   position: "位置",
@@ -267,7 +268,7 @@ export const ja: Strings = {
   choosePicture: "写真を選択…",
   wallpaperEach: "ディスプレイを開くと、個別に選べます。",
   wallpaperOneWay: "現在の壁紙は「取り消す」では元に戻せません。もう一度使うには、システム設定で選んでください。",
-  detailsHint: "ウインドウやディスプレイをクリックすると、ここで設定できます。",
+  detailsHint: "ウインドウやディスプレイをクリックすると、個別に設定できます。",
   editLook: "編集",
   morePlaces: "もっと見る",
   fewerPlaces: "表示を減らす",

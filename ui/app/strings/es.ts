@@ -196,6 +196,7 @@ export const es: Strings = {
   restore: "Restaurar",
   restoreCount: (n) => `Restaurar ${s(n, "ventana")}`,
   nothingToRestore: "Nada que restaurar",
+  severalFit: "Varios espacios de trabajo tienen estas pantallas, así que al conectarlas se pregunta cuál restaurar.",
   layoutText(p, missing, arrival) {
     if (!p.monitors.length)
       return "Estas pantallas están conectadas ahora. Añádelas para guardar dónde van tus ventanas.";
@@ -255,7 +256,7 @@ export const es: Strings = {
   windowList: "Ventanas",
   savedWindows: "Posición guardada",
   otherWindows: "Sin guardar",
-  details: "Detalles",
+  workspaceSettings: "Espacio",
   noWindows: "No hay ventanas abiertas.",
   putOn: "Pantalla",
   position: "Posición",
@@ -278,7 +279,7 @@ export const es: Strings = {
   wallpaperEach: "Abre una pantalla para darle su propia imagen.",
   wallpaperOneWay:
     "Deshacer no puede recuperar el fondo de pantalla actual. Para volver a usarlo, elígelo en Ajustes del Sistema.",
-  detailsHint: "Haz clic en una ventana o una pantalla para ajustarla aquí.",
+  detailsHint: "Haz clic en una ventana o una pantalla para ajustarla por separado.",
   editLook: "Editar",
   morePlaces: "Mostrar más",
   fewerPlaces: "Mostrar menos",
