@@ -11,6 +11,7 @@ On macOS a click on a normal window brings its app to the front, and the windows
 - They are a second window with the same interface, `index.html?peek`, which draws the displays with the parts of the main screen. Its content is moved into an `NSPanel` (`crates/mac/src/above.rs`). `Platform` only has `show_above` and `hide_above`, so another system may do it with a flag on the window.
 - That window is loaded once the shortcut is set, not on the first press, and stays loaded. Showing it is then only a matter of putting it in front.
 - The system reports when the keys are let go. The rules pass that on, and nothing watches the keyboard, which would need another permission.
+- Clicks are plain ones while the panel shows. macOS brings an app to the front when its window is clicked with exactly Control and Option held, even such a panel, and these two are a likely choice for the shortcut. So the held keys are taken off the clicks before macOS looks at them (`crates/mac/src/clicks.rs`), which the Accessibility access allows.
 - The real window follows the mouse. The screen sends one position, waits for the answer, and sends the newest one next, so an app that is slow to move its window gets fewer steps, not a queue of them.
 - Moving a window there saves nothing, unlike on the map of the app. There, someone sets up a workspace. Here, someone wants a window out of the way for now. All moves of one drag are one step for undo.
 - Letting go of the keys during a drag drops the window where it is.

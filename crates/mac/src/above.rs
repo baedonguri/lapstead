@@ -2,6 +2,7 @@
 //! that, and one of an app with a Dock icon stays behind other apps in full screen. Only a panel is different, so the
 //! content of the window moves into one.
 
+use crate::clicks::PlainClicks;
 use crate::screens;
 use dispatch2::run_on_main;
 use lapstead_core::peek_frame;
@@ -21,6 +22,8 @@ const CORNER: f64 = 16.;
 thread_local! {
     /// The panels made so far, by the title of their window. Only the main thread has any. They last as long as the app.
     static PANELS: RefCell<HashMap<String, Retained<NSPanel>>> = RefCell::default();
+    /// Only while a panel shows, so no other click is touched.
+    static CLICKS: RefCell<Option<PlainClicks>> = const { RefCell::new(None) };
 }
 
 pub fn show(title: &str) {
@@ -31,12 +34,14 @@ pub fn show(title: &str) {
         let frame = peek_frame(&displays, &screens::visible_of(mtm, &on));
         panel.setFrame_display(screens::to_appkit(mtm, &frame), true);
         panel.orderFrontRegardless();
+        CLICKS.set(PlainClicks::start());
     });
 }
 
 pub fn hide(title: &str) {
     let title = title.to_owned();
     run_on_main(move |_| {
+        CLICKS.take();
         PANELS.with_borrow(|panels| panels.get(&title).inspect(|panel| panel.orderOut(None)).is_some());
     });
 }
