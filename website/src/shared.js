@@ -6,8 +6,9 @@ import { HUES, LAPTOP } from "./places.js";
 
 /** For apps without an icon here, always the same one for the same app. */
 const COLORS = ["#4a5bd4", "#0b8f7a", "#b5470f", "#8a3fc7", "#c22f5e", "#2d7d32", "#36567d", "#6b5a3a"];
-/** The space between two displays, and what a desk may measure across. In units, see places.js. */
+/** The space between two displays side by side and one above the other, and what a desk may measure across. In units, see places.js. */
 const GAP = 0.7,
+  STACKED = 0.45,
   WIDEST = 17;
 
 /** Null when the link is broken. */
@@ -114,8 +115,13 @@ function placeOf(displays, windows) {
     let foot = 1.2 * k;
     column.forEach((m, i) => {
       const size = sizeOf(m).map((v) => v * k);
-      place.displays[m.id] = { size, at: [x, foot + size[1] / 2, -1.2 + Math.abs(x) * 0.08], turn, above: i > 0 };
-      foot += size[1] + 0.45;
+      place.displays[m.id] = {
+        size,
+        at: [x, foot + size[1] / 2, -1.2 + Math.abs(x) * 0.08],
+        turn,
+        above: i ? STACKED : undefined,
+      };
+      foot += size[1] + STACKED;
     });
     top = Math.max(top, foot);
   }

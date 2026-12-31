@@ -81,7 +81,7 @@ export function createStage(canvas, { plan, apps, still, offText, onChange }) {
     for (const [id, d] of Object.entries(displays)) {
       const body = id === "l" ? made.laptop(hue) : made.monitor(d.size, hue);
       put(g, body, ...d.at, d.turn, d.scale ?? 1);
-      if (id !== "l") body.stand(d.at[1] - d.size[1] / 2, !d.above);
+      if (id !== "l") body.stand(d.above ?? d.at[1] - d.size[1] / 2, !d.above);
       const [w, h] = id === "l" ? [LAPTOP.w, LAPTOP.h] : d.size;
       screens[id] = { body, node: body.screen, w, h, k: d.scale ?? 1 };
     }
