@@ -25,6 +25,9 @@ afterEach(() => {
 });
 
 const click = (name: string) => act(async () => void fireEvent.click(screen.getByRole("button", { name })));
+/** Radix answers to the press, not to the click after it. */
+const pick = (name: string) =>
+  act(async () => void fireEvent.mouseDown(screen.getByRole("tab", { name: new RegExp(`^${name}`) })));
 const press = (key: string, more = {}) =>
   act(async () => void fireEvent.keyDown(document.activeElement!, { key, ...more }));
 const R = { code: "KeyR", keyCode: 82, ctrlKey: true, altKey: true };
@@ -37,6 +40,7 @@ async function openSettings(edit: (desk: Desk) => Partial<Desk> = () => ({})) {
   render(<App desk={{ ...desk, ...edit(desk) }} />);
   await act(async () => {});
   await click("Settings");
+  await pick("Restore windows");
   return desk;
 }
 

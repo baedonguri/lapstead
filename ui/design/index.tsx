@@ -8,8 +8,9 @@ export { DisplayMark, LayoutDialog, LayoutMark, SetupList, Start } from "./layou
 export { Confirm, Modal } from "./modal";
 export { Sortable } from "./sortable";
 export { AccessPicture, Allowed, Answers, LanguageField, Logo, Picture, Privacy, Scenes, Welcome } from "./welcome";
-export { Choice, Picker, Setting, SettingsButton, Toggle, Keys } from "./settings";
+export { Choice, Picker, Setting, SettingsButton, SettingsWindow, Toggle, Keys } from "./settings";
 export { AppPicks, DeskPicture, Failure } from "./picture";
+export type { SettingsGroup } from "./settings";
 export type { Scene, Shape } from "./drawDesk";
 export type { Exporter } from "./picture";
 export type { Mood } from "./moods";

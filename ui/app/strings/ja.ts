@@ -2,6 +2,7 @@ import type { Strings } from "./en";
 
 export const ja: Strings = {
   settings: "設定",
+  settingsGroups: { general: "一般", restoring: "ウインドウの復元" },
   close: "閉じる",
   language: "言語",
   appearance: "外観モード",

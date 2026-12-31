@@ -4,6 +4,10 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { fakeDesk } from "../bridge/fake";
 import { App } from "./App";
 
+/** Radix answers to the press, not to the click after it. */
+const pick = (name: string) =>
+  act(async () => void fireEvent.mouseDown(screen.getByRole("tab", { name: new RegExp(`^${name}`) })));
+
 beforeEach(() => {
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
   vi.stubGlobal(
@@ -28,9 +32,23 @@ test("the scene can be turned off, and is no question while nothing is restored 
   render(<App desk={desk} />);
   await act(async () => {});
   await act(async () => void fireEvent.click(screen.getByRole("button", { name: /^Settings/ })));
+  await pick("Restore windows");
   const animate = () => screen.queryByRole("switch", { name: "Animate windows" });
   await act(async () => void fireEvent.click(animate()!));
   expect((await desk.ask({ type: "getState" })).state.settings).toMatchObject({ auto: "on", animate: false });
   await act(async () => void fireEvent.click(screen.getByRole("radio", { name: "Ask" })));
   expect(animate()).toBeNull();
+});
+
+test("the settings start with the app itself, and with the updates while a newer version waits", async () => {
+  const shown = async (options: string) => {
+    render(<App desk={fakeDesk(new URLSearchParams(options))} />);
+    await act(async () => {});
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: /^Settings/ })));
+    const { textContent } = document.querySelector(".settings-groups h2")!;
+    cleanup();
+    return textContent;
+  };
+  expect(await shown("")).toBe("General");
+  expect(await shown("update")).toBe("Updates");
 });

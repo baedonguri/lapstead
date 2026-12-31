@@ -26,6 +26,9 @@ afterEach(() => {
 
 const button = (name: string | RegExp) => screen.queryByRole<HTMLButtonElement>("button", { name });
 const click = (name: string | RegExp) => act(async () => void fireEvent.click(button(name)!));
+/** Radix answers to the press, not to the click after it. */
+const pick = (name: string) =>
+  act(async () => void fireEvent.mouseDown(screen.getByRole("tab", { name: new RegExp(`^${name}`) })));
 const settings = () => screen.getByRole("dialog", { name: "Settings" }).textContent;
 
 /** An app with version 0.2.0 and its settings open. Each request waits until the test answers it. */
@@ -41,6 +44,7 @@ async function openSettings() {
   render(<App desk={{ ...desk, lookForUpdate: request, installUpdate: request, openDownloadPage }} />);
   await act(async () => {});
   await click(/^Settings/);
+  await pick("Updates");
   return {
     desk,
     openDownloadPage,
@@ -59,6 +63,7 @@ test("without a newer version the settings say so until they are closed", async 
   await click("Close");
   expect(button("Settings")).toBeTruthy();
   await click("Settings");
+  await pick("Updates");
   expect(settings()).not.toContain("is the latest version");
 });
 
