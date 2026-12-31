@@ -20,9 +20,14 @@ use objc2_app_kit::{NSEvent, NSEventMask, NSEventType, NSRunningApplication, NSW
 use objc2_foundation::MainThreadMarker;
 use std::cell::RefCell;
 use std::ptr::NonNull;
+use std::time::Duration;
 
 /// The layer of normal windows. Panels, menus and the Dock are on others.
 const NORMAL: i32 = 0;
+/// A window that is still where it was after the mouse went this far, in points, for this long, is not what the mouse
+/// drags. Both have to pass: a fast hand is far away before the window follows, and a slow one takes long to start.
+const FAR: f64 = 100.;
+const LONG: Duration = Duration::from_millis(300);
 
 type Tell = Box<dyn Fn(Signal)>;
 
@@ -42,8 +47,15 @@ enum Press {
     #[default]
     Idle,
     On(Grip),
-    /// It drags something that is no window.
+    /// It drags something that is no window, such as a selection of text.
     Elsewhere,
+}
+
+/// Where the mouse was, and when since the Mac was started.
+#[derive(Clone, Copy, Default)]
+struct Moment {
+    mouse: (f64, f64),
+    at: Duration,
 }
 
 /// The window under the mouse when the drag began.
@@ -51,6 +63,8 @@ struct Grip {
     number: u32,
     mark: WindowMark,
     frame: Rect,
+    since: Moment,
+    has_changed: bool,
     is_moving: bool,
 }
 
@@ -97,11 +111,11 @@ pub fn window() -> Option<u32> {
 fn on_event(event: &NSEvent) {
     let mtm = on_main();
     WATCH.with_borrow_mut(|watch| {
-        let signal = if event.r#type() == NSEventType::LeftMouseDragged {
-            watch.press.drag(mtm)
-        } else {
-            // The button going down ends a drag too: its end is not reported behind the lock screen.
-            std::mem::take(&mut watch.press).drop_it()
+        let signal = match event.r#type() {
+            NSEventType::LeftMouseDragged => watch.press.drag(mtm, Moment::of(event)),
+            NSEventType::LeftMouseUp => std::mem::take(&mut watch.press).drop_it(),
+            // The button goes down again although nobody saw it go up, as behind the lock screen.
+            _ => std::mem::take(&mut watch.press).is_moving().then_some(Signal::DragLost),
         };
         if let (Some(tell), Some(signal)) = (&watch.tell, signal) {
             tell(signal);
@@ -109,13 +123,28 @@ fn on_event(event: &NSEvent) {
     });
 }
 
+impl Moment {
+    fn of(event: &NSEvent) -> Self {
+        let mouse = NSEvent::mouseLocation();
+        Self { mouse: (mouse.x, mouse.y), at: Duration::from_secs_f64(event.timestamp().max(0.)) }
+    }
+}
+
 impl Press {
-    fn drag(&mut self, mtm: MainThreadMarker) -> Option<Signal> {
+    fn drag(&mut self, mtm: MainThreadMarker, now: Moment) -> Option<Signal> {
         if matches!(self, Self::Idle) {
-            *self = Grip::under_mouse(mtm).map_or(Self::Elsewhere, Self::On);
+            *self = Grip::under_mouse(mtm, now).map_or(Self::Elsewhere, Self::On);
         }
         let Self::On(grip) = self else { return None };
-        grip.follow(frame_of(grip.number)?).map(Signal::Dragged)
+        let hold = grip.follow(frame_of(grip.number)?);
+        if grip.is_left_behind(now) {
+            *self = Self::Elsewhere;
+        }
+        hold.map(Signal::Dragged)
+    }
+
+    fn is_moving(&self) -> bool {
+        matches!(self, Self::On(grip) if grip.is_moving)
     }
 
     fn drop_it(self) -> Option<Signal> {
@@ -127,7 +156,7 @@ impl Press {
 }
 
 impl Grip {
-    fn under_mouse(mtm: MainThreadMarker) -> Option<Self> {
+    fn under_mouse(mtm: MainThreadMarker, since: Moment) -> Option<Self> {
         let number = NSWindow::windowNumberAtPoint_belowWindowWithWindowNumber(NSEvent::mouseLocation(), 0, mtm);
         let number = u32::try_from(number).ok()?;
         let info = Info::of(number)?;
@@ -136,13 +165,21 @@ impl Grip {
         }
         let pid = info.owner()?;
         let app = NSRunningApplication::runningApplicationWithProcessIdentifier(pid)?;
-        Some(Self { number, mark: mark(started(&app)?, pid, number), frame: info.frame()?, is_moving: false })
+        let (mark, frame) = (mark(started(&app)?, pid, number), info.frame()?);
+        Some(Self { number, mark, frame, since, has_changed: false, is_moving: false })
+    }
+
+    /// Whether the mouse drags something else, so that nothing has to be asked until the button goes down again.
+    fn is_left_behind(&self, now: Moment) -> bool {
+        let far = (now.mouse.0 - self.since.mouse.0).hypot(now.mouse.1 - self.since.mouse.1);
+        !self.has_changed && far >= FAR && now.at.saturating_sub(self.since.at) >= LONG
     }
 
     /// `None` until the window moves. One that is resized at its left or top edge changes its size at the same time,
     /// and so does one that macOS takes out of a tile, which starts to move right after that.
     fn follow(&mut self, frame: Rect) -> Option<Hold> {
         let before = std::mem::replace(&mut self.frame, frame);
+        self.has_changed |= frame != before;
         self.is_moving |= (frame.w, frame.h) == (before.w, before.h) && frame != before;
         self.is_moving.then(|| Hold { window: self.mark.clone(), frame })
     }
@@ -192,7 +229,14 @@ mod tests {
     use super::*;
 
     fn grip() -> Grip {
-        Grip { number: 1, mark: "app".to_owned().into(), frame: Rect::new(100., 100., 600., 400.), is_moving: false }
+        Grip {
+            number: 1,
+            mark: "app".to_owned().into(),
+            frame: Rect::new(100., 100., 600., 400.),
+            since: Moment::default(),
+            has_changed: false,
+            is_moving: false,
+        }
     }
 
     #[test]
@@ -211,6 +255,17 @@ mod tests {
             let d = f64::from(step);
             assert_eq!(grip.follow(Rect::new(100. + d, 100. + d, 600. - d, 400. - d)), None);
         }
+    }
+
+    #[test]
+    fn a_window_that_stays_while_the_mouse_goes_far_is_not_asked_about_any_longer() {
+        let after = |ms, x| Moment { mouse: (x, 0.), at: Duration::from_millis(ms) };
+        let mut grip = grip();
+        assert!(!grip.is_left_behind(after(60, 200.)), "the window may follow in a moment");
+        assert!(!grip.is_left_behind(after(2000, 3.)), "the hand may be slow");
+        assert!(grip.is_left_behind(after(300, 100.)));
+        grip.follow(Rect::new(150., 102., 500., 300.));
+        assert!(!grip.is_left_behind(after(2000, 900.)), "it leaves a tile or gets another size");
     }
 
     #[test]

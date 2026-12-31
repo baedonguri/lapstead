@@ -85,6 +85,10 @@ impl Worker {
         self.tell(Event::Dropped(hold));
     }
 
+    pub fn drag_lost(&self) {
+        self.tell(Event::DragLost);
+    }
+
     /// Asks for the newest version on a thread of its own, since the network can take long.
     pub fn look_for_version(&self) {
         let sender = self.sender.clone();

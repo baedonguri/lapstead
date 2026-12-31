@@ -76,7 +76,7 @@ test("the light for dragged windows can be turned off", async () => {
   render(<App desk={desk} />);
   await act(async () => {});
   await act(async () => void fireEvent.click(screen.getByRole("button", { name: /^Settings/ })));
-  await pick("Restore windows");
+  await pick("Position windows");
   await act(async () => void fireEvent.click(screen.getByRole("switch", { name: "Snap dragged windows into place" })));
   expect((await desk.ask({ type: "getState" })).state.settings).toMatchObject({ magnet: false });
 });

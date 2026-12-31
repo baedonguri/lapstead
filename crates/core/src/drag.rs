@@ -45,10 +45,12 @@ struct Home {
 }
 
 impl Home {
-    /// Windows are aimed by their corner or as a whole, which differs when the size does.
+    /// Windows are aimed by their corner, and large ones also as a whole. The middle of a small one says nothing:
+    /// someone who puts it in the middle of a display does not want it to fill the display.
     fn is_in_reach(&self, frame: &Rect) -> bool {
         let corner = (frame.x - self.place.x).hypot(frame.y - self.place.y);
-        corner.min(frame.distance(&self.place)) <= REACH
+        let covers = frame.w >= self.place.w && frame.h >= self.place.h;
+        corner <= REACH || covers && frame.distance(&self.place) <= REACH
     }
 
     /// Whether a window dropped here goes to its saved position.
@@ -73,8 +75,16 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         }
     }
 
+    /// Nobody knows how the drag ended, or it no longer counts, so the window stays where it is.
+    pub(crate) fn abandon_drag(&mut self) {
+        self.end_drag();
+    }
+
     /// The mouse let go of a window. Answers whether the window went to its saved position, which is one undo step.
     pub(crate) fn dropped(&mut self, hold: &Hold) -> bool {
+        if self.session.drag.as_ref().is_none_or(|drag| drag.window != hold.window) {
+            return false; // It was abandoned.
+        }
         self.dragged(hold); // The last report may be from before the last move.
         let Some(home) = self.end_drag() else { return false };
         if !home.takes(&hold.frame) || hold.frame.near(&home.place, TOLERANCE) {

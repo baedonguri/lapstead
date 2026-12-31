@@ -124,9 +124,6 @@ function RestoringSettings({ screen }: { screen: Basics }) {
       <Setting label={t.placing} hint={t.placingHint}>
         <Toggle label={t.placing} on={settings.placing} onChange={settings.setPlacing} />
       </Setting>
-      <Setting label={t.magnet} hint={t.magnetHint}>
-        <Toggle label={t.magnet} on={settings.magnet} onChange={settings.setMagnet} />
-      </Setting>
       <ShortcutSetting screen={screen} action="restore" />
       <ShortcutSetting screen={screen} action="unfold" />
       <ShortcutSetting screen={screen} action="peek" />
@@ -134,10 +131,13 @@ function RestoringSettings({ screen }: { screen: Basics }) {
   );
 }
 
-/** The map on which windows are positioned. */
+/** How windows are positioned, on the desktop and on the map. */
 function PlacingSettings({ screen: { t, settings } }: { screen: Basics }) {
   return (
     <>
+      <Setting label={t.magnet} hint={t.magnetHint}>
+        <Toggle label={t.magnet} on={settings.magnet} onChange={settings.setMagnet} />
+      </Setting>
       <Setting label={t.snapping} hint={t.snappingHint}>
         <Toggle label={t.snapping} on={settings.snapping} onChange={settings.setSnapping} />
       </Setting>

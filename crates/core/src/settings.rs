@@ -66,6 +66,7 @@ impl<D: Desktop, S: LayoutStore + SettingsStore> App<D, S> {
         }
         let magnet = self.settings().magnet;
         if magnet != before.magnet {
+            self.abandon_drag();
             self.sight.watch_drags(magnet);
         }
         saved

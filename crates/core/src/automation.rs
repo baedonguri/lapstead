@@ -67,6 +67,8 @@ pub enum Event {
     Dragged(Hold),
     /// The mouse let go of that window.
     Dropped(Hold),
+    /// The mouse let go of that window unnoticed.
+    DragLost,
     /// The answer to [`Effect::LookForVersion`]. None comes when there is no network.
     VersionFound(Version),
     /// The time [`Automation::next`] asked to wait has passed.
@@ -300,6 +302,10 @@ impl Automation {
                 }
                 is_placed
             }
+            Event::DragLost => {
+                app.abandon_drag();
+                false
+            }
             Event::VersionFound(version) => {
                 self.version_at = Some(now + LOOK_FOR_VERSION_EVERY);
                 let is_news = app.found_version(version);
@@ -327,6 +333,9 @@ impl Automation {
     }
 
     fn on_power<D: Desktop, S: LayoutStore>(&mut self, app: &mut App<D, S>, power: Power, now: Instant) {
+        if matches!(power, Power::Sleeping | Power::Locked) {
+            app.abandon_drag(); // The system does not report the drop behind the lock screen.
+        }
         match power {
             // Only the first report comes before macOS moves windows.
             Power::Sleeping if self.rest != Rest::Asleep => {

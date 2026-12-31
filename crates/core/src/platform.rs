@@ -45,6 +45,8 @@ pub enum Signal {
     Dragged(Hold),
     /// The mouse let go of the window reported last.
     Dropped(Hold),
+    /// The mouse let go of that window at some time, and the system did not say when or where.
+    DragLost,
 }
 
 /// One system Lapstead runs on. A crate next to `crates/mac` implements it for another one, and

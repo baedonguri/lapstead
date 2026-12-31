@@ -9,6 +9,8 @@ macOS has no message for it. Accessibility can report every move of a window, bu
 ## Decision
 
 - macOS tells the app what the mouse does, without any permission. When a drag begins, the window under the mouse is remembered. While the button is down, the window server is asked where that window is, which needs no answer from its app. It is being dragged once it moves without changing its size.
+- A mouse with its button down often drags something else, such as a selection of text. Once it went 100 points in at least 0.3 seconds and the window is still where it was, nothing is asked until the next press.
+- macOS does not report the drop behind the lock screen. A drag ends without moving anything when the screen is locked, the displays sleep, the setting is turned off, or the button goes down again.
 - The system reports only that, as `Signal::Dragged` and `Signal::Dropped` with the mark of the window ([14](0014-a-window-is-known-by-its-mark.md)) and its frame. Which place lights up, what counts as close and what happens after the drop is decided in `crates/core/src/drag.rs`, with a test for every rule.
 - The window moves only after the drop and in one go. Pulling at it during the drag would fight with macOS, which puts it under the mouse again.
 - The place lights up when the drag begins, and stronger while a drop would put the window there. So nothing happens that wasn't visible before.

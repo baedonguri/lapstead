@@ -128,6 +128,39 @@ fn a_large_window_is_in_reach_with_its_middle_too() {
 }
 
 #[test]
+fn a_small_window_in_the_middle_of_its_large_place_stays_small() {
+    let mut hand = Hand::at_office();
+    hand.w.borrow_mut().windows[0].frame = Rect::new(0., 0., 200., 100.);
+    hand.drag(1, (900., 700.));
+    hand.drag(1, (300., 250.)); // Its middle is that of the place.
+    assert!(!hand.glow().unwrap().is_near);
+    hand.drop(1);
+    assert_eq!(frame(&hand.w, 1), Rect::new(300., 250., 200., 100.));
+}
+
+#[test]
+fn a_drag_whose_end_nobody_saw_moves_nothing_and_leaves_no_light() {
+    for end in [Event::DragLost, Event::Power(Power::Locked), Event::Power(Power::Sleeping)] {
+        let mut hand = Hand::at_office();
+        hand.drag(1, (900., 500.));
+        hand.drag(1, (130., 150.));
+        let left = frame(&hand.w, 1);
+        hand.automation.on(&mut hand.app, end, hand.now);
+        assert_eq!((frame(&hand.w, 1), hand.glow()), (left, None));
+        hand.drop(1); // The report of the drop may still come after unlocking.
+        assert_eq!((frame(&hand.w, 1), hand.glow()), (left, None));
+    }
+}
+
+#[test]
+fn turning_the_setting_off_during_a_drag_puts_the_light_out() {
+    let mut hand = Hand::at_office();
+    hand.drag(1, (900., 500.));
+    hand.app.set_settings(Settings { magnet: false, ..Settings::default() }).unwrap();
+    assert_eq!(hand.glow(), None);
+}
+
+#[test]
 fn nothing_lights_up_for_a_window_without_a_saved_position_or_one_that_is_only_a_guess() {
     let mut hand = Hand::at_office();
     hand.w.borrow_mut().windows.push(window(9, "notes", "New", 500., 500.));
