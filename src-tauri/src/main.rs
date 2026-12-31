@@ -4,6 +4,7 @@ mod arrivals;
 mod commands;
 #[cfg(feature = "measure")]
 mod measure;
+mod opened;
 mod peek;
 mod system;
 mod tray;
@@ -11,6 +12,7 @@ mod worker;
 
 use lapstead_core::{Action, Platform, Power, Signal};
 use lapstead_store::JsonStore;
+use opened::OpenedLink;
 use system::Host;
 use tauri::plugin::{self, TauriPlugin};
 use tauri::{AppHandle, Emitter, Manager, RunEvent, Url, WindowEvent, Wry};
@@ -21,6 +23,8 @@ fn main() {
     measure::mark("launch_to_main");
     tauri::Builder::default()
         .plugin(stay())
+        // Before the setup, which a link that starts the app may not wait for.
+        .manage(OpenedLink::default())
         .setup(|app| {
             // The development build has its own file, so trying things out never touches real layouts.
             #[cfg(not(feature = "measure"))]
@@ -114,7 +118,9 @@ fn main() {
             commands::open_login_settings,
             commands::app_icon,
             commands::copy_picture,
+            commands::copy_text,
             commands::save_picture,
+            commands::take_link,
             commands::open_access_settings,
             commands::choose_picture,
             commands::small_picture,
@@ -125,10 +131,10 @@ fn main() {
         ])
         .build(tauri::generate_context!())
         .expect("Lapstead failed to start")
-        .run(|app, event| {
-            if let RunEvent::Reopen { has_visible_windows: false, .. } = event {
-                show(app);
-            }
+        .run(|app, event| match event {
+            RunEvent::Reopen { has_visible_windows: false, .. } => show(app),
+            RunEvent::Opened { urls } => opened::open(app, urls),
+            _ => {}
         });
 }
 

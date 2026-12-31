@@ -126,13 +126,13 @@ function RestoringSettings({ screen }: { screen: Basics }) {
       </Setting>
       <ShortcutSetting screen={screen} action="restore" />
       <ShortcutSetting screen={screen} action="unfold" />
-      <ShortcutSetting screen={screen} action="peek" />
     </>
   );
 }
 
-/** How windows are positioned, on the desktop and on the map. */
-function PlacingSettings({ screen: { t, settings } }: { screen: Basics }) {
+/** Moving windows by hand: on the desktop, on the map, and on the small displays. */
+function PlacingSettings({ screen }: { screen: Basics }) {
+  const { t, settings } = screen;
   return (
     <>
       <Setting label={t.magnet} hint={t.magnetHint}>
@@ -147,6 +147,7 @@ function PlacingSettings({ screen: { t, settings } }: { screen: Basics }) {
       <Setting label={t.showUnpinned} hint={t.showUnpinnedHint}>
         <Toggle label={t.showUnpinned} on={settings.unpinned} onChange={settings.setUnpinned} />
       </Setting>
+      <ShortcutSetting screen={screen} action="peek" />
     </>
   );
 }

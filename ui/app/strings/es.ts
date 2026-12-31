@@ -333,13 +333,14 @@ export const es: Strings = {
     save: "Guardar como archivo",
     copy: "Copiar imagen",
     copied: "Copiada",
+    copyLink: "Copiar enlace",
     code: "Código QR",
     codeHint:
       "Lapstead crea el mismo espacio de trabajo a partir de esta imagen. El código no contiene títulos ni nombres.",
     codeTooLarge: "Este espacio de trabajo tiene demasiadas ventanas para un código QR en la imagen.",
   },
   received: {
-    title: "Espacio de trabajo de una imagen",
+    title: "Espacio de trabajo compartido",
     text: "Así se ve en tus pantallas. Al añadirlo no se mueve ninguna ventana.",
     leftOut: (n) => `${n === 1 ? "Falta 1 ventana" : `Faltan ${n} ventanas`} porque tienes menos pantallas.`,
     apps: "Apps para añadir",

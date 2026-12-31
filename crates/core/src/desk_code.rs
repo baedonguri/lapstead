@@ -10,13 +10,15 @@
 //! windows  count, then for each: display (3 bits) and app (5 bits), then left, top, right, bottom in 240ths
 //! ```
 //!
-//! `website/src` reads the same bytes, see `tests/desk_links.txt`.
+//! `website/src/desk-code.js` reads the same bytes, see `tests/desk_links.txt`.
 
 use crate::{Error, Rect};
 use std::ops::RangeInclusive;
 
 /// The website shows the desk behind a link like this. What follows `#` stays in the browser.
 const SITE: &str = "https://baedonguri.github.io/lapstead/";
+/// The website opens the app with the same desk behind this, and macOS brings it here.
+const APP: &str = "lapstead://";
 const MARK: &str = "#desk=";
 
 const VERSION: u8 = 1;
@@ -107,7 +109,9 @@ impl Desk {
 
     /// The desk behind a link. Every number in it is checked, and there is nothing after its end.
     pub fn read(link: &str) -> Result<Self, Error> {
-        let letters = link.trim().strip_prefix(SITE).and_then(|rest| Some(rest.split_once(MARK)?.1));
+        let link = link.trim();
+        let ours = link.strip_prefix(SITE).or_else(|| link.strip_prefix(APP));
+        let letters = ours.and_then(|rest| Some(rest.split_once(MARK)?.1));
         let letters = letters.filter(|letters| letters.len() <= MOST_LETTERS).ok_or(Error::NotADesk)?;
         let bytes = from_letters(letters).ok_or(Error::NotADesk)?;
         let mut bytes = Bytes(&bytes);
@@ -270,6 +274,7 @@ mod tests {
         let link = desk().link().unwrap();
         assert_eq!(Desk::read(&link), Ok(desk()));
         assert_eq!(Desk::read(&format!(" {}\n", link.replace("lapstead/", "lapstead/ko/"))), Ok(desk()));
+        assert_eq!(Desk::read(&link.replace(SITE, "lapstead://open")), Ok(desk()));
     }
 
     #[test]
@@ -293,6 +298,7 @@ mod tests {
             "https://example.com/",
             &link.replace("baedonguri", "someone"),
             &link.replace("https", "http"),
+            &link.replace(SITE, "lapstead:"),
             &link.replace("#desk=", "?desk="),
             &link.replace("#desk=", "#desk= "),
             &format!("{link}="),

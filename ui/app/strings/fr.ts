@@ -344,13 +344,14 @@ export const fr: Strings = {
     save: "Enregistrer le fichier",
     copy: "Copier l’image",
     copied: "Copiée",
+    copyLink: "Copier le lien",
     code: "Code QR",
     codeHint:
       "Lapstead recrée le même espace de travail à partir de cette image. Le code ne contient ni titres ni noms.",
     codeTooLarge: "Cet espace de travail a trop de fenêtres pour un code QR dans l’image.",
   },
   received: {
-    title: "Espace de travail d’une image",
+    title: "Espace de travail partagé",
     text: "Voici ce que cela donne sur vos écrans. L’ajouter ne déplace aucune fenêtre.",
     leftOut: (n) => `${n === 1 ? "1 fenêtre manque" : `${n} fenêtres manquent`}, car vous avez moins d’écrans.`,
     apps: "Apps à ajouter",

@@ -22,6 +22,7 @@ export const tauriDesk: Desk = {
     return image(await invoke("small_picture", { file }), "image/jpeg");
   },
   copyPicture: async (png) => invoke("copy_picture", await png.arrayBuffer()),
+  copyText: (text) => invoke("copy_text", { text }),
   savePicture: async (png) => invoke("save_picture", await png.arrayBuffer()),
   openAccessSettings: () => invoke("open_access_settings"),
   lookForUpdate: () => invoke("look_for_update"),
@@ -35,5 +36,19 @@ export const tauriDesk: Desk = {
   onState(listener) {
     const stop = listen<AppState>("state", (e) => listener(e.payload));
     return () => void stop.then((f) => f());
+  },
+  onLink(listener) {
+    let isStopped = false;
+    const take = async () => {
+      const link = isStopped ? null : await invoke<string | null>("take_link");
+      if (link !== null) listener(link);
+    };
+    const stop = listen("link", () => void take());
+    // The one that started the app came before anybody listened.
+    void stop.then(take);
+    return () => {
+      isStopped = true;
+      void stop.then((f) => f());
+    };
   },
 };
