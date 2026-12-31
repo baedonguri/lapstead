@@ -61,7 +61,7 @@ What the app does in the cases that are easy to get wrong, and why.
 
 Lapstead runs on macOS only. This is what a version for Windows would need:
 
-1. A crate next to `crates/mac` that implements `Desktop` for windows, displays, the sound output, wallpapers the shortcuts and windows that the mouse drags, and `Platform` for everything else the app asks of its system: notifications, opening at login, app icons, choosing a picture file, copying and saving a picture, showing a window above all others, permissions, updates, and what the system reports by itself. The compiler lists what is missing.
+1. A crate next to `crates/mac` that implements `Desktop` for windows, displays, the sound output, wallpapers, the shortcuts and windows that the mouse drags, and `Platform` for everything else the app asks of its system: notifications, opening at login, app icons, choosing a picture file, copying and saving a picture, showing a window above all others, permissions, updates, and what the system reports by itself. The compiler lists what is missing.
 2. Its name in `src-tauri/src/system.rs`.
 3. In `src-tauri/src/main.rs`, a place for `layouts.json`, `settings.json`, `windows.json` and `muted.json` that is usual there, and another way to react to a second start than the macOS event `Reopen`.
 4. Its own settings in `src-tauri`: an icon, and a window without the macOS title bar options.
