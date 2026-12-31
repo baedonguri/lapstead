@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import type { AppState, DeskError } from "../bridge";
 import { fakeDesk } from "../bridge/fake";
 import { App } from "./App";
@@ -23,6 +23,8 @@ const context = new Proxy(
   },
 );
 
+// The app loads this dialog when it opens for the first time. A test shouldn't wait for that.
+beforeAll(() => import("./PictureDialog"));
 beforeEach(() => {
   written = [];
   drawnImages = 0;

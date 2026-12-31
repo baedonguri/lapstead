@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import type { Desk, Reply, Version } from "../bridge";
 import { fakeDesk } from "../bridge/fake";
 import { App } from "./App";
 
+// The app loads this dialog when it opens for the first time. A test shouldn't wait for that.
+beforeAll(() => import("./SettingsDialog"));
 beforeEach(() => {
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
   vi.stubGlobal(
