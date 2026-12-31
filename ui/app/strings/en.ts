@@ -76,6 +76,8 @@ export const en = {
     "When you drag a window, its saved position lights up. Drop the window close to it and it goes right there.",
   throwing: "Throw windows to another display",
   throwingHint: "Let go of a window while you move it fast toward another display, and it goes on there by itself.",
+  shaking: "Shake a window to restore all",
+  shakingHint: "Hold any window and shake it from side to side, and all windows go to their saved positions.",
   /** By what they do. */
   shortcuts: {
     restore: {

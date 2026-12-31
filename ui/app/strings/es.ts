@@ -33,6 +33,8 @@ export const es: Strings = {
   magnetHint: "Al arrastrar una ventana, su posición guardada se ilumina. Suéltala cerca y encajará justo ahí.",
   throwing: "Lanzar ventanas a otra pantalla",
   throwingHint: "Suelta una ventana mientras la mueves rápido hacia otra pantalla y llegará allí por sí sola.",
+  shaking: "Agitar una ventana para restaurar todas",
+  shakingHint: "Sujeta cualquier ventana y agítala de lado a lado: todas las ventanas irán a su posición guardada.",
   shortcuts: {
     restore: {
       label: "Atajo para restaurar las ventanas",

@@ -36,6 +36,9 @@ export const fr: Strings = {
   throwing: "Lancer les fenêtres vers un autre écran",
   throwingHint:
     "Relâchez une fenêtre en la déplaçant vite vers un autre écran\u00a0: elle continue jusque-là toute seule.",
+  shaking: "Secouer une fenêtre pour tout restaurer",
+  shakingHint:
+    "Tenez une fenêtre et secouez-la de gauche à droite\u00a0: toutes les fenêtres vont à leur position enregistrée.",
   shortcuts: {
     restore: {
       label: "Raccourci pour restaurer les fenêtres",

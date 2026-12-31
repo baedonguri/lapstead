@@ -23,6 +23,10 @@ pub struct Settings {
     /// on, since a fast hand may not mean it. Files up to 0.3 don't have it.
     #[serde(default)]
     pub throw: bool,
+    /// Restore the windows when one of them is shaken from side to side. Off until the person turns it on, since it
+    /// moves every window. Files up to 0.3 don't have it.
+    #[serde(default)]
+    pub shake: bool,
     /// What works from anywhere. Empty until the person picks one, since it is taken away from every
     /// other app.
     pub shortcuts: Shortcuts,
@@ -45,6 +49,7 @@ impl Default for Settings {
             place: true,
             magnet: true,
             throw: false,
+            shake: false,
             shortcuts: Shortcuts::new(),
             updates: false,
         }
@@ -54,7 +59,7 @@ impl Default for Settings {
 impl Settings {
     /// Whether anything depends on windows that the mouse moves.
     pub(crate) fn watches_drags(&self) -> bool {
-        self.magnet || self.throw
+        self.magnet || self.throw || self.shake
     }
 }
 

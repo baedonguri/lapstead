@@ -64,6 +64,21 @@ impl Hand {
         self.drop(id)
     }
 
+    /// Moves a window from side to side. Answers with everything that was told.
+    fn shake(&mut self, id: u32) -> Vec<Effect> {
+        let mut told = vec![];
+        for step in 0..60 {
+            let x = if step / 10 % 2 == 0 { 15. } else { -15. };
+            for window in self.w.borrow_mut().windows.iter_mut().filter(|window| window.id.0 == id) {
+                window.frame.x += x;
+            }
+            self.at += Duration::from_millis(12);
+            let hold = self.hold(id);
+            told.extend(self.automation.on(&mut self.app, Event::Dragged(hold), self.now).effects);
+        }
+        told
+    }
+
     fn drop(&mut self, id: u32) -> Reaction {
         let hold = self.hold(id);
         self.automation.on(&mut self.app, Event::Dropped(hold), self.now)
@@ -263,6 +278,8 @@ fn windows_are_watched_only_while_a_setting_needs_it() {
     assert!(w.borrow().drags_watched);
     app.set_settings(Settings { magnet: false, throw: true, ..Settings::default() }).unwrap();
     assert!(w.borrow().drags_watched, "windows can still be thrown");
+    app.set_settings(Settings { magnet: false, shake: true, ..Settings::default() }).unwrap();
+    assert!(w.borrow().drags_watched);
     app.set_settings(Settings { magnet: false, ..Settings::default() }).unwrap();
     assert!(!w.borrow().drags_watched);
     let mut app = restart(&w);
@@ -357,4 +374,78 @@ fn a_thrown_window_that_refuses_to_move_leaves_no_light() {
     hand.drag(3, (600., 500.));
     assert_eq!(hand.throw(3, (0., -20.)), Reaction::default());
     assert!(hand.w.borrow().streaks.is_empty());
+}
+
+fn with_shaking(mut hand: Hand) -> Hand {
+    hand.app.set_settings(Settings { shake: true, ..Settings::default() }).unwrap();
+    hand
+}
+
+#[test]
+fn shaking_a_window_restores_the_others_at_once_and_this_one_when_it_is_dropped() {
+    let mut hand = with_shaking(Hand::at_office());
+    hand.drag(1, (600., 500.));
+    let told = hand.shake(1);
+    assert!(
+        matches!(&told[..], [Effect::Arrived(Arrival::Restored { result: Restored { moved: 2, .. }, .. })]),
+        "{told:?}"
+    );
+    assert_eq!(frame(&hand.w, 2), Rect::new(-1000., -2000., 600., 400.));
+    assert_eq!(frame(&hand.w, 1).y, 500., "the mouse still has it");
+    assert_eq!(hand.glow(), Some(Glow { place: HOME, is_near: true }));
+    assert!(hand.drop(1).look);
+    assert_eq!(frame(&hand.w, 1), HOME);
+}
+
+#[test]
+fn one_undo_takes_back_everything_after_a_shake() {
+    let mut hand = with_shaking(Hand::at_office());
+    hand.drag(1, (600., 500.));
+    hand.shake(1);
+    let dropped = frame(&hand.w, 1);
+    hand.drop(1);
+    hand.app.undo().unwrap();
+    let others = [Rect::new(210., 200., 500., 300.), Rect::new(220., 200., 500., 300.)];
+    assert_eq!(frames(&hand.w), [dropped, others[0], others[1]]);
+}
+
+#[test]
+fn a_window_without_a_saved_position_can_be_shaken_and_stays_where_it_is_dropped() {
+    let mut hand = with_shaking(Hand::at_office());
+    hand.w.borrow_mut().windows.push(window(9, "notes", "New", 500., 500.));
+    hand.drag(9, (500., 500.));
+    assert_eq!(hand.shake(9).len(), 1);
+    let dropped = frame(&hand.w, 9);
+    // The mouse is still fast, but that is from the shake.
+    assert_eq!(hand.drop(9), Reaction::default());
+    assert_eq!((frame(&hand.w, 1), frame(&hand.w, 9)), (HOME, dropped));
+}
+
+#[test]
+fn a_shaken_window_goes_home_even_when_all_others_were_in_place() {
+    let (w, app, _) = office();
+    let mut hand = with_shaking(Hand::new((w, app)));
+    hand.drag(1, (600., 500.));
+    assert_eq!(hand.shake(1), []);
+    let dropped = frame(&hand.w, 1);
+    hand.drop(1);
+    assert_eq!(frame(&hand.w, 1), HOME);
+    hand.app.undo().unwrap();
+    assert_eq!(frame(&hand.w, 1), dropped);
+}
+
+#[test]
+fn shaking_does_nothing_until_it_is_turned_on() {
+    let mut hand = Hand::at_office();
+    hand.drag(1, (600., 500.));
+    assert_eq!(hand.shake(1), []);
+    assert_ne!(frame(&hand.w, 2), Rect::new(-1000., -2000., 600., 400.));
+}
+
+#[test]
+fn shaking_on_displays_without_a_workspace_offers_to_save_one() {
+    let (w, app) = start(two_monitors());
+    let mut hand = with_shaking(Hand::new((w, app)));
+    hand.drag(1, (600., 500.));
+    assert_eq!(hand.shake(1), [Effect::OfferToSave]);
 }

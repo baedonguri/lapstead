@@ -79,6 +79,8 @@ test("what happens to dragged windows can be chosen", async () => {
   await pick("Position windows");
   await act(async () => void fireEvent.click(screen.getByRole("switch", { name: "Snap dragged windows into place" })));
   expect((await desk.ask({ type: "getState" })).state.settings).toMatchObject({ magnet: false, throw: false });
+  await act(async () => void fireEvent.click(screen.getByRole("switch", { name: "Shake a window to restore all" })));
+  expect((await desk.ask({ type: "getState" })).state.settings).toMatchObject({ shake: true });
   await act(async () => void fireEvent.click(screen.getByRole("switch", { name: "Throw windows to another display" })));
   expect((await desk.ask({ type: "getState" })).state.settings).toMatchObject({ magnet: false, throw: true });
 });

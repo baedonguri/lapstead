@@ -30,6 +30,7 @@ mod restoring;
 mod scene;
 mod session;
 mod settings;
+mod shake;
 mod sharing;
 mod shortcut;
 mod sight;

@@ -374,6 +374,7 @@ mod tests {
                 place: false,
                 magnet: true,
                 throw: false,
+                shake: false,
                 shortcuts: Shortcuts::new(),
                 updates: false
             }))
@@ -421,6 +422,7 @@ mod tests {
             place: false,
             magnet: true,
             throw: true,
+            shake: false,
             shortcuts: Shortcuts::new(),
             updates: false,
         };
@@ -430,7 +432,7 @@ mod tests {
         let file: Value = serde_json::from_str(&text).unwrap();
         assert_eq!(
             file,
-            json!({ "version": 2, "auto": "ask", "animate": true, "place": false, "magnet": true, "throw": true, "shortcuts": {}, "updates": false })
+            json!({ "version": 2, "auto": "ask", "animate": true, "place": false, "magnet": true, "throw": true, "shake": false, "shortcuts": {}, "updates": false })
         );
         assert!(s.load().unwrap().is_empty(), "the layouts are untouched");
 
