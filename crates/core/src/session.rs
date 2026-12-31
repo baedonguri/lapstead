@@ -20,7 +20,7 @@ pub(crate) struct Session {
     pub awaited_sound: Option<Awaited>,
     /// Bundle IDs of apps this app started itself.
     pub requested: HashSet<String>,
-    /// The layout the person had fitted to the displays that are settled now.
+    /// The layout the person had fitted to the connected displays, until others are settled.
     pub fitted: Option<Fitted>,
     /// Displays without a layout that the person was already asked about.
     pub asked: Vec<Vec<Monitor>>,

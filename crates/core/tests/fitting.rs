@@ -173,3 +173,32 @@ fn a_window_that_is_only_a_guess_moves_only_for_someone_who_sees_it() {
     app.undo().unwrap();
     assert_eq!(app.fit(&office).unwrap().moved, 3);
 }
+
+/// Displays settle after three seconds. Whoever is quicker with the button in the app has said yes already.
+#[test]
+fn a_fit_before_the_displays_have_settled_stays() {
+    let (_, mut app, office) = at_the_hotel();
+    app.refresh();
+    app.fit(&office).unwrap();
+    assert_eq!(here(&mut app).pins.len(), 3);
+    let arrival = app.displays_settled(AutoRestore::On);
+    assert!(!matches!(arrival, Arrival::Fit { .. }), "asks again for what was just done: {arrival:?}");
+    assert_eq!(here(&mut app).pins.len(), 3, "the positions are gone");
+}
+
+/// A saved layout is restored again when a display flickers halfway. So is a fitted one.
+#[test]
+fn a_fit_that_was_interrupted_goes_on_when_the_same_displays_are_back() {
+    let (w, mut app, office) = at_the_hotel();
+    app.displays_settled(AutoRestore::On);
+    let moves = w.borrow().moves;
+    w.borrow_mut().unplug_after = Some(moves + 1);
+    let arrival = app.fit_arrived(&office);
+    assert!(matches!(arrival, Arrival::Restored { result: Restored { interrupted: true, .. }, .. }), "{arrival:?}");
+    w.borrow_mut().unplug_after = None;
+    let displays = vec![display(0, 0., 0., 1512., 982.), projector()];
+    w.borrow_mut().displays = displays;
+    let arrival = app.displays_settled(AutoRestore::On);
+    assert!(matches!(arrival, Arrival::Restored { .. }), "{arrival:?}");
+    assert!(frames(&w).iter().zip(fitted()).all(|(a, b)| a.near(&b, 1.)), "{:?}", frames(&w));
+}

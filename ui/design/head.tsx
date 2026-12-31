@@ -83,6 +83,25 @@ export const ShareButton = ({ label, onClick }: { label: string; onClick: () => 
   </Button>
 );
 
+type NamedButtonProps = { label: string; disabled?: boolean; onClick: () => void };
+
+/** For words with a name the person chose. That can be long, and the button is cut off rather than the tabs. */
+export const NamedButton = ({ label, disabled, onClick }: NamedButtonProps) => (
+  <Button
+    type="button"
+    size="2"
+    variant="soft"
+    color="gray"
+    highContrast
+    className="named"
+    title={label}
+    disabled={disabled}
+    onClick={onClick}
+  >
+    <span>{label}</span>
+  </Button>
+);
+
 type CaptionProps = {
   text: string;
   /** Takes the place of `text` for a moment. */
