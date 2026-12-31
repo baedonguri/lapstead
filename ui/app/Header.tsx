@@ -1,5 +1,5 @@
 import type { LayoutView } from "../bridge";
-import { Button, Head, Views } from "../design";
+import { Button, Head, NamedButton, Views } from "../design";
 import { setups } from "./setups";
 import type { Basics, Pins, Shown, Workspaces } from "./useScreen";
 
@@ -64,13 +64,11 @@ function Next({ screen, layout: l }: Props) {
         </Button>
       )}
       {l.fitting && (
-        <Button
-          large
+        <NamedButton
+          label={t.fit(l.fitting.name)}
           disabled={busy || blocked}
           onClick={() => void run(desk.ask({ type: "fit", layout: l.fitting!.layout }), { say: t.restored })}
-        >
-          {t.fit(l.fitting.name)}
-        </Button>
+        />
       )}
       {!pinned.length && loose.length > 0 ? (
         <Button primary disabled={busy || blocked} onClick={() => pin(loose)}>

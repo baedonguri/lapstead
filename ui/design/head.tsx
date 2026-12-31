@@ -1,5 +1,5 @@
 import { LayoutIcon, ListBulletsIcon, MonitorIcon, SlidersHorizontalIcon, type Icon } from "@phosphor-icons/react";
-import { Heading, Tabs, Text } from "@radix-ui/themes";
+import { Button, Heading, Tabs, Text } from "@radix-ui/themes";
 import { useRef, type ReactNode } from "react";
 import { useSlide } from "./slide";
 
@@ -56,6 +56,25 @@ export const Head = ({ title, views, children }: HeadProps) => (
     {views}
     <div className="next">{children}</div>
   </header>
+);
+
+type NamedButtonProps = { label: string; disabled?: boolean; onClick: () => void };
+
+/** For words with a name the person chose. That can be long, and the button is cut off rather than the tabs. */
+export const NamedButton = ({ label, disabled, onClick }: NamedButtonProps) => (
+  <Button
+    type="button"
+    size="2"
+    variant="soft"
+    color="gray"
+    highContrast
+    className="named"
+    title={label}
+    disabled={disabled}
+    onClick={onClick}
+  >
+    <span>{label}</span>
+  </Button>
 );
 
 type CaptionProps = {

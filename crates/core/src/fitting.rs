@@ -45,26 +45,24 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     /// Moves windows to where a saved layout has them, as shares of the connected displays. From now on the layout for
     /// these displays has these positions, unsaved, until others are connected.
     pub fn fit(&mut self, layout: &LayoutId) -> Result<Restored, Error> {
-        self.fit_windows(layout, Way::Seen)
+        self.fit_windows(layout, Way::Seen).map(|(_, result)| result)
     }
 
     /// Like [`App::fit`], as the answer to [`Arrival::Fit`]. Too late an answer does nothing.
     pub fn fit_arrived(&mut self, layout: &LayoutId) -> Arrival {
         let Ok(name) = self.layout(layout).map(|l| l.name.clone()) else { return Arrival::Nothing };
-        self.telling(name, |app| {
-            let result = app.fit_windows(layout, Way::Unasked)?;
-            Ok((app.unsaved().ok_or(Error::WorkspaceGone)?.id.clone(), result))
-        })
+        self.telling(name, |app| app.fit_windows(layout, Way::Unasked))
     }
 
-    fn fit_windows(&mut self, layout: &LayoutId, way: Way) -> Result<Restored, Error> {
+    /// Answers with the id of the layout for the connected displays, which has the positions from now on.
+    fn fit_windows(&mut self, layout: &LayoutId, way: Way) -> Result<(LayoutId, Restored), Error> {
         self.read_monitors();
         let before = self.last_change();
         let to = self.sight.monitors().to_vec();
         let earlier = self.session.fitted.replace(Fitted { layout: layout.clone(), to, change: None });
         self.update_drafts();
         let draft = self.unsaved().filter(|l| !l.pins.is_empty()).map(|l| l.id.clone());
-        let result = draft.ok_or(Error::WorkspaceGone).and_then(|id| self.restore_windows(&id, way));
+        let result = draft.ok_or(Error::WorkspaceGone).and_then(|id| Ok((id.clone(), self.restore_windows(&id, way)?)));
         if result.is_err() {
             self.session.fitted = earlier;
             self.update_drafts();

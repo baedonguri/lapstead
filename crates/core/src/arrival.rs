@@ -1,5 +1,6 @@
 //! What happens when displays are connected or removed.
 
+use crate::fitting::Fitted;
 use crate::monitors::{gained, same_setup};
 use crate::restoring::Way;
 use crate::surroundings::Replaced;
@@ -63,7 +64,9 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         self.session.active = None;
         self.session.late = None;
         self.session.awaited_sound = None;
-        if let Some(fitted) = self.session.fitted.take() {
+        // Whoever was quicker than the displays, or whose fit was interrupted, has said yes to these already.
+        let has_left = |fitted: &mut Fitted| !same_setup(&fitted.to, self.sight.monitors());
+        if let Some(fitted) = self.session.fitted.take_if(has_left) {
             // The answer was yes, so it is worth asking there again.
             self.session.asked.retain(|displays| !same_setup(displays, &fitted.to));
             self.update_drafts();
