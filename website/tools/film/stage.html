@@ -1,0 +1,80 @@
+<!doctype html>
+<meta charset="utf-8" />
+<style>
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: #e9ebef;
+    color: #1b1d21;
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif;
+  }
+  #app {
+    position: absolute;
+    left: 60px;
+    top: 22px;
+    width: 960px;
+    height: 620px;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow:
+      0 0 0 1px rgb(0 0 0 / 0.12),
+      0 14px 34px rgb(0 0 0 / 0.2);
+  }
+  #app iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+  /* The window buttons, which macOS draws. */
+  #app::after {
+    content: "";
+    position: absolute;
+    left: 18px;
+    top: 18px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #ff5f57;
+    box-shadow:
+      20px 0 #febc2e,
+      40px 0 #28c840;
+  }
+  #words {
+    position: absolute;
+    inset: 658px 0 0;
+    text-align: center;
+    font-size: 30px;
+    font-weight: 600;
+    line-height: 44px;
+    animation: words 0.25s ease-out;
+  }
+  @keyframes words {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  #pointer,
+  #press {
+    position: absolute;
+    left: 0;
+    top: 0;
+    pointer-events: none;
+  }
+  #pointer {
+    left: -2px;
+    top: -2px;
+    width: 26px;
+  }
+  /* Shows that the button of the mouse is down. */
+  #press {
+    left: -24px;
+    top: -24px;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: rgb(10 114 239 / 0.28);
+    box-shadow: inset 0 0 0 2px rgb(10 114 239 / 0.7);
+  }
+</style>
+<body></body>

@@ -8,7 +8,7 @@
     <a href="#installation"><img src="https://img.shields.io/badge/macOS-14%2B-blue?style=flat-square" alt="macOS 14 or later"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-lightgrey?style=flat-square" alt="MIT license"></a>
   </p>
-  <p><img src="docs/demo.gif" width="420" alt="Connecting the displays restores every window. Dragging a window in the preview saves its new position, and undo takes it back."></p>
+  <p><img src="docs/demo.gif" width="720" alt="Five windows overlap on a laptop. When a monitor is connected, the app icons fly to the saved positions and all windows are back in place. In the app, dragging a window saves its new position, and so does choosing a preset like Right half."></p>
 </div>
 
 macOS scatters your windows when you connect or disconnect a display. Lapstead keeps a workspace for each set of displays, such as home and office, and moves every window back to its place. It is in early development.
