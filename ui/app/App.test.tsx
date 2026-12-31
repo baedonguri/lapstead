@@ -215,6 +215,18 @@ test("windows that were moved are saved where they are in one step", async () =>
   ]);
 });
 
+test("windows that refuse are counted when the moved ones are saved", async () => {
+  const desk = fakeDesk(new URLSearchParams());
+  const ask = (async (request: Parameters<Desk["ask"]>[0]) => {
+    const reply = await desk.ask(request);
+    return request.type === "setPinRects" ? { ...reply, value: 1 } : reply;
+  }) as Desk["ask"];
+  render(<App desk={{ ...desk, ask }} />);
+  await act(async () => {});
+  await click("Save here");
+  expect(status()).toMatch(/1 window/);
+});
+
 test("with the displays arranged differently, moved windows can only be restored", async () => {
   await start("displays-moved");
   expect(screen.queryByRole("button", { name: "Save here" })).toBeNull();

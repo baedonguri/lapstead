@@ -118,6 +118,22 @@ test("when macOS refuses to open the app at login, the step says so once", async
   expect(title()).toBeUndefined();
 });
 
+test("when macOS refuses to stop opening the app at login, the step says so too", async () => {
+  localStorage.setItem("language", "en");
+  localStorage.setItem("welcome", "settings");
+  localStorage.setItem("welcome-again", "yes");
+  const refuse = () => Promise.reject({ code: "loginRefused" });
+  render(
+    <App desk={{ ...fakeDesk(new URLSearchParams()), opensAtLogin: async () => true, setOpensAtLogin: refuse }} />,
+  );
+  await act(async () => {});
+  await act(async () => void fireEvent.click(login()));
+  await click("Get started");
+  expect(title()).toBeDefined();
+  await click("Get started");
+  expect(title()).toBeUndefined();
+});
+
 test("it goes on where it was after a restart, and doesn't come back once it is over", async () => {
   await start("empty&no-access");
   await click("Continue");

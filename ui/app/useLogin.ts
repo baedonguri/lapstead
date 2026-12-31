@@ -5,7 +5,7 @@ import type { Desk } from "../bridge";
 export function useLogin(desk: Desk, open: boolean) {
   const [on, setOn] = useState<boolean | null>(false);
   const [failed, setFailed] = useState<unknown>(null);
-  /** Answers with what macOS says. */
+  /** Answers with what macOS says, and with nothing when it refuses. */
   const read = (answer: Promise<boolean | null>) =>
     answer.then(
       (now) => {
@@ -15,7 +15,7 @@ export function useLogin(desk: Desk, open: boolean) {
       },
       (error: unknown) => {
         setFailed(error);
-        return false;
+        return undefined;
       },
     );
   useEffect(() => {

@@ -3,7 +3,7 @@ import type { Item } from "./items";
 import type { Basics, Shown } from "./useScreen";
 
 /** Saving the position of a window, and letting go of it again. */
-export function usePins({ desk, run }: Basics, view: Shown) {
+export function usePins({ desk, run, t }: Basics, view: Shown) {
   const { layout } = view;
   const pin = (windows: Item[]) => {
     const ids = windows.flatMap((w) => (w.openId === undefined ? [] : [w.openId]));
@@ -20,7 +20,10 @@ export function usePins({ desk, run }: Basics, view: Shown) {
       const pin = layout?.pins.find((p) => p.id === pinId);
       return pin?.now ? [[pin.id, pin.now.rect]] : [];
     });
-    if (layout && rects.length) void run(desk.ask({ type: "setPinRects", layout: layout.id, rects }));
+    if (layout && rects.length)
+      void run(desk.ask({ type: "setPinRects", layout: layout.id, rects }), {
+        say: (refused) => t.windowsRefused(refused),
+      });
   };
   /** Takes a window off the map, for the x on it and the delete key. The list on the right still has it. */
   const remove = (w: Item) => {
