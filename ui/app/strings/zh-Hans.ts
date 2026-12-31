@@ -45,6 +45,9 @@ export const zhHans: Strings = {
     askText: "它的显示器已连接。",
     askManyTitle: "要恢复哪个工作区？",
     askManyText: "有多个工作区与已连接的显示器相符。",
+    fitTitle: "要像“{name}”那样排列窗口吗？",
+    fitText: "这些显示器还没有工作区。窗口大小会适应显示器。",
+    fit: "排列",
     doneTitle: "已恢复工作区“{name}”",
     moved: "已移动 {n} 个窗口。",
     sound: "声音输出已切换到“{name}”。",
@@ -177,6 +180,7 @@ export const zhHans: Strings = {
   otherDisplays: "其他显示器…",
   displaysChanged: (n) => (n ? `${n} 个保存的位置已移到其他显示器。` : ""),
   pinOpen: (n) => `保存 ${n} 个窗口`,
+  fit: (name) => `按“${name}”排列`,
   startTitle: "创建第一个工作区",
   startText: "工作区会一并保存显示器的配置和窗口的位置。",
 
@@ -188,7 +192,8 @@ export const zhHans: Strings = {
     if (!p.pins.length && p.isDefault && !p.connected)
       return "只使用笔记本时的窗口位置。请拖移窗口，或按现在的样子全部保存。";
     if (!p.pins.length) return "打开要保存位置的窗口的开关，或全部保存。";
-    if (p.borrowedFrom) return `这些位置来自显示器相似的工作区“${p.borrowedFrom}”。在这里所做的更改会单独保存。`;
+    if (p.borrowedFrom)
+      return `这些位置来自工作区“${p.borrowedFrom}”，并已适应这些显示器。在这里所做的更改会单独保存。`;
     if (p.connected) return p.displaysMoved ? "macOS 中的显示器排列与保存的不同。恢复时会一并更改。" : "";
     const when = missing.length ? `连接 ${missing.join("、")} 后，` : "断开其他显示器后，";
     return {

@@ -49,6 +49,9 @@ export const it: Strings = {
     askText: "I suoi monitor sono collegati.",
     askManyTitle: "Quale area di lavoro vuoi ripristinare?",
     askManyText: "Più aree di lavoro corrispondono ai monitor collegati.",
+    fitTitle: "Disporre le finestre come in {name}?",
+    fitText: "Questi monitor non hanno ancora un’area di lavoro. Le finestre si adattano alle loro dimensioni.",
+    fit: "Disponi",
     doneTitle: "Area di lavoro {name} ripristinata",
     moved: "Finestre spostate: {n}.",
     sound: "L’audio ora esce da {name}.",
@@ -191,6 +194,7 @@ export const it: Strings = {
   displaysChanged: (n) =>
     n ? `${s(n, "posizione salvata spostata", "posizioni salvate spostate")} su un altro monitor.` : "",
   pinOpen: (n) => `Salva ${windows(n)}`,
+  fit: (name) => `Disponi come ${name}`,
   startTitle: "Crea la tua prima area di lavoro",
   startText: "Un’area di lavoro salva i tuoi monitor e la posizione delle finestre.",
 
@@ -204,7 +208,7 @@ export const it: Strings = {
       return "Dove vanno le finestre quando resta solo il portatile. Trascinale, oppure salvale tutte così come sono.";
     if (!p.pins.length) return "Attiva le finestre di cui vuoi salvare la posizione, oppure salvale tutte.";
     if (p.borrowedFrom)
-      return `Queste posizioni vengono da ${p.borrowedFrom}, che ha monitor simili. Le modifiche fatte qui vengono salvate a parte.`;
+      return `Queste posizioni vengono da ${p.borrowedFrom} e sono adattate a questi monitor. Le modifiche fatte qui vengono salvate a parte.`;
     if (p.connected)
       return p.displaysMoved ? "In macOS i monitor sono disposti diversamente. Il ripristino cambia anche questo." : "";
     const when = missing.length ? `Collega ${missing.join(", ")}` : "Scollega gli altri monitor";

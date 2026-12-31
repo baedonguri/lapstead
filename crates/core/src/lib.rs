@@ -8,6 +8,7 @@ mod arrival;
 mod automation;
 mod drafts;
 mod error;
+mod fitting;
 mod geometry;
 mod history;
 mod ids;
@@ -50,7 +51,7 @@ pub use shortcut::Shortcut;
 pub use sleep::{Power, PutBack};
 pub use surroundings::{Sound, SoundOutput, Wallpaper};
 pub use version::Version;
-pub use view::{AppState, LayoutView, MonitorView, OpenView, PinView, Status};
+pub use view::{AppState, Fitting, LayoutView, MonitorView, OpenView, PinView, Status};
 
 use std::collections::{BTreeSet, HashMap};
 

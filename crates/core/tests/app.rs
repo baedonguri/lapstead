@@ -816,7 +816,7 @@ fn unknown_displays_can_be_saved_in_one_step() {
     w.borrow_mut().windows.pop();
     assert!(!app.windows_moved(), "a closed window is no movement");
 
-    app.asked_to_save();
+    app.remember_asking();
     assert!(!app.is_unknown());
     assert_eq!(app.save_desktop(), Ok(Some(("M1".into(), 3))));
     assert_eq!(app.save_desktop(), Ok(None));
@@ -1030,11 +1030,11 @@ fn the_very_same_displays_win_over_the_same_model() {
 
 #[test]
 fn nothing_is_borrowed_when_only_the_person_knows_from_where() {
-    let (w, mut app, _) = office();
+    let (w, mut app, layout) = office();
     make(&mut app, "Meeting", &[1]).unwrap();
     app.displays_settled(AutoRestore::On);
     w.borrow_mut().displays[1] = another_desk();
-    assert_eq!(app.displays_settled(AutoRestore::On), Arrival::Unknown);
+    assert_eq!(app.displays_settled(AutoRestore::On), Arrival::Fit { layout, name: "Office".into() });
     assert!(drafts(&mut app).pop().unwrap().pins.is_empty());
 }
 

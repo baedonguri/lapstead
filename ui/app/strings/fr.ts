@@ -49,6 +49,9 @@ export const fr: Strings = {
     askText: "Ses écrans sont connectés.",
     askManyTitle: "Quel espace de travail restaurer\u00a0?",
     askManyText: "Plusieurs espaces de travail correspondent aux écrans connectés.",
+    fitTitle: "Disposer les fenêtres comme dans {name} ?",
+    fitText: "Ces écrans n’ont pas encore d’espace de travail. La taille des fenêtres s’adapte aux écrans.",
+    fit: "Disposer",
     doneTitle: "Espace de travail {name} restauré",
     moved: "Fenêtres déplacées\u00a0: {n}.",
     sound: "Le son sort maintenant sur {name}.",
@@ -194,6 +197,7 @@ export const fr: Strings = {
   displaysChanged: (n) =>
     n ? `${s(n, "position enregistrée déplacée", "positions enregistrées déplacées")} vers un autre écran.` : "",
   pinOpen: (n) => `Enregistrer ${s(n, "fenêtre")}`,
+  fit: (name) => `Disposer comme ${name}`,
   startTitle: "Créez votre premier espace de travail",
   startText: "Un espace de travail enregistre vos écrans et la place de vos fenêtres.",
 
@@ -208,7 +212,7 @@ export const fr: Strings = {
     if (!p.pins.length)
       return "Activez les fenêtres dont vous voulez enregistrer la position, ou enregistrez-les toutes.";
     if (p.borrowedFrom)
-      return `Ces positions viennent de ${p.borrowedFrom}, qui a des écrans similaires. Vos changements ici sont enregistrés à part.`;
+      return `Ces positions viennent de ${p.borrowedFrom} et sont adaptées à ces écrans. Vos changements ici sont enregistrés à part.`;
     if (p.connected)
       return p.displaysMoved
         ? "Les écrans sont disposés autrement dans macOS. La restauration changera cela aussi."
