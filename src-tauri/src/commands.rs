@@ -2,6 +2,7 @@
 //! whole new state, and a few about the app itself and the system.
 
 use crate::arrivals::Arrivals;
+use crate::opened::OpenedLink;
 use crate::system::Host;
 use crate::tray::{self, Words};
 use crate::worker::{DeskApp, Worker};
@@ -69,6 +70,11 @@ pub async fn copy_picture(request: ipc::Request<'_>) -> Result<(), Error> {
 }
 
 #[tauri::command]
+pub async fn copy_text(text: String) -> Result<(), Error> {
+    Host.copy_text(&text)
+}
+
+#[tauri::command]
 pub async fn save_picture(request: ipc::Request<'_>) -> Result<(), Error> {
     let png = png_of(&request)?.to_vec();
     in_background(move || Host.save_picture(&png)).await
@@ -79,6 +85,12 @@ fn png_of<'a>(request: &'a ipc::Request<'_>) -> Result<&'a [u8], Error> {
         InvokeBody::Raw(png) => Ok(png),
         InvokeBody::Json(_) => Err(Error::PictureFailed),
     }
+}
+
+/// The link the app was opened with. Only the first to ask gets it.
+#[tauri::command]
+pub fn take_link(opened: State<'_, OpenedLink>) -> Option<String> {
+    opened.take()
 }
 
 #[tauri::command]

@@ -39,15 +39,15 @@ export function PictureDialog({ screen, layout: l, icons: large, onClose }: Prop
   /** Apps that are left out. */
   const [without, setWithout] = useState<string[]>([]);
   const [hasCode, setHasCode] = useState(true);
-  /** The code of the desk with these apps. Null when it doesn't fit into a picture. */
-  const [made, setMade] = useState<{ apps: string; code: boolean[][] | null } | null>(null);
+  /** The desk with these apps as a link, null when it is too large for one, and as a code, null when that is too large for a picture. */
+  const [made, setMade] = useState<{ apps: string; link: string | null; code: boolean[][] | null } | null>(null);
   /** Until the picture is out. The file dialog doesn't block the window, so this keeps a second one away. */
   const [isBusy, setIsBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"link" | "image" | null>(null);
   const [error, setError] = useState<unknown>(null);
   useEffect(() => {
     if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), COPIED);
+    const timer = setTimeout(() => setCopied(null), COPIED);
     return () => clearTimeout(timer);
   }, [copied]);
 
@@ -64,39 +64,38 @@ export function PictureDialog({ screen, layout: l, icons: large, onClose }: Prop
   const kept = [...apps.keys()].filter((id) => !without.includes(id)).join("\n");
   const { id } = l;
   useEffect(() => {
-    if (!hasCode) return;
     let isGone = false;
-    const show = (code: boolean[][] | null) => !isGone && setMade({ apps: kept, code });
-    desk
-      .ask({ type: "shareDesk", layout: id, apps: kept.split("\n") })
-      .then(({ value }) => codeOf(value))
-      .then(show, () => show(null));
+    const make = async () => {
+      const reply = await desk.ask({ type: "shareDesk", layout: id, apps: kept.split("\n") }).catch(() => null);
+      const link = reply?.value ?? null;
+      const code = link === null ? null : await codeOf(link).catch(() => null);
+      if (!isGone) setMade({ apps: kept, link, code });
+    };
+    void make();
     return () => {
       isGone = true;
     };
-  }, [desk, id, kept, hasCode]);
-  /** The code on screen still belongs to the choice before, so the picture can't leave yet. */
-  const isWaiting = hasCode && made?.apps !== kept;
+  }, [desk, id, kept]);
+  /** The link and the code still belong to the choice before, so they can't leave yet. */
+  const isWaiting = made?.apps !== kept;
   const code = hasCode ? made?.code : undefined;
   const pick = (id: string) => setWithout(without.includes(id) ? without.filter((w) => w !== id) : [...without, id]);
-  const share = async (send: (png: Blob) => Promise<void>) => {
+  const share = async (send: () => Promise<void>, asCopy: "link" | "image" | null = null) => {
     setError(null);
     setIsBusy(true);
     try {
-      const png = await picture.current!.png();
-      if (!png) {
-        setError({ code: "pictureFailed" } satisfies DeskError);
-        return false;
-      }
-      await send(png);
-      return true;
+      await send();
+      setCopied(asCopy);
     } catch (e) {
       setError(e);
-      return false;
     } finally {
       setIsBusy(false);
     }
   };
+  const png = async () =>
+    (await picture.current!.png()) ?? Promise.reject({ code: "pictureFailed" } satisfies DeskError);
+  const isPictureKept = isBusy || (hasCode && isWaiting);
+  const link = isWaiting ? null : made.link;
 
   return (
     <Modal open title={words.title} close={t.close} width="760px" onClose={onClose}>
@@ -148,15 +147,18 @@ export function PictureDialog({ screen, layout: l, icons: large, onClose }: Prop
       </div>
       <div className="dialog-end">
         {error !== null && <Failure>{errorText(t.errors, error)}</Failure>}
-        <Button large disabled={isBusy || isWaiting} onClick={() => void share((png) => desk.savePicture(png))}>
+        <Button large disabled={isBusy || !link} onClick={() => void share(() => desk.copyText(link!), "link")}>
+          {copied === "link" ? words.copied : words.copyLink}
+        </Button>
+        <Button large disabled={isPictureKept} onClick={() => void share(async () => desk.savePicture(await png()))}>
           {words.save}
         </Button>
         <Button
           primary
-          disabled={isBusy || isWaiting}
-          onClick={() => void share((png) => desk.copyPicture(png)).then(setCopied)}
+          disabled={isPictureKept}
+          onClick={() => void share(async () => desk.copyPicture(await png()), "image")}
         >
-          {copied ? words.copied : words.copy}
+          {copied === "image" ? words.copied : words.copy}
         </Button>
       </div>
     </Modal>

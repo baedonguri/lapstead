@@ -83,6 +83,7 @@ export interface Desk {
   appIcon(bundleId: string, size: number): Promise<string | null>;
   /** Puts a PNG on the clipboard. */
   copyPicture(png: Blob): Promise<void>;
+  copyText(text: string): Promise<void>;
   /** Asks where to save a PNG. Also answers when the person chose no place. */
   savePicture(png: Blob): Promise<void>;
   /** Opens the file dialog of the system. Null when the person chose nothing. */
@@ -98,4 +99,6 @@ export interface Desk {
   restart(): Promise<void>;
   /** Called when windows or monitors change on their own. Returns a function that stops it. */
   onState(listener: (state: AppState) => void): () => void;
+  /** Called with every link the app is opened with, also the one that started it. Returns a function that stops it. */
+  onLink(listener: (link: string) => void): () => void;
 }

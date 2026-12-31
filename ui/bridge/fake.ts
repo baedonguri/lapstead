@@ -473,6 +473,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
     openLoginSettings: async () => {},
     appIcon: async (bundleId) => fakeIcon(bundleId),
     copyPicture: (png) => navigator.clipboard.write([new ClipboardItem({ "image/png": png })]),
+    copyText: (text) => navigator.clipboard.writeText(text),
     savePicture: async (png) => {
       const link = document.createElement("a");
       link.href = URL.createObjectURL(png);
@@ -504,6 +505,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
       tell = listener;
       return () => (tell = () => {});
     },
+    onLink: () => () => {},
     /** Leaves the laptop on its own, or connects the displays again. A layout for them is restored, as the app does. */
     unplug: () => {
       const from = connectedNow;
