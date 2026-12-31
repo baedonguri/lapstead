@@ -4,39 +4,65 @@
 use dispatch2::run_on_main;
 use global_hotkey::hotkey::{HotKey, Modifiers};
 use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
-use lapstead_core::{Error, Shortcut};
+use lapstead_core::{Action, Error, Shortcut, Shortcuts};
+use std::cell::RefCell;
+use std::collections::{BTreeSet, HashMap};
+
+thread_local! {
+    /// What this app listens for. macOS wants shortcuts given back on the thread that registered them, so only the
+    /// main thread has any.
+    static REGISTERED: RefCell<Option<Registered>> = const { RefCell::new(None) };
+}
+
+/// Shortcuts that belong to this app until this is dropped.
+struct Registered {
+    manager: GlobalHotKeyManager,
+    /// By the number macOS reports for the keys.
+    actions: HashMap<u32, Action>,
+}
 
 /// Calls back on the main thread when a registered shortcut goes down, once however long it is held.
 /// Only the first call counts.
-pub fn on_press(pressed: impl Fn() + Send + Sync + 'static) {
+pub fn on_press(pressed: impl Fn(Action) + Send + Sync + 'static) {
     GlobalHotKeyEvent::set_event_handler(Some(move |event: GlobalHotKeyEvent| {
-        if event.state == HotKeyState::Pressed {
-            pressed();
+        if event.state != HotKeyState::Pressed {
+            return;
+        }
+        let action = REGISTERED.with_borrow(|registered| registered.as_ref()?.actions.get(&event.id).copied());
+        if let Some(action) = action {
+            pressed(action);
         }
     }));
 }
 
-/// A shortcut that belongs to this app until this is dropped.
-pub struct Registered(Option<GlobalHotKeyManager>);
-
-impl Registered {
-    /// Fails when another app has the shortcut.
-    pub fn new(shortcut: &Shortcut) -> Result<Self, Error> {
-        let keys = keys(shortcut)?;
-        let register = move |_| {
-            let manager = GlobalHotKeyManager::new()?;
-            manager.register(keys)?;
-            Ok(Self(Some(manager)))
-        };
-        run_on_main(register).map_err(|_: global_hotkey::Error| Error::ShortcutRefused)
-    }
+/// Listens for these instead of those before. Answers with the ones that another app has.
+pub fn listen_for(shortcuts: &Shortcuts) -> BTreeSet<Action> {
+    let shortcuts = shortcuts.clone();
+    run_on_main(move |_| {
+        // Given back first, or the same keys would count as taken.
+        REGISTERED.take();
+        if shortcuts.is_empty() {
+            return BTreeSet::new();
+        }
+        let Ok(manager) = GlobalHotKeyManager::new() else { return shortcuts.into_keys().collect() };
+        let mut registered = Registered { manager, actions: HashMap::new() };
+        let mut refused = BTreeSet::new();
+        for (action, shortcut) in shortcuts {
+            if registered.add(action, &shortcut).is_err() {
+                refused.insert(action);
+            }
+        }
+        REGISTERED.set(Some(registered));
+        refused
+    })
 }
 
-/// macOS wants a shortcut given back on the thread that registered it.
-impl Drop for Registered {
-    fn drop(&mut self) {
-        let manager = self.0.take();
-        run_on_main(move |_| drop(manager));
+impl Registered {
+    fn add(&mut self, action: Action, shortcut: &Shortcut) -> Result<(), Error> {
+        let keys = keys(shortcut)?;
+        self.manager.register(keys).map_err(|_| Error::ShortcutRefused)?;
+        self.actions.insert(keys.id(), action);
+        Ok(())
     }
 }
 

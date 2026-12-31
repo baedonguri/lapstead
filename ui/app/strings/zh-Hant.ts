@@ -25,8 +25,12 @@ export const zhHant: Strings = {
   animateHint: "連接顯示器時，App 圖像會飛到視窗要去的位置。",
   placing: "打開 App 時移動視窗",
   placingHint: "之後打開的 App，其視窗也會移到儲存的位置。",
-  shortcut: "恢復視窗的快速鍵",
-  shortcutHint: "在任何 App 中都可使用，恢復目前所連接顯示器的工作區。",
+  shortcuts: {
+    restore: {
+      label: "恢復視窗的快速鍵",
+      hint: "在任何 App 中都可使用，恢復目前所連接顯示器的工作區。",
+    },
+  },
   shortcutHow: "按住 ⌃ ⌥ ⇧ ⌘ 中的至少兩個，再按一個字母或數字鍵。按 Esc 取消。",
   shortcutSet: "設定快速鍵",
   shortcutWaiting: "請按下按鍵…",

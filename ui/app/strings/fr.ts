@@ -29,8 +29,12 @@ export const fr: Strings = {
   animateHint: "Quand vous connectez des écrans, les icônes des apps volent jusqu’à la place de leurs fenêtres.",
   placing: "Déplacer les fenêtres à l’ouverture d’une app",
   placingHint: "Les fenêtres des apps ouvertes plus tard vont aussi à leur position enregistrée.",
-  shortcut: "Raccourci pour restaurer les fenêtres",
-  shortcutHint: "Fonctionne dans toutes les apps. Restaure l’espace de travail des écrans connectés.",
+  shortcuts: {
+    restore: {
+      label: "Raccourci pour restaurer les fenêtres",
+      hint: "Fonctionne dans toutes les apps. Restaure l’espace de travail des écrans connectés.",
+    },
+  },
   shortcutHow: "Maintenez au moins deux des touches ⌃ ⌥ ⇧ ⌘ et appuyez sur une lettre ou un chiffre. Échap annule.",
   shortcutSet: "Définir un raccourci",
   shortcutWaiting: "Appuyez sur les touches…",

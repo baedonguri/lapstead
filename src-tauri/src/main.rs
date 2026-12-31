@@ -63,7 +63,7 @@ fn main() {
                         }
                     }
                     Signal::NoticePressed(None) => show(&handle),
-                    Signal::ShortcutPressed => worker.shortcut_pressed(),
+                    Signal::ShortcutPressed(action) => worker.shortcut_pressed(action),
                 }
             });
             // At login it only waits for displays, so its window would be in the way.

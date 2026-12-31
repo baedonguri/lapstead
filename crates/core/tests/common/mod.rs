@@ -34,10 +34,10 @@ pub struct World {
     pub muted_outputs: BTreeSet<String>,
     /// How often the marks were written.
     pub marks_saved: usize,
-    /// The shortcut the system reports to this app.
-    pub shortcut: Option<Shortcut>,
-    /// Another app has every shortcut.
-    pub shortcuts_taken: bool,
+    /// The shortcuts the system reports to this app.
+    pub shortcuts: Shortcuts,
+    /// The keys of shortcuts that another app has.
+    pub taken_keys: Vec<String>,
     pub sound: Sound,
     /// The system keeps the output as it is.
     pub fixed_sound: bool,
@@ -112,13 +112,12 @@ impl Desktop for Fake {
         self.0.borrow_mut().opened.push(bundle_id.into());
         Ok(())
     }
-    fn listen_for(&mut self, shortcut: Option<&Shortcut>) -> Result<(), Error> {
+    fn listen_for(&mut self, shortcuts: &Shortcuts) -> BTreeSet<Action> {
         let mut w = self.0.borrow_mut();
-        if w.shortcuts_taken && shortcut.is_some() {
-            return Err(Error::ShortcutRefused);
-        }
-        w.shortcut = shortcut.cloned();
-        Ok(())
+        let (refused, free): (Shortcuts, Shortcuts) =
+            shortcuts.clone().into_iter().partition(|(_, shortcut)| w.taken_keys.contains(&shortcut.key));
+        w.shortcuts = free;
+        refused.into_keys().collect()
     }
     fn sound(&mut self) -> Sound {
         self.0.borrow().sound.clone()

@@ -4,9 +4,10 @@
 use crate::commands::{self, Reply};
 use crate::worker::Worker;
 use lapstead_core::{
-    Answer, Desktop, Display, Error, LayoutId, Look, OpenView, Rect, Request, Scan, Scene, Shortcut, Sound, Wallpaper,
-    WindowId,
+    Action, Answer, Desktop, Display, Error, LayoutId, Look, OpenView, Rect, Request, Scan, Scene, Shortcuts, Sound,
+    Wallpaper, WindowId,
 };
+use std::collections::BTreeSet;
 use std::fs::OpenOptions;
 use std::future::Future;
 use std::io::Write;
@@ -88,8 +89,8 @@ impl<D: Desktop> Desktop for Timed<D> {
     fn open_app(&mut self, bundle_id: &str) -> Result<(), Error> {
         timed("open", || self.0.open_app(bundle_id))
     }
-    fn listen_for(&mut self, shortcut: Option<&Shortcut>) -> Result<(), Error> {
-        timed("listen", || self.0.listen_for(shortcut))
+    fn listen_for(&mut self, shortcuts: &Shortcuts) -> BTreeSet<Action> {
+        timed("listen", || self.0.listen_for(shortcuts))
     }
     fn sound(&mut self) -> Sound {
         timed("sound", || self.0.sound())

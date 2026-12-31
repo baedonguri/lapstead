@@ -3,7 +3,7 @@
 use crate::arrivals::Arrivals;
 use crate::system::{Host, HostDesktop};
 use crate::tray::Entry;
-use lapstead_core::{App, AppState, Automation, Effect, Error, Event, Platform, Power, Press};
+use lapstead_core::{Action, App, AppState, Automation, Effect, Error, Event, Platform, Power, Press};
 use lapstead_store::JsonStore;
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::time::Instant;
@@ -73,8 +73,8 @@ impl Worker {
         self.tell(Event::Pressed(press));
     }
 
-    pub fn shortcut_pressed(&self) {
-        self.tell(Event::ShortcutPressed);
+    pub fn shortcut_pressed(&self, action: Action) {
+        self.tell(Event::ShortcutPressed(action));
     }
 
     /// Asks for the newest version on a thread of its own, since the network can take long.

@@ -12,8 +12,8 @@ const at = (revision: number): AppState => ({
   layouts: [],
   soundOutputs: [],
   canUndo: true,
-  settings: { auto: "on", animate: true, place: true, shortcut: null, updates: false },
-  shortcutRefused: false,
+  settings: { auto: "on", animate: true, place: true, shortcuts: {}, updates: false },
+  refusedShortcuts: [],
   version: "0.1.0",
   update: null,
 });

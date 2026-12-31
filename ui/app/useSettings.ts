@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Desk, Settings, Shortcut } from "../bridge";
+import type { Action, Desk, Settings, Shortcut } from "../bridge";
 import { languages, strings, systemLanguage } from "./strings";
 import type { useDesk } from "./useDesk";
 
@@ -35,7 +35,7 @@ function oldChoices(): Settings | null {
     auto: auto === "ask" || auto === "off" ? auto : "on",
     animate: true,
     place: placing !== "off",
-    shortcut: null,
+    shortcuts: {},
     updates: false,
   };
 }
@@ -65,7 +65,7 @@ export function useSettings(desk: Desk, { state, run }: ReturnType<typeof useDes
     auto: "on",
     animate: true,
     place: true,
-    shortcut: null,
+    shortcuts: {},
     updates: false,
   };
   const choose = (next: Partial<Settings>) => {
@@ -103,9 +103,10 @@ export function useSettings(desk: Desk, { state, run }: ReturnType<typeof useDes
     setAnimate: (animate: boolean) => void choose({ animate }),
     placing: chosen.place,
     setPlacing: (place: boolean) => void choose({ place }),
-    shortcut: chosen.shortcut,
-    /** Fails when the shortcut can't be used. */
-    setShortcut: (shortcut: Shortcut | null) => choose({ shortcut }),
+    shortcuts: chosen.shortcuts,
+    /** Null removes it. Fails when the shortcut can't be used. */
+    setShortcut: (action: Action, shortcut: Shortcut | null) =>
+      choose({ shortcuts: { ...chosen.shortcuts, [action]: shortcut ?? undefined } }),
     updates: chosen.updates,
     setUpdates: (updates: boolean) => void choose({ updates }),
     setUnpinned: (on: boolean) => setUnpinned(on ? "on" : "off"),

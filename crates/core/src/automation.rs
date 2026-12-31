@@ -2,7 +2,7 @@
 //! person comes out, so every rule about waiting is tested with a clock that is only a number.
 
 use crate::unknown::{Patience, Wait};
-use crate::{App, Arrival, AutoRestore, Desktop, LayoutId, LayoutStore, Power, PutBack, Version};
+use crate::{Action, App, Arrival, AutoRestore, Desktop, LayoutId, LayoutStore, Power, PutBack, Version};
 use std::time::{Duration, Instant};
 
 /// How often to look at the windows while the person can see them.
@@ -61,8 +61,8 @@ pub enum Event {
     ScreenReady,
     /// A button of a notification or an entry of the menu.
     Pressed(Press),
-    /// The shortcut in [`Settings`](crate::Settings) was pressed, in whichever app.
-    ShortcutPressed,
+    /// The shortcut for this action was pressed, in whichever app.
+    ShortcutPressed(Action),
     /// The answer to [`Effect::LookForVersion`]. None comes when there is no network.
     VersionFound(Version),
     /// The time [`Automation::next`] asked to wait has passed.
@@ -258,7 +258,7 @@ impl Automation {
                 effects.extend(press_effect(app, press));
                 true
             }
-            Event::ShortcutPressed => {
+            Event::ShortcutPressed(Action::Restore) => {
                 self.person_is_here(app);
                 app.forget_sleep();
                 effects.extend(match app.restore_in_use() {

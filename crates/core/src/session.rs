@@ -3,8 +3,8 @@
 use crate::late::Late;
 use crate::sleep::Slept;
 use crate::surroundings::Awaited;
-use crate::{LayoutId, Monitor, Rect, Version, WindowId};
-use std::collections::{HashMap, HashSet};
+use crate::{Action, LayoutId, Monitor, Rect, Version, WindowId};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 #[derive(Default)]
 pub(crate) struct Session {
@@ -29,8 +29,8 @@ pub(crate) struct Session {
     pub late: Option<Late>,
     /// The lock screen is in front of everything.
     pub is_locked: bool,
-    /// The system refused the saved shortcut when the app started.
-    pub shortcut_refused: bool,
+    /// The saved shortcuts that don't work.
+    pub refused_shortcuts: BTreeSet<Action>,
     /// The newest released version, as of the last answer.
     pub newest: Option<Version>,
     /// Newer versions the person was already told about.

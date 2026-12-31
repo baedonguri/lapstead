@@ -29,8 +29,12 @@ export const it: Strings = {
   animateHint: "Quando colleghi dei monitor, le icone delle app volano dove andranno le loro finestre.",
   placing: "Sposta le finestre quando si apre un’app",
   placingHint: "Anche le finestre delle app che apri in seguito vanno nella posizione salvata.",
-  shortcut: "Abbreviazione per ripristinare le finestre",
-  shortcutHint: "Funziona in qualsiasi app. Ripristina l’area di lavoro dei monitor collegati.",
+  shortcuts: {
+    restore: {
+      label: "Abbreviazione per ripristinare le finestre",
+      hint: "Funziona in qualsiasi app. Ripristina l’area di lavoro dei monitor collegati.",
+    },
+  },
   shortcutHow: "Tieni premuti almeno due tasti tra ⌃ ⌥ ⇧ ⌘ e premi una lettera o un numero. Esc annulla.",
   shortcutSet: "Imposta abbreviazione",
   shortcutWaiting: "Premi i tasti…",

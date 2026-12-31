@@ -1,7 +1,7 @@
 //! What the person chose about what the app does by itself. Kept by the app, not by the screen, so
 //! the choices count from the moment the app starts.
 
-use crate::{App, AutoRestore, Desktop, Error, LayoutStore, Shortcut};
+use crate::{App, AutoRestore, Desktop, Error, LayoutStore, Shortcuts};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -15,10 +15,9 @@ pub struct Settings {
     pub animate: bool,
     /// Also put the windows of apps that start later in place.
     pub place: bool,
-    /// Restores the windows from anywhere. `None` until the person picks one, since it is taken away
-    /// from every other app. Files of 0.1.0 don't have it.
-    #[serde(default)]
-    pub shortcut: Option<Shortcut>,
+    /// What works from anywhere. Empty until the person picks one, since it is taken away from every
+    /// other app.
+    pub shortcuts: Shortcuts,
     /// Look for a newer version once a day. Off until the person turns it on, since nothing else in the
     /// app uses the network by itself. Files of 0.1.0 don't have it.
     #[serde(default)]
@@ -32,7 +31,7 @@ fn yes() -> bool {
 /// What holds until the person chooses.
 impl Default for Settings {
     fn default() -> Self {
-        Self { auto: AutoRestore::On, animate: true, place: true, shortcut: None, updates: false }
+        Self { auto: AutoRestore::On, animate: true, place: true, shortcuts: Shortcuts::new(), updates: false }
     }
 }
 
@@ -45,9 +44,9 @@ pub trait SettingsStore {
 
 impl<D: Desktop, S: LayoutStore + SettingsStore> App<D, S> {
     pub fn set_settings(&mut self, settings: Settings) -> Result<(), Error> {
-        let is_new = settings.shortcut != self.settings().shortcut;
+        let is_new = settings.shortcuts != self.settings().shortcuts;
         if is_new {
-            self.listen_for(settings.shortcut.as_ref())?;
+            self.listen_for_new(&settings.shortcuts)?;
         }
         let saved = self.library.set_settings(settings);
         if saved.is_err() && is_new {

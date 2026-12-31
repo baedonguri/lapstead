@@ -3,9 +3,10 @@
 use crate::matching::{match_windows, Match};
 use crate::monitors::{carry, identify, owner, rearrange, renumber, same_setup, Display, Monitor, Origins};
 use crate::{
-    Desktop, Error, Layout, Pin, PinId, Rect, Scan, Scene, Shortcut, Sound, Wallpaper, Window, WindowId, WindowMark,
+    Action, Desktop, Error, Layout, Pin, PinId, Rect, Scan, Scene, Shortcuts, Sound, Wallpaper, Window, WindowId,
+    WindowMark,
 };
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 /// A window within this many points of its saved position counts as "in place".
 pub(crate) const TOLERANCE: f64 = 3.;
@@ -165,8 +166,8 @@ impl<D: Desktop> Sight<D> {
     }
 
     /// See [`Desktop::listen_for`].
-    pub fn listen_for(&mut self, shortcut: Option<&Shortcut>) -> Result<(), Error> {
-        self.desktop.listen_for(shortcut)
+    pub fn listen_for(&mut self, shortcuts: &Shortcuts) -> BTreeSet<Action> {
+        self.desktop.listen_for(shortcuts)
     }
 
     pub fn read_sound(&mut self) {

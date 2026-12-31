@@ -29,7 +29,7 @@ const press = (key: string, more = {}) =>
   act(async () => void fireEvent.keyDown(document.activeElement!, { key, ...more }));
 const R = { code: "KeyR", keyCode: 82, ctrlKey: true, altKey: true };
 const dialog = () => screen.getByRole("dialog", { name: "Settings" });
-const saved = async (desk: Desk) => (await desk.ask({ type: "getState" })).state.settings.shortcut;
+const saved = async (desk: Desk) => (await desk.ask({ type: "getState" })).state.settings.shortcuts.restore;
 
 /** Opens the settings of an app whose Rust side is changed by `edit`. */
 async function openSettings(edit: (desk: Desk) => Partial<Desk> = () => ({})) {
@@ -44,12 +44,12 @@ test("the keys pressed next become the shortcut, until it is removed", async () 
   const desk = await openSettings();
   await click("Set shortcut");
   await press("Control", { code: "ControlLeft", keyCode: 17, ctrlKey: true });
-  expect(await saved(desk)).toBeNull();
+  expect(await saved(desk)).toBeUndefined();
   await press("®", R);
   expect(dialog().textContent).toContain("⌃⌥R");
   expect(await saved(desk)).toEqual({ key: "KeyR", label: "R", ctrl: true, alt: true, shift: false, meta: false });
   await click("Remove");
-  expect(await saved(desk)).toBeNull();
+  expect(await saved(desk)).toBeUndefined();
   expect(screen.getByRole("button", { name: "Set shortcut" })).toBeTruthy();
 });
 
@@ -59,7 +59,7 @@ test("Escape ends the recording first, then closes the settings", async () => {
   await press("Escape");
   expect(screen.getByRole("button", { name: "Set shortcut" })).toBeTruthy();
   await press("®", R);
-  expect(await saved(desk)).toBeNull();
+  expect(await saved(desk)).toBeUndefined();
   await press("Escape");
   expect(screen.queryByRole("dialog")).toBeNull();
 });
@@ -83,8 +83,8 @@ test("the settings say when the saved shortcut went to another app", async () =>
   const shortcut = { key: "KeyR", label: "R", ctrl: true, alt: true, shift: false, meta: false };
   const refused = (state: AppState) => ({
     ...state,
-    settings: { ...state.settings, shortcut },
-    shortcutRefused: true,
+    settings: { ...state.settings, shortcuts: { restore: shortcut } },
+    refusedShortcuts: ["restore" as const],
   });
   await openSettings((desk) => ({
     ask: (request) => desk.ask(request).then((reply) => ({ ...reply, state: refused(reply.state) })),
