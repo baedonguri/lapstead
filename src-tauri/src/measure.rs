@@ -4,7 +4,8 @@
 use crate::commands::{self, Reply};
 use crate::worker::Worker;
 use lapstead_core::{
-    Answer, Desktop, Display, Error, LayoutId, Look, OpenView, Rect, Request, Scan, Shortcut, WindowId,
+    Answer, Desktop, Display, Error, LayoutId, Look, OpenView, Rect, Request, Scan, Scene, Shortcut, Sound, Wallpaper,
+    WindowId,
 };
 use std::fs::OpenOptions;
 use std::future::Future;
@@ -78,11 +79,32 @@ impl<D: Desktop> Desktop for Timed<D> {
     fn move_window(&mut self, id: WindowId, to: Rect) -> Result<Rect, Error> {
         timed("move", || self.0.move_window(id, to))
     }
+    fn play_scene(&mut self, scene: &Scene) {
+        timed("scene", || self.0.play_scene(scene));
+    }
+    fn end_scene(&mut self) {
+        timed("scene end", || self.0.end_scene());
+    }
     fn open_app(&mut self, bundle_id: &str) -> Result<(), Error> {
         timed("open", || self.0.open_app(bundle_id))
     }
     fn listen_for(&mut self, shortcut: Option<&Shortcut>) -> Result<(), Error> {
         timed("listen", || self.0.listen_for(shortcut))
+    }
+    fn sound(&mut self) -> Sound {
+        timed("sound", || self.0.sound())
+    }
+    fn set_sound_output(&mut self, id: &str) -> Result<(), Error> {
+        timed("sound output", || self.0.set_sound_output(id))
+    }
+    fn set_muted(&mut self, id: &str, muted: bool) -> Result<(), Error> {
+        self.0.set_muted(id, muted)
+    }
+    fn wallpaper(&mut self, display: &Rect) -> Option<Wallpaper> {
+        timed("wallpaper", || self.0.wallpaper(display))
+    }
+    fn set_wallpaper(&mut self, display: &Rect, wallpaper: &Wallpaper) -> Result<(), Error> {
+        timed("wallpaper change", || self.0.set_wallpaper(display, wallpaper))
     }
 }
 

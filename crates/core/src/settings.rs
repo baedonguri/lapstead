@@ -10,6 +10,9 @@ use serde::{Deserialize, Serialize};
 pub struct Settings {
     /// What to do with a layout when its displays get connected.
     pub auto: AutoRestore,
+    /// Show where windows go when displays get connected. Files up to 0.2 don't have it.
+    #[serde(default = "yes")]
+    pub animate: bool,
     /// Also put the windows of apps that start later in place.
     pub place: bool,
     /// Restores the windows from anywhere. `None` until the person picks one, since it is taken away
@@ -22,10 +25,14 @@ pub struct Settings {
     pub updates: bool,
 }
 
+fn yes() -> bool {
+    true
+}
+
 /// What holds until the person chooses.
 impl Default for Settings {
     fn default() -> Self {
-        Self { auto: AutoRestore::On, place: true, shortcut: None, updates: false }
+        Self { auto: AutoRestore::On, animate: true, place: true, shortcut: None, updates: false }
     }
 }
 

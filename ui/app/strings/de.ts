@@ -24,6 +24,8 @@ export const de: Strings = {
     ask: "Eine Mitteilung fragt vor dem Wiederherstellen. Mitteilungen müssen in macOS erlaubt sein.",
     off: "Beim Verbinden oder Trennen von Displays werden keine Fenster bewegt.",
   },
+  animate: "Fensterbewegung zeigen",
+  animateHint: "Wenn du Displays anschließt, fliegen die App-Symbole dorthin, wo ihre Fenster hinkommen.",
   placing: "Fenster beim Öffnen einer App bewegen",
   placingHint: "Auch Fenster von Apps, die du später öffnest, kommen an ihre gesicherte Position.",
   shortcut: "Kurzbefehl zum Wiederherstellen",
@@ -48,6 +50,12 @@ export const de: Strings = {
     askManyText: "Zu den verbundenen Displays passen mehrere Arbeitsbereiche.",
     doneTitle: "Arbeitsbereich „{name}“ wiederhergestellt",
     moved: "Bewegte Fenster: {n}.",
+    sound: "Ton kommt jetzt aus: {name}.",
+    noSound: "Die Tonausgabe konnte nicht geändert werden.",
+    muted: "Ton ausgeschaltet.",
+    unmuted: "Ton wieder eingeschaltet.",
+    noMute: "Diese Tonausgabe lässt sich nicht stummschalten.",
+    noWallpaper: "Ein Hintergrundbild konnte nicht geändert werden.",
     skipped: "Nicht bewegte Fenster: {n}. Öffne Lapstead, um sie zu prüfen.",
     closed: "Nicht geöffnete Apps: {n}.",
     opening: "Apps, die gerade öffnen: {n}.",
@@ -211,8 +219,13 @@ export const de: Strings = {
     const out = [];
     if (a.displaysMoved) out.push("Anordnung der Displays wiederhergestellt.");
     if (a.displaysFailed) out.push("Die Anordnung der Displays konnte nicht geändert werden.");
+    if (a.sound) out.push(`Ton kommt jetzt aus: ${a.sound}.`);
+    if (a.soundFailed) out.push("Die Tonausgabe konnte nicht geändert werden.");
+    if (a.muted !== null) out.push(a.muted ? "Ton ausgeschaltet." : "Ton wieder eingeschaltet.");
+    if (a.muteFailed) out.push("Diese Tonausgabe lässt sich nicht stummschalten.");
+    if (a.wallpaperFailed) out.push("Ein Hintergrundbild konnte nicht geändert werden.");
     if (a.moved) out.push(`${a.moved} Fenster wiederhergestellt.`);
-    else if (!out.length && !a.failed && !a.notVisible && !a.notRunning && !a.opened)
+    else if (!out.length && !a.wallpaperChanged && !a.failed && !a.notVisible && !a.notRunning && !a.opened)
       out.push("Alle Fenster sind schon an ihrer gesicherten Position.");
     if (a.opened) out.push(`${s(a.opened, "App wird", "Apps werden")} geöffnet.`);
     if (a.failed) out.push(`${s(a.failed, "Fenster konnte", "Fenster konnten")} nicht bewegt werden.`);
@@ -249,6 +262,20 @@ export const de: Strings = {
   saveThisHint: "Einschalten, um die jetzige Position zu sichern.",
   offPlace: "Dieses Fenster ist nicht an seiner gesicherten Position.",
   layoutSummary: (displays, windows) => `${s(displays, "Display", "Displays")}, ${windows} Fenster`,
+  sound: "Tonausgabe",
+  soundLabel: "Wo der Ton herauskommt",
+  mute: "Stummschalten",
+  muteLayout: (name) => `${name} stummschalten`,
+  unmuteLayout: (name) => `Stummschaltung von ${name} aufheben`,
+  leaveAsIs: "Nicht ändern",
+  notConnected: (name) => `${name} (nicht verbunden)`,
+  notConnectedHint: "Wird verwendet, sobald das Gerät verbunden ist.",
+  wallpaper: "Hintergrundbild",
+  wallpapersDiffer: "Je nach Display anders",
+  choosePicture: "Bild auswählen …",
+  wallpaperEach: "Öffne ein Display, um ihm ein eigenes Bild zu geben.",
+  wallpaperOneWay:
+    "Das jetzige Hintergrundbild lässt sich nicht durch Widerrufen zurückholen. Wähle es dafür in den Systemeinstellungen aus.",
   detailsHint: "Klicke auf ein Fenster oder ein Display, um es hier einzustellen.",
   editLook: "Bearbeiten",
   morePlaces: "Mehr zeigen",
@@ -267,6 +294,22 @@ export const de: Strings = {
   rotate: "Plätze tauschen",
   windowsRefused: (n) => (n ? `${s(n, "Fenster konnte", "Fenster konnten")} nicht bewegt werden.` : ""),
 
+  picture: {
+    share: "Als Bild teilen",
+    title: "Ein Bild deines Schreibtischs",
+    mood: "Stimmung",
+    sunset: "Abendrot",
+    day: "Tag",
+    night: "Nacht",
+    shape: "Format",
+    wide: "Breit",
+    square: "Quadrat",
+    apps: "Apps im Bild",
+    appsHint: "Nur App-Symbole sind zu sehen, keine Titel oder Namen.",
+    save: "Als Datei sichern",
+    copy: "Bild kopieren",
+    copied: "Kopiert",
+  },
   place: "Fenster platzieren",
   arrange: "Displays anordnen",
   arrangeText: (connected) =>
@@ -319,6 +362,10 @@ export const de: Strings = {
     arrangeRefused: "macOS hat diese Anordnung der Displays nicht übernommen.",
     moveRefused: "Die App lässt nicht zu, dass das Fenster bewegt wird.",
     notInstalled: "Diese App ist nicht installiert.",
+    pictureFailed: "Das Bild konnte nicht kopiert oder gesichert werden. Versuche es erneut.",
+    soundRefused: "macOS hat nicht zu dieser Tonausgabe gewechselt.",
+    muteRefused: "Diese Tonausgabe lässt sich nicht stummschalten.",
+    wallpaperRefused: "Dieses Bild kann nicht als Hintergrundbild verwendet werden. Vielleicht fehlt die Datei.",
     loginRefused: "macOS hat die Einstellung für die Anmeldung nicht geändert.",
     shortcutRefused:
       "Dieser Kurzbefehl ist nicht möglich. Er braucht mindestens zwei der Tasten ⌃ ⌥ ⇧ ⌘, und keine andere App darf ihn verwenden.",

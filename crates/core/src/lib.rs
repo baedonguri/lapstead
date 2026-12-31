@@ -11,20 +11,24 @@ mod error;
 mod geometry;
 mod history;
 mod ids;
+mod late;
 mod library;
 mod matching;
 mod model;
 mod monitors;
+mod mute;
 mod opened;
 mod pinning;
 mod platform;
 mod request;
 mod restoring;
+mod scene;
 mod session;
 mod settings;
 mod shortcut;
 mod sight;
 mod sleep;
+mod surroundings;
 mod unknown;
 mod version;
 mod view;
@@ -40,13 +44,15 @@ pub use monitors::{Display, Monitor, Origins};
 pub use platform::{Notice, Platform, Signal, Topic};
 pub use request::{Answer, Request};
 pub use restoring::Restored;
+pub use scene::{Flight, Scene};
 pub use settings::{Settings, SettingsStore};
 pub use shortcut::Shortcut;
 pub use sleep::{Power, PutBack};
+pub use surroundings::{Sound, SoundOutput, Wallpaper};
 pub use version::Version;
 pub use view::{AppState, LayoutView, MonitorView, OpenView, PinView, Status};
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 /// A window that is on screen right now. `id` stays the same for as long as the window exists.
 #[derive(Clone, Debug, PartialEq)]
@@ -70,7 +76,8 @@ pub struct Scan {
     pub running: Vec<String>,
 }
 
-/// The Mac as this crate needs it: its displays, the windows on them, and the keys that restore those.
+/// The Mac as this crate needs it: its displays with their wallpaper, the windows on them, the sound, and the keys
+/// that restore all that.
 pub trait Desktop {
     fn has_access(&self) -> bool;
     fn displays(&mut self) -> Vec<Display>;
@@ -80,11 +87,26 @@ pub trait Desktop {
     fn scan(&mut self) -> Scan;
     /// Moves and resizes a window, then returns the frame it really ended up with.
     fn move_window(&mut self, id: WindowId, to: Rect) -> Result<Rect, Error>;
+    /// Shows the scene over everything else, and returns once it covers the places of the windows, or at once for a
+    /// person who asked the system for less motion. The mouse and the keyboard work as always meanwhile.
+    fn play_scene(&mut self, scene: &Scene);
+    /// Uncovers the places again. Returns at once.
+    fn end_scene(&mut self);
     /// Starts an app without bringing it to the front.
     fn open_app(&mut self, bundle_id: &str) -> Result<(), Error>;
     /// Reports [`Signal::ShortcutPressed`] for these keys from now on, whichever app is in front, and no
     /// longer for those before. After a failure those before still count.
     fn listen_for(&mut self, shortcut: Option<&Shortcut>) -> Result<(), Error>;
+    fn sound(&mut self) -> Sound;
+    /// Has all sound come out of the output with this id.
+    fn set_sound_output(&mut self, id: &str) -> Result<(), Error>;
+    /// Mutes the output with this id, or no longer.
+    fn set_muted(&mut self, id: &str, muted: bool) -> Result<(), Error>;
+    /// What is on a display, named by its current frame. `None` when it could not be put back, such as a moving
+    /// wallpaper, or the system doesn't say.
+    fn wallpaper(&mut self, display: &Rect) -> Option<Wallpaper>;
+    /// Fails for a file the system can't show as a picture.
+    fn set_wallpaper(&mut self, display: &Rect, wallpaper: &Wallpaper) -> Result<(), Error>;
 }
 
 /// Where layouts are kept. [`SettingsStore`] is its other half.
@@ -94,4 +116,7 @@ pub trait LayoutStore {
     /// The window each pin stood for when it was last seen.
     fn load_marks(&mut self) -> Result<HashMap<PinId, WindowMark>, Error>;
     fn save_marks(&mut self, marks: &HashMap<PinId, WindowMark>) -> Result<(), Error>;
+    /// The ids of the sound outputs that a layout muted and that still are.
+    fn load_muted_outputs(&mut self) -> Result<BTreeSet<String>, Error>;
+    fn save_muted_outputs(&mut self, outputs: &BTreeSet<String>) -> Result<(), Error>;
 }

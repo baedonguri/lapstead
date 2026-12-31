@@ -25,6 +25,8 @@ export const it: Strings = {
     ask: "Una notifica chiede prima di ripristinare. Le notifiche devono essere consentite in macOS.",
     off: "Collegare o scollegare i monitor non sposta nessuna finestra.",
   },
+  animate: "Mostra il movimento delle finestre",
+  animateHint: "Quando colleghi dei monitor, le icone delle app volano dove andranno le loro finestre.",
   placing: "Sposta le finestre quando si apre un’app",
   placingHint: "Anche le finestre delle app che apri in seguito vanno nella posizione salvata.",
   shortcut: "Abbreviazione per ripristinare le finestre",
@@ -49,6 +51,12 @@ export const it: Strings = {
     askManyText: "Più aree di lavoro corrispondono ai monitor collegati.",
     doneTitle: "Area di lavoro {name} ripristinata",
     moved: "Finestre spostate: {n}.",
+    sound: "L’audio ora esce da {name}.",
+    noSound: "Impossibile modificare l’uscita audio.",
+    muted: "Audio disattivato.",
+    unmuted: "Audio riattivato.",
+    noMute: "Non è possibile disattivare l’audio di questa uscita.",
+    noWallpaper: "Impossibile modificare uno sfondo.",
     skipped: "Finestre non spostate: {n}. Apri Lapstead per controllarle.",
     closed: "App non aperte: {n}.",
     opening: "App in apertura: {n}.",
@@ -212,8 +220,13 @@ export const it: Strings = {
     const out = [];
     if (a.displaysMoved) out.push("Disposizione dei monitor ripristinata.");
     if (a.displaysFailed) out.push("Impossibile modificare la disposizione dei monitor.");
+    if (a.sound) out.push(`L’audio ora esce da ${a.sound}.`);
+    if (a.soundFailed) out.push("Impossibile modificare l’uscita audio.");
+    if (a.muted !== null) out.push(a.muted ? "Audio disattivato." : "Audio riattivato.");
+    if (a.muteFailed) out.push("Non è possibile disattivare l’audio di questa uscita.");
+    if (a.wallpaperFailed) out.push("Impossibile modificare uno sfondo.");
     if (a.moved) out.push(`${s(a.moved, "finestra ripristinata", "finestre ripristinate")}.`);
-    else if (!out.length && !a.failed && !a.notVisible && !a.notRunning && !a.opened)
+    else if (!out.length && !a.wallpaperChanged && !a.failed && !a.notVisible && !a.notRunning && !a.opened)
       out.push("Tutte le finestre sono già nella posizione salvata.");
     if (a.opened) out.push(`Apertura di ${a.opened} app.`);
     if (a.failed) out.push(`Impossibile spostare ${windows(a.failed)}.`);
@@ -250,6 +263,20 @@ export const it: Strings = {
   saveThisHint: "Attiva per salvare la posizione attuale.",
   offPlace: "Questa finestra non è nella posizione salvata.",
   layoutSummary: (displays, n) => `${displays} monitor, ${windows(n)}`,
+  sound: "Uscita audio",
+  soundLabel: "Da dove esce l’audio",
+  mute: "Disattiva audio",
+  muteLayout: (name) => `Disattiva l’audio di ${name}`,
+  unmuteLayout: (name) => `Riattiva l’audio di ${name}`,
+  leaveAsIs: "Non modificare",
+  notConnected: (name) => `${name} (non collegato)`,
+  notConnectedHint: "Verrà usata appena il dispositivo è collegato.",
+  wallpaper: "Sfondo",
+  wallpapersDiffer: "Diverso su ogni monitor",
+  choosePicture: "Scegli un’immagine…",
+  wallpaperEach: "Apri un monitor per dargli un’immagine tutta sua.",
+  wallpaperOneWay:
+    "Annulla non può ripristinare lo sfondo attuale. Per usarlo di nuovo, sceglilo in Impostazioni di Sistema.",
   detailsHint: "Fai clic su una finestra o un monitor per regolarlo qui.",
   editLook: "Modifica",
   morePlaces: "Mostra altro",
@@ -267,6 +294,22 @@ export const it: Strings = {
   rotate: "Scambia i posti",
   windowsRefused: (n) => (n ? `Impossibile spostare ${windows(n)}.` : ""),
 
+  picture: {
+    share: "Condividi immagine",
+    title: "Un’immagine della tua scrivania",
+    mood: "Atmosfera",
+    sunset: "Tramonto",
+    day: "Giorno",
+    night: "Notte",
+    shape: "Formato",
+    wide: "Largo",
+    square: "Quadrato",
+    apps: "App nell’immagine",
+    appsHint: "Si vedono solo le icone delle app, mai titoli o nomi.",
+    save: "Salva come file",
+    copy: "Copia immagine",
+    copied: "Copiata",
+  },
   place: "Posiziona finestre",
   arrange: "Disponi monitor",
   arrangeText: (connected) =>
@@ -319,6 +362,10 @@ export const it: Strings = {
     arrangeRefused: "macOS non ha accettato questa disposizione dei monitor.",
     moveRefused: "L’app non ha permesso di spostare la finestra.",
     notInstalled: "Questa app non è installata.",
+    pictureFailed: "Impossibile copiare o salvare l’immagine. Riprova.",
+    soundRefused: "macOS non è passato a questa uscita audio.",
+    muteRefused: "Non è possibile disattivare l’audio di questa uscita.",
+    wallpaperRefused: "Questa immagine non può essere usata come sfondo. Forse il file non esiste più.",
     loginRefused: "macOS non ha modificato l’impostazione di login.",
     shortcutRefused:
       "Questa abbreviazione non si può usare. Servono almeno due tasti tra ⌃ ⌥ ⇧ ⌘ e nessun’altra app deve usarla.",

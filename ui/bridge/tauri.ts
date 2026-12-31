@@ -3,6 +3,10 @@ import { listen } from "@tauri-apps/api/event";
 import type { Desk } from "./desk";
 import type { AppState } from "./types/AppState";
 
+/** No bytes stand for no image. */
+const image = (bytes: ArrayBuffer, type: string) =>
+  bytes.byteLength ? URL.createObjectURL(new Blob([bytes], { type })) : null;
+
 export const tauriDesk: Desk = {
   ask: (request) => invoke("ask", { request }),
   setArrivals: (arrivals) => invoke("set_arrivals", { arrivals }),
@@ -10,10 +14,15 @@ export const tauriDesk: Desk = {
   opensAtLogin: () => invoke("opens_at_login"),
   setOpensAtLogin: (on) => invoke("set_opens_at_login", { on }),
   openLoginSettings: () => invoke("open_login_settings"),
-  async appIcon(bundleId) {
-    const png = await invoke<ArrayBuffer>("app_icon", { bundleId });
-    return png.byteLength ? URL.createObjectURL(new Blob([png], { type: "image/png" })) : null;
+  async appIcon(bundleId, size) {
+    return image(await invoke("app_icon", { bundleId, size }), "image/png");
   },
+  choosePicture: () => invoke("choose_picture"),
+  async smallPicture(file) {
+    return image(await invoke("small_picture", { file }), "image/jpeg");
+  },
+  copyPicture: async (png) => invoke("copy_picture", await png.arrayBuffer()),
+  savePicture: async (png) => invoke("save_picture", await png.arrayBuffer()),
   openAccessSettings: () => invoke("open_access_settings"),
   lookForUpdate: () => invoke("look_for_update"),
   installUpdate: () => invoke("install_update"),

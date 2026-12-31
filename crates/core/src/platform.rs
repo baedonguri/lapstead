@@ -28,8 +28,12 @@ pub enum Signal {
     DisplaysChanged,
     /// The displays or the computer sleep or wake up. Any of these can come twice, or not at all.
     Power(Power),
+    /// A sound output came or went, another one is in use, or one was muted or no longer is.
+    SoundChanged,
     /// An app started, named by its bundle ID.
     AppStarted(String),
+    /// Another desktop or another app came to the front.
+    WindowsShown,
     /// The id of a pressed button of a notification, or `None` for a click on the notification itself.
     NoticePressed(Option<String>),
     /// The keys of [`Desktop::listen_for`] were pressed.
@@ -63,8 +67,20 @@ pub trait Platform: Send + Sync + 'static {
     /// Opens the settings of the system where the person allows moving the windows of other apps.
     fn open_access_settings(&self);
 
-    /// The icon of an installed app as a PNG.
-    fn app_icon(&self, bundle_id: &str) -> Option<Vec<u8>>;
+    /// The icon of an installed app as a PNG at least `size` pixels wide.
+    fn app_icon(&self, bundle_id: &str, size: u32) -> Option<Vec<u8>>;
+
+    /// Puts a PNG on the clipboard.
+    fn copy_picture(&self, png: &[u8]) -> Result<(), Error>;
+    /// Lets the person choose where to save a PNG. Choosing nothing is no failure. Waits for them, so never call it on
+    /// a thread others wait for.
+    fn save_picture(&self, png: &[u8]) -> Result<(), Error>;
+
+    /// Lets the person choose a picture file. `None` when they chose none. Waits for them, so never call it on a thread
+    /// others wait for.
+    fn choose_picture(&self) -> Option<String>;
+    /// A picture file in small, as something a browser can show. `None` when it is gone or no picture.
+    fn small_picture(&self, file: &str) -> Option<Vec<u8>>;
 
     /// Asks for the newest released version. Uses the network, so never call it on a thread others wait for.
     fn newest_version(&self) -> Result<Version, Error>;

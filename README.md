@@ -16,12 +16,15 @@ macOS scatters your windows when you connect or disconnect a display. Lapstead k
 ## Features
 
 - **Automatic restore:** when the displays are connected, after a notification, or only on a click
+- **See where windows go:** app icons fly to their places when you connect a display
 - **Similar displays:** another desk with the same monitors, or a closed lid, uses the positions you already saved
 - **After sleep:** windows return to where they were before the displays went dark
 - **Visual editor:** a preview of your displays, with dragging and snapping to halves and thirds
 - **App launch:** can open the apps of a workspace, and places their windows
 - **Display arrangement:** saved and restored together with the windows
+- **Sound and wallpaper:** a workspace can have its own sound output and wallpapers, or be muted, and leaves all that alone until you choose
 - **Keyboard shortcut:** restores the windows from any app, once you set one
+- **Picture of your desk:** your setup with nothing but app icons on it, to copy or save and show around
 - **Undo:** for windows, displays and saved positions
 - **Updates:** installed from the settings with one click
 - **Nine languages:** English, Deutsch, Español, Français, Italiano, 日本語, 한국어, 简体中文, 繁體中文
@@ -54,7 +57,7 @@ It is the only way macOS lets an app move the windows of others. Lapstead reads 
 In `~/.config/lapstead` on your Mac, and it never leaves it. The app uses the network only for updates: it asks GitHub for the latest version when you click **Check now**, or once a day if you turn that on.
 
 **Does it work with several desktops (Spaces)?**\
-Not yet. Only windows on the current desktop are moved.
+Not yet. Only windows on the current desktop are moved, and only its wallpaper is changed.
 
 **How do I uninstall it?**\
 Quit it from the menu bar, then delete the app and `~/.config/lapstead`.

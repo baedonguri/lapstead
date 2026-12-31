@@ -21,6 +21,8 @@ export const zhHans: Strings = {
     ask: "恢复工作区前会通过通知询问。需要在 macOS 中允许通知。",
     off: "连接或断开显示器时，不会移动任何窗口。",
   },
+  animate: "显示窗口移动动画",
+  animateHint: "连接显示器时，App 图标会飞到窗口要去的位置。",
   placing: "打开 App 时移动窗口",
   placingHint: "之后打开的 App，其窗口也会移到保存的位置。",
   shortcut: "恢复窗口的快捷键",
@@ -45,6 +47,12 @@ export const zhHans: Strings = {
     askManyText: "有多个工作区与已连接的显示器相符。",
     doneTitle: "已恢复工作区“{name}”",
     moved: "已移动 {n} 个窗口。",
+    sound: "声音输出已切换到“{name}”。",
+    noSound: "无法更改声音输出。",
+    muted: "已静音。",
+    unmuted: "已取消静音。",
+    noMute: "此声音输出无法静音。",
+    noWallpaper: "无法更改墙纸。",
     skipped: "有 {n} 个窗口未移动。请打开 Lapstead 查看。",
     closed: "有 {n} 个 App 未打开。",
     opening: "正在打开 {n} 个 App。",
@@ -194,8 +202,13 @@ export const zhHans: Strings = {
     const out = [];
     if (a.displaysMoved) out.push("已恢复显示器排列。");
     if (a.displaysFailed) out.push("无法更改显示器排列。");
+    if (a.sound) out.push(`声音输出已切换到“${a.sound}”。`);
+    if (a.soundFailed) out.push("无法更改声音输出。");
+    if (a.muted !== null) out.push(a.muted ? "已静音。" : "已取消静音。");
+    if (a.muteFailed) out.push("此声音输出无法静音。");
+    if (a.wallpaperFailed) out.push("无法更改墙纸。");
     if (a.moved) out.push(`已恢复 ${a.moved} 个窗口。`);
-    else if (!out.length && !a.failed && !a.notVisible && !a.notRunning && !a.opened)
+    else if (!out.length && !a.wallpaperChanged && !a.failed && !a.notVisible && !a.notRunning && !a.opened)
       out.push("所有窗口都已在保存的位置。");
     if (a.opened) out.push(`正在打开 ${a.opened} 个 App。`);
     if (a.failed) out.push(`有 ${a.failed} 个窗口无法移动。`);
@@ -232,6 +245,19 @@ export const zhHans: Strings = {
   saveThisHint: "打开后会保存当前位置。",
   offPlace: "此窗口不在保存的位置。",
   layoutSummary: (displays, windows) => `${displays} 台显示器，${windows} 个窗口`,
+  sound: "声音输出",
+  soundLabel: "声音从哪里播放",
+  mute: "静音",
+  muteLayout: (name) => `将“${name}”静音`,
+  unmuteLayout: (name) => `取消“${name}”的静音`,
+  leaveAsIs: "保持不变",
+  notConnected: (name) => `${name}（未连接）`,
+  notConnectedHint: "连接此设备后就会切换。",
+  wallpaper: "墙纸",
+  wallpapersDiffer: "各显示器不同",
+  choosePicture: "选取图片…",
+  wallpaperEach: "打开某个显示器，可以为它单独选图片。",
+  wallpaperOneWay: "撤销无法恢复当前的墙纸。如需再次使用，请在系统设置中选择。",
   detailsHint: "点按窗口或显示器，即可在这里设置。",
   editLook: "编辑",
   morePlaces: "显示更多",
@@ -249,6 +275,22 @@ export const zhHans: Strings = {
   rotate: "交换位置",
   windowsRefused: (n) => (n ? `有 ${n} 个窗口无法移动。` : ""),
 
+  picture: {
+    share: "分享为图片",
+    title: "我的书桌图片",
+    mood: "氛围",
+    sunset: "日落",
+    day: "白天",
+    night: "夜晚",
+    shape: "形状",
+    wide: "横向",
+    square: "正方形",
+    apps: "图片中的 App",
+    appsHint: "只显示 App 图标，不包含标题或名称。",
+    save: "保存为文件",
+    copy: "拷贝图片",
+    copied: "已拷贝",
+  },
   place: "摆放窗口",
   arrange: "排列显示器",
   arrangeText: (connected) =>
@@ -300,6 +342,10 @@ export const zhHans: Strings = {
     arrangeRefused: "macOS 未能应用这种显示器排列方式。",
     moveRefused: "该 App 不允许移动窗口。",
     notInstalled: "该 App 尚未安装。",
+    pictureFailed: "无法拷贝或保存图片。请重试。",
+    soundRefused: "macOS 未能切换到该声音输出。",
+    muteRefused: "此声音输出无法静音。",
+    wallpaperRefused: "此图片无法用作墙纸，文件可能已不存在。",
     loginRefused: "macOS 未能更改登录设置。",
     shortcutRefused: "无法使用此快捷键。它需要包含 ⌃ ⌥ ⇧ ⌘ 中的至少两个，并且没有被其他 App 使用。",
     updateUnreachable: "无法从 GitHub 获取更新。请检查网络连接，然后重试。",

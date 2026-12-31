@@ -1,12 +1,12 @@
 import type { LayoutView } from "../bridge";
-import { Button, Head, Views } from "../design";
+import { Button, Head, ShareButton, Views } from "../design";
 import { setups } from "./setups";
 import type { Basics, Pins, Shown, Workspaces } from "./useScreen";
 
-type Props = { screen: Basics & Shown & Pins & Workspaces; layout: LayoutView };
+type Props = { screen: Basics & Shown & Pins & Workspaces; layout: LayoutView; onPicture: () => void };
 
 /** The name of the layout, its two views, and what comes next. */
-export function Header({ screen, layout: l }: Props) {
+export function Header({ screen, layout: l, onPicture }: Props) {
   const { t, real, arranging, locked, zoom } = screen;
   const show = (view: "windows" | "displays") => {
     if (view === "windows") return arranging.stop();
@@ -31,17 +31,18 @@ export function Header({ screen, layout: l }: Props) {
         )
       }
     >
+      {!arranging.on && l.pins.length > 0 && <ShareButton label={t.picture.share} onClick={onPicture} />}
       <Next screen={screen} layout={l} />
     </Head>
   );
 }
 
 /** At most one primary button. */
-function Next({ screen, layout: l }: Props) {
+function Next({ screen, layout: l }: Omit<Props, "onPicture">) {
   const { t, desk, state, run, busy, blocked, locked, isEmpty, drawn, own, pinned, loose, moved } = screen;
   const { arranging, setChanging, addDisplays, pin } = screen;
   const opens = l.openApps && l.pins.some((p) => p.status === "notRunning");
-  const canRestore = moved.length > 0 || l.displaysMoved || opens;
+  const canRestore = moved.length > 0 || l.displaysMoved || l.surroundingsDiffer || opens;
   if (isEmpty)
     return (
       <>

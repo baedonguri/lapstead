@@ -2,13 +2,14 @@
 //! Pinning is in `pinning.rs`, restoring in `restoring.rs`, what happens unasked in `arrival.rs` and after.
 
 use crate::drafts::DEFAULT;
-use crate::history::History;
+use crate::history::{History, Spot};
 use crate::library::Library;
 use crate::monitors::{land, successor};
 use crate::session::Session;
 use crate::sight::Sight;
 use crate::view::AppState;
 use crate::{Desktop, Error, Layout, LayoutId, LayoutStore, Look, PinId, Rect, SettingsStore, Version, WindowId};
+use std::collections::BTreeMap;
 
 /// The single owner of the data. Every change goes through here.
 ///
@@ -38,6 +39,8 @@ impl<D: Desktop, S: LayoutStore + SettingsStore> App<D, S> {
             last: AppState::default(),
         };
         app.listen_for_saved();
+        app.sight.read_sound();
+        app.forget_unmuted();
         app
     }
 }
@@ -90,6 +93,9 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             name,
             icon: look.icon,
             open_apps: look.open_apps,
+            sound: None,
+            muted: false,
+            wallpapers: BTreeMap::new(),
             monitors: vec![],
             pins: vec![],
         });
@@ -121,6 +127,13 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
                 if pin.monitor != to {
                     pin.monitor = to;
                     moved += 1;
+                }
+            }
+            for (key, file) in std::mem::take(&mut l.wallpapers) {
+                let to = successor(&key, &l.monitors, &monitors);
+                // A monitor that was there before keeps its own, also when it has none.
+                if to == key || !l.monitors.iter().any(|m| m.key == to) {
+                    l.wallpapers.entry(to).or_insert(file);
                 }
             }
             l.monitors = monitors;
@@ -266,6 +279,13 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
                 return Err(e);
             }
         }
+        let before = self.last_change();
+        match &mut self.session.late {
+            // Its windows would undo a part of this.
+            Some(late) if late.undo == Spot::In(step.id) => self.session.late = None,
+            Some(late) if late.undo == Spot::After(Some(step.id)) => late.undo = Spot::After(before),
+            _ => {}
+        }
         if step.displays.is_some() {
             self.refresh(); // Windows go with their display, so it matters where they are.
         } else {
@@ -292,6 +312,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
                 Err(e) => result = Err(e),
             }
         }
+        moved |= self.put_surroundings_back(&step.replaced);
         if edited || moved {
             Ok(())
         } else {

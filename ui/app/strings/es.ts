@@ -24,6 +24,8 @@ export const es: Strings = {
     ask: "Una notificación pregunta antes de restaurar. Las notificaciones deben estar permitidas en macOS.",
     off: "Conectar o desconectar pantallas no mueve ninguna ventana.",
   },
+  animate: "Mostrar el movimiento de las ventanas",
+  animateHint: "Al conectar pantallas, los iconos de las apps vuelan hasta el lugar de sus ventanas.",
   placing: "Mover las ventanas al abrir una app",
   placingHint: "Las ventanas de las apps que abras después también van a su posición guardada.",
   shortcut: "Atajo para restaurar las ventanas",
@@ -48,6 +50,12 @@ export const es: Strings = {
     askManyText: "Hay varios espacios de trabajo para las pantallas conectadas.",
     doneTitle: "Espacio de trabajo {name} restaurado",
     moved: "Ventanas movidas: {n}.",
+    sound: "El sonido sale ahora por {name}.",
+    noSound: "No se ha podido cambiar la salida de sonido.",
+    muted: "Sonido desactivado.",
+    unmuted: "Sonido activado de nuevo.",
+    noMute: "Esta salida de sonido no se puede silenciar.",
+    noWallpaper: "No se ha podido cambiar un fondo de pantalla.",
     skipped: "Ventanas sin mover: {n}. Abre Lapstead para revisarlas.",
     closed: "Apps sin abrir: {n}.",
     opening: "Apps abriéndose: {n}.",
@@ -213,8 +221,13 @@ export const es: Strings = {
     const out = [];
     if (a.displaysMoved) out.push("Disposición de las pantallas restaurada.");
     if (a.displaysFailed) out.push("No se ha podido cambiar la disposición de las pantallas.");
+    if (a.sound) out.push(`El sonido sale ahora por ${a.sound}.`);
+    if (a.soundFailed) out.push("No se ha podido cambiar la salida de sonido.");
+    if (a.muted !== null) out.push(a.muted ? "Sonido desactivado." : "Sonido activado de nuevo.");
+    if (a.muteFailed) out.push("Esta salida de sonido no se puede silenciar.");
+    if (a.wallpaperFailed) out.push("No se ha podido cambiar un fondo de pantalla.");
     if (a.moved) out.push(`${s(a.moved, "ventana restaurada", "ventanas restauradas")}.`);
-    else if (!out.length && !a.failed && !a.notVisible && !a.notRunning && !a.opened)
+    else if (!out.length && !a.wallpaperChanged && !a.failed && !a.notVisible && !a.notRunning && !a.opened)
       out.push("Todas las ventanas están ya en su posición guardada.");
     if (a.opened) out.push(`Abriendo ${s(a.opened, "app")}.`);
     if (a.failed) out.push(`No se ha podido mover ${s(a.failed, "ventana")}.`);
@@ -251,6 +264,20 @@ export const es: Strings = {
   saveThisHint: "Actívalo para guardar dónde está ahora.",
   offPlace: "Esta ventana no está en su posición guardada.",
   layoutSummary: (displays, windows) => `${s(displays, "pantalla")}, ${s(windows, "ventana")}`,
+  sound: "Salida de sonido",
+  soundLabel: "Por dónde sale el sonido",
+  mute: "Silenciar",
+  muteLayout: (name) => `Silenciar ${name}`,
+  unmuteLayout: (name) => `Dejar de silenciar ${name}`,
+  leaveAsIs: "No cambiar",
+  notConnected: (name) => `${name} (no conectado)`,
+  notConnectedHint: "Se usará en cuanto se conecte.",
+  wallpaper: "Fondo de pantalla",
+  wallpapersDiffer: "Distinto en cada pantalla",
+  choosePicture: "Elegir imagen…",
+  wallpaperEach: "Abre una pantalla para darle su propia imagen.",
+  wallpaperOneWay:
+    "Deshacer no puede recuperar el fondo de pantalla actual. Para volver a usarlo, elígelo en Ajustes del Sistema.",
   detailsHint: "Haz clic en una ventana o una pantalla para ajustarla aquí.",
   editLook: "Editar",
   morePlaces: "Mostrar más",
@@ -268,6 +295,22 @@ export const es: Strings = {
   rotate: "Intercambiar",
   windowsRefused: (n) => (n ? `No se ha podido mover ${s(n, "ventana")}.` : ""),
 
+  picture: {
+    share: "Compartir imagen",
+    title: "Una imagen de tu escritorio",
+    mood: "Ambiente",
+    sunset: "Atardecer",
+    day: "Día",
+    night: "Noche",
+    shape: "Formato",
+    wide: "Horizontal",
+    square: "Cuadrado",
+    apps: "Apps en la imagen",
+    appsHint: "Solo se ven los iconos de las apps, nunca títulos ni nombres.",
+    save: "Guardar como archivo",
+    copy: "Copiar imagen",
+    copied: "Copiada",
+  },
   place: "Colocar ventanas",
   arrange: "Ordenar pantallas",
   arrangeText: (connected) =>
@@ -320,6 +363,10 @@ export const es: Strings = {
     arrangeRefused: "macOS no ha aceptado esa disposición de las pantallas.",
     moveRefused: "La app no ha permitido mover la ventana.",
     notInstalled: "Esa app no está instalada.",
+    pictureFailed: "No se ha podido copiar o guardar la imagen. Inténtalo de nuevo.",
+    soundRefused: "macOS no ha cambiado a esa salida de sonido.",
+    muteRefused: "Esta salida de sonido no se puede silenciar.",
+    wallpaperRefused: "Esa imagen no se puede usar como fondo de pantalla. Puede que el archivo ya no exista.",
     loginRefused: "macOS no ha cambiado el ajuste de inicio de sesión.",
     shortcutRefused:
       "Ese atajo no se puede usar. Necesita dos o más de las teclas ⌃ ⌥ ⇧ ⌘, y ninguna otra app debe usarlo.",

@@ -4,7 +4,11 @@
 #![allow(dead_code)]
 
 use lapstead_core::*;
-use std::{cell::RefCell, collections::HashMap, rc::Rc};
+use std::{
+    cell::RefCell,
+    collections::{BTreeSet, HashMap},
+    rc::Rc,
+};
 
 #[derive(Default)]
 pub struct World {
@@ -27,12 +31,24 @@ pub struct World {
     pub opened: Vec<String>,
     pub settings: Option<Settings>,
     pub marks: HashMap<PinId, WindowMark>,
+    pub muted_outputs: BTreeSet<String>,
     /// How often the marks were written.
     pub marks_saved: usize,
     /// The shortcut the system reports to this app.
     pub shortcut: Option<Shortcut>,
     /// Another app has every shortcut.
     pub shortcuts_taken: bool,
+    pub sound: Sound,
+    /// The system keeps the output as it is.
+    pub fixed_sound: bool,
+    /// The picture on each display, by its model.
+    pub wallpapers: HashMap<u32, Wallpaper>,
+    pub wallpaper_reads: u32,
+    pub scenes: Vec<Scene>,
+    /// The last scene still covers the desktop.
+    pub is_covered: bool,
+    /// How many windows were moved while it did.
+    pub moves_covered: usize,
 }
 
 #[derive(Clone)]
@@ -75,6 +91,7 @@ impl Desktop for Fake {
             return Err(Error::MoveRefused);
         }
         w.moves += 1;
+        w.moves_covered += usize::from(w.is_covered);
         if w.unplug_after == Some(w.moves) {
             w.displays.pop();
         }
@@ -82,6 +99,14 @@ impl Desktop for Fake {
         let win = w.windows.iter_mut().find(|x| x.id == id).ok_or(Error::WindowClosed)?;
         win.frame = Rect { w: to.w.max(min), ..to };
         Ok(win.frame)
+    }
+    fn play_scene(&mut self, scene: &Scene) {
+        let mut w = self.0.borrow_mut();
+        w.scenes.push(scene.clone());
+        w.is_covered = true;
+    }
+    fn end_scene(&mut self) {
+        self.0.borrow_mut().is_covered = false;
     }
     fn open_app(&mut self, bundle_id: &str) -> Result<(), Error> {
         self.0.borrow_mut().opened.push(bundle_id.into());
@@ -93,6 +118,37 @@ impl Desktop for Fake {
             return Err(Error::ShortcutRefused);
         }
         w.shortcut = shortcut.cloned();
+        Ok(())
+    }
+    fn sound(&mut self) -> Sound {
+        self.0.borrow().sound.clone()
+    }
+    fn set_sound_output(&mut self, id: &str) -> Result<(), Error> {
+        let mut w = self.0.borrow_mut();
+        if w.fixed_sound || !w.sound.outputs.iter().any(|o| o.id == id) {
+            return Err(Error::SoundRefused);
+        }
+        w.sound.current = Some(id.into());
+        Ok(())
+    }
+    fn set_muted(&mut self, id: &str, muted: bool) -> Result<(), Error> {
+        let mut w = self.0.borrow_mut();
+        *w.sound.muted.get_mut(id).ok_or(Error::MuteRefused)? = muted;
+        Ok(())
+    }
+    fn wallpaper(&mut self, display: &Rect) -> Option<Wallpaper> {
+        let mut w = self.0.borrow_mut();
+        w.wallpaper_reads += 1;
+        let on = w.displays.iter().find(|d| d.frame == *display)?;
+        w.wallpapers.get(&on.model).cloned()
+    }
+    fn set_wallpaper(&mut self, display: &Rect, wallpaper: &Wallpaper) -> Result<(), Error> {
+        let mut w = self.0.borrow_mut();
+        let on = w.displays.iter().find(|d| d.frame == *display).map(|d| d.model).ok_or(Error::NoDisplay)?;
+        if wallpaper.file.contains("gone") {
+            return Err(Error::WallpaperRefused);
+        }
+        w.wallpapers.insert(on, wallpaper.clone());
         Ok(())
     }
 }
@@ -123,6 +179,13 @@ impl LayoutStore for Fake {
         }
         w.marks = marks.clone();
         w.marks_saved += 1;
+        Ok(())
+    }
+    fn load_muted_outputs(&mut self) -> Result<BTreeSet<String>, Error> {
+        Ok(self.0.borrow().muted_outputs.clone())
+    }
+    fn save_muted_outputs(&mut self, outputs: &BTreeSet<String>) -> Result<(), Error> {
+        self.0.borrow_mut().muted_outputs = outputs.clone();
         Ok(())
     }
 }

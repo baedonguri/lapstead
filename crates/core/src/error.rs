@@ -31,8 +31,16 @@ pub enum Error {
     /// The app refused to move its window.
     MoveRefused,
     NotInstalled,
+    /// The system could not copy or save the picture of a desk.
+    PictureFailed,
     /// The system refused to change what opens at login.
     LoginRefused,
+    /// The system refused to use another sound output.
+    SoundRefused,
+    /// The sound output in use can't be muted, like the speakers of many monitors.
+    MuteRefused,
+    /// The picture is gone, or the system can't show it.
+    WallpaperRefused,
     /// Too few modifier keys, or the system refused because another app has the shortcut.
     ShortcutRefused,
     /// The page with the releases did not answer, or not with a version.

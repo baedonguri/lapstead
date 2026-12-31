@@ -19,6 +19,10 @@ const errors: ErrorWords = {
   arrangeRefused: "macOS didn't accept that display arrangement.",
   moveRefused: "The app didn't let the window move.",
   notInstalled: "That app is not installed.",
+  pictureFailed: "The picture couldn't be copied or saved. Try again.",
+  soundRefused: "macOS didn't switch to that sound output.",
+  muteRefused: "This sound output can't be muted.",
+  wallpaperRefused: "That picture can't be used as a wallpaper. The file may be gone.",
   loginRefused: "macOS didn't change the login setting.",
   shortcutRefused: "That shortcut can't be used. It needs two or more of ⌃ ⌥ ⇧ ⌘, and no other app may be using it.",
   updateUnreachable: "Couldn't get the update from GitHub. Check your internet connection and try again.",
@@ -59,6 +63,8 @@ export const en = {
     ask: "A notification asks before restoring the workspace. Notifications must be allowed in macOS.",
     off: "Connecting or disconnecting displays doesn't move any windows.",
   },
+  animate: "Animate windows",
+  animateHint: "When you connect displays, app icons fly to where their windows go.",
   placing: "Move windows when an app opens",
   placingHint: "Windows of an app you open later go to their saved positions.",
   shortcut: "Shortcut to restore windows",
@@ -84,6 +90,12 @@ export const en = {
     askManyText: "Several workspaces match the connected displays.",
     doneTitle: "Workspace {name} restored",
     moved: "Windows moved: {n}.",
+    sound: "Sound now comes out of {name}.",
+    noSound: "The sound output couldn't be changed.",
+    muted: "Sound muted.",
+    unmuted: "Sound is on again.",
+    noMute: "This sound output can't be muted.",
+    noWallpaper: "A wallpaper couldn't be changed.",
     skipped: "Windows left alone: {n}. Open Lapstead to check them.",
     closed: "Apps not running: {n}.",
     opening: "Apps opening: {n}.",
@@ -245,8 +257,13 @@ export const en = {
     const out = [];
     if (a.displaysMoved) out.push("Display arrangement restored.");
     if (a.displaysFailed) out.push("The display arrangement couldn't be changed.");
+    if (a.sound) out.push(`Sound now comes out of ${a.sound}.`);
+    if (a.soundFailed) out.push("The sound output couldn't be changed.");
+    if (a.muted !== null) out.push(a.muted ? "Sound muted." : "Sound is on again.");
+    if (a.muteFailed) out.push("This sound output can't be muted.");
+    if (a.wallpaperFailed) out.push("A wallpaper couldn't be changed.");
     if (a.moved) out.push(`${s(a.moved, "window")} restored.`);
-    else if (!out.length && !a.failed && !a.notVisible && !a.notRunning && !a.opened)
+    else if (!out.length && !a.wallpaperChanged && !a.failed && !a.notVisible && !a.notRunning && !a.opened)
       out.push("All windows are already in their saved positions.");
     if (a.opened) out.push(`Opening ${s(a.opened, "app")}.`);
     if (a.failed) out.push(`${s(a.failed, "window")} couldn't be moved.`);
@@ -283,6 +300,20 @@ export const en = {
   saveThisHint: "Turn on to save where it is now.",
   offPlace: "This window isn't in its saved position.",
   layoutSummary: (displays: number, windows: number) => `${s(displays, "display")}, ${s(windows, "window")}`,
+  sound: "Sound output",
+  soundLabel: "Where sound comes out",
+  mute: "Mute",
+  muteLayout: (name: string) => `Mute ${name}`,
+  unmuteLayout: (name: string) => `Unmute ${name}`,
+  leaveAsIs: "Leave as is",
+  /** For a sound output that is not connected. */
+  notConnected: (name: string) => `${name} (not connected)`,
+  notConnectedHint: "It is used as soon as it is connected.",
+  wallpaper: "Wallpaper",
+  wallpapersDiffer: "Different on each display",
+  choosePicture: "Choose a picture…",
+  wallpaperEach: "Open a display to give it a picture of its own.",
+  wallpaperOneWay: "Undo can't bring back the wallpaper you have now. To use it again, choose it in System Settings.",
   detailsHint: "Click a window or a display to set it up here.",
   editLook: "Edit",
   morePlaces: "Show more",
@@ -300,6 +331,22 @@ export const en = {
   rotate: "Swap places",
   windowsRefused: (n: number) => (n ? `${s(n, "window")} couldn't be moved.` : ""),
 
+  picture: {
+    share: "Share as picture",
+    title: "A picture of your desk",
+    mood: "Mood",
+    sunset: "Sunset",
+    day: "Day",
+    night: "Night",
+    shape: "Shape",
+    wide: "Wide",
+    square: "Square",
+    apps: "Apps in the picture",
+    appsHint: "Only app icons are shown, never titles or names.",
+    save: "Save as file",
+    copy: "Copy picture",
+    copied: "Copied",
+  },
   place: "Position windows",
   arrange: "Arrange displays",
   arrangeText: (connected: boolean): string =>

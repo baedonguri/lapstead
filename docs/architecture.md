@@ -15,8 +15,8 @@ ui/design ← ui/app → ui/bridge  ⇄  src-tauri → crates/mac, crates/store 
 | `ui/bridge`    | Talks to Rust, or to sample data in a browser                         | Tauri                               |
 | `src-tauri`    | Starts the app, passes requests on                                    | everything below                    |
 | `crates/core`  | The rules: workspaces, pinning, restoring, undo, what it does unasked | nothing else here                   |
-| `crates/mac`   | macOS: windows, displays, notifications, opening at login, updates    | `core`                              |
-| `crates/store` | Saves workspaces, settings and window marks as JSON files             | `core`                              |
+| `crates/mac`   | macOS: windows, displays, sound, wallpapers, notifications, updates   | `core`                              |
+| `crates/store` | Saves workspaces, settings, window marks and muted outputs as JSON    | `core`                              |
 
 An arrow points to what a layer uses; nothing else is allowed. `ui/layers.test.ts` checks that for the interface, and `Cargo.toml` of each crate decides it for Rust. In `src-tauri` only `system.rs` names the system it runs on, and everything asked of that system is a method of the `Platform` trait in `crates/core`.
 
@@ -26,7 +26,7 @@ Inside `ui/app`, `App.tsx` puts the parts of the window together. `useScreen.ts`
 
 ## Decisions
 
-Why the code is divided this way is written down one decision at a time in [docs/decisions](decisions/README.md): the rules know nothing about the system, one thread owns all data, the screen gets the whole state, an error is a code, positions are shares of a display, the file is written first, time is a value for the rules about waiting, every id has its type, the app is four parts behind one door, a system is one trait, a request is a value, the app keeps what it acts on, a part of the screen names what it uses, a window is known by its mark, the rules hold the shortcut, and an update is the same app to macOS.
+Why the code is divided this way is written down one decision at a time in [docs/decisions](decisions/README.md): the rules know nothing about the system, one thread owns all data, the screen gets the whole state, an error is a code, positions are shares of a display, the file is written first, time is a value for the rules about waiting, every id has its type, the app is four parts behind one door, a system is one trait, a request is a value, the app keeps what it acts on, a part of the screen names what it uses, a window is known by its mark, the rules hold the shortcut, an update is the same app to macOS, a wallpaper is a path, and a scene covers the move.
 
 ## Behavior
 
@@ -34,14 +34,21 @@ What the app does in the cases that are easy to get wrong, and why.
 
 - **A pinned window is found again in four steps:** the window seen last, also before a restart of Lapstead ([why](decisions/0014-a-window-is-known-by-its-mark.md)), then the exact title, then the same title with another count of unread messages in front, as in "(3) Inbox", then the closest window of the same app. The third one counts only when it fits a single window and a single saved position. The last one is a guess. It is shown as such, and nothing may move it without being asked. One exception: when an app has just started, its only window belongs in its only saved position.
 - **Displays are given three seconds to settle.** They come up one by one, and macOS moves windows itself meanwhile. Only a different set of displays counts as an arrival. Closing the window keeps the app running, since it can't notice displays otherwise. Being opened at login counts as an arrival too.
+- **Connecting displays shows where the windows go** ([why](decisions/0019-a-scene-covers-the-move.md)). One after the other, the icons of their apps fly to the saved positions and open there, and the windows move there unseen. This happens only when the app restores by itself, and a setting turns it off.
 - **After sleep, windows go back to where they were before it,** not to their saved positions, so a window moved by hand stays where it was put. macOS mixes them up while displays are dark, also those without a saved position. The places are remembered when the first display goes to sleep, but only of windows on the desktop in view, because the app doesn't see the others. Once all displays from before are back, each window is put back once. Apps that don't answer yet get 35 more seconds, and more time after the screen is unlocked. If the displays aren't back two minutes after waking up or unlocking, connecting them later is an arrival. A restore the person asks for, or any other change to windows in the app, ends all this.
 - **Windows of an app that starts are looked for six times in 20 seconds,** because they appear late, and each is placed once, so nobody has to fight for a window. macOS says when an app starts; nothing is watched in between.
+- **A window that a restore could not reach goes to its place once it shows up** ([why](decisions/0017-late-windows-go-once-they-show.md)). It may be on another desktop, minimized, hidden, or of an app that did not answer. Lapstead looks again after 5, 10 and 20 seconds, and when another desktop or app comes to the front or the screen is unlocked. A window that was in view all along is not touched, and neither is one that may have been opened more than ten minutes after the restore. Other displays, another restore or the undo of this one end the wait.
 - **Unknown displays are offered as a workspace only after windows were moved and then left alone for half a minute.** Asking at once would save the mess macOS made. It looks every ten seconds, for 15 minutes at most, and asks once.
 - **Two workspaces are there without being saved:** the default one, for the laptop on its own, and one for the connected displays while no other is for them. They open like every other workspace, and the first change to one saves it. So there is always something to look at, and nothing to set up first.
 - **Displays of the same models borrow the positions of a saved workspace.** That is another desk at the office with the same monitors, or the same desk with the lid closed or opened. It is restored like a saved one, stands in the list as not saved yet, and becomes a workspace of its own with the first change. Windows whose display is missing are left alone. The very same displays win over the same models, then a workspace with the lid in the same position wins. When two workspaces are for the displays it would borrow from, only the person knows which one is meant, so nothing is borrowed.
 - **The shortcut restores what the displays call for.** That is the only workspace for them, or the one restored last. When several fit and none was restored yet, a notification asks, and displays without a workspace are offered to be saved. Like the menu, it leaves windows alone that are only a guess.
 - **There is no shortcut until someone sets one,** because it is taken away from every other app. It needs two modifier keys, so it never replaces typing or something like copy and paste. A key is remembered by its place on the keyboard, and shown with the letter printed on it.
+- **The picture of a desk shows app icons and nothing else about the windows.** Titles, and the names of displays and workspaces, can tell more than someone wants to share, so the drawing code never gets them. Single apps can be left out. Displays stand on the desk in their order from left to right, and one above another stays there, but heights are not to scale: macOS only knows where displays touch, not what they stand on. The app sends the picture nowhere, it only copies or saves it.
 - **A workspace includes how its displays are arranged.** Restoring changes the arrangement in macOS first, then moves the windows, and one undo takes back both. A display whose resolution changed since saving stays where it is.
+- **A workspace changes the sound output and the wallpaper only where the person chose one.** That happens after the displays are arranged and before the windows move, and one undo takes back all of it. Choosing one for a connected workspace applies it at once.
+- **A sound output that is missing is used once it appears.** Headphones often connect after the displays. It happens once per restore, so an output picked by hand afterwards stays. An output is known by its id, or by its name when only one has it, because the same monitor at another desk has another id. After a match by name alone, or when macOS refused, it still waits for the very same one, until another output is in use.
+- **A muted workspace is silent only while it is in use.** The next workspace turns on every output that a workspace turned off, and so do displays with nothing to restore, as long as restoring is automatic. What the person muted on the Mac stays muted. The outputs are kept in `muted.json`, so this also works after a restart. The speaker in the list shows what the Mac does now for the workspace in use, and pressing it changes both. For any other it shows and changes only the choice, also when it has the same displays. The speakers of many monitors can't be muted by the Mac, which the app says when it is tried.
+- **Undo can't bring back every wallpaper** ([why](decisions/0018-a-wallpaper-is-a-path.md)). A moving one has no file to go back to. The details of the workspace say so before the first change.
 - **Windows stay on their display when it moves.** macOS leaves some behind, cut off at the edge. After an arrangement Lapstead puts pinned windows in their saved positions and keeps the others where they were on their display, and looks again for two seconds because apps react late.
 - **An update is only installed when macOS takes it for the same app** ([why](decisions/0016-an-update-is-the-same-app.md)). The app looks for one when asked, or once a day after the person turned that on, and tells about each version once.
 
@@ -49,9 +56,9 @@ What the app does in the cases that are easy to get wrong, and why.
 
 Lapstead runs on macOS only. This is what a version for Windows would need:
 
-1. A crate next to `crates/mac` that implements `Desktop` for windows, displays and the shortcut, and `Platform` for everything else the app asks of its system: notifications, opening at login, app icons, permissions, updates, and what the system reports by itself. The compiler lists what is missing.
+1. A crate next to `crates/mac` that implements `Desktop` for windows, displays, the sound output, wallpapers and the shortcut, and `Platform` for everything else the app asks of its system: notifications, opening at login, app icons, choosing a picture file, copying and saving a picture, permissions, updates, and what the system reports by itself. The compiler lists what is missing.
 2. Its name in `src-tauri/src/system.rs`.
-3. In `src-tauri/src/main.rs`, a place for `layouts.json`, `settings.json` and `windows.json` that is usual there, and another way to react to a second start than the macOS event `Reopen`.
+3. In `src-tauri/src/main.rs`, a place for `layouts.json`, `settings.json`, `windows.json` and `muted.json` that is usual there, and another way to react to a second start than the macOS event `Reopen`.
 4. Its own settings in `src-tauri`: an icon, and a window without the macOS title bar options.
 5. Words in `ui/app/strings` that don't mention macOS or System Settings, other keys than ⌘ in `useKeys.ts`, and other signs than ⌃ ⌥ ⇧ ⌘ in `shortcut.ts`.
 
@@ -70,6 +77,9 @@ The interface and the code use the same words, with the exceptions below. [docs/
 | Display        | 디스플레이  | A connected screen                                     | `monitor`    |
 | Saved position | 저장된 위치 | Where such a window belongs                            | `home`       |
 | Connected      | 연결됨      | All displays of the workspace are there, and no others | `connected`  |
+| Sound output   | 소리 출력   | Where the Mac plays sound in a workspace               | `sound`      |
+| Mute           | 음소거      | No sound comes out in a workspace                      | `muted`      |
+| Wallpaper      | 배경화면    | The picture on the desktop of a display                | `wallpapers` |
 | Arrange        | 정렬        | Say where displays stand next to each other            | `arrange`    |
 | Preview        | 미리보기    | The drawing of the displays                            | `map`        |
 

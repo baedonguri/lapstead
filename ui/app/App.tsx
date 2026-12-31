@@ -1,16 +1,19 @@
 import { useEffect, useState } from "react";
-import type { AppState, Desk } from "../bridge";
+import type { AppState, Desk, LayoutView } from "../bridge";
 import { Banner, Button, Caption, Carried, Shell, Stage, Start, TopBar } from "../design";
 import { DisplayMap, WindowMap } from "./DeskMap";
 import { DisplayPicker } from "./DisplayPicker";
 import { Header } from "./Header";
 import { LayoutDialogs } from "./LayoutDialogs";
 import { LayoutList } from "./LayoutList";
+import { PictureDialog } from "./PictureDialog";
 import { SettingsDialog } from "./SettingsDialog";
+import { useStored } from "./store";
 import { errorText } from "./strings/errors";
 import { useDesk } from "./useDesk";
+import { IN_PICTURE, useIcons } from "./useIcons";
 import { useKeys } from "./useKeys";
-import { useScreen, type Basics, type Shown, type Workspaces } from "./useScreen";
+import { useScreen, type Basics, type Placing, type Shown, type Workspaces } from "./useScreen";
 import { useSettings } from "./useSettings";
 import { useWelcome } from "./useWelcome";
 import { WelcomeSteps } from "./WelcomeSteps";
@@ -40,12 +43,18 @@ type MainProps = {
 function Main(props: MainProps) {
   const screen = useScreen(props);
   const welcome = useWelcome(props.state, props.settings);
-  const { t, desk, state, layout, real, focus, arranging, dialog, drag, icons } = screen;
+  const { t, desk, state, layout, real, focus, arranging, dialog } = screen;
   const [left, setLeft] = useState(true);
   const [right, setRight] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  /** The workspace whose picture is open, as it was then: the picture stays still while windows move. */
+  const [pictured, setPictured] = useState<LayoutView | null>(null);
+  // Other displays open another workspace. The dialog must not come back with the old one.
+  if (pictured && pictured.id !== layout?.id) setPictured(null);
+  const largeIcons = useIcons(desk, pictured?.pins.map((p) => p.bundleId) ?? [], IN_PICTURE);
   const openSettings = () => setSettingsOpen(true);
-  const inDialog = !!welcome.step || settingsOpen || dialog.open || !!screen.toChange || !!screen.toDelete;
+  const inDialog =
+    !!welcome.step || settingsOpen || !!pictured || dialog.open || !!screen.toChange || !!screen.toDelete;
   useKeys(screen, inDialog, openSettings);
   const caption = <Status screen={screen} />;
 
@@ -78,7 +87,10 @@ function Main(props: MainProps) {
       />
       <WelcomeSteps screen={screen} welcome={welcome} />
       <LayoutDialogs screen={screen} />
-      {layout && <Header screen={screen} layout={layout} />}
+      {layout && <Header screen={screen} layout={layout} onPicture={() => setPictured(layout)} />}
+      {pictured && (
+        <PictureDialog screen={screen} layout={pictured} icons={largeIcons} onClose={() => setPictured(null)} />
+      )}
       {!state.hasAccess && !welcome.step && (
         <Banner text={t.needAccess}>
           <Button onClick={() => void desk.openAccessSettings()}>{t.openSettings}</Button>
@@ -101,13 +113,16 @@ function Main(props: MainProps) {
         {layout && !arranging.on && <WindowMap screen={screen} caption={caption} />}
         {focus && <DisplayPicker screen={screen} label={t.displays} current={focus.key} onPick={screen.zoom} />}
       </Stage>
-      {drag.live?.outside && (
-        <Carried
-          icon={icons[screen.items.find((i) => i.key === drag.live?.key)?.bundleId ?? ""]}
-          {...drag.live.outside}
-        />
-      )}
+      <CarriedWindow screen={screen} />
     </Shell>
+  );
+}
+
+/** A window on its way from the list to the map. */
+function CarriedWindow({ screen: { drag, icons, items } }: { screen: Basics & Shown & Placing }) {
+  const live = useStored(drag.live, (now) => (now?.outside ? now : null));
+  return (
+    live?.outside && <Carried icon={icons[items.find((i) => i.key === live.key)?.bundleId ?? ""]} {...live.outside} />
   );
 }
 

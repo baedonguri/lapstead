@@ -1,4 +1,4 @@
-//! The only code that touches other apps' windows and the monitors.
+//! The only code that touches other apps' windows, the monitors and the sound.
 #![cfg(target_os = "macos")]
 
 mod apps;
@@ -6,18 +6,25 @@ mod ax;
 mod icons;
 mod login;
 mod notify;
+mod pictures;
 mod platform;
+mod scene;
 mod screens;
+mod share;
 mod shortcut;
 mod signature;
 mod sleep;
+mod sound;
 mod update;
+mod wallpaper;
 
 pub use platform::MacPlatform;
 
 use ax::Element;
 use dispatch2::run_on_main;
-use lapstead_core::{Desktop, Display, Error, Rect, Scan, Shortcut, Window, WindowId, WindowMark};
+use lapstead_core::{
+    Desktop, Display, Error, Rect, Scan, Scene, Shortcut, Sound, Wallpaper, Window, WindowId, WindowMark,
+};
 use objc2_app_kit::{NSApplicationActivationPolicy, NSWorkspace};
 use objc2_foundation::MainThreadMarker;
 use shortcut::Registered;
@@ -173,6 +180,14 @@ impl Desktop for Mac {
         result.map_err(|_| Error::MoveRefused)
     }
 
+    fn play_scene(&mut self, scene: &Scene) {
+        scene::play(scene);
+    }
+
+    fn end_scene(&mut self) {
+        scene::end();
+    }
+
     fn open_app(&mut self, bundle_id: &str) -> Result<(), Error> {
         apps::open(bundle_id)
     }
@@ -180,6 +195,26 @@ impl Desktop for Mac {
     fn listen_for(&mut self, shortcut: Option<&Shortcut>) -> Result<(), Error> {
         self.shortcut = shortcut.map(Registered::new).transpose()?;
         Ok(())
+    }
+
+    fn sound(&mut self) -> Sound {
+        sound::read()
+    }
+
+    fn set_sound_output(&mut self, id: &str) -> Result<(), Error> {
+        sound::play_on(id)
+    }
+
+    fn set_muted(&mut self, id: &str, muted: bool) -> Result<(), Error> {
+        sound::set_muted(id, muted)
+    }
+
+    fn wallpaper(&mut self, display: &Rect) -> Option<Wallpaper> {
+        wallpaper::read(display)
+    }
+
+    fn set_wallpaper(&mut self, display: &Rect, wallpaper: &Wallpaper) -> Result<(), Error> {
+        wallpaper::set(display, wallpaper)
     }
 }
 

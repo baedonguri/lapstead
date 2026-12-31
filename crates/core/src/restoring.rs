@@ -1,9 +1,11 @@
 //! Moving windows and displays to where a layout has them.
 
+use crate::history::Spot;
+use crate::late::Missing;
 use crate::matching::Match;
 use crate::monitors::{is_joined, misplaced, rearrange, renumber, Origins};
 use crate::sight::TOLERANCE;
-use crate::{App, Desktop, Error, LayoutId, LayoutStore, Rect, WindowId};
+use crate::{App, Desktop, Error, LayoutId, LayoutStore, Monitor, Pin, Rect, WindowId};
 use serde::Serialize;
 
 /// What a restore did, in numbers of windows and apps.
@@ -19,10 +21,39 @@ pub struct Restored {
     pub failed: u32,
     pub displays_moved: bool,
     pub displays_failed: bool,
+    /// The name of the output that plays the sound since then. `None` when that did not change.
+    pub sound: Option<String>,
+    pub sound_failed: bool,
+    /// Whether the sound was muted or is on again. `None` when that did not change.
+    pub muted: Option<bool>,
+    pub mute_failed: bool,
+    pub wallpaper_changed: bool,
+    /// At least one display kept its wallpaper from before.
+    pub wallpaper_failed: bool,
     /// Left alone because it was not certain which window it is. Only when restoring unasked.
     pub unsure: u32,
     /// The monitors changed halfway, so the rest was left alone.
     pub interrupted: bool,
+}
+
+/// How a restore treats the person.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Way {
+    /// They see on screen which windows are guesses, so those move too.
+    Seen,
+    /// They don't, so guesses stay where they are.
+    Unasked,
+    /// Like `Unasked`, and a scene shows where the windows go.
+    Shown,
+}
+
+/// What came of moving one window of a layout.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Moved {
+    Yes,
+    Refused,
+    /// The displays are not the ones it started with, so nothing was tried.
+    Interrupted,
 }
 
 impl<D: Desktop, S: LayoutStore> App<D, S> {
@@ -47,6 +78,8 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
                     pin.monitor = key.clone();
                 }
             }
+            let hung = std::mem::take(&mut l.wallpapers);
+            l.wallpapers = hung.into_iter().map(|(key, file)| (keys.get(&key).cloned().unwrap_or(key), file)).collect();
         });
         match (&saved, back) {
             (Err(_), Some(back)) => drop(self.arrange_desktop(&back)),
@@ -70,18 +103,18 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         back
     }
 
-    /// Arranges the displays as saved, then moves every pinned window it can find to its saved position.
-    /// All of it is one undo step.
+    /// Arranges the displays as saved, changes their wallpaper and the sound output, then moves every pinned window it
+    /// can find to its saved position. All of it is one undo step.
     pub fn restore(&mut self, layout: &LayoutId) -> Result<Restored, Error> {
-        self.restore_windows(layout, true)
+        self.restore_windows(layout, Way::Seen)
     }
 
     /// Like [`App::restore`], for when nobody sees which windows are guesses: those stay where they are.
     pub fn restore_certain(&mut self, layout: &LayoutId) -> Result<Restored, Error> {
-        self.restore_windows(layout, false)
+        self.restore_windows(layout, Way::Unasked)
     }
 
-    fn restore_windows(&mut self, layout: &LayoutId, guesses: bool) -> Result<Restored, Error> {
+    pub(crate) fn restore_windows(&mut self, layout: &LayoutId, way: Way) -> Result<Restored, Error> {
         self.refresh();
         let l = self.connected(layout)?.clone();
         let mut out = Restored::default();
@@ -93,38 +126,53 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             }
         }
         self.session.active = Some(l.id.clone());
+        self.session.late = None;
+        let mut late = vec![];
+        let replaced = self.change_surroundings(&l, &mut out);
         let started_with = self.sight.monitors().to_vec();
+        let is_covered = way == Way::Shown && self.play_scene(&l);
         let mut before = vec![];
         for ((pin, target), m) in self.sight.targets(&l).into_iter().zip(self.sight.matches(&l)) {
             let Some(i) = m.window() else {
                 if self.sight.is_running(pin) {
                     out.not_visible += 1;
+                    let window = self.sight.known(&pin.id).filter(|_| m == Match::Away);
+                    late.push(Missing { pin: pin.id.clone(), window, left_at: None });
                 } else {
                     out.not_running += 1;
                 }
                 continue;
             };
             let w = self.sight.windows()[i].clone();
+            let is_unsure = way != Way::Seen && matches!(m, Match::Guess(_));
+            if is_unsure {
+                late.push(Missing { pin: pin.id.clone(), window: None, left_at: None });
+                // The right one may be out of reach.
+            }
             if w.frame.near(&target, TOLERANCE) {
                 continue;
             }
-            if !guesses && matches!(m, Match::Guess(_)) {
+            if is_unsure {
                 out.unsure += 1;
                 continue;
             }
-            self.read_monitors();
-            if self.sight.monitors() != started_with {
-                out.interrupted = true;
-                break;
-            }
-            let area = self.sight.area_of(pin).unwrap_or(target);
-            match self.sight.move_inside(w.id, target, &area) {
-                Ok(_) => {
+            match self.move_to(pin, w.id, target, &started_with) {
+                Moved::Yes => {
                     out.moved += 1;
                     before.push((w.id, w.frame));
                 }
-                Err(_) => out.failed += 1,
+                Moved::Refused => {
+                    out.failed += 1;
+                    late.push(Missing { pin: pin.id.clone(), window: Some(w.id), left_at: Some(w.frame) });
+                }
+                Moved::Interrupted => {
+                    out.interrupted = true;
+                    break;
+                }
             }
+        }
+        if is_covered {
+            self.sight.end_scene();
         }
         if l.open_apps && !out.interrupted {
             for bundle_id in self.closed_apps(&l) {
@@ -134,10 +182,28 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
                 }
             }
         }
-        if !before.is_empty() || displays.is_some() {
+        let mut undo = Spot::After(self.last_change());
+        if !before.is_empty() || displays.is_some() || !replaced.is_empty() {
             let layouts = self.library.layouts().to_vec();
-            self.history.push(layouts, before, displays);
+            undo = Spot::In(self.history.push(layouts, before, displays));
+            self.history.last_mut().expect("it was just added").replaced = replaced;
+        }
+        if !out.interrupted {
+            self.wait_for_late(l.id, late, undo);
         }
         Ok(out)
+    }
+
+    /// Moves a window to the position of its pin, as long as the displays are still those it was worked out for.
+    pub(crate) fn move_to(&mut self, pin: &Pin, window: WindowId, target: Rect, on: &[Monitor]) -> Moved {
+        self.read_monitors();
+        if self.sight.monitors() != on {
+            return Moved::Interrupted;
+        }
+        let area = self.sight.area_of(pin).unwrap_or(target);
+        match self.sight.move_inside(window, target, &area) {
+            Ok(_) => Moved::Yes,
+            Err(_) => Moved::Refused,
+        }
     }
 }

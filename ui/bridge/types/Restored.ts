@@ -9,6 +9,18 @@ export type Restored = { moved: number, notVisible: number, notRunning: number,
  */
 opened: number, failed: number, displaysMoved: boolean, displaysFailed: boolean, 
 /**
+ * The name of the output that plays the sound since then. `None` when that did not change.
+ */
+sound: string | null, soundFailed: boolean, 
+/**
+ * Whether the sound was muted or is on again. `None` when that did not change.
+ */
+muted: boolean | null, muteFailed: boolean, wallpaperChanged: boolean, 
+/**
+ * At least one display kept its wallpaper from before.
+ */
+wallpaperFailed: boolean, 
+/**
  * Left alone because it was not certain which window it is. Only when restoring unasked.
  */
 unsure: number, 

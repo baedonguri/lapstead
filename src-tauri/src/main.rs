@@ -54,7 +54,9 @@ fn main() {
                 match signal {
                     Signal::DisplaysChanged => worker.displays_changed(),
                     Signal::Power(power) => worker.power(power),
+                    Signal::SoundChanged => worker.sound_changed(),
                     Signal::AppStarted(id) => worker.app_started(id),
+                    Signal::WindowsShown => worker.windows_shown(),
                     Signal::NoticePressed(Some(id)) => {
                         if let Some(press) = arrivals::press_from(&id) {
                             worker.press(press);
@@ -94,7 +96,11 @@ fn main() {
             commands::set_opens_at_login,
             commands::open_login_settings,
             commands::app_icon,
+            commands::copy_picture,
+            commands::save_picture,
             commands::open_access_settings,
+            commands::choose_picture,
+            commands::small_picture,
             commands::look_for_update,
             commands::install_update,
             commands::open_download_page,

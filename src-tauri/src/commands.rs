@@ -7,6 +7,7 @@ use crate::tray::{self, Words};
 use crate::worker::{DeskApp, Worker};
 use lapstead_core::{Answer, AppState, Error, Platform, Request};
 use serde::Serialize;
+use tauri::ipc::{self, InvokeBody};
 use tauri::{AppHandle, State};
 
 #[derive(Serialize)]
@@ -57,13 +58,48 @@ pub fn open_login_settings() {
 
 /// PNG bytes, empty when the app is not installed.
 #[tauri::command]
-pub async fn app_icon(bundle_id: String) -> tauri::ipc::Response {
-    tauri::ipc::Response::new(Host.app_icon(&bundle_id).unwrap_or_default())
+pub async fn app_icon(bundle_id: String, size: u32) -> ipc::Response {
+    ipc::Response::new(Host.app_icon(&bundle_id, size).unwrap_or_default())
+}
+
+/// The body of the request is the PNG itself: as JSON it would be several times as large.
+#[tauri::command]
+pub async fn copy_picture(request: ipc::Request<'_>) -> Result<(), Error> {
+    Host.copy_picture(png_of(&request)?)
+}
+
+#[tauri::command]
+pub async fn save_picture(request: ipc::Request<'_>) -> Result<(), Error> {
+    let png = png_of(&request)?.to_vec();
+    in_background(move || Host.save_picture(&png)).await
+}
+
+fn png_of<'a>(request: &'a ipc::Request<'_>) -> Result<&'a [u8], Error> {
+    match request.body() {
+        InvokeBody::Raw(png) => Ok(png),
+        InvokeBody::Json(_) => Err(Error::PictureFailed),
+    }
 }
 
 #[tauri::command]
 pub fn open_access_settings() {
     Host.open_access_settings();
+}
+
+/// The path of the picture file the person chose.
+#[tauri::command]
+pub async fn choose_picture() -> Result<Option<String>, Error> {
+    in_background(|| Ok(Host.choose_picture())).await
+}
+
+/// The bytes of a small picture, empty when the file is gone. Only for wallpapers of a workspace, so
+/// the screen can't ask for other files by accident. It is no protection: the screen also chooses the wallpapers.
+#[tauri::command]
+pub async fn small_picture(worker: State<'_, Worker>, file: String) -> Result<ipc::Response, Error> {
+    let wanted = file.clone();
+    let is_ours = worker.call(move |app| app.has_wallpaper(&wanted)).await?;
+    let picture = in_background(move || Ok(is_ours.then(|| Host.small_picture(&file)).flatten())).await?;
+    Ok(ipc::Response::new(picture.unwrap_or_default()))
 }
 
 /// Looks for a newer version. The state names it if there is one.
@@ -98,7 +134,7 @@ pub fn open_download_page() {
     Host.open_download_page();
 }
 
-/// For work that waits for the network, which would hold up other commands.
+/// For work that waits for the network, the disk or the person, which would hold up other commands.
 async fn in_background<T: Send + 'static>(
     work: impl FnOnce() -> Result<T, Error> + Send + 'static,
 ) -> Result<T, Error> {

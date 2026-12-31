@@ -21,6 +21,8 @@ export const ko: Strings = {
     ask: "작업 공간을 복원하기 전에 알림으로 묻습니다. macOS 설정에서 알림을 허용해야 합니다.",
     off: "디스플레이를 연결하거나 분리해도 창을 이동하지 않습니다.",
   },
+  animate: "창이 움직이는 모습 보기",
+  animateHint: "디스플레이를 연결하면 앱 아이콘이 창이 놓일 자리로 날아갑니다.",
   placing: "앱을 열 때 창 이동",
   placingHint: "나중에 여는 앱의 창도 저장된 위치로 이동합니다.",
   shortcut: "창 복원 단축키",
@@ -45,6 +47,12 @@ export const ko: Strings = {
     askManyText: "연결된 디스플레이에 맞는 작업 공간이 여러 개입니다.",
     doneTitle: "'{name}' 작업 공간을 복원했습니다",
     moved: "창 {n}개를 이동했습니다.",
+    sound: "소리 출력을 '{name}'(으)로 바꿨습니다.",
+    noSound: "소리 출력을 바꾸지 못했습니다.",
+    muted: "소리를 껐습니다.",
+    unmuted: "소리를 다시 켰습니다.",
+    noMute: "이 소리 출력은 음소거할 수 없습니다.",
+    noWallpaper: "배경화면을 바꾸지 못했습니다.",
     skipped: "창 {n}개는 이동하지 않았습니다. Lapstead에서 확인하세요.",
     closed: "실행 중이 아닌 앱이 {n}개 있습니다.",
     opening: "앱 {n}개를 여는 중입니다.",
@@ -200,8 +208,13 @@ export const ko: Strings = {
     const out = [];
     if (a.displaysMoved) out.push("디스플레이 정렬을 복원했습니다.");
     if (a.displaysFailed) out.push("디스플레이 정렬을 변경하지 못했습니다.");
+    if (a.sound) out.push(`소리 출력을 '${a.sound}'(으)로 바꿨습니다.`);
+    if (a.soundFailed) out.push("소리 출력을 바꾸지 못했습니다.");
+    if (a.muted !== null) out.push(a.muted ? "소리를 껐습니다." : "소리를 다시 켰습니다.");
+    if (a.muteFailed) out.push("이 소리 출력은 음소거할 수 없습니다.");
+    if (a.wallpaperFailed) out.push("배경화면을 바꾸지 못했습니다.");
     if (a.moved) out.push(`창 ${a.moved}개를 복원했습니다.`);
-    else if (!out.length && !a.failed && !a.notVisible && !a.notRunning && !a.opened)
+    else if (!out.length && !a.wallpaperChanged && !a.failed && !a.notVisible && !a.notRunning && !a.opened)
       out.push("모든 창이 이미 저장된 위치에 있습니다.");
     if (a.opened) out.push(`앱 ${a.opened}개를 여는 중입니다.`);
     if (a.failed) out.push(`창 ${a.failed}개를 이동하지 못했습니다.`);
@@ -238,6 +251,19 @@ export const ko: Strings = {
   saveThisHint: "켜면 지금 위치를 저장합니다.",
   offPlace: "저장된 위치에서 벗어나 있습니다.",
   layoutSummary: (displays, windows) => `디스플레이 ${displays}대, 창 ${windows}개`,
+  sound: "소리 출력",
+  soundLabel: "소리가 나올 기기",
+  mute: "음소거",
+  muteLayout: (name) => `${name} 음소거`,
+  unmuteLayout: (name) => `${name} 음소거 해제`,
+  leaveAsIs: "그대로 두기",
+  notConnected: (name) => `${name} (연결 안 됨)`,
+  notConnectedHint: "이 기기가 연결되면 바꿉니다.",
+  wallpaper: "배경화면",
+  wallpapersDiffer: "디스플레이마다 다름",
+  choosePicture: "사진 선택…",
+  wallpaperEach: "디스플레이를 열면 하나씩 다르게 고를 수 있습니다.",
+  wallpaperOneWay: "지금 배경화면은 실행 취소로 되돌릴 수 없습니다. 바꾼 뒤 다시 쓰려면 시스템 설정에서 고르세요.",
   detailsHint: "창이나 디스플레이를 누르면 여기에서 설정할 수 있습니다.",
   editLook: "편집",
   morePlaces: "더 보기",
@@ -255,6 +281,22 @@ export const ko: Strings = {
   rotate: "자리 바꾸기",
   windowsRefused: (n) => (n ? `창 ${n}개를 이동하지 못했습니다.` : ""),
 
+  picture: {
+    share: "그림으로 공유",
+    title: "내 책상 그림",
+    mood: "분위기",
+    sunset: "노을",
+    day: "낮",
+    night: "밤",
+    shape: "모양",
+    wide: "가로",
+    square: "정사각형",
+    apps: "그림에 넣을 앱",
+    appsHint: "앱 아이콘만 보입니다. 창 제목과 이름은 들어가지 않습니다.",
+    save: "파일로 저장",
+    copy: "그림 복사",
+    copied: "복사됨",
+  },
   place: "창 배치",
   arrange: "디스플레이 정렬",
   arrangeText: (connected) =>
@@ -307,6 +349,10 @@ export const ko: Strings = {
     arrangeRefused: "macOS에서 이 디스플레이 정렬을 적용하지 못했습니다.",
     moveRefused: "앱에서 창 이동을 허용하지 않습니다.",
     notInstalled: "설치되지 않은 앱입니다.",
+    pictureFailed: "그림을 복사하거나 저장하지 못했습니다. 다시 시도하세요.",
+    soundRefused: "macOS에서 소리 출력을 바꾸지 못했습니다.",
+    muteRefused: "이 소리 출력은 음소거할 수 없습니다.",
+    wallpaperRefused: "배경화면으로 쓸 수 없는 사진입니다. 파일이 없어졌을 수 있습니다.",
     loginRefused: "macOS에서 로그인 설정을 변경하지 못했습니다.",
     shortcutRefused:
       "사용할 수 없는 단축키입니다. ⌃ ⌥ ⇧ ⌘ 중 두 개 이상이 필요하고, 다른 앱이 쓰고 있지 않아야 합니다.",

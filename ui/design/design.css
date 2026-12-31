@@ -58,6 +58,9 @@ img {
   --wallpaper:
     radial-gradient(90% 110% at 100% 100%, #ff9d66, transparent 70%),
     radial-gradient(80% 90% at 0% 100%, #f8bfa6, transparent 70%), linear-gradient(#fdebdc, #fbd6b9);
+  /* Words that lie right on a picture of the person, whatever it shows. */
+  --on-picture: #fff;
+  --on-picture-shadow: 0 1px 3px rgb(0 0 0 / 0.75);
   --pane: rgb(255 255 255 / 0.95);
   --pane-loose: rgb(255 243 234 / 0.92);
   --pane-away: rgb(255 255 255 / 0.22);
@@ -195,6 +198,18 @@ header:not(:has(.views)) {
 /* Its words are shorter in Korean and Chinese. */
 @container (max-width: 600px) {
   .views:not(:lang(ko), :lang(zh)) svg {
+    display: none;
+  }
+}
+/* Where the name would have to give way, only the sign for sharing stays. */
+.share svg {
+  display: none;
+}
+@container (min-width: 641px) and (max-width: 800px) {
+  .share:not(:lang(ko), :lang(zh)) svg {
+    display: block;
+  }
+  .share:not(:lang(ko), :lang(zh)) span {
     display: none;
   }
 }
@@ -823,6 +838,11 @@ header:not(:has(.views)) {
   text-align: center;
   text-wrap: balance;
 }
+.display.pictured,
+.map:has(.pictured) :is(.window.away .face, .overlay.home span) {
+  color: var(--on-picture);
+  text-shadow: var(--on-picture-shadow);
+}
 /* macOS marks the main display the same way. */
 .menu-bar {
   position: absolute;
@@ -1120,7 +1140,28 @@ header:not(:has(.views)) {
   background: var(--gray-a4);
   color: var(--gray-12);
 }
-.tile.active {
+.pictures {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.pictures .tile {
+  padding: 5px 5px 7px;
+}
+.pictures .tile > i {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-2);
+  background: var(--gray-a3) center / cover;
+}
+.pictures .tile > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tile[aria-pressed="true"] {
   background: var(--accent-a4);
   color: var(--accent-11);
 }
@@ -1192,16 +1233,44 @@ header:not(:has(.views)) {
 .in-use .mark {
   color: var(--green-11);
 }
-.radix-themes .first {
+/* The buttons stand next to the name, so what is below has the whole width. */
+.row.layout .row-main {
+  align-items: flex-start;
+}
+/* The mark starts where the title of the list does. */
+.row.layout .mark {
+  width: 20px;
+  height: 36px;
+}
+.row.layout .lines > :first-child {
+  padding-right: 28px;
+}
+/* A little higher than the name it stands for, but in the same room, and its letters stay where they were. */
+.radix-themes .row.layout .name-field {
+  height: 22px;
+  margin: -1px 0 -2px -5px;
+  padding: 0;
+}
+.where-it-is {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
+}
+.apps {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+}
+.apps .app-icon {
+  width: 16px;
+  height: 16px;
 }
 .radix-themes .connected {
   flex: none;
   gap: 6px;
-  padding-right: 0;
+  padding: 0;
   background: none;
 }
 /* The dot alone leaves room for the name. */
@@ -1217,21 +1286,31 @@ header:not(:has(.views)) {
   background: var(--green-9);
   box-shadow: 0 0 0 3px var(--green-a4);
 }
-.row.layout {
-  padding-right: 8px;
-}
-/* Deleting takes the place of what the row says at its end. */
-.row.layout .reveal {
+.radix-themes .row.layout > button:not(.row-main) {
   position: absolute;
-  right: 12px;
+  top: 4px;
+  height: 20px; /* As high as the name, so it covers nothing of the line below. */
+  padding-block: 0;
+  right: 4px; /* The icon ends where the line below it does. */
+  margin: 0;
 }
-.row.layout:has(.reveal):hover .row-main,
-.row.layout:has(.reveal:focus-visible) .row-main {
-  padding-right: 30px;
+.radix-themes .row.layout > .reveal {
+  translate: -26px;
 }
-.row.layout:has(.reveal):hover .connected,
-.row.layout:has(.reveal:focus-visible) .connected {
-  display: none;
+/* A muted workspace stands out, one with sound stays quiet. */
+.radix-themes .mute {
+  color: var(--gray-8);
+}
+.radix-themes .mute:hover,
+.radix-themes .mute:focus-visible {
+  color: var(--gray-11);
+}
+.radix-themes .mute.muted {
+  color: var(--gray-12);
+}
+.row.layout:has(.reveal):hover .lines > :first-child,
+.row.layout:has(.reveal:focus-visible) .lines > :first-child {
+  padding-right: 54px;
 }
 .sortable {
   display: grid;
@@ -1743,4 +1822,66 @@ header:not(:has(.views)) {
     transition: none !important;
     animation: none !important;
   }
+}
+
+/* The picture of a desk. The box keeps its height, so the dialog stays where it is for every shape. */
+.desk-picture {
+  height: min(400px, 48vh);
+  display: grid;
+  place-items: center;
+  margin: 8px 0 4px;
+}
+.desk-picture canvas {
+  display: block;
+  max-width: 100%;
+  max-height: min(400px, 48vh);
+  border-radius: var(--radius-4);
+  box-shadow: var(--lift-2);
+}
+.picture-settings {
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: 40px;
+}
+.picture-settings .setting {
+  border-top: 0;
+  min-height: 48px;
+}
+.picture-settings .setting:last-child {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--gray-a4);
+}
+.picture-settings + .dialog-end {
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.failure {
+  flex: 1;
+}
+.app-picks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  max-width: 60%;
+}
+.app-picks button {
+  padding: 4px;
+  border: 0;
+  border-radius: var(--radius-3);
+  background: none;
+  transition:
+    background 0.15s,
+    opacity 0.15s;
+}
+.app-picks button:hover {
+  background: var(--gray-a3);
+}
+.app-picks button[aria-pressed="false"] {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+.app-picks button:focus-visible {
+  outline: 2px solid var(--focus-8);
 }

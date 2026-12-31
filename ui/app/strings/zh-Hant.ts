@@ -21,6 +21,8 @@ export const zhHant: Strings = {
     ask: "恢復工作區前會以通知詢問。需要在 macOS 中允許通知。",
     off: "連接或中斷連接顯示器時，不會移動任何視窗。",
   },
+  animate: "顯示視窗移動動畫",
+  animateHint: "連接顯示器時，App 圖像會飛到視窗要去的位置。",
   placing: "打開 App 時移動視窗",
   placingHint: "之後打開的 App，其視窗也會移到儲存的位置。",
   shortcut: "恢復視窗的快速鍵",
@@ -45,6 +47,12 @@ export const zhHant: Strings = {
     askManyText: "有多個工作區符合已連接的顯示器。",
     doneTitle: "已恢復工作區「{name}」",
     moved: "已移動 {n} 個視窗。",
+    sound: "聲音輸出已切換到「{name}」。",
+    noSound: "無法更改聲音輸出。",
+    muted: "已靜音。",
+    unmuted: "已取消靜音。",
+    noMute: "此聲音輸出無法靜音。",
+    noWallpaper: "無法更改背景圖片。",
     skipped: "有 {n} 個視窗未移動。請打開 Lapstead 查看。",
     closed: "有 {n} 個 App 未打開。",
     opening: "正在打開 {n} 個 App。",
@@ -193,8 +201,13 @@ export const zhHant: Strings = {
     const out = [];
     if (a.displaysMoved) out.push("已恢復顯示器排列。");
     if (a.displaysFailed) out.push("無法更改顯示器排列。");
+    if (a.sound) out.push(`聲音輸出已切換到「${a.sound}」。`);
+    if (a.soundFailed) out.push("無法更改聲音輸出。");
+    if (a.muted !== null) out.push(a.muted ? "已靜音。" : "已取消靜音。");
+    if (a.muteFailed) out.push("此聲音輸出無法靜音。");
+    if (a.wallpaperFailed) out.push("無法更改背景圖片。");
     if (a.moved) out.push(`已恢復 ${a.moved} 個視窗。`);
-    else if (!out.length && !a.failed && !a.notVisible && !a.notRunning && !a.opened)
+    else if (!out.length && !a.wallpaperChanged && !a.failed && !a.notVisible && !a.notRunning && !a.opened)
       out.push("所有視窗都已在儲存的位置。");
     if (a.opened) out.push(`正在打開 ${a.opened} 個 App。`);
     if (a.failed) out.push(`有 ${a.failed} 個視窗無法移動。`);
@@ -231,6 +244,19 @@ export const zhHant: Strings = {
   saveThisHint: "開啟後會儲存目前位置。",
   offPlace: "此視窗不在儲存的位置。",
   layoutSummary: (displays, windows) => `${displays} 台顯示器，${windows} 個視窗`,
+  sound: "聲音輸出",
+  soundLabel: "聲音從哪裡播放",
+  mute: "靜音",
+  muteLayout: (name) => `將「${name}」靜音`,
+  unmuteLayout: (name) => `取消「${name}」的靜音`,
+  leaveAsIs: "保持不變",
+  notConnected: (name) => `${name}（未連接）`,
+  notConnectedHint: "連接此裝置後就會切換。",
+  wallpaper: "背景圖片",
+  wallpapersDiffer: "各顯示器不同",
+  choosePicture: "選擇圖片…",
+  wallpaperEach: "打開某個顯示器，可以為它單獨選圖片。",
+  wallpaperOneWay: "還原無法恢復目前的背景圖片。如要再次使用，請在系統設定中選擇。",
   detailsHint: "點按視窗或顯示器，即可在這裡設定。",
   editLook: "編輯",
   morePlaces: "顯示更多",
@@ -248,6 +274,22 @@ export const zhHant: Strings = {
   rotate: "交換位置",
   windowsRefused: (n) => (n ? `有 ${n} 個視窗無法移動。` : ""),
 
+  picture: {
+    share: "以圖片分享",
+    title: "我的書桌圖片",
+    mood: "氛圍",
+    sunset: "夕陽",
+    day: "白天",
+    night: "夜晚",
+    shape: "形狀",
+    wide: "橫向",
+    square: "正方形",
+    apps: "圖片中的 App",
+    appsHint: "只顯示 App 圖像，不包含標題或名稱。",
+    save: "儲存為檔案",
+    copy: "拷貝圖片",
+    copied: "已拷貝",
+  },
   place: "擺放視窗",
   arrange: "排列顯示器",
   arrangeText: (connected) =>
@@ -299,6 +341,10 @@ export const zhHant: Strings = {
     arrangeRefused: "macOS 無法套用這種顯示器排列方式。",
     moveRefused: "此 App 不允許移動視窗。",
     notInstalled: "此 App 尚未安裝。",
+    pictureFailed: "無法拷貝或儲存圖片。請再試一次。",
+    soundRefused: "macOS 無法切換到該聲音輸出。",
+    muteRefused: "此聲音輸出無法靜音。",
+    wallpaperRefused: "此圖片無法用作背景圖片，檔案可能已不存在。",
     loginRefused: "macOS 無法更改登入設定。",
     shortcutRefused: "無法使用此快速鍵。它需要包含 ⌃ ⌥ ⇧ ⌘ 中的至少兩個，而且沒有被其他 App 使用。",
     updateUnreachable: "無法從 GitHub 取得更新。請檢查網路連線，然後再試一次。",

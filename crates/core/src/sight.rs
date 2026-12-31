@@ -2,7 +2,9 @@
 
 use crate::matching::{match_windows, Match};
 use crate::monitors::{carry, identify, owner, rearrange, renumber, same_setup, Display, Monitor, Origins};
-use crate::{Desktop, Error, Layout, Pin, PinId, Rect, Scan, Shortcut, Window, WindowId, WindowMark};
+use crate::{
+    Desktop, Error, Layout, Pin, PinId, Rect, Scan, Scene, Shortcut, Sound, Wallpaper, Window, WindowId, WindowMark,
+};
 use std::collections::HashMap;
 
 /// A window within this many points of its saved position counts as "in place".
@@ -19,6 +21,9 @@ pub(crate) struct Sight<D> {
     known: HashMap<PinId, WindowId>,
     /// Where windows belong after their display moved, see [`Sight::hold_windows`].
     held: HashMap<WindowId, Rect>,
+    sound: Sound,
+    /// By the key of their monitor.
+    wallpapers: HashMap<String, Wallpaper>,
 }
 
 impl<D: Desktop> Sight<D> {
@@ -31,6 +36,8 @@ impl<D: Desktop> Sight<D> {
             has_access: false,
             known: HashMap::new(),
             held: HashMap::new(),
+            sound: Sound::default(),
+            wallpapers: HashMap::new(),
         }
     }
 
@@ -48,6 +55,7 @@ impl<D: Desktop> Sight<D> {
         let before = std::mem::replace(&mut self.monitors, identify(&self.displays));
         if !same_setup(&before, &self.monitors) {
             self.let_go(); // One may be gone, and its windows with it.
+            self.read_wallpapers();
         }
     }
 
@@ -142,6 +150,16 @@ impl<D: Desktop> Sight<D> {
         }
     }
 
+    /// See [`Desktop::play_scene`].
+    pub fn play_scene(&mut self, scene: &Scene) {
+        self.desktop.play_scene(scene);
+    }
+
+    /// See [`Desktop::end_scene`].
+    pub fn end_scene(&mut self) {
+        self.desktop.end_scene();
+    }
+
     pub fn open_app(&mut self, bundle_id: &str) -> Result<(), Error> {
         self.desktop.open_app(bundle_id)
     }
@@ -151,9 +169,55 @@ impl<D: Desktop> Sight<D> {
         self.desktop.listen_for(shortcut)
     }
 
+    pub fn read_sound(&mut self) {
+        self.sound = self.desktop.sound();
+    }
+
+    pub fn sound(&self) -> &Sound {
+        &self.sound
+    }
+
+    /// Has all sound come out of the output with this id.
+    pub fn play_on(&mut self, id: &str) -> Result<(), Error> {
+        self.desktop.set_sound_output(id)?;
+        self.sound.current = Some(id.into());
+        Ok(())
+    }
+
+    /// Mutes the output with this id, or no longer.
+    pub fn mute(&mut self, id: &str, muted: bool) -> Result<(), Error> {
+        self.desktop.set_muted(id, muted)?;
+        self.sound.muted.insert(id.into(), muted);
+        Ok(())
+    }
+
+    pub fn read_wallpapers(&mut self) {
+        let desktop = &mut self.desktop;
+        let read = |m: &Monitor| Some((m.key.clone(), desktop.wallpaper(&m.frame)?));
+        self.wallpapers = self.monitors.iter().filter_map(read).collect();
+    }
+
+    /// What was on a monitor at the last look. `None` when the system did not say.
+    pub fn wallpaper(&self, monitor: &str) -> Option<&Wallpaper> {
+        self.wallpapers.get(monitor)
+    }
+
+    /// Puts a picture on a monitor.
+    pub fn hang(&mut self, monitor: &str, wallpaper: &Wallpaper) -> Result<(), Error> {
+        let on = self.monitors.iter().find(|m| m.key == monitor).ok_or(Error::NoDisplay)?;
+        self.desktop.set_wallpaper(&on.frame, wallpaper)?;
+        self.wallpapers.insert(monitor.into(), wallpaper.clone());
+        Ok(())
+    }
+
     /// From now on this pin stands for this window, whatever its title becomes.
     pub fn know(&mut self, pin: PinId, window: WindowId) {
         self.known.insert(pin, window);
+    }
+
+    /// The window this pin stood for last. It may be closed by now.
+    pub fn known(&self, pin: &PinId) -> Option<WindowId> {
+        self.known.get(pin).copied()
     }
 
     /// Remembers windows recognized by their mark from an earlier run or by their title, so a later title

@@ -1,6 +1,7 @@
 //! What can be taken back, newest last.
 
 use crate::monitors::Origins;
+use crate::surroundings::Replaced;
 use crate::{Layout, Rect, WindowId};
 
 const LIMIT: usize = 40;
@@ -13,6 +14,16 @@ pub(crate) struct Step {
     pub windows: Vec<(WindowId, Rect)>,
     /// The real displays that were moved, and where they were.
     pub displays: Option<Origins>,
+    pub replaced: Replaced,
+}
+
+/// Where windows that move later belong in the history.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Spot {
+    /// In the step with this id.
+    In(u64),
+    /// In a step of their own right after this one. `None`: before all others.
+    After(Option<u64>),
 }
 
 #[derive(Default)]
@@ -23,12 +34,44 @@ pub(crate) struct History {
 }
 
 impl History {
-    pub fn push(&mut self, layouts: Vec<Layout>, windows: Vec<(WindowId, Rect)>, displays: Option<Origins>) {
+    /// Answers with the id of the new step.
+    pub fn push(&mut self, layouts: Vec<Layout>, windows: Vec<(WindowId, Rect)>, displays: Option<Origins>) -> u64 {
+        self.insert(self.steps.len(), layouts, windows, displays)
+    }
+
+    fn insert(
+        &mut self,
+        at: usize,
+        layouts: Vec<Layout>,
+        windows: Vec<(WindowId, Rect)>,
+        displays: Option<Origins>,
+    ) -> u64 {
         self.count += 1;
-        self.steps.push(Step { id: self.count, layouts, windows, displays });
+        self.steps.insert(at, Step { id: self.count, layouts, windows, displays, replaced: Replaced::default() });
         if self.steps.len() > LIMIT {
             self.steps.remove(0);
         }
+        self.count
+    }
+
+    /// Adds windows that moved unnoticed without becoming the last change, or an undo would take them back
+    /// instead of what the person did since. `layouts` are those of now. Answers where the next ones belong.
+    pub fn add_windows_at(&mut self, spot: Spot, layouts: &[Layout], windows: Vec<(WindowId, Rect)>) -> Spot {
+        let position = |id| self.steps.iter().position(|step| step.id == id);
+        let at = match spot {
+            Spot::In(id) => {
+                if let Some(at) = position(id) {
+                    self.steps[at].windows.extend(windows);
+                    return spot;
+                }
+                self.steps.len()
+            }
+            Spot::After(None) => 0,
+            Spot::After(Some(id)) => position(id).map_or(self.steps.len(), |at| at + 1),
+        };
+        // The next step knows the layouts as they were at this point.
+        let layouts = self.steps.get(at).map_or(layouts, |next| &next.layouts).to_vec();
+        Spot::In(self.insert(at, layouts, windows, None))
     }
 
     /// Adds moved windows to a step as long as it is the last one, or makes a new step for them.

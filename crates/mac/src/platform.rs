@@ -1,6 +1,6 @@
 //! macOS as the app sees it: every part of this crate behind the one trait of the core.
 
-use crate::{apps, ax, icons, login, notify, screens, shortcut, sleep, update, Mac};
+use crate::{apps, ax, icons, login, notify, pictures, screens, share, shortcut, sleep, sound, update, Mac};
 use lapstead_core::{Error, Notice, Platform, Signal, Version};
 use std::sync::Arc;
 
@@ -17,8 +17,12 @@ impl Platform for MacPlatform {
         let tell = Arc::new(tell);
         let displays = tell.clone();
         screens::on_change(move || displays(Signal::DisplaysChanged));
+        let sounds = tell.clone();
+        sound::on_change(move || sounds(Signal::SoundChanged));
         let apps = tell.clone();
         apps::on_start(move |id| apps(Signal::AppStarted(id)));
+        let shown = tell.clone();
+        apps::on_show(move || shown(Signal::WindowsShown));
         let power = tell.clone();
         sleep::on_change(move |change| power(Signal::Power(change)));
         let keys = tell.clone();
@@ -54,8 +58,24 @@ impl Platform for MacPlatform {
         ax::open_access_settings();
     }
 
-    fn app_icon(&self, bundle_id: &str) -> Option<Vec<u8>> {
-        icons::app_icon(bundle_id)
+    fn app_icon(&self, bundle_id: &str, size: u32) -> Option<Vec<u8>> {
+        icons::app_icon(bundle_id, size)
+    }
+
+    fn copy_picture(&self, png: &[u8]) -> Result<(), Error> {
+        share::copy(png)
+    }
+
+    fn save_picture(&self, png: &[u8]) -> Result<(), Error> {
+        share::save(png)
+    }
+
+    fn choose_picture(&self) -> Option<String> {
+        pictures::choose()
+    }
+
+    fn small_picture(&self, file: &str) -> Option<Vec<u8>> {
+        pictures::small(file)
     }
 
     fn newest_version(&self) -> Result<Version, Error> {

@@ -1,8 +1,10 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import type { AppState, Desk, Rect } from "../bridge";
+import { useStore } from "./store";
 import type { useDesk } from "./useDesk";
 import { useGlide } from "./useGlide";
-import { useIcons } from "./useIcons";
+import { ON_MAP, useIcons } from "./useIcons";
+import { useImages } from "./useImages";
 import { usePins } from "./usePins";
 import { usePlacing } from "./usePlacing";
 import type { useSettings } from "./useSettings";
@@ -44,7 +46,12 @@ function useBasics({ desk, state, requests, settings }: Props, apps: string[]) {
     fail,
     busy,
     message,
-    icons: useIcons(desk, apps),
+    icons: useIcons(desk, apps, ON_MAP),
+    /** Every wallpaper of a layout, by its file. */
+    pictures: useImages(
+      desk.smallPicture,
+      state.layouts.flatMap((l) => Object.values(l.wallpapers)),
+    ),
     /** Nothing can be saved, so nothing new can be pinned either. */
     blocked: !state.hasAccess || state.storeError !== null,
     /** What was saved can't be read, so nothing about it can be changed. */
@@ -55,19 +62,21 @@ function useBasics({ desk, state, requests, settings }: Props, apps: string[]) {
 
 function useShown({ state, settings }: Props) {
   const view = useView(state, settings.t, settings.unpinned);
-  const [hovered, setHovered] = useState<string | null>(null);
+  /** The window that is pointed at, on the map or in the list. */
+  const hovered = useStore<string | null>(null);
   /** Where windows would go with what is pointed at in the panel. */
-  const [preview, setPreview] = useState<Rect[]>([]);
+  const preview = useStore<Rect[]>([]);
   const map = useRef<HTMLDivElement>(null);
-  return { ...view, map, hovered, setHovered, preview, setPreview };
+  return { ...view, map, hovered, preview };
 }
 
 /** Puts the pieces together, in the order they build on each other. */
 export function useScreen(props: Props): Screen {
   const shown = useShown(props);
+  const saved = props.state.layouts.flatMap((l) => l.pins);
   const basics = useBasics(
     props,
-    shown.items.map((i) => i.bundleId),
+    [...shown.items, ...saved].map((w) => w.bundleId),
   );
   const pins = usePins(basics, shown);
   const placing = usePlacing(basics, shown, pins);
