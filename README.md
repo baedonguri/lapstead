@@ -8,7 +8,7 @@
     <a href="#installation"><img src="https://img.shields.io/badge/macOS-14%2B-blue?style=flat-square" alt="macOS 14 or later"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-lightgrey?style=flat-square" alt="MIT license"></a>
   </p>
-  <p><img src="docs/demo.gif" width="420" alt="Connecting the displays restores every window. Dragging a window in the preview saves its new position, and undo takes it back."></p>
+  <p><img src="docs/demo.gif" width="720" alt="In the app, the displays are placed as on the desk, and Notion and iTerm2 are dragged to the left and right half of the monitor, which saves their positions. When the monitor is connected again, the app icons fly there and all windows are back in place."></p>
 </div>
 
 macOS scatters your windows when you connect or disconnect a display. Lapstead keeps a workspace for each set of displays, such as home and office, and moves every window back to its place. It is in early development.
