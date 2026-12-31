@@ -4,9 +4,17 @@ import { useRef, type ReactNode } from "react";
 import { IconButton } from "./basics";
 import { useSlide } from "./slide";
 
-type ShellProps = { dark: boolean; top: ReactNode; left: ReactNode; right: ReactNode; children: ReactNode };
+type ShellProps = {
+  dark: boolean;
+  /** A file that can be dropped is held over the window. */
+  receiving: boolean;
+  top: ReactNode;
+  left: ReactNode;
+  right: ReactNode;
+  children: ReactNode;
+};
 
-export function Shell({ dark, top, left, right, children }: ShellProps) {
+export function Shell({ dark, receiving, top, left, right, children }: ShellProps) {
   return (
     <Theme
       appearance={dark ? "dark" : "light"}
@@ -14,7 +22,7 @@ export function Shell({ dark, top, left, right, children }: ShellProps) {
       grayColor="gray"
       radius="medium"
       scaling="95%"
-      className="shell"
+      className={receiving ? "shell receiving" : "shell"}
     >
       {top}
       <div className="body">

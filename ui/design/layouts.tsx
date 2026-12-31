@@ -15,7 +15,7 @@ import {
   type Icon,
 } from "@phosphor-icons/react";
 import { Button, Text, TextField } from "@radix-ui/themes";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { at, type Rect } from "./map";
 import { Modal } from "./modal";
 import { Setting, Toggle } from "./settings";
@@ -69,6 +69,8 @@ type LayoutDialogProps = {
   onLook: (look: Look) => void;
   onSave: () => void;
   onClose: () => void;
+  /** Another way to a layout: from an image. */
+  fromImage?: { text: string; onPick: (file: File) => void };
 };
 
 /** Only the name is required. */
@@ -121,11 +123,43 @@ export function LayoutDialog(p: LayoutDialogProps) {
         </Setting>
       </form>
       <div className="dialog-end">
+        {p.fromImage && <FileButton {...p.fromImage} />}
         <Button type="submit" form="layout-form" disabled={p.disabled}>
           {p.save}
         </Button>
       </div>
     </Modal>
+  );
+}
+
+/** Opens the file dialog of the system. */
+function FileButton({ text, onPick }: { text: string; onPick: (file: File) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        aria-label={text}
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = ""; // The same file can be chosen again.
+          if (file) onPick(file);
+        }}
+      />
+      <Button
+        type="button"
+        variant="soft"
+        color="gray"
+        highContrast
+        className="aside"
+        onClick={() => input.current?.click()}
+      >
+        {text}
+      </Button>
+    </>
   );
 }
 

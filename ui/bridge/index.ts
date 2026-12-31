@@ -9,6 +9,7 @@ export type { AppState } from "./types/AppState";
 export type { DeskError } from "./types/DeskError";
 export type { Look } from "./types/Look";
 export type { Restored } from "./types/Restored";
+export type { ReceivedDesk } from "./types/ReceivedDesk";
 export type { PinView } from "./types/PinView";
 export type { MonitorView } from "./types/MonitorView";
 export type { OpenView } from "./types/OpenView";
