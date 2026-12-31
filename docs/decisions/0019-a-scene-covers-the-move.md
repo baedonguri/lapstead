@@ -17,5 +17,6 @@ macOS has no public way to animate the windows of other apps. Moving them in sma
 
 - The windows arrive about two seconds later than without the scene, and the thread that owns the data is busy until then. A click in Lapstead waits that long.
 - The mouse and the keyboard work as always meanwhile. A window that someone drags during the scene still goes to its place, and the undo puts it where it was before the scene.
+- The icons come from another process of macOS. When it has not answered after two seconds, the windows move without a scene, because putting them back matters more.
 - Windows that can't be moved have a flight too, since nobody knows that before trying.
 - Windows that show up late, see [17](0017-late-windows-go-once-they-show.md), go to their places without a scene.
