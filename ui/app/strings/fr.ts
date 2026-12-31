@@ -33,6 +33,9 @@ export const fr: Strings = {
   magnet: "Aimanter les fenêtres déplacées",
   magnetHint:
     "Quand vous déplacez une fenêtre, sa position enregistrée s’illumine. Relâchez la fenêtre à proximité et elle s’y place.",
+  throwing: "Lancer les fenêtres vers un autre écran",
+  throwingHint:
+    "Relâchez une fenêtre en la déplaçant vite vers un autre écran\u00a0: elle continue jusque-là toute seule.",
   shortcuts: {
     restore: {
       label: "Raccourci pour restaurer les fenêtres",

@@ -74,6 +74,8 @@ export const en = {
   magnet: "Snap dragged windows into place",
   magnetHint:
     "When you drag a window, its saved position lights up. Drop the window close to it and it goes right there.",
+  throwing: "Throw windows to another display",
+  throwingHint: "Let go of a window while you move it fast toward another display, and it goes on there by itself.",
   /** By what they do. */
   shortcuts: {
     restore: {

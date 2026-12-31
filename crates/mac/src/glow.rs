@@ -1,13 +1,12 @@
 //! Lights up a place on the desktop, right behind the window that is dragged.
 
-use crate::overlay::{clear_window, keyframes, number};
+use crate::overlay::{clear_window, close_after, keyframes, number};
 use crate::{drag, screens};
-use block2::RcBlock;
 use lapstead_core::{Glow, Rect};
 use objc2::rc::Retained;
 use objc2_app_kit::{NSColor, NSFloatingWindowLevel, NSNormalWindowLevel, NSWindow, NSWindowOrderingMode};
 use objc2_foundation::{ns_string, MainThreadMarker, NSPoint, NSRect, NSSize};
-use objc2_quartz_core::{CALayer, CATransaction};
+use objc2_quartz_core::CALayer;
 use std::cell::RefCell;
 
 /// How long the light takes to come and go, in seconds.
@@ -74,12 +73,9 @@ impl Light {
 
     fn put_out(self) {
         let Self { window, layer, .. } = self;
-        CATransaction::begin();
-        let close = RcBlock::new(move || window.close());
-        // SAFETY: Core Animation calls it once, on the main thread, where this runs.
-        unsafe { CATransaction::setCompletionBlock(Some(&close)) };
-        layer.addAnimation_forKey(&keyframes(ns_string!("opacity"), &[1., 0.].map(number), FADE, 0.), None);
-        CATransaction::commit();
+        close_after(vec![window], || {
+            layer.addAnimation_forKey(&keyframes(ns_string!("opacity"), &[1., 0.].map(number), FADE, 0.), None);
+        });
     }
 
     fn fade(&self, from_to: [f64; 2]) {

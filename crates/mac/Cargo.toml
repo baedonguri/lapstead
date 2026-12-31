@@ -17,7 +17,7 @@ global-hotkey = "0.11"
 libc = "0.2"
 objc2 = "0.6"
 objc2-app-kit = "0.3"
-objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGImage", "objc2"] }
+objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGEvent", "CGEventTypes", "CGImage", "objc2"] }
 objc2-foundation = { version = "0.3", features = ["objc2-core-services"] }
 objc2-quartz-core = { version = "0.3", default-features = false, features = ["std", "CABase", "CAAnimation", "CALayer", "CAMediaTiming", "CATransaction", "block2", "objc2-core-foundation", "objc2-core-graphics"] }
 objc2-service-management = "0.3"

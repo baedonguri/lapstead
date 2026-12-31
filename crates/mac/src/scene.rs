@@ -1,8 +1,8 @@
 //! Draws the scene of the core over everything on screen. Each display gets a clear window that lets every click
 //! through, and Core Animation moves the icons, so other apps can't make it stutter.
 
-use crate::overlay::{clear_window, keyframes, number};
-use crate::{icons, screens};
+use crate::icons;
+use crate::overlay::{board, keyframes, number, upwards, value};
 use block2::StackBlock;
 use dispatch2::{run_on_main, DispatchQueue, DispatchTime};
 use lapstead_core::{Flight, Scene};
@@ -10,7 +10,7 @@ use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
 use objc2_app_kit::{NSApplication, NSColor, NSScreen, NSStatusWindowLevel, NSWindow, NSWorkspace};
 use objc2_core_graphics::CGImage;
-use objc2_foundation::{ns_string, MainThreadMarker, NSPoint, NSRect, NSSize, NSValue};
+use objc2_foundation::{ns_string, MainThreadMarker, NSPoint, NSRect, NSSize};
 use objc2_quartz_core::{CACurrentMediaTime, CALayer};
 use std::cell::RefCell;
 use std::time::Duration;
@@ -133,12 +133,8 @@ impl Show {
     /// Every display draws everything, and what lies beyond its edges is cut off. `begin` is in the time of Core
     /// Animation.
     fn put_on(&self, mtm: MainThreadMarker, screen: &NSScreen, begin: f64) -> Option<Retained<NSWindow>> {
-        let window = clear_window(mtm, screen.frame());
+        let (window, board) = board(mtm, screen)?;
         window.setLevel(NSStatusWindowLevel); // Above the Dock and the menu bar.
-        let board = CALayer::new();
-        let area = screens::frame_of(mtm, screen);
-        board.setPosition(NSPoint::new(-area.x, area.y + area.h));
-        window.contentView()?.layer()?.addSublayer(&board);
         for track in &self.tracks {
             board.addSublayer(&self.sheet(track, begin));
         }
@@ -182,14 +178,6 @@ fn moments(scene: &Scene) -> impl Iterator<Item = f64> {
     (0..=steps as u32).map(move |i| end * f64::from(i) / steps)
 }
 
-fn upwards((x, y): (f64, f64)) -> NSPoint {
-    NSPoint::new(x, -y)
-}
-
 fn sized((w, h): (f64, f64)) -> NSRect {
     NSRect::new(NSPoint::ZERO, NSSize::new(w, h))
-}
-
-fn value<T: objc2::Encode + Copy + 'static>(of: T) -> Retained<AnyObject> {
-    NSValue::new(of).into()
 }

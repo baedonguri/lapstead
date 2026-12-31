@@ -56,6 +56,7 @@ pub struct World {
     pub glow: Option<Glow>,
     /// How often the light was drawn or put out.
     pub glows_drawn: usize,
+    pub streaks: Vec<Streak>,
 }
 
 #[derive(Clone)]
@@ -141,6 +142,9 @@ impl Desktop for Fake {
         let mut w = self.0.borrow_mut();
         w.glow = glow.copied();
         w.glows_drawn += 1;
+    }
+    fn show_streak(&mut self, streak: &Streak) {
+        self.0.borrow_mut().streaks.push(*streak);
     }
     fn sound(&mut self) -> Sound {
         self.0.borrow().sound.clone()

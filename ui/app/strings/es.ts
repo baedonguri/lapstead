@@ -31,6 +31,8 @@ export const es: Strings = {
   placingHint: "Las ventanas de las apps que abras después también van a su posición guardada.",
   magnet: "Encajar las ventanas al arrastrarlas",
   magnetHint: "Al arrastrar una ventana, su posición guardada se ilumina. Suéltala cerca y encajará justo ahí.",
+  throwing: "Lanzar ventanas a otra pantalla",
+  throwingHint: "Suelta una ventana mientras la mueves rápido hacia otra pantalla y llegará allí por sí sola.",
   shortcuts: {
     restore: {
       label: "Atajo para restaurar las ventanas",

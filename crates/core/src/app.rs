@@ -39,7 +39,7 @@ impl<D: Desktop, S: LayoutStore + SettingsStore> App<D, S> {
             last: AppState::default(),
         };
         app.listen_for_saved();
-        app.sight.watch_drags(app.library.settings().magnet);
+        app.sight.watch_drags(app.library.settings().watches_drags());
         app.sight.read_sound();
         app.forget_unmuted();
         app

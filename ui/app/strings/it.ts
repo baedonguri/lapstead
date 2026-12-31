@@ -33,6 +33,8 @@ export const it: Strings = {
   magnet: "Aggancia le finestre trascinate",
   magnetHint:
     "Quando trascini una finestra, la sua posizione salvata si illumina. Rilasciala lì vicino e andrà al suo posto.",
+  throwing: "Lancia le finestre su un altro monitor",
+  throwingHint: "Rilascia una finestra mentre la sposti velocemente verso un altro monitor e ci arriverà da sola.",
   shortcuts: {
     restore: {
       label: "Abbreviazione per ripristinare le finestre",
