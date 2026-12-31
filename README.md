@@ -26,6 +26,7 @@ macOS scatters your windows when you connect or disconnect a display. Lapstead k
 - **Sound and wallpaper:** a workspace can have its own sound output and wallpapers, or be muted, and leaves all that alone until you choose
 - **Keyboard shortcut:** restores the windows from any app, once you set one
 - **Image to share:** right-click a workspace for an image of its displays with nothing but app icons on them. Whoever drops it on their Lapstead gets the same workspace, fitted to their displays
+- **Link to share:** the same desk as a link. It opens in 3D in the browser, and in Lapstead with one more click
 - **Undo:** for windows, displays and saved positions
 - **Updates:** installed from the settings with one click
 - **Nine languages:** English, Deutsch, Español, Français, Italiano, 日本語, 한국어, 简体中文, 繁體中文

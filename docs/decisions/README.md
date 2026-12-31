@@ -27,5 +27,6 @@ A decision is never rewritten. When one no longer holds, a new record says so an
 | 19  | [A scene covers the move](0019-a-scene-covers-the-move.md)                         |
 | 21  | [A fit is asked for](0021-a-fit-is-asked-for.md)                                   |
 | 24  | [A desk travels in its link](0024-a-desk-travels-in-its-link.md)                   |
+| 25  | [A link only shows a desk](0025-a-link-only-shows-a-desk.md)                       |
 
 To add one, copy the three headings of any record and take the next number.
