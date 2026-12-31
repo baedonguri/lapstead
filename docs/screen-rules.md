@@ -14,7 +14,7 @@ Someone who opens the app for the first time should be able to use it without le
 10. **The default workspace is apart from the others.** The laptop on its own has a place of its own above the list. Displays without a workspace stand in the list like any other, as not saved yet.
 11. **Every row opens something to look at.** Clicking one never starts a dialog, and never changes anything. Only a button at its end does, such as the speaker that mutes a workspace.
 
-The picture of the desk, the one thing the app makes for other people, opens in a dialog of its own (`ui/app/PictureDialog.tsx`). It shows the picture as it will be shared, with every choice below it, and drops the windows into place once. Its colors are part of the picture and stand in `ui/design/moods.ts`.
+The picture of the desk, the one thing the app makes for other people, is no part of the daily work. So it stands only in the menu of a workspace, a right-click away, and never in the header. It opens in a dialog of its own (`ui/app/PictureDialog.tsx`). On screen it is called an image to share, because pictures are what wallpapers are chosen from. It shows the picture as it will be shared, with every choice below it, and drops the windows into place once. Its colors are part of the picture and stand in `ui/design/moods.ts`.
 
 The first start is the one exception to the first rule: a dialog that goes from the language over how the app works and access to saving the open windows and what happens on the next connection, one thing at a time (`ui/app/WelcomeSteps.tsx`). Its pictures are drawn with the parts of the real screen, so they are never out of date and need no translation. macOS is asked for access only from there or from the banner. The settings can show it again.
 

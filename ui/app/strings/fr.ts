@@ -305,8 +305,8 @@ export const fr: Strings = {
     n ? `${s(n, "fenêtre n’a pas pu être déplacée", "fenêtres n’ont pas pu être déplacées")}.` : "",
 
   picture: {
-    share: "Partager en image",
-    title: "Une image de votre bureau",
+    title: "Image à partager",
+    create: "Créer une image à partager…",
     mood: "Ambiance",
     sunset: "Couchant",
     day: "Jour",
