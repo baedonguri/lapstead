@@ -1,21 +1,23 @@
+import type { Action } from "../bridge";
 import { Button, Keys, Setting } from "../design";
 import { signsOf } from "./shortcut";
 import { errorText } from "./strings/errors";
 import { useRecorder } from "./useRecorder";
 import type { Basics } from "./useScreen";
 
-/** The shortcut that restores the windows from any app. It is removed before another one is set. */
-export function ShortcutSetting({ screen }: { screen: Basics }) {
+/** A shortcut that works in any app. It is removed before another one is set. */
+export function ShortcutSetting({ screen, action }: { screen: Basics; action: Action }) {
   const { t, state, settings } = screen;
-  const { shortcut, setShortcut } = settings;
-  const recorder = useRecorder(setShortcut);
-  const failed = recorder.failed ?? (state.shortcutRefused ? { code: "shortcutRefused" } : null);
-  const hint = recorder.on ? t.shortcutHow : t.shortcutHint;
+  const { label, hint } = t.shortcuts[action];
+  const shortcut = settings.shortcuts[action];
+  const recorder = useRecorder((keys) => settings.setShortcut(action, keys));
+  const failed = recorder.failed ?? (state.refusedShortcuts.includes(action) ? { code: "shortcutRefused" } : null);
+  const help = recorder.on ? t.shortcutHow : hint;
   return (
-    <Setting label={t.shortcut} hint={failed ? errorText(t.errors, failed) : hint}>
+    <Setting label={label} hint={failed ? errorText(t.errors, failed) : help}>
       {shortcut ? (
         <Keys signs={signsOf(shortcut)}>
-          <Button onClick={() => void setShortcut(null)}>{t.shortcutRemove}</Button>
+          <Button onClick={() => void settings.setShortcut(action, null)}>{t.shortcutRemove}</Button>
         </Keys>
       ) : (
         <Button onClick={recorder.toggle}>{recorder.on ? t.shortcutWaiting : t.shortcutSet}</Button>

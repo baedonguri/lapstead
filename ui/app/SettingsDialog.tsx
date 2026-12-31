@@ -62,7 +62,7 @@ export function SettingsDialog({ screen, open, onClose, onWelcome }: SettingsDia
       <Setting label={t.placing} hint={t.placingHint}>
         <Toggle label={t.placing} on={settings.placing} onChange={settings.setPlacing} />
       </Setting>
-      <ShortcutSetting screen={screen} />
+      <ShortcutSetting screen={screen} action="restore" />
       <Setting
         label={t.login}
         hint={login.failed ? errorText(t.errors, login.failed) : login.on === null ? t.loginBlocked : t.loginHint}

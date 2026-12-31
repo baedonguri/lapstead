@@ -3,6 +3,7 @@ import type { Desk } from "./desk";
 export type { Arrivals, Desk, Reply } from "./desk";
 export type { Request } from "./types/Request";
 export type { Settings } from "./types/Settings";
+export type { Action } from "./types/Action";
 export type { Shortcut } from "./types/Shortcut";
 export type { SoundOutput } from "./types/SoundOutput";
 export type { AppState } from "./types/AppState";

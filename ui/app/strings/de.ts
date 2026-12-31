@@ -28,8 +28,12 @@ export const de: Strings = {
   animateHint: "Wenn du Displays anschließt, fliegen die App-Symbole dorthin, wo ihre Fenster hinkommen.",
   placing: "Fenster beim Öffnen einer App bewegen",
   placingHint: "Auch Fenster von Apps, die du später öffnest, kommen an ihre gesicherte Position.",
-  shortcut: "Kurzbefehl zum Wiederherstellen",
-  shortcutHint: "Funktioniert in jeder App. Stellt den Arbeitsbereich für die verbundenen Displays wieder her.",
+  shortcuts: {
+    restore: {
+      label: "Kurzbefehl zum Wiederherstellen",
+      hint: "Funktioniert in jeder App. Stellt den Arbeitsbereich für die verbundenen Displays wieder her.",
+    },
+  },
   shortcutHow: "Halte mindestens zwei der Tasten ⌃ ⌥ ⇧ ⌘ und drücke einen Buchstaben oder eine Zahl. Esc bricht ab.",
   shortcutSet: "Kurzbefehl festlegen",
   shortcutWaiting: "Tasten drücken …",

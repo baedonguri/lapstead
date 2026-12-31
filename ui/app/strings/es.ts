@@ -28,8 +28,12 @@ export const es: Strings = {
   animateHint: "Al conectar pantallas, los iconos de las apps vuelan hasta el lugar de sus ventanas.",
   placing: "Mover las ventanas al abrir una app",
   placingHint: "Las ventanas de las apps que abras después también van a su posición guardada.",
-  shortcut: "Atajo para restaurar las ventanas",
-  shortcutHint: "Funciona en cualquier app. Restaura el espacio de trabajo de las pantallas conectadas.",
+  shortcuts: {
+    restore: {
+      label: "Atajo para restaurar las ventanas",
+      hint: "Funciona en cualquier app. Restaura el espacio de trabajo de las pantallas conectadas.",
+    },
+  },
   shortcutHow: "Mantén pulsadas dos o más de las teclas ⌃ ⌥ ⇧ ⌘ y pulsa una letra o un número. Esc cancela.",
   shortcutSet: "Definir atajo",
   shortcutWaiting: "Pulsa las teclas…",

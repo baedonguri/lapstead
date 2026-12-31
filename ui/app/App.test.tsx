@@ -309,7 +309,7 @@ test("choices an older version kept in the screen are handed to the app once, be
     auto: "ask",
     animate: true,
     place: false,
-    shortcut: null,
+    shortcuts: {},
     updates: false,
   });
   expect(order.indexOf("adoptSettings")).toBeLessThan(order.indexOf("words"));

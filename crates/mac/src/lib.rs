@@ -23,12 +23,11 @@ pub use platform::MacPlatform;
 use ax::Element;
 use dispatch2::run_on_main;
 use lapstead_core::{
-    Desktop, Display, Error, Rect, Scan, Scene, Shortcut, Sound, Wallpaper, Window, WindowId, WindowMark,
+    Action, Desktop, Display, Error, Rect, Scan, Scene, Shortcuts, Sound, Wallpaper, Window, WindowId, WindowMark,
 };
 use objc2_app_kit::{NSApplicationActivationPolicy, NSWorkspace};
 use objc2_foundation::MainThreadMarker;
-use shortcut::Registered;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::time::{Duration, Instant};
 
 /// How long to leave an app alone after it failed to answer.
@@ -57,13 +56,12 @@ pub struct Mac {
     known: Vec<Known>,
     next_id: u32,
     unresponsive: HashMap<i32, Instant>,
-    shortcut: Option<Registered>,
 }
 
 impl Mac {
     pub fn new() -> Self {
         ax::limit_waiting(1.0);
-        Self { known: vec![], next_id: 1, unresponsive: HashMap::new(), shortcut: None }
+        Self { known: vec![], next_id: 1, unresponsive: HashMap::new() }
     }
 
     /// The same window keeps its id, so the rest of the app never sees an accessibility element.
@@ -192,9 +190,8 @@ impl Desktop for Mac {
         apps::open(bundle_id)
     }
 
-    fn listen_for(&mut self, shortcut: Option<&Shortcut>) -> Result<(), Error> {
-        self.shortcut = shortcut.map(Registered::new).transpose()?;
-        Ok(())
+    fn listen_for(&mut self, shortcuts: &Shortcuts) -> BTreeSet<Action> {
+        shortcut::listen_for(shortcuts)
     }
 
     fn sound(&mut self) -> Sound {

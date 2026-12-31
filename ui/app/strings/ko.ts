@@ -25,8 +25,12 @@ export const ko: Strings = {
   animateHint: "디스플레이를 연결하면 앱 아이콘이 창이 놓일 자리로 날아갑니다.",
   placing: "앱을 열 때 창 이동",
   placingHint: "나중에 여는 앱의 창도 저장된 위치로 이동합니다.",
-  shortcut: "창 복원 단축키",
-  shortcutHint: "어떤 앱을 쓰고 있든 누르면 연결된 디스플레이의 작업 공간을 복원합니다.",
+  shortcuts: {
+    restore: {
+      label: "창 복원 단축키",
+      hint: "어떤 앱을 쓰고 있든 누르면 연결된 디스플레이의 작업 공간을 복원합니다.",
+    },
+  },
   shortcutHow: "⌃ ⌥ ⇧ ⌘ 중 두 개 이상을 누른 채 글자나 숫자 키를 누르세요. Esc를 누르면 취소됩니다.",
   shortcutSet: "단축키 설정",
   shortcutWaiting: "키를 누르세요…",

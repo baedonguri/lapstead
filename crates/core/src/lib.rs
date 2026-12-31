@@ -46,7 +46,7 @@ pub use request::{Answer, Request};
 pub use restoring::Restored;
 pub use scene::{Flight, Scene};
 pub use settings::{Settings, SettingsStore};
-pub use shortcut::Shortcut;
+pub use shortcut::{Action, Shortcut, Shortcuts};
 pub use sleep::{Power, PutBack};
 pub use surroundings::{Sound, SoundOutput, Wallpaper};
 pub use version::Version;
@@ -77,7 +77,7 @@ pub struct Scan {
 }
 
 /// The Mac as this crate needs it: its displays with their wallpaper, the windows on them, the sound, and the keys
-/// that restore all that.
+/// that work from anywhere.
 pub trait Desktop {
     fn has_access(&self) -> bool;
     fn displays(&mut self) -> Vec<Display>;
@@ -95,8 +95,8 @@ pub trait Desktop {
     /// Starts an app without bringing it to the front.
     fn open_app(&mut self, bundle_id: &str) -> Result<(), Error>;
     /// Reports [`Signal::ShortcutPressed`] for these keys from now on, whichever app is in front, and no
-    /// longer for those before. After a failure those before still count.
-    fn listen_for(&mut self, shortcut: Option<&Shortcut>) -> Result<(), Error>;
+    /// longer for those before. Answers with the actions whose keys the system refused.
+    fn listen_for(&mut self, shortcuts: &Shortcuts) -> BTreeSet<Action>;
     fn sound(&mut self) -> Sound;
     /// Has all sound come out of the output with this id.
     fn set_sound_output(&mut self, id: &str) -> Result<(), Error>;

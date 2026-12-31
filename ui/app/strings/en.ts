@@ -67,8 +67,13 @@ export const en = {
   animateHint: "When you connect displays, app icons fly to where their windows go.",
   placing: "Move windows when an app opens",
   placingHint: "Windows of an app you open later go to their saved positions.",
-  shortcut: "Shortcut to restore windows",
-  shortcutHint: "Works in any app. Restores the workspace for the connected displays.",
+  /** By what they do. */
+  shortcuts: {
+    restore: {
+      label: "Shortcut to restore windows",
+      hint: "Works in any app. Restores the workspace for the connected displays.",
+    },
+  },
   shortcutHow: "Hold two or more of ⌃ ⌥ ⇧ ⌘ and press a letter or number. Esc cancels.",
   shortcutSet: "Set shortcut",
   shortcutWaiting: "Press the keys…",

@@ -5,11 +5,11 @@ use crate::matching::Match;
 use crate::monitors::misplaced;
 use crate::sight::TOLERANCE;
 use crate::{
-    App, Desktop, Error, Layout, LayoutId, LayoutStore, Monitor, PinId, Rect, Settings, SoundOutput, Version, Window,
-    WindowId,
+    Action, App, Desktop, Error, Layout, LayoutId, LayoutStore, Monitor, PinId, Rect, Settings, SoundOutput, Version,
+    Window, WindowId,
 };
 use serde::Serialize;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Everything the screen needs, sent as a whole. A higher `revision` is newer.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
@@ -26,9 +26,9 @@ pub struct AppState {
     pub settings: Settings,
     /// Every connected device that can play the sound of the system.
     pub sound_outputs: Vec<SoundOutput>,
-    /// The saved shortcut could not be used when the app started, mostly because another app had it.
+    /// The actions whose saved shortcut can't be used, mostly because another app had it when this one started.
     /// Pressing it does nothing here.
-    pub shortcut_refused: bool,
+    pub refused_shortcuts: BTreeSet<Action>,
     /// The version that runs.
     pub version: Version,
     /// A newer version that can be installed.
@@ -138,7 +138,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             can_undo: !self.history.is_empty(),
             settings: self.settings(),
             sound_outputs: self.sight.sound().outputs.clone(),
-            shortcut_refused: self.session.shortcut_refused,
+            refused_shortcuts: self.session.refused_shortcuts.clone(),
             version: Version::running(),
             update: self.update(),
         };
