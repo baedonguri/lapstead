@@ -276,8 +276,8 @@ export const zhHant: Strings = {
   windowsRefused: (n) => (n ? `有 ${n} 個視窗無法移動。` : ""),
 
   picture: {
-    share: "以圖片分享",
-    title: "我的書桌圖片",
+    title: "用於分享的圖片",
+    create: "建立用於分享的圖片…",
     mood: "氛圍",
     sunset: "夕陽",
     day: "白天",

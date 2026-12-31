@@ -4,13 +4,22 @@ import { appsOf, detailOf } from "./setups";
 import { commandSigns } from "./shortcut";
 import type { Basics, Shown, Workspaces } from "./useScreen";
 
+type Props = {
+  screen: Basics & Shown & Workspaces;
+  onSettings: () => void;
+  /** Opens the picture of a layout. */
+  onPicture: (layout: LayoutView) => void;
+};
+
 /** The left panel: the default layout, and below it the others in the order the person gave them. */
-export function LayoutList({ screen, onSettings }: { screen: Basics & Shown & Workspaces; onSettings: () => void }) {
+export function LayoutList({ screen, onSettings, onPicture }: Props) {
   const { t, desk, state, icons, run, layout, standard, own, unsaved, dialog, open, busy, locked } = screen;
   const moveLayout = (from: number, to: number) => run(desk.ask({ type: "moveLayout", layout: own[from]!.id, to }));
-  /** What every row shows the same way: the apps with a saved window, and the speaker. */
+  /** What every row has in the same way: the apps with a saved window, a picture of them, and the speaker. */
   const common = (l: LayoutView) => ({
     apps: appsOf(l).map((app) => ({ ...app, icon: icons[app.id] })),
+    pictureText: t.picture.create,
+    onPicture: l.pins.length ? () => onPicture(l) : undefined,
     muted: l.silent,
     muteText: l.silent ? t.unmuteLayout(l.name) : t.muteLayout(l.name),
     muteDisabled: busy || locked,

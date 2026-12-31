@@ -50,22 +50,30 @@ afterEach(() => {
 });
 
 const click = (name: string) => act(async () => void fireEvent.click(screen.getByRole("button", { name })));
+/** A right-click on a workspace. */
+const openMenu = (workspace: RegExp) =>
+  act(async () => void fireEvent.contextMenu(screen.getByRole("button", { name: workspace })));
+const item = () => screen.getByRole("menuitem", { name: "Create image to share…" });
+const openPicture = async (workspace = /^Home/) => {
+  await openMenu(workspace);
+  await act(async () => void fireEvent.click(item()));
+};
 const open = async () => {
   const desk = fakeDesk(new URLSearchParams());
   render(<App desk={desk} />);
   await act(async () => {});
-  await click("Share as picture");
+  await openPicture();
   return desk;
 };
 /** Like `open`, and lets a test send a state as Rust does. */
-const openAndListen = async () => {
+const openAndListen = async (workspace?: RegExp) => {
   const listen = vi.fn<(state: AppState) => void>();
   const desk = fakeDesk(new URLSearchParams());
   const { state } = await desk.ask({ type: "getState" });
   desk.onState = (listener) => (listen.mockImplementation(listener), () => {});
   render(<App desk={desk} />);
   await act(async () => {});
-  await click("Share as picture");
+  await openPicture(workspace);
   let { revision } = state;
   const push = (layouts: AppState["layouts"]) =>
     act(async () => listen(structuredClone({ ...state, layouts, revision: (revision += 10) })));
@@ -95,7 +103,7 @@ test("an app that is turned off leaves the picture, and can come back", async ()
 test("copying hands over the picture and says so on the button", async () => {
   const desk = await open();
   const copy = vi.spyOn(desk, "copyPicture").mockResolvedValue();
-  await click("Copy picture");
+  await click("Copy image");
   expect(copy).toHaveBeenCalledWith(PNG);
   expect(screen.getByRole("button", { name: "Copied" })).toBeTruthy();
 });
@@ -114,7 +122,8 @@ test("a failure is told in the dialog and goes away with the next try", async ()
 test("a workspace without saved windows has no picture to share", async () => {
   render(<App desk={fakeDesk(new URLSearchParams("empty"))} />);
   await act(async () => {});
-  expect(screen.queryByRole("button", { name: "Share as picture" })).toBeNull();
+  await openMenu(/^Laptop only/);
+  expect(item().getAttribute("aria-disabled")).toBe("true");
 });
 
 test("a picture that is copied while the windows still come in is finished", async () => {
@@ -124,7 +133,7 @@ test("a picture that is copied while the windows still come in is finished", asy
   const desk = await open();
   vi.spyOn(desk, "copyPicture").mockResolvedValue();
   drawnImages = 0;
-  await click("Copy picture");
+  await click("Copy image");
   // The five icons of the workspace, the logo, and what is behind the windows.
   expect(drawnImages).toBe(7);
 });
@@ -134,9 +143,9 @@ test("a second file dialog can't be opened while the first one waits", async () 
   const save = vi.spyOn(desk, "savePicture").mockReturnValue(new Promise(() => {}));
   await click("Save as file");
   await click("Save as file");
-  await click("Copy picture");
+  await click("Copy image");
   expect(save).toHaveBeenCalledTimes(1);
-  expect(screen.getByRole("button", { name: "Copy picture" })).toHaveProperty("disabled", true);
+  expect(screen.getByRole("button", { name: "Copy image" })).toHaveProperty("disabled", true);
 });
 
 test("the picture is not drawn again when windows move", async () => {
@@ -146,13 +155,12 @@ test("the picture is not drawn again when windows move", async () => {
   expect(drawnImages).toBe(0);
 });
 
-test("the dialog goes away with its workspace and does not come back by itself", async () => {
-  const { layouts, push } = await openAndListen();
-  const connect = (id: string) => push(layouts.map((l) => ({ ...l, connected: l.id === id })));
-  const dialog = () => screen.queryByRole("dialog", { name: "A picture of your desk" });
+test("the dialog shows the workspace that was clicked, and stays when other displays open another one", async () => {
+  const { layouts, push } = await openAndListen(/^Office/);
+  const dialog = () => screen.queryByRole("dialog", { name: "Image to share" });
   expect(dialog()).not.toBeNull();
-  await connect("office");
-  expect(dialog()).toBeNull();
-  await connect("home");
-  expect(dialog()).toBeNull();
+  drawnImages = 0;
+  await push(layouts.map((l) => ({ ...l, connected: l.id === "studio" })));
+  expect(dialog()).not.toBeNull();
+  expect(drawnImages).toBe(0);
 });

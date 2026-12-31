@@ -296,8 +296,8 @@ export const de: Strings = {
   windowsRefused: (n) => (n ? `${s(n, "Fenster konnte", "Fenster konnten")} nicht bewegt werden.` : ""),
 
   picture: {
-    share: "Als Bild teilen",
-    title: "Ein Bild deines Schreibtischs",
+    title: "Bild zum Teilen",
+    create: "Bild zum Teilen erstellen …",
     mood: "Stimmung",
     sunset: "Abendrot",
     day: "Tag",

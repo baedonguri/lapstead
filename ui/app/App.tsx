@@ -53,10 +53,8 @@ function Main(props: MainProps) {
   const [left, setLeft] = useState(true);
   const [right, setRight] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  /** The workspace whose picture is open, as it was then: the picture stays still while windows move. */
+  /** The workspace whose picture is open, as it was then: the picture stays still whatever happens behind it. */
   const [pictured, setPictured] = useState<LayoutView | null>(null);
-  // Other displays open another workspace. The dialog must not come back with the old one.
-  if (pictured && pictured.id !== layout?.id) setPictured(null);
   const largeIcons = useIcons(desk, pictured?.pins.map((p) => p.bundleId) ?? [], IN_PICTURE);
   const openSettings = () => setSettingsOpen(true);
   const inDialog =
@@ -80,7 +78,7 @@ function Main(props: MainProps) {
           onRight={() => setRight(!right)}
         />
       }
-      left={left && <LayoutList screen={screen} onSettings={openSettings} />}
+      left={left && <LayoutList screen={screen} onSettings={openSettings} onPicture={setPictured} />}
       right={right && !!real.length && <WindowPanel screen={screen} />}
     >
       <SettingsDialog
@@ -94,7 +92,7 @@ function Main(props: MainProps) {
       />
       <WelcomeSteps screen={screen} welcome={welcome} />
       <LayoutDialogs screen={screen} />
-      {layout && <Header screen={screen} layout={layout} onPicture={() => setPictured(layout)} />}
+      {layout && <Header screen={screen} layout={layout} />}
       {pictured && (
         <PictureDialog screen={screen} layout={pictured} icons={largeIcons} onClose={() => setPictured(null)} />
       )}
