@@ -151,7 +151,7 @@ ${each(
     ([name, h, p], i) => `<li${i ? "" : ' class="on"'}>
     <div><h3><button aria-pressed="${!i}">${esc(h)}</button></h3><p>${esc(p)}</p></div>
     <div class="film">
-      <img src="${up}film-${name}-${lang}.webp" alt="${esc(t.features.alt(h))}" width="2160" height="1440" loading="lazy">
+      <img src="${up}film-${name}-${lang}.webp" alt="${esc(t.features.alt(h, t.films[name]))}" width="2160" height="1440" loading="lazy">
       <button hidden data-film="${up}film-${name}-${lang}.mp4"></button>
     </div>
   </li>`,
