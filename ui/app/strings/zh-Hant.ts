@@ -30,6 +30,8 @@ export const zhHant: Strings = {
   magnetHint: "拖移視窗時，其儲存的位置會亮起。在附近放開，視窗就會準確歸位。",
   throwing: "將視窗甩到另一台顯示器",
   throwingHint: "朝另一台顯示器快速拖移視窗並放開，視窗就會自動移到那台顯示器。",
+  shaking: "晃動視窗以全部恢復",
+  shakingHint: "按住任意視窗左右晃動，所有視窗都會回到儲存的位置。",
   shortcuts: {
     restore: {
       label: "恢復視窗的快速鍵",

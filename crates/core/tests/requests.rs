@@ -80,6 +80,7 @@ fn settings_are_kept_and_an_older_choice_is_adopted_only_once() {
             place: false,
             magnet: true,
             throw: false,
+            shake: false,
             shortcuts: Shortcuts::new(),
             updates: false
         })

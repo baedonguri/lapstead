@@ -295,6 +295,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
       animate: true,
       place: true,
       magnet: true,
+      shake: false,
       throw: false,
       shortcuts: {},
       updates: false,

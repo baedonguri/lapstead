@@ -35,6 +35,9 @@ export const de: Strings = {
   throwing: "Fenster auf ein anderes Display werfen",
   throwingHint:
     "Lass ein Fenster los, während du es schnell zu einem anderen Display ziehst, und es landet dort von selbst.",
+  shaking: "Fenster schütteln, um alle wiederherzustellen",
+  shakingHint:
+    "Halte ein beliebiges Fenster fest und schüttle es hin und her: Alle Fenster kommen an ihre gesicherten Positionen.",
   shortcuts: {
     restore: {
       label: "Kurzbefehl zum Wiederherstellen",

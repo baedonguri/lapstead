@@ -145,6 +145,9 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
                 continue;
             };
             let w = self.sight.windows()[i].clone();
+            if self.is_in_hand(w.id) {
+                continue; // The mouse would take it back at once.
+            }
             let is_unsure = way != Way::Seen && matches!(m, Match::Guess(_));
             if is_unsure {
                 late.push(Missing { pin: pin.id.clone(), window: None, left_at: None });

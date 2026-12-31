@@ -1,9 +1,11 @@
 //! Windows the person moves with the mouse. The saved position of such a window lights up, a window dropped close to it
-//! goes there, and one that is thrown goes on to the next display.
+//! goes there, one that is thrown goes on to the next display, and shaking it restores all windows.
 
 use crate::fling::{Path, Streak};
+use crate::history::Spot;
+use crate::shake::Shake;
 use crate::sight::TOLERANCE;
-use crate::{App, Desktop, LayoutStore, Monitor, Rect, WindowId, WindowMark};
+use crate::{App, Arrival, Desktop, LayoutStore, Monitor, Rect, WindowId, WindowMark};
 use std::time::Duration;
 
 /// How close a window has to be to its saved position to go there, in points. About as far as the hand misses.
@@ -32,6 +34,9 @@ pub struct Glow {
 pub(crate) struct Drag {
     mark: WindowMark,
     path: Path,
+    shake: Shake,
+    /// Set once the window was shaken: where the restore is in the history.
+    gathered: Option<Spot>,
     /// `None` when it is a window this app doesn't move.
     held: Option<Held>,
 }
@@ -74,22 +79,49 @@ impl Home {
 }
 
 impl<D: Desktop, S: LayoutStore> App<D, S> {
-    /// The mouse moved a window. Lights up its saved position, and stronger once it is in reach.
-    pub(crate) fn dragged(&mut self, hold: &Hold) {
+    /// The mouse moved a window. Lights up its saved position, and stronger once it is in reach. Answers whether it
+    /// was shaken, which asks for [`App::gather`].
+    pub(crate) fn dragged(&mut self, hold: &Hold) -> bool {
         if self.session.drag.as_ref().is_none_or(|drag| drag.mark != hold.window) {
             self.end_drag(); // The end of the last one was not reported.
             let held = self.find_held(hold);
-            self.session.drag = Some(Drag { mark: hold.window.clone(), path: Path::default(), held });
+            let (path, shake) = (Path::default(), Shake::default());
+            self.session.drag = Some(Drag { mark: hold.window.clone(), path, shake, gathered: None, held });
         }
-        let has_magnet = self.settings().magnet;
-        let Some(drag) = &mut self.session.drag else { return };
+        let settings = self.settings();
+        let Some(drag) = &mut self.session.drag else { return false };
         drag.path.add(hold.at, hold.mouse);
-        let Some(home) = drag.held.as_mut().and_then(|held| held.home.as_mut()).filter(|_| has_magnet) else { return };
+        let is_shaken = settings.shake && drag.shake.add(hold.at, hold.mouse);
+        let Some(home) = drag.held.as_mut().and_then(|held| held.home.as_mut()).filter(|_| settings.magnet) else {
+            return is_shaken;
+        };
         home.has_left |= !home.is_in_reach(&hold.frame);
-        let glow = Glow { place: home.place, is_near: home.takes(&hold.frame) };
+        let goes_home = is_shaken || drag.gathered.is_some() || home.takes(&hold.frame);
+        let glow = Glow { place: home.place, is_near: goes_home };
         if home.glow.replace(glow) != Some(glow) {
             self.sight.light_up(Some(&glow));
         }
+        is_shaken
+    }
+
+    /// Restores the layout in use, except for the window in the hand, which follows when it is dropped.
+    pub(crate) fn gather(&mut self) -> Arrival {
+        let before = self.last_change();
+        if let Some(drag) = &mut self.session.drag {
+            drag.gathered = Some(Spot::After(before));
+        }
+        let arrival = self.restore_in_use();
+        let now = self.last_change();
+        if let Some(drag) = &mut self.session.drag {
+            drag.gathered = Some(now.filter(|_| now != before).map_or(Spot::After(now), Spot::In));
+        }
+        arrival
+    }
+
+    /// Whether the mouse has this window since it was shaken.
+    pub(crate) fn is_in_hand(&self, window: WindowId) -> bool {
+        let shaken = self.session.drag.as_ref().filter(|drag| drag.gathered.is_some());
+        shaken.and_then(|drag| drag.held.as_ref()).is_some_and(|held| held.window == window)
     }
 
     /// Nobody knows how the drag ended, or it no longer counts, so the window stays where it is.
@@ -104,7 +136,10 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             return false; // It was abandoned.
         }
         self.dragged(hold); // The last report may be from before the last move.
-        let Some(Drag { path, held: Some(held), .. }) = self.end_drag() else { return false };
+        let Some(Drag { path, gathered, held: Some(held), .. }) = self.end_drag() else { return false };
+        if let Some(spot) = gathered {
+            return self.follow_gathered(hold, spot);
+        }
         let caught =
             held.home.as_ref().filter(|home| home.takes(&hold.frame)).map(|home| (home.place, home.on.clone()));
         let is_thrown = caught.is_none() && self.settings().throw;
@@ -117,6 +152,18 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             self.sight.show_streak(&Streak { from: hold.frame, to: place });
         }
         self.history.push(self.library.layouts().to_vec(), vec![(held.window, hold.frame)], None);
+        true
+    }
+
+    /// The window that was shaken goes to its saved position like the others did, in the same undo step.
+    fn follow_gathered(&mut self, hold: &Hold, spot: Spot) -> bool {
+        // The restore may have arranged the displays, and which layout is in use can be clear only since then.
+        let Some(held) = self.find_held(hold) else { return false };
+        let Some(home) = &held.home else { return false };
+        if hold.frame.near(&home.place, TOLERANCE) || !self.put_dropped(&held, home.place, &home.on) {
+            return false;
+        }
+        self.history.add_windows_at(spot, self.library.layouts(), vec![(held.window, hold.frame)]);
         true
     }
 

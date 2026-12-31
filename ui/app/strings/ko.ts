@@ -30,6 +30,8 @@ export const ko: Strings = {
   magnetHint: "창을 드래그하면 저장된 위치가 빛납니다. 가까이에서 놓으면 그 자리에 꼭 맞게 들어갑니다.",
   throwing: "창을 다른 디스플레이로 던지기",
   throwingHint: "다른 디스플레이 쪽으로 창을 빠르게 끌다가 놓으면 창이 그 디스플레이로 넘어갑니다.",
+  shaking: "창을 흔들어 모두 복원",
+  shakingHint: "아무 창이나 잡고 좌우로 흔들면 모든 창이 저장된 위치로 돌아갑니다.",
   shortcuts: {
     restore: {
       label: "창 복원 단축키",

@@ -27,6 +27,11 @@ magnet: boolean,
  */
 throw: boolean, 
 /**
+ * Restore the windows when one of them is shaken from side to side. Off until the person turns it on, since it
+ * moves every window. Files up to 0.3 don't have it.
+ */
+shake: boolean, 
+/**
  * What works from anywhere. Empty until the person picks one, since it is taken away from every
  * other app.
  */

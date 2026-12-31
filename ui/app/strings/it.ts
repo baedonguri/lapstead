@@ -35,6 +35,9 @@ export const it: Strings = {
     "Quando trascini una finestra, la sua posizione salvata si illumina. Rilasciala lì vicino e andrà al suo posto.",
   throwing: "Lancia le finestre su un altro monitor",
   throwingHint: "Rilascia una finestra mentre la sposti velocemente verso un altro monitor e ci arriverà da sola.",
+  shaking: "Scuoti una finestra per ripristinarle tutte",
+  shakingHint:
+    "Tieni una finestra e scuotila da un lato all’altro: tutte le finestre vanno nella loro posizione salvata.",
   shortcuts: {
     restore: {
       label: "Abbreviazione per ripristinare le finestre",

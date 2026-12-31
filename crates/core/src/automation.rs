@@ -269,14 +269,8 @@ impl Automation {
             Event::ShortcutPressed(Action::Restore) => {
                 self.person_is_here(app);
                 app.forget_sleep();
-                effects.extend(match app.restore_in_use() {
-                    // Pressing it says that these displays matter, so no waiting for the windows to rest.
-                    Arrival::Unknown => {
-                        app.remember_asking();
-                        Some(Effect::OfferToSave)
-                    }
-                    arrival => news(arrival),
-                });
+                let arrival = app.restore_in_use();
+                effects.extend(asked_for(app, arrival));
                 true
             }
             Event::ShortcutPressed(Action::Unfold) => {
@@ -291,8 +285,14 @@ impl Automation {
                 true
             }
             Event::Dragged(hold) => {
-                app.dragged(&hold);
-                false
+                let is_shaken = app.dragged(&hold);
+                if is_shaken {
+                    self.person_is_here(app);
+                    app.forget_sleep();
+                    let arrival = app.gather();
+                    effects.extend(asked_for(app, arrival));
+                }
+                is_shaken
             }
             Event::Dropped(hold) => {
                 let is_placed = app.dropped(&hold);
@@ -509,6 +509,16 @@ fn press_effect<D: Desktop, S: LayoutStore>(app: &mut App<D, S>, press: Press) -
         }
         Press::PutBack => app.put_back().map(Effect::PutBack),
     }
+}
+
+/// What to tell after a restore that the person asked for without the window of the app.
+fn asked_for<D: Desktop, S: LayoutStore>(app: &mut App<D, S>, arrival: Arrival) -> Option<Effect> {
+    if arrival == Arrival::Unknown {
+        // Asking says that these displays matter, so no waiting for the windows to rest.
+        app.remember_asking();
+        return Some(Effect::OfferToSave);
+    }
+    news(arrival)
 }
 
 /// Only what the person should hear about.

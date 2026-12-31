@@ -141,6 +141,9 @@ function PlacingSettings({ screen }: { screen: Basics }) {
       <Setting label={t.throwing} hint={t.throwingHint}>
         <Toggle label={t.throwing} on={settings.throwing} onChange={settings.setThrowing} />
       </Setting>
+      <Setting label={t.shaking} hint={t.shakingHint}>
+        <Toggle label={t.shaking} on={settings.shaking} onChange={settings.setShaking} />
+      </Setting>
       <Setting label={t.snapping} hint={t.snappingHint}>
         <Toggle label={t.snapping} on={settings.snapping} onChange={settings.setSnapping} />
       </Setting>
