@@ -194,6 +194,8 @@ export const de: Strings = {
   restore: "Wiederherstellen",
   restoreCount: (n) => `${n} Fenster wiederherstellen`,
   nothingToRestore: "Nichts wiederherzustellen",
+  severalFit:
+    "Mehrere Arbeitsbereiche haben diese Displays. Beim Verbinden wird gefragt, welcher wiederhergestellt werden soll.",
   layoutText(p, missing, arrival) {
     if (!p.monitors.length)
       return "Diese Displays sind gerade verbunden. Füge sie hinzu, um Fensterpositionen zu sichern.";
@@ -253,7 +255,7 @@ export const de: Strings = {
   windowList: "Fenster",
   savedWindows: "Position gesichert",
   otherWindows: "Nicht gesichert",
-  details: "Details",
+  workspaceSettings: "Arbeitsbereich",
   noWindows: "Keine offenen Fenster.",
   putOn: "Display",
   position: "Position",
@@ -276,7 +278,7 @@ export const de: Strings = {
   wallpaperEach: "Öffne ein Display, um ihm ein eigenes Bild zu geben.",
   wallpaperOneWay:
     "Das jetzige Hintergrundbild lässt sich nicht durch Widerrufen zurückholen. Wähle es dafür in den Systemeinstellungen aus.",
-  detailsHint: "Klicke auf ein Fenster oder ein Display, um es hier einzustellen.",
+  detailsHint: "Klicke auf ein Fenster oder ein Display, um es einzeln einzustellen.",
   editLook: "Bearbeiten",
   morePlaces: "Mehr zeigen",
   fewerPlaces: "Weniger zeigen",

@@ -3,12 +3,12 @@ import { Heading, Tabs, Text } from "@radix-ui/themes";
 import { useRef, type ReactNode } from "react";
 import { useSlide } from "./slide";
 
-type View = "windows" | "displays" | "list" | "details";
+type View = "windows" | "displays" | "list" | "workspace";
 const MARKS: Record<View, Icon> = {
   windows: LayoutIcon,
   displays: MonitorIcon,
   list: ListBulletsIcon,
-  details: SlidersHorizontalIcon,
+  workspace: SlidersHorizontalIcon,
 };
 type ViewsProps<V> = {
   label: string;

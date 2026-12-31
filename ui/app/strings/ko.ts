@@ -187,6 +187,7 @@ export const ko: Strings = {
   restore: "작업 공간 복원",
   restoreCount: (n) => `창 ${n}개 복원`,
   nothingToRestore: "복원할 창 없음",
+  severalFit: "같은 디스플레이를 쓰는 작업 공간이 여러 개라서, 연결하면 어느 것을 복원할지 묻습니다.",
   layoutText(p, missing, arrival) {
     if (!p.monitors.length) return "지금 연결된 디스플레이입니다. 추가하면 창 위치를 저장할 수 있습니다.";
     if (!p.pins.length && p.isDefault && !p.connected)
@@ -234,7 +235,7 @@ export const ko: Strings = {
   savePosition: (app) => `${app} 위치 저장`,
   dontSave: (app) => `${app} 위치 저장 안 함`,
   putBack: "복원",
-  pinHere: "현재 위치 저장",
+  pinHere: "지금 위치로 저장",
   undo: "실행 취소",
   savedPlace: (app) => `${app} 저장된 위치`,
   zoomIn: (name) => `${name} 확대`,
@@ -242,7 +243,7 @@ export const ko: Strings = {
   windowList: "창 목록",
   savedWindows: "위치를 저장한 창",
   otherWindows: "저장 안 한 창",
-  details: "세부 설정",
+  workspaceSettings: "작업 공간 설정",
   noWindows: "열린 창이 없습니다.",
   putOn: "디스플레이",
   position: "위치",
@@ -264,7 +265,7 @@ export const ko: Strings = {
   choosePicture: "사진 선택…",
   wallpaperEach: "디스플레이를 열면 하나씩 다르게 고를 수 있습니다.",
   wallpaperOneWay: "지금 배경화면은 실행 취소로 되돌릴 수 없습니다. 바꾼 뒤 다시 쓰려면 시스템 설정에서 고르세요.",
-  detailsHint: "창이나 디스플레이를 누르면 여기에서 설정할 수 있습니다.",
+  detailsHint: "창이나 디스플레이를 누르면 따로 설정할 수 있습니다.",
   editLook: "편집",
   morePlaces: "더 보기",
   fewerPlaces: "간단히 보기",

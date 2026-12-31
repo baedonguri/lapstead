@@ -235,6 +235,7 @@ export const en = {
   restore: "Restore workspace",
   restoreCount: (n: number) => `Restore ${s(n, "window")}`,
   nothingToRestore: "Nothing to restore",
+  severalFit: "Several workspaces have these displays, so connecting them asks which one to restore.",
   /** Only what the screen can't show. Most of the time that is nothing. */
   layoutText(p: LayoutView, missing: string[], arrival: Arrival): string {
     if (!p.monitors.length) return "These displays are connected now. Add them to save where your windows go.";
@@ -291,7 +292,7 @@ export const en = {
   windowList: "Windows",
   savedWindows: "Position saved",
   otherWindows: "Not saved",
-  details: "Details",
+  workspaceSettings: "Workspace",
   noWindows: "No open windows.",
   putOn: "Display",
   position: "Position",
@@ -314,7 +315,7 @@ export const en = {
   choosePicture: "Choose a picture…",
   wallpaperEach: "Open a display to give it a picture of its own.",
   wallpaperOneWay: "Undo can't bring back the wallpaper you have now. To use it again, choose it in System Settings.",
-  detailsHint: "Click a window or a display to set it up here.",
+  detailsHint: "Click a window or a display to set it up on its own.",
   editLook: "Edit",
   morePlaces: "Show more",
   fewerPlaces: "Show less",
