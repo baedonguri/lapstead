@@ -19,7 +19,7 @@ impl Layout {
         self.id.as_str() == DEFAULT
     }
 
-    fn draft(id: LayoutId, name: String, monitors: Vec<Monitor>) -> Self {
+    pub(crate) fn draft(id: LayoutId, name: String, monitors: Vec<Monitor>) -> Self {
         Self {
             id,
             name,
@@ -113,7 +113,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     }
 
     /// The name, with a number if a saved layout has it. After "Office 2" comes "Office 3".
-    fn numbered(&self, name: &str) -> String {
+    pub(crate) fn numbered(&self, name: &str) -> String {
         let is_taken = |name: &str| self.library.layouts().iter().any(|l| l.name.to_lowercase() == name.to_lowercase());
         let base = name.rsplit_once(' ').filter(|(base, n)| n.parse::<u32>().is_ok() && is_taken(base));
         let base = base.map_or(name, |(base, _)| base);

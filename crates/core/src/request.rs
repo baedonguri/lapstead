@@ -2,8 +2,8 @@
 //! its line in `carry_out`; its type for the screen is generated from this.
 
 use crate::{
-    App, Desktop, Error, LayoutId, LayoutStore, Look, Origins, PinId, Rect, Restored, Settings, SettingsStore,
-    SoundOutput, WindowId,
+    App, Desktop, Error, LayoutId, LayoutStore, Look, Origins, PinId, ReceivedDesk, Rect, Restored, Settings,
+    SettingsStore, SoundOutput, WindowId,
 };
 use serde::{Deserialize, Serialize};
 
@@ -86,6 +86,22 @@ pub enum Request {
         monitors: Vec<String>,
         file: Option<String>,
     },
+    /// Answers with a link to a layout for other people, with only the windows of these apps, by bundle ID.
+    ShareDesk {
+        layout: LayoutId,
+        apps: Vec<String>,
+    },
+    /// Answers with the desk behind a link, on the displays connected now. Nothing is saved.
+    ReadDesk {
+        link: String,
+    },
+    /// Saves that desk as a new layout for the displays connected now, with only the windows of these apps.
+    /// No window moves. Answers with its id.
+    AddDesk {
+        link: String,
+        name: String,
+        apps: Vec<String>,
+    },
     Undo,
     SetSettings {
         settings: Settings,
@@ -104,6 +120,8 @@ pub enum Answer {
     Layout(LayoutId),
     Count(u32),
     Restored(Restored),
+    Link(String),
+    Desk(ReceivedDesk),
 }
 
 impl Request {
@@ -130,6 +148,9 @@ impl Request {
             | Self::SetSound { .. }
             | Self::SetMuted { .. }
             | Self::SetWallpaper { .. }
+            | Self::ShareDesk { .. }
+            | Self::ReadDesk { .. }
+            | Self::AddDesk { .. }
             | Self::SetSettings { .. }
             | Self::AdoptSettings { .. } => false,
         }
@@ -173,6 +194,9 @@ impl<D: Desktop, S: LayoutStore + SettingsStore> App<D, S> {
             Request::SetWallpaper { layout, monitors, file } => {
                 self.set_wallpaper(&layout, &monitors, file.as_deref()).map(done)
             }
+            Request::ShareDesk { layout, apps } => self.share_desk(&layout, &apps).map(Answer::Link),
+            Request::ReadDesk { link } => self.read_desk(&link).map(Answer::Desk),
+            Request::AddDesk { link, name, apps } => self.add_desk(&link, &name, &apps).map(Answer::Layout),
             Request::Undo => self.undo().map(done),
             Request::SetSettings { settings } => self.set_settings(settings).map(done),
             Request::AdoptSettings { settings } => self.adopt_settings(settings).map(done),

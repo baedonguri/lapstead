@@ -1,0 +1,93 @@
+com.apple.finder Finder
+com.apple.Safari Safari
+com.apple.mail Mail
+com.apple.iCal Calendar
+com.apple.Notes Notes
+com.apple.reminders Reminders
+com.apple.MobileSMS Messages
+com.apple.Music Music
+com.apple.Photos Photos
+com.apple.Preview Preview
+com.apple.Terminal Terminal
+com.apple.TextEdit TextEdit
+com.apple.dt.Xcode Xcode
+com.apple.systempreferences System Settings
+com.apple.ActivityMonitor Activity Monitor
+com.apple.freeform Freeform
+com.apple.iWork.Pages Pages
+com.apple.iWork.Numbers Numbers
+com.apple.iWork.Keynote Keynote
+com.apple.FinalCut Final Cut Pro
+com.apple.logic10 Logic Pro
+com.apple.AppStore App Store
+com.apple.podcasts Podcasts
+com.apple.FaceTime FaceTime
+com.apple.Maps Maps
+com.apple.Passwords Passwords
+com.apple.VoiceMemos Voice Memos
+com.apple.Stickies Stickies
+com.apple.calculator Calculator
+com.apple.iBooksX Books
+com.apple.TV TV
+com.apple.news News
+com.apple.stocks Stocks
+com.apple.weather Weather
+com.apple.Home Home
+com.apple.QuickTimePlayerX QuickTime Player
+com.apple.shortcuts Shortcuts
+com.google.Chrome Chrome
+org.mozilla.firefox Firefox
+com.microsoft.edgemac Edge
+com.brave.Browser Brave
+company.thebrowser.Browser Arc
+com.operasoftware.Opera Opera
+com.vivaldi.Vivaldi Vivaldi
+com.microsoft.VSCode Visual Studio Code
+com.todesktop.230313mzl4w4u92 Cursor
+dev.zed.Zed Zed
+com.sublimetext.4 Sublime Text
+com.jetbrains.intellij IntelliJ IDEA
+com.jetbrains.WebStorm WebStorm
+com.jetbrains.pycharm PyCharm
+com.google.android.studio Android Studio
+com.googlecode.iterm2 iTerm2
+com.mitchellh.ghostty Ghostty
+dev.warp.Warp-Stable Warp
+net.kovidgoyal.kitty kitty
+org.alacritty Alacritty
+com.github.GitHubClient GitHub Desktop
+com.docker.docker Docker
+com.postmanlabs.mac Postman
+com.tableplus.TablePlus TablePlus
+com.tinyspeck.slackmacgap Slack
+com.hnc.Discord Discord
+com.microsoft.teams2 Teams
+com.microsoft.Outlook Outlook
+com.microsoft.Word Word
+com.microsoft.Excel Excel
+com.microsoft.Powerpoint PowerPoint
+com.microsoft.onenote.mac OneNote
+us.zoom.xos Zoom
+notion.id Notion
+md.obsidian Obsidian
+com.linear Linear
+com.figma.Desktop Figma
+com.bohemiancoding.sketch3 Sketch
+com.adobe.Photoshop Photoshop
+com.adobe.illustrator Illustrator
+com.blackmagic-design.DaVinciResolve DaVinci Resolve
+com.obsproject.obs-studio OBS Studio
+org.videolan.vlc VLC
+com.colliderli.iina IINA
+com.spotify.client Spotify
+com.openai.chat ChatGPT
+com.anthropic.claudefordesktop Claude
+com.kakao.KakaoTalkMac KakaoTalk
+jp.naver.line.mac LINE
+ru.keepcoder.Telegram Telegram
+net.whatsapp.WhatsApp WhatsApp
+com.culturedcode.ThingsMac Things
+com.todoist.mac.Todoist Todoist
+com.1password.1password 1Password
+com.bitwarden.desktop Bitwarden
+com.valvesoftware.steam Steam
