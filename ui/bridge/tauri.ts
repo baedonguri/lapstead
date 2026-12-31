@@ -8,6 +8,7 @@ const image = (bytes: ArrayBuffer, type: string) =>
   bytes.byteLength ? URL.createObjectURL(new Blob([bytes], { type })) : null;
 
 export const tauriDesk: Desk = {
+  system: navigator.userAgent.includes("Windows") ? "windows" : "macos",
   ask: (request) => invoke("ask", { request }),
   setArrivals: (arrivals) => invoke("set_arrivals", { arrivals }),
   setMenuWords: (words) => invoke("set_menu_words", { words }),

@@ -33,7 +33,7 @@ pub struct Shortcut {
     /// Option on a Mac.
     pub alt: bool,
     pub shift: bool,
-    /// Command on a Mac.
+    /// Command on a Mac, the Windows key on Windows.
     pub meta: bool,
 }
 

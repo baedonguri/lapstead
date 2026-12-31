@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button, Choice, Picker, Setting, SettingsWindow, Toggle, type SettingsGroup } from "../design";
+import { abilitiesOf } from "./abilities";
 import { ShortcutSetting } from "./ShortcutSetting";
 import { languageNames, languages } from "./strings";
 import { errorText } from "./strings/errors";
@@ -89,9 +90,11 @@ function GeneralSettings({ screen, login, onWelcome }: GeneralSettingsProps) {
           <Toggle label={t.login} on={login.on} onChange={(on) => void login.change(on)} />
         )}
       </Setting>
-      <Setting label={t.access} hint={state.hasAccess ? t.accessOn : t.accessOff}>
-        <Button onClick={() => void desk.openAccessSettings()}>{t.openSettings}</Button>
-      </Setting>
+      {desk.system === "macos" && (
+        <Setting label={t.access} hint={state.hasAccess ? t.accessOn : t.accessOff}>
+          <Button onClick={() => void desk.openAccessSettings()}>{t.openSettings}</Button>
+        </Setting>
+      )}
       <Setting label={t.welcome.again} hint={t.welcome.againHint}>
         <Button onClick={onWelcome}>{t.welcome.show}</Button>
       </Setting>
@@ -101,7 +104,7 @@ function GeneralSettings({ screen, login, onWelcome }: GeneralSettingsProps) {
 
 /** When windows go back to their places. */
 function RestoringSettings({ screen }: { screen: Basics }) {
-  const { t, settings } = screen;
+  const { t, desk, settings } = screen;
   return (
     <>
       <Setting long label={t.arrivals} hint={t.arrivalsHint[settings.arrivals]}>
@@ -116,7 +119,7 @@ function RestoringSettings({ screen }: { screen: Basics }) {
           ]}
         />
       </Setting>
-      {settings.arrivals === "on" && (
+      {settings.arrivals === "on" && abilitiesOf(desk.system).scene && (
         <Setting label={t.animate} hint={t.animateHint}>
           <Toggle label={t.animate} on={settings.animate} onChange={settings.setAnimate} />
         </Setting>
@@ -132,25 +135,30 @@ function RestoringSettings({ screen }: { screen: Basics }) {
 
 /** Moving windows by hand: on the desktop, on the map, and on the small displays. */
 function PlacingSettings({ screen }: { screen: Basics }) {
-  const { t, settings } = screen;
+  const { t, desk, settings } = screen;
+  const can = abilitiesOf(desk.system);
   return (
     <>
-      <Setting label={t.magnet} hint={t.magnetHint}>
-        <Toggle label={t.magnet} on={settings.magnet} onChange={settings.setMagnet} />
-      </Setting>
-      <Setting label={t.throwing} hint={t.throwingHint}>
-        <Toggle label={t.throwing} on={settings.throwing} onChange={settings.setThrowing} />
-      </Setting>
-      <Setting label={t.shaking} hint={t.shakingHint}>
-        <Toggle label={t.shaking} on={settings.shaking} onChange={settings.setShaking} />
-      </Setting>
+      {can.drags && (
+        <>
+          <Setting label={t.magnet} hint={t.magnetHint}>
+            <Toggle label={t.magnet} on={settings.magnet} onChange={settings.setMagnet} />
+          </Setting>
+          <Setting label={t.throwing} hint={t.throwingHint}>
+            <Toggle label={t.throwing} on={settings.throwing} onChange={settings.setThrowing} />
+          </Setting>
+          <Setting label={t.shaking} hint={t.shakingHint}>
+            <Toggle label={t.shaking} on={settings.shaking} onChange={settings.setShaking} />
+          </Setting>
+        </>
+      )}
       <Setting label={t.snapping} hint={t.snappingHint}>
         <Toggle label={t.snapping} on={settings.snapping} onChange={settings.setSnapping} />
       </Setting>
       <Setting label={t.showUnpinned} hint={t.showUnpinnedHint}>
         <Toggle label={t.showUnpinned} on={settings.unpinned} onChange={settings.setUnpinned} />
       </Setting>
-      <ShortcutSetting screen={screen} action="peek" />
+      {can.peek && <ShortcutSetting screen={screen} action="peek" />}
     </>
   );
 }

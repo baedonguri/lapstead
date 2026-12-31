@@ -8,6 +8,8 @@ const THEME = { accentColor: "blue", grayColor: "gray", radius: "medium", scalin
 
 type ShellProps = {
   dark: boolean;
+  /** The system draws a title bar above, so its window buttons are not in the corner. */
+  hasTitleBar: boolean;
   /** A file that can be dropped is held over the window. */
   receiving: boolean;
   top: ReactNode;
@@ -16,9 +18,13 @@ type ShellProps = {
   children: ReactNode;
 };
 
-export function Shell({ dark, receiving, top, left, right, children }: ShellProps) {
+export function Shell({ dark, hasTitleBar, receiving, top, left, right, children }: ShellProps) {
   return (
-    <Theme {...THEME} appearance={dark ? "dark" : "light"} className={receiving ? "shell receiving" : "shell"}>
+    <Theme
+      {...THEME}
+      appearance={dark ? "dark" : "light"}
+      className={["shell", hasTitleBar && "has-title-bar", receiving && "receiving"].filter(Boolean).join(" ")}
+    >
       {top}
       <div className="body">
         {left}
@@ -57,7 +63,7 @@ type TopBarProps = {
 };
 
 /**
- * The buttons of the app window itself, next to those of macOS and in the opposite corner. They never
+ * The buttons of the app window itself, next to those of macOS if they are there, and in the opposite corner. They never
  * move. There is no bar around them: panels and header reach up to the edge, and their empty parts
  * drag the window.
  */

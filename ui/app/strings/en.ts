@@ -46,6 +46,8 @@ type Arrival = "on" | "ask" | "off";
  * Words are settled, see "Words" in docs/architecture.md. Labels are noun phrases, messages are full sentences.
  */
 export const en = {
+  /** What this computer runs, for the texts that take it. */
+  systemName: "macOS",
   settings: "Settings",
   settingsGroups: { general: "General", restoring: "Restore windows" },
   close: "Close",
@@ -268,7 +270,7 @@ export const en = {
   nothingToRestore: "Nothing to restore",
   severalFit: "Several workspaces have these displays, so connecting them asks which one to restore.",
   /** Only what the screen can't show. Most of the time that is nothing. */
-  layoutText(p: LayoutView, missing: string[], arrival: Arrival): string {
+  layoutText(p: LayoutView, missing: string[], arrival: Arrival, system: string): string {
     if (!p.monitors.length) return "These displays are connected now. Add them to save where your windows go.";
     if (!p.pins.length && p.isDefault && !p.connected)
       return "Where windows go when only the laptop is left. Drag them, or save all of them as they are.";
@@ -276,7 +278,7 @@ export const en = {
     if (p.borrowedFrom)
       return `These positions come from ${p.borrowedFrom}, fitted to these displays. What you change here is saved apart from it.`;
     if (p.connected)
-      return p.displaysMoved ? "Displays are arranged differently in macOS. Restoring changes that too." : "";
+      return p.displaysMoved ? `Displays are arranged differently in ${system}. Restoring changes that too.` : "";
     const when = missing.length ? `Connect ${missing.join(", ")}` : "Disconnect the other displays";
     return {
       on: `${when} and this workspace is restored automatically.`,
@@ -396,10 +398,10 @@ export const en = {
   },
   place: "Position windows",
   arrange: "Arrange displays",
-  arrangeText: (connected: boolean): string =>
+  arrangeText: (connected: boolean, system: string): string =>
     connected
-      ? "Drag them to match your desk. macOS follows right away."
-      : "Drag them to match your desk. macOS follows when you restore.",
+      ? `Drag them to match your desk. ${system} follows right away.`
+      : `Drag them to match your desk. ${system} follows when you restore.`,
   displays: "Displays",
   mainDisplay: "Main display",
 

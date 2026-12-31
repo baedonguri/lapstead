@@ -18,6 +18,18 @@ impl Version {
     pub fn is_newer(self) -> bool {
         self > Self::running()
     }
+
+    /// This address leads to the page of the newest release, see [`Version::of_release`]. The API of GitHub would
+    /// tell more, but answers only a few times an hour to everyone behind the same connection.
+    pub fn newest_page() -> &'static str {
+        concat!(env!("CARGO_PKG_REPOSITORY"), "/releases/latest")
+    }
+
+    /// The version in the address of the page of a release.
+    pub fn of_release(address: &str) -> Option<Self> {
+        let (_, version) = address.rsplit_once("/releases/tag/v")?;
+        version.parse().ok()
+    }
 }
 
 /// Fails for anything but three numbers: a version made for trying out is never an update.
@@ -53,6 +65,16 @@ mod tests {
         assert!(v("0.10.0") > v("0.9.9") && v("1.0.0") > v("0.99.0") && v("0.2.1") > v("0.2.0"));
         assert!(!Version::running().is_newer());
         assert_eq!(v("0.10.2").to_string(), "0.10.2");
+    }
+
+    #[test]
+    fn the_newest_version_is_in_the_address_of_its_release() {
+        let page = |end: &str| format!("https://github.com/baedonguri/lapstead/releases{end}");
+        assert_eq!(Version::of_release(&page("/tag/v0.10.2")), Some(Version(0, 10, 2)));
+        // The second is where the address leads while there is no release.
+        for other in ["/tag/v1.0.0-beta", "", "/tag/nightly"] {
+            assert_eq!(Version::of_release(&page(other)), None);
+        }
     }
 
     #[test]

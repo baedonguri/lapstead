@@ -7,7 +7,7 @@ import type { Basics } from "./useScreen";
 
 /** A shortcut that works in any app. It is removed before another one is set. */
 export function ShortcutSetting({ screen, action }: { screen: Basics; action: Action }) {
-  const { t, state, settings } = screen;
+  const { t, desk, state, settings } = screen;
   const { label, hint } = t.shortcuts[action];
   const shortcut = settings.shortcuts[action];
   const recorder = useRecorder((keys) => settings.setShortcut(action, keys));
@@ -16,7 +16,7 @@ export function ShortcutSetting({ screen, action }: { screen: Basics; action: Ac
   return (
     <Setting label={label} hint={failed ? errorText(t.errors, failed) : help}>
       {shortcut ? (
-        <Keys signs={signsOf(shortcut)}>
+        <Keys signs={signsOf(shortcut, desk.system)}>
           <Button onClick={() => void settings.setShortcut(action, null)}>{t.shortcutRemove}</Button>
         </Keys>
       ) : (

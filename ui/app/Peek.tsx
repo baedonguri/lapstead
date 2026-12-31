@@ -24,7 +24,7 @@ export function Peek({ desk }: { desk: Desk }) {
 type DisplaysProps = { desk: Desk; state: AppState; requests: ReturnType<typeof useDesk> };
 
 function Displays({ desk, state, requests: { run, message } }: DisplaysProps) {
-  const { t, dark, snapping } = useLook();
+  const { t, dark, snapping } = useLook(desk.system);
   const [fitRef, box] = useSize({ w: 620, h: 300 });
   const map = useRef<HTMLDivElement>(null);
   // Every window on screen is either pinned or open in each layout for these displays.

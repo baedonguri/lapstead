@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import type { DeskError, ReceivedDesk } from "../bridge";
+import { abilitiesOf } from "./abilities";
 import { readCode } from "./qr";
 import { IN_PICTURE } from "./useIcons";
 import type { Basics } from "./useScreen";
@@ -25,6 +26,7 @@ const LINK = /https:\/\/[^\s#]+#desk=[\w-]+/;
 export function useReceived({ desk, run, fail }: Basics, inDialog: boolean) {
   const [received, setReceived] = useState<Received | null>(null);
   const [isOver, setIsOver] = useState(false);
+  const canReceive = abilitiesOf(desk.system).desks;
 
   const readLink = async (link: string) => {
     const found = await run(desk.ask({ type: "readDesk", link }));
@@ -44,18 +46,18 @@ export function useReceived({ desk, run, fail }: Basics, inDialog: boolean) {
     if (!e.dataTransfer?.types.includes("Files")) return;
     // Without this the window would open the file in place of the app.
     e.preventDefault();
-    e.dataTransfer.dropEffect = inDialog ? "none" : "copy";
-    if (!inDialog) setIsOver(true);
+    e.dataTransfer.dropEffect = inDialog || !canReceive ? "none" : "copy";
+    if (!inDialog && canReceive) setIsOver(true);
   });
   const onDrop = useEffectEvent((e: DragEvent) => {
     if (!e.dataTransfer?.types.includes("Files")) return;
     e.preventDefault();
     setIsOver(false);
     const file = e.dataTransfer.files[0];
-    if (file && !inDialog) void readImage(file);
+    if (file && !inDialog && canReceive) void readImage(file);
   });
   const onPaste = useEffectEvent((e: ClipboardEvent) => {
-    if (inDialog) return;
+    if (inDialog || !canReceive) return;
     const file = e.clipboardData?.files[0];
     if (file) return void readImage(file);
     if (e.target instanceof HTMLInputElement) return;

@@ -28,13 +28,14 @@ function hintOf({ t, state }: Basics, { step, failed }: UpdateSettingsProps["upd
   return step === "latest" ? t.update.latest(state.version) : t.update.version(state.version);
 }
 
-/** The one thing to do next. */
+/** The one thing to do next. Only macOS can tell that a download comes from the maker of the app. */
 function Action({ screen, update }: UpdateSettingsProps) {
   const { t, desk, state } = screen;
   const { step, failed, look, install } = update;
   if (step === "looking") return <Button disabled>{t.update.looking}</Button>;
   if (step === "installing") return <Button disabled>{t.update.installing}</Button>;
-  if (needsDownload(failed)) return <Button onClick={() => void desk.openDownloadPage()}>{t.update.page}</Button>;
+  if (needsDownload(failed) || (state.update && desk.system === "windows"))
+    return <Button onClick={() => void desk.openDownloadPage()}>{t.update.page}</Button>;
   if (state.update) return <Button onClick={install}>{t.update.install}</Button>;
   return <Button onClick={look}>{t.update.look}</Button>;
 }

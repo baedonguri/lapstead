@@ -11,6 +11,11 @@ pub struct MacPlatform;
 impl Platform for MacPlatform {
     type Desktop = Mac;
 
+    /// macOS never starts a second copy. It tells the running one with an event of its own.
+    fn is_only_one(&self) -> bool {
+        true
+    }
+
     fn desktop(&self) -> Mac {
         Mac::new()
     }

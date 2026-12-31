@@ -20,7 +20,8 @@
         "titleBarStyle": "Overlay",
         "hiddenTitle": true,
         "dragDropEnabled": false,
-        "trafficLightPosition": { "x": 18, "y": 26 }
+        "trafficLightPosition": { "x": 18, "y": 26 },
+        "scrollBarStyle": "fluentOverlay"
       }
     ],
     "security": {

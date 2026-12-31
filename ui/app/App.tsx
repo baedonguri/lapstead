@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { AppState, Desk, LayoutView } from "../bridge";
 import { Banner, Button, Caption, Carried, Shell, Stage, Start, TopBar } from "../design";
 import { DisplayMap, WindowMap } from "./DeskMap";
@@ -7,6 +7,8 @@ import { Header } from "./Header";
 import { LayoutDialogs } from "./LayoutDialogs";
 import { LayoutList } from "./LayoutList";
 import { OnDemand, PictureDialog, ReceivedDialog, SettingsDialog, WelcomeSteps } from "./OnDemand";
+import { nameLaptop } from "./setups";
+import { commandSigns } from "./shortcut";
 import { useStored } from "./store";
 import { errorText } from "./strings/errors";
 import { useDesk } from "./useDesk";
@@ -28,7 +30,11 @@ export function App({ desk }: { desk: Desk }) {
     if (ready) void desk.setArrivals({ laptop: t.laptop, ...t.arrival });
   }, [desk, ready, t]);
   useEffect(() => void desk.setMenuWords({ laptop: t.laptop, ...t.menu }), [desk, t]);
-  return requests.state && <Main desk={desk} state={requests.state} requests={requests} settings={settings} />;
+  const state = useMemo(
+    () => requests.state && nameLaptop(requests.state, t.dialog.icons.laptop!),
+    [requests.state, t],
+  );
+  return state && <Main desk={desk} state={state} requests={requests} settings={settings} />;
 }
 
 type MainProps = {
@@ -41,7 +47,7 @@ type MainProps = {
 /** The window, from the moment there is something to show. */
 function Main(props: MainProps) {
   const screen = useScreen(props);
-  const welcome = useWelcome(props.state, props.settings);
+  const welcome = useWelcome(props.desk.system, props.state, props.settings);
   const { t, desk, state, layout, real, focus, arranging, dialog } = screen;
   const [left, setLeft] = useState(true);
   const [right, setRight] = useState(true);
@@ -59,13 +65,14 @@ function Main(props: MainProps) {
     <Shell
       dark={props.settings.dark}
       receiving={isOver}
+      hasTitleBar={desk.system === "windows"}
       top={
         <TopBar
           leftLabel={t.layoutsPanel}
           rightLabel={t.windowsPanel}
           left={left}
           right={right}
-          undo={`${t.undo} (⌘Z)`}
+          undo={`${t.undo} (${commandSigns("Z", desk.system)})`}
           onUndo={screen.undo}
           onLeft={() => setLeft(!left)}
           onRight={() => setRight(!right)}
@@ -138,7 +145,7 @@ function Status({ screen, isOver }: { screen: Basics & Shown & Workspaces; isOve
   const { t, layout, arranging, message, undo } = screen;
   return (
     <Caption
-      text={!layout ? "" : arranging.on ? t.arrangeText(layout.connected) : textOf(screen, layout)}
+      text={!layout ? "" : arranging.on ? t.arrangeText(layout.connected, t.systemName) : textOf(screen, layout)}
       message={
         isOver
           ? { text: t.received.drop }

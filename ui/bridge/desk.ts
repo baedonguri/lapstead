@@ -64,17 +64,21 @@ export type Arrivals = {
   undo: string;
 };
 
-/** The words of the menu in the menu bar. */
+/** The words of the menu in the menu bar, or next to the clock on Windows. */
 export type MenuWords = { laptop: string; restore: string; noLayouts: string; open: string; quit: string };
+
+/** What the app runs on. Only words, keys and what the system draws itself depend on it. */
+export type System = "macos" | "windows";
 
 /** Everything the screen may ask for. Failures reject with a `DeskError`. */
 export interface Desk {
+  readonly system: System;
   /** Everything about workspaces and windows. `Request` is generated from the Rust type of the same name. */
   ask<R extends Request>(request: R): Promise<Reply<Value<R>>>;
   /** Started at login, the app does nothing by itself before the first of these. */
   setArrivals(arrivals: Arrivals): Promise<void>;
   setMenuWords(words: MenuWords): Promise<void>;
-  /** Null when it was turned off in System Settings, which is then the only place to allow it. */
+  /** Null when it was turned off in the settings of the system, which is then the only place to allow it. */
   opensAtLogin(): Promise<boolean | null>;
   /** Answers like `opensAtLogin`. */
   setOpensAtLogin(on: boolean): Promise<boolean | null>;

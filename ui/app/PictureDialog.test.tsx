@@ -219,3 +219,17 @@ test("a desk that is too large for a link has none to copy", async () => {
   await click("Chrome");
   expect(screen.getByRole("button", { name: "Copy link" })).toHaveProperty("disabled", true);
 });
+
+test("on Windows the picture has no code and no link, because apps go by the path of a file there", async () => {
+  const desk = fakeDesk(new URLSearchParams("windows"));
+  const ask = vi.spyOn(desk, "ask");
+  const copy = vi.spyOn(desk, "copyPicture").mockResolvedValue();
+  render(<App desk={desk} />);
+  await act(async () => {});
+  await openPicture();
+  expect(screen.queryByRole("switch", { name: "QR code" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Copy link" })).toBeNull();
+  await click("Copy image");
+  expect(copy).toHaveBeenCalledWith(PNG);
+  expect(ask.mock.calls.map(([request]) => request.type)).not.toContain("shareDesk");
+});

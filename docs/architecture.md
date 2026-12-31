@@ -5,18 +5,19 @@ How the code is divided, why it is built this way, and what its words mean.
 ## Layers
 
 ```
-ui/design ← ui/app → ui/bridge  ⇄  src-tauri → crates/mac, crates/store → crates/core
+ui/design ← ui/app → ui/bridge  ⇄  src-tauri → crates/mac or crates/windows, crates/store → crates/core
 ```
 
-| Folder         | Job                                                                   | May use                                 |
-| -------------- | --------------------------------------------------------------------- | --------------------------------------- |
-| `ui/design`    | Looks only: gets values, reports clicks                               | React, Radix Themes, Phosphor Icons     |
-| `ui/app`       | Screen state, dragging, all text in every language (`strings/`)       | `design`, `bridge`, and `qr` in `qr.ts` |
-| `ui/bridge`    | Talks to Rust, or to sample data in a browser                         | Tauri                                   |
-| `src-tauri`    | Starts the app, passes requests on                                    | everything below                        |
-| `crates/core`  | The rules: workspaces, pinning, restoring, undo, what it does unasked | nothing else here                       |
-| `crates/mac`   | macOS: windows, displays, sound, wallpapers, notifications, updates   | `core`                                  |
-| `crates/store` | Saves workspaces, settings, window marks and muted outputs as JSON    | `core`                                  |
+| Folder           | Job                                                                   | May use                                 |
+| ---------------- | --------------------------------------------------------------------- | --------------------------------------- |
+| `ui/design`      | Looks only: gets values, reports clicks                               | React, Radix Themes, Phosphor Icons     |
+| `ui/app`         | Screen state, dragging, all text in every language (`strings/`)       | `design`, `bridge`, and `qr` in `qr.ts` |
+| `ui/bridge`      | Talks to Rust, or to sample data in a browser                         | Tauri                                   |
+| `src-tauri`      | Starts the app, passes requests on                                    | everything below                        |
+| `crates/core`    | The rules: workspaces, pinning, restoring, undo, what it does unasked | nothing else here                       |
+| `crates/mac`     | macOS: windows, displays, sound, wallpapers, notifications, updates   | `core`                                  |
+| `crates/windows` | The same for Windows, where updates are only looked for               | `core`                                  |
+| `crates/store`   | Saves workspaces, settings, window marks and muted outputs as JSON    | `core`                                  |
 
 An arrow points to what a layer uses; nothing else is allowed. `ui/layers.test.ts` checks that for the interface, and `Cargo.toml` of each crate decides it for Rust. In `src-tauri` only `system.rs` names the system it runs on, and everything asked of that system is a method of the `Platform` trait in `crates/core`.
 
@@ -26,7 +27,7 @@ Inside `ui/app`, `App.tsx` puts the parts of the window together. `useScreen.ts`
 
 ## Decisions
 
-Why the code is divided this way is written down one decision at a time in [docs/decisions](decisions/README.md): the rules know nothing about the system, one thread owns all data, the screen gets the whole state, an error is a code, positions are shares of a display, the file is written first, time is a value for the rules about waiting, every id has its type, the app is four parts behind one door, a system is one trait, a request is a value, the app keeps what it acts on, a part of the screen names what it uses, a window is known by its mark, the rules hold the shortcut, an update is the same app to macOS, a wallpaper is a path, a scene covers the move, a fit is asked for, unfolded windows are the real ones, the window server tells of a drag, a desk travels in its link, and the small displays are a panel.
+Why the code is divided this way is written down one decision at a time in [docs/decisions](decisions/README.md): the rules know nothing about the system, one thread owns all data, the screen gets the whole state, an error is a code, positions are shares of a display, the file is written first, time is a value for the rules about waiting, every id has its type, the app is four parts behind one door, a system is one trait, a request is a value, the app keeps what it acts on, a part of the screen names what it uses, a window is known by its mark, the rules hold the shortcut, an update is the same app to macOS, a wallpaper is a path, a scene covers the move, a fit is asked for, unfolded windows are the real ones, the window server tells of a drag, a desk travels in its link, the small displays are a panel, and Windows is told in the words of the rules.
 
 ## Behavior
 
@@ -60,17 +61,28 @@ What the app does in the cases that are easy to get wrong, and why.
 - **Windows stay on their display when it moves.** macOS leaves some behind, cut off at the edge. After an arrangement Lapstead puts pinned windows in their saved positions and keeps the others where they were on their display, and looks again for two seconds because apps react late.
 - **An update is only installed when macOS takes it for the same app** ([why](decisions/0016-an-update-is-the-same-app.md)). The app looks for one when asked, or once a day after the person turned that on, and tells about each version once.
 
+## Windows
+
+There is a first version for Windows 10 (1809 or later) and 11, which is not released yet. `crates/windows` does there what `crates/mac` does on a Mac, and [decision 20](decisions/0020-windows-in-the-words-of-the-rules.md) says how it fits Windows to the rules. A few things are different by design:
+
+- **No access is asked for.** Windows lets every app move the windows of others, so the first start and the settings leave that out.
+- **What the system reports comes to a window nobody sees,** on a thread of its own (`listener.rs`): displays, sleep, the lock screen, windows that open or come to the front, and a second start of the app, which only shows the first one. Only sound outputs report on their own.
+- **The window has the title bar of Windows.** The corner where macOS has its window buttons is free then.
+- **A shortcut goes by the letter it types,** not by the place of the key, because that is how Windows names keys.
+- **The sound output is chosen in a way that is not official** (`sound.rs`), because Windows has no other for all apps. If a later version drops it, the app says that the output couldn't be changed. Calls keep their own device. Every output can be muted, also the speakers of a monitor.
+- **How a wallpaper covers a display counts for all displays,** so choosing one lets the others fill theirs, too. Undo brings back both.
+- **There is no scene yet when displays are connected.** Windows go to their places at once, and the settings leave that choice out.
+- **Windows on the desktop are only moved by the app itself.** Nothing hears yet which one the mouse drags, so the settings leave out the magnet, throwing and shaking.
+- **There are no small displays while a shortcut is held.** Windows tells when the keys of a shortcut go down, but not when they are up again. The settings leave that shortcut out.
+- **A picture has no QR code, and there are no links to a desk.** An app from an installer has no ID there, only the path of its program, which can have the name of a person in it and means nothing on another computer. Desks of others can't be added for the same reason, and the installer registers no `lapstead://` addresses.
+- **Layouts and settings are in `%LOCALAPPDATA%`,** in a folder with the identifier of the app.
+
 ## Another system
 
-Lapstead runs on macOS only. This is what a version for Windows would need:
-
-1. A crate next to `crates/mac` that implements `Desktop` for windows, displays, the sound output, wallpapers, the shortcuts and windows that the mouse drags, and `Platform` for everything else the app asks of its system: notifications, opening at login, app icons, choosing a picture file, copying and saving a picture, showing a window above all others, permissions, updates, and what the system reports by itself. The compiler lists what is missing.
-2. Its name in `src-tauri/src/system.rs`.
-3. In `src-tauri/src/main.rs`, a place for `layouts.json`, `settings.json`, `windows.json` and `muted.json` that is usual there, and another way to react to a second start than the macOS event `Reopen`.
-4. Its own settings in `src-tauri`: an icon, and a window without the macOS title bar options.
-5. Words in `ui/app/strings` that don't mention macOS or System Settings, other keys than ⌘ in `useKeys.ts`, and other signs than ⌃ ⌥ ⇧ ⌘ in `shortcut.ts`.
-
-The rules, the waiting and the storage are ready: `Automation` in `crates/core` reacts the same to the same events on every system, and CI runs these tests on Windows, too.
+1. A crate next to `crates/mac` and `crates/windows` that implements `Desktop` for windows, displays, the sound output, wallpapers, the shortcuts and windows that the mouse drags, and `Platform` for everything else the app asks of its system. The compiler lists what is missing.
+2. Its part of `src-tauri/src/system.rs`: its name, the place for its files, and the icon next to the clock.
+3. Its own settings, as in `src-tauri/tauri.windows.conf.json`.
+4. Its name in `System` in `ui/bridge/desk.ts`, its keys in `ui/app/shortcut.ts`, and a file like `ui/app/strings/windows.ts` with the texts that name macOS.
 
 ## Words
 
@@ -85,7 +97,7 @@ The interface and the code use the same words, with the exceptions below. [docs/
 | Display        | 디스플레이    | A connected screen                                     | `monitor`    |
 | Saved position | 저장된 위치   | Where such a window belongs                            | `home`       |
 | Connected      | 연결됨        | All displays of the workspace are there, and no others | `connected`  |
-| Sound output   | 소리 출력     | Where the Mac plays sound in a workspace               | `sound`      |
+| Sound output   | 소리 출력     | Where the computer plays sound in a workspace          | `sound`      |
 | Mute           | 음소거        | No sound comes out in a workspace                      | `muted`      |
 | Wallpaper      | 배경화면      | The picture on the desktop of a display                | `wallpapers` |
 | Arrange        | 정렬          | Say where displays stand next to each other            | `arrange`    |

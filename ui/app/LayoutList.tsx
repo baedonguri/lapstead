@@ -1,6 +1,7 @@
 import { AddButton, EmptyText, FixedRow, LayoutRow, Panel, PanelTitle, SettingsButton, Sortable } from "../design";
 import type { LayoutView } from "../bridge";
 import { appsOf, detailOf } from "./setups";
+import { commandSigns } from "./shortcut";
 import type { Basics, Shown, Workspaces } from "./useScreen";
 
 type Props = {
@@ -47,7 +48,11 @@ export function LayoutList({ screen, onSettings, onPicture }: Props) {
           />
         </>
       )}
-      <PanelTitle action={<AddButton label={`${t.newLayout} (⌘N)`} onClick={() => dialog.startNew()} />}>
+      <PanelTitle
+        action={
+          <AddButton label={`${t.newLayout} (${commandSigns("N", desk.system)})`} onClick={() => dialog.startNew()} />
+        }
+      >
         {t.layouts}
       </PanelTitle>
       {unsaved && (

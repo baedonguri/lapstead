@@ -86,3 +86,17 @@ test("what happens to dragged windows can be chosen", async () => {
   await act(async () => void fireEvent.click(screen.getByRole("switch", { name: "Throw windows to another display" })));
   expect((await desk.ask({ type: "getState" })).state.settings).toMatchObject({ magnet: false, throw: true });
 });
+
+test("the settings leave out what Windows can't do yet", async () => {
+  render(<App desk={fakeDesk(new URLSearchParams("windows"))} />);
+  await act(async () => {});
+  await act(async () => void fireEvent.click(screen.getByRole("button", { name: /^Settings/ })));
+  const labels = () => screen.queryAllByRole("switch").map((s) => s.getAttribute("aria-label"));
+  await pick("Restore windows");
+  expect(screen.getByRole("radio", { name: "Ask" })).toBeTruthy();
+  expect(labels()).not.toContain("Animate windows");
+  expect(screen.getAllByRole("button", { name: "Set shortcut" })).toHaveLength(2);
+  await pick("Position windows");
+  expect(labels()).toEqual(["Snap while dragging", "Show all open windows in the preview"]);
+  expect(screen.queryByRole("button", { name: "Set shortcut" })).toBeNull();
+});

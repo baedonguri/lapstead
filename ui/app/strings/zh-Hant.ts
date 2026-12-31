@@ -1,6 +1,7 @@
 import type { Strings } from "./en";
 
 export const zhHant: Strings = {
+  systemName: "macOS",
   settings: "設定",
   settingsGroups: { general: "一般", restoring: "恢復視窗" },
   close: "關閉",
@@ -207,14 +208,14 @@ export const zhHant: Strings = {
   restoreCount: (n) => `恢復 ${n} 個視窗`,
   nothingToRestore: "不需恢復",
   severalFit: "有多個工作區使用這些顯示器，因此連接時會詢問恢復哪一個。",
-  layoutText(p, missing, arrival) {
+  layoutText(p, missing, arrival, system) {
     if (!p.monitors.length) return "這些是目前已連接的顯示器。加入後即可儲存視窗位置。";
     if (!p.pins.length && p.isDefault && !p.connected)
       return "只使用筆電時的視窗位置。請拖移視窗，或照現在的樣子全部儲存。";
     if (!p.pins.length) return "開啟要儲存位置的視窗的開關，或全部儲存。";
     if (p.borrowedFrom)
       return `這些位置來自工作區「${p.borrowedFrom}」，並已配合這些顯示器。在這裡所做的更改會分開儲存。`;
-    if (p.connected) return p.displaysMoved ? "macOS 中的顯示器排列與儲存的不同。恢復時會一併更改。" : "";
+    if (p.connected) return p.displaysMoved ? `${system} 中的顯示器排列與儲存的不同。恢復時會一併更改。` : "";
     const when = missing.length ? `連接 ${missing.join("、")} 後，` : "中斷連接其他顯示器後，";
     return {
       on: `${when}會自動恢復此工作區。`,
@@ -333,10 +334,10 @@ export const zhHant: Strings = {
   },
   place: "擺放視窗",
   arrange: "排列顯示器",
-  arrangeText: (connected) =>
+  arrangeText: (connected, system) =>
     connected
-      ? "請拖移成與桌上實際一致的樣子。macOS 會立即套用。"
-      : "請拖移成與桌上實際一致的樣子。恢復時 macOS 會套用。",
+      ? `請拖移成與桌上實際一致的樣子。${system} 會立即套用。`
+      : `請拖移成與桌上實際一致的樣子。恢復時 ${system} 會套用。`,
   displays: "顯示器",
   mainDisplay: "主顯示器",
 

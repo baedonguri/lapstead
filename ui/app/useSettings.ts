@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
-import type { Action, Desk, Settings, Shortcut } from "../bridge";
-import { languages, strings, systemLanguage } from "./strings";
+import { useEffect, useMemo, useState } from "react";
+import type { Action, Desk, Settings, Shortcut, System } from "../bridge";
+import { languages, stringsFor, systemLanguage } from "./strings";
 import type { useDesk } from "./useDesk";
 
 const OPTIONS = {
@@ -50,8 +50,8 @@ function oldChoices(): Settings | null {
   };
 }
 
-/** Language, light or dark, and how dragging feels, for every window of the app. Follows macOS unless chosen in the app. */
-export function useLook() {
+/** Language, light or dark, and how dragging feels, for every window of the app. Follows the system unless chosen in the app. */
+export function useLook(system: System) {
   const [language, setLanguage] = useSetting("language");
   const [appearance, setAppearance] = useSetting("appearance");
   const [snapping, setSnapping] = useSetting("snapping");
@@ -65,7 +65,7 @@ export function useLook() {
   const used = language === "system" ? systemLanguage(navigator.languages) : language;
   useEffect(() => void (document.documentElement.lang = used), [used]);
   return {
-    t: strings[used],
+    t: useMemo(() => stringsFor(used, system), [used, system]),
     dark: appearance === "system" ? systemDark : appearance === "dark",
     language,
     /** What the app speaks, also while it follows macOS. */
@@ -79,11 +79,11 @@ export function useLook() {
 }
 
 /**
- * Kept on this Mac. How the screen looks is kept by the screen; what the app does by itself is kept
+ * Kept on this computer. How the screen looks is kept by the screen; what the app does by itself is kept
  * by the app, which needs it while no window is open.
  */
 export function useSettings(desk: Desk, { state, run }: ReturnType<typeof useDesk>) {
-  const look = useLook();
+  const look = useLook(desk.system);
   const [unpinned, setUnpinned] = useSetting("unpinned");
   const [ready, setReady] = useState(false);
   useEffect(() => {

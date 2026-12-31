@@ -482,6 +482,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
   };
 
   return {
+    system: options.has("windows") ? "windows" : "macos",
     // Each entry of `on` takes the request of its own type, which the lookup can't show.
     ask: (request) => on[request.type](request as never) as never,
     // Without a shortcut the small displays stay open.

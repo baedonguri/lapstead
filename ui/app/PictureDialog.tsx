@@ -13,6 +13,7 @@ import {
   type Mood,
   type Shape,
 } from "../design";
+import { abilitiesOf } from "./abilities";
 import { codeOf } from "./qr";
 import { sceneOf } from "./scene";
 import { errorText } from "./strings/errors";
@@ -31,6 +32,7 @@ type Props = { screen: Basics; layout: LayoutView; icons: Record<string, string>
 export function PictureDialog({ screen, layout: l, icons: large, onClose }: Props) {
   const { t, desk, icons: small } = screen;
   const words = t.picture;
+  const canSend = abilitiesOf(desk.system).desks;
   // The ones from the map stand in until the large ones are there.
   const icons = useMemo(() => ({ ...small, ...large }), [small, large]);
   const picture = useRef<Exporter>(null);
@@ -38,7 +40,7 @@ export function PictureDialog({ screen, layout: l, icons: large, onClose }: Prop
   const [shape, setShape] = useState<Shape>("wide");
   /** Apps that are left out. */
   const [without, setWithout] = useState<string[]>([]);
-  const [hasCode, setHasCode] = useState(true);
+  const [hasCode, setHasCode] = useState(canSend);
   /** The desk with these apps as a link, null when it is too large for one, and as a code, null when that is too large for a picture. */
   const [made, setMade] = useState<{ apps: string; link: string | null; code: boolean[][] | null } | null>(null);
   /** Until the picture is out. The file dialog doesn't block the window, so this keeps a second one away. */
@@ -64,6 +66,7 @@ export function PictureDialog({ screen, layout: l, icons: large, onClose }: Prop
   const kept = [...apps.keys()].filter((id) => !without.includes(id)).join("\n");
   const { id } = l;
   useEffect(() => {
+    if (!canSend) return;
     let isGone = false;
     const make = async () => {
       const reply = await desk.ask({ type: "shareDesk", layout: id, apps: kept.split("\n") }).catch(() => null);
@@ -75,7 +78,7 @@ export function PictureDialog({ screen, layout: l, icons: large, onClose }: Prop
     return () => {
       isGone = true;
     };
-  }, [desk, id, kept]);
+  }, [canSend, desk, id, kept]);
   /** The link and the code still belong to the choice before, so they can't leave yet. */
   const isWaiting = made?.apps !== kept;
   const code = hasCode ? made?.code : undefined;
@@ -134,9 +137,11 @@ export function PictureDialog({ screen, layout: l, icons: large, onClose }: Prop
             onPick={(value) => setShape(value as Shape)}
           />
         </Setting>
-        <Setting label={words.code} hint={code === null ? words.codeTooLarge : words.codeHint}>
-          <Toggle label={words.code} on={hasCode} onChange={setHasCode} />
-        </Setting>
+        {canSend && (
+          <Setting label={words.code} hint={code === null ? words.codeTooLarge : words.codeHint}>
+            <Toggle label={words.code} on={hasCode} onChange={setHasCode} />
+          </Setting>
+        )}
         <Setting label={words.apps} hint={words.appsHint}>
           <AppPicks
             label={words.apps}
@@ -147,9 +152,11 @@ export function PictureDialog({ screen, layout: l, icons: large, onClose }: Prop
       </div>
       <div className="dialog-end">
         {error !== null && <Failure>{errorText(t.errors, error)}</Failure>}
-        <Button large disabled={isBusy || !link} onClick={() => void share(() => desk.copyText(link!), "link")}>
-          {copied === "link" ? words.copied : words.copyLink}
-        </Button>
+        {canSend && (
+          <Button large disabled={isBusy || !link} onClick={() => void share(() => desk.copyText(link!), "link")}>
+            {copied === "link" ? words.copied : words.copyLink}
+          </Button>
+        )}
         <Button large disabled={isPictureKept} onClick={() => void share(async () => desk.savePicture(await png()))}>
           {words.save}
         </Button>

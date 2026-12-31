@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, createEvent, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import type { ReceivedDesk } from "../bridge";
 import { fakeDesk } from "../bridge/fake";
@@ -39,8 +39,8 @@ const image = new File(["png"], "desk.png", { type: "image/png" });
 const files = { types: ["Files"], files: [image] };
 /** What the bridge does when somebody opens a link. */
 let openLink: (link: string) => void;
-const start = async () => {
-  const desk = fakeDesk(new URLSearchParams());
+const start = async (options = "") => {
+  const desk = fakeDesk(new URLSearchParams(options));
   desk.onLink = (listener) => ((openLink = listener), () => {});
   render(<App desk={desk} />);
   await act(async () => {});
@@ -174,4 +174,15 @@ test("a second link takes the place of the first, with all of its apps", async (
   await click("Figma");
   await act(async () => openLink(`${LINK}AA`));
   expect(screen.getByRole("button", { name: "Figma" }).getAttribute("aria-pressed")).toBe("true");
+});
+
+test("on Windows no desk of others is taken, and a dropped file doesn't replace the app", async () => {
+  const { ask } = await start("windows");
+  const event = createEvent.drop(window, { dataTransfer: files });
+  await act(async () => void fireEvent(window, event));
+  await act(async () => void fireEvent.paste(window, { clipboardData: files }));
+  expect(event.defaultPrevented).toBe(true);
+  expect(asked(ask)).toEqual([]);
+  await click("New workspace (Ctrl+N)");
+  expect(screen.queryByLabelText("From an image…")).toBeNull();
 });
