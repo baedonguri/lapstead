@@ -1,12 +1,14 @@
 import { useEffect } from "react";
 import { ARROWS } from "./geometry";
+import { isCommand } from "./shortcut";
 import type { Basics, Placing, Shown, Workspaces } from "./useScreen";
 
 /** The keys that work anywhere in the window. */
 export function useKeys(screen: Basics & Shown & Placing & Workspaces, inDialog: boolean, openSettings: () => void) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey && (e.key === "," || e.key === "n")) {
+      const isHeld = isCommand(e, screen.desk.system);
+      if (isHeld && (e.key === "," || e.key === "n")) {
         e.preventDefault();
         if (inDialog) return;
         if (e.key === ",") openSettings();
@@ -20,7 +22,7 @@ export function useKeys(screen: Basics & Shown & Placing & Workspaces, inDialog:
         else screen.zoom(null);
         return;
       }
-      if (e.metaKey && !e.shiftKey && e.key === "z") {
+      if (isHeld && !e.shiftKey && e.key === "z") {
         e.preventDefault();
         screen.undo?.();
         return;

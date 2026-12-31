@@ -1,6 +1,7 @@
 import type { Strings } from "./en";
 
 export const ko: Strings = {
+  systemName: "맥",
   settings: "설정",
   settingsGroups: { general: "일반", restoring: "창 복원" },
   close: "닫기",
@@ -188,7 +189,7 @@ export const ko: Strings = {
   restore: "작업 공간 복원",
   restoreCount: (n) => `창 ${n}개 복원`,
   nothingToRestore: "복원할 창 없음",
-  layoutText(p, missing, arrival) {
+  layoutText(p, missing, arrival, system) {
     if (!p.monitors.length) return "지금 연결된 디스플레이입니다. 추가하면 창 위치를 저장할 수 있습니다.";
     if (!p.pins.length && p.isDefault && !p.connected)
       return "노트북만 쓸 때의 창 위치입니다. 창을 끌어 놓거나, 이대로 모두 저장하세요.";
@@ -196,7 +197,7 @@ export const ko: Strings = {
     if (p.borrowedFrom)
       return `디스플레이 구성이 비슷한 '${p.borrowedFrom}' 작업 공간의 위치를 사용합니다. 여기서 바꾸면 따로 저장됩니다.`;
     if (p.connected)
-      return p.displaysMoved ? "맥의 디스플레이 정렬이 저장된 것과 다릅니다. 복원하면 함께 바뀝니다." : "";
+      return p.displaysMoved ? `${system}의 디스플레이 정렬이 저장된 것과 다릅니다. 복원하면 함께 바뀝니다.` : "";
     const when = missing.length ? `${missing.join(", ")} 디스플레이를 연결하면` : "다른 디스플레이를 분리하면";
     return {
       on: `${when} 자동으로 복원됩니다.`,
@@ -283,8 +284,8 @@ export const ko: Strings = {
   windowsRefused: (n) => (n ? `창 ${n}개를 이동하지 못했습니다.` : ""),
 
   picture: {
-    share: "그림으로 공유",
-    title: "내 책상 그림",
+    title: "공유용 이미지",
+    create: "공유용 이미지 만들기…",
     mood: "분위기",
     sunset: "노을",
     day: "낮",
@@ -292,18 +293,18 @@ export const ko: Strings = {
     shape: "모양",
     wide: "가로",
     square: "정사각형",
-    apps: "그림에 넣을 앱",
+    apps: "이미지에 넣을 앱",
     appsHint: "앱 아이콘만 보입니다. 창 제목과 이름은 들어가지 않습니다.",
     save: "파일로 저장",
-    copy: "그림 복사",
+    copy: "이미지 복사",
     copied: "복사됨",
   },
   place: "창 배치",
   arrange: "디스플레이 정렬",
-  arrangeText: (connected) =>
+  arrangeText: (connected, system) =>
     connected
-      ? "실제 책상처럼 끌어 놓으세요. 맥에 바로 적용됩니다."
-      : "실제 책상처럼 끌어 놓으세요. 복원할 때 맥에 적용됩니다.",
+      ? `실제 책상처럼 끌어 놓으세요. ${system}에 바로 적용됩니다.`
+      : `실제 책상처럼 끌어 놓으세요. 복원할 때 ${system}에 적용됩니다.`,
   displays: "디스플레이",
   mainDisplay: "주 디스플레이",
 
@@ -350,7 +351,7 @@ export const ko: Strings = {
     arrangeRefused: "macOS에서 이 디스플레이 정렬을 적용하지 못했습니다.",
     moveRefused: "앱에서 창 이동을 허용하지 않습니다.",
     notInstalled: "설치되지 않은 앱입니다.",
-    pictureFailed: "그림을 복사하거나 저장하지 못했습니다. 다시 시도하세요.",
+    pictureFailed: "이미지를 복사하거나 저장하지 못했습니다. 다시 시도하세요.",
     soundRefused: "macOS에서 소리 출력을 바꾸지 못했습니다.",
     muteRefused: "이 소리 출력은 음소거할 수 없습니다.",
     wallpaperRefused: "배경화면으로 쓸 수 없는 사진입니다. 파일이 없어졌을 수 있습니다.",

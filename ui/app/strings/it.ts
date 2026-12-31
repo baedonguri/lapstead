@@ -4,6 +4,7 @@ const s = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many
 const windows = (n: number) => s(n, "finestra", "finestre");
 
 export const it: Strings = {
+  systemName: "macOS",
   settings: "Impostazioni",
   settingsGroups: { general: "Generali", restoring: "Ripristino" },
   close: "Chiudi",
@@ -198,7 +199,7 @@ export const it: Strings = {
   restore: "Ripristina",
   restoreCount: (n) => `Ripristina ${windows(n)}`,
   nothingToRestore: "Niente da ripristinare",
-  layoutText(p, missing, arrival) {
+  layoutText(p, missing, arrival, system) {
     if (!p.monitors.length)
       return "Questi monitor sono collegati ora. Aggiungili per salvare la posizione delle finestre.";
     if (!p.pins.length && p.isDefault && !p.connected)
@@ -207,7 +208,9 @@ export const it: Strings = {
     if (p.borrowedFrom)
       return `Queste posizioni vengono da ${p.borrowedFrom}, che ha monitor simili. Le modifiche fatte qui vengono salvate a parte.`;
     if (p.connected)
-      return p.displaysMoved ? "In macOS i monitor sono disposti diversamente. Il ripristino cambia anche questo." : "";
+      return p.displaysMoved
+        ? `In ${system} i monitor sono disposti diversamente. Il ripristino cambia anche questo.`
+        : "";
     const when = missing.length ? `Collega ${missing.join(", ")}` : "Scollega gli altri monitor";
     return {
       on: `${when} e quest’area di lavoro verrà ripristinata automaticamente.`,
@@ -296,8 +299,8 @@ export const it: Strings = {
   windowsRefused: (n) => (n ? `Impossibile spostare ${windows(n)}.` : ""),
 
   picture: {
-    share: "Condividi immagine",
-    title: "Un’immagine della tua scrivania",
+    title: "Immagine da condividere",
+    create: "Crea immagine da condividere…",
     mood: "Atmosfera",
     sunset: "Tramonto",
     day: "Giorno",
@@ -313,10 +316,10 @@ export const it: Strings = {
   },
   place: "Posiziona finestre",
   arrange: "Disponi monitor",
-  arrangeText: (connected) =>
+  arrangeText: (connected, system) =>
     connected
-      ? "Trascinali come sono sulla tua scrivania. macOS si adegua subito."
-      : "Trascinali come sono sulla tua scrivania. macOS si adegua al ripristino.",
+      ? `Trascinali come sono sulla tua scrivania. ${system} si adegua subito.`
+      : `Trascinali come sono sulla tua scrivania. ${system} si adegua al ripristino.`,
   displays: "Monitor",
   mainDisplay: "Monitor principale",
 

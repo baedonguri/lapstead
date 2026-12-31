@@ -1,15 +1,16 @@
 # Languages
 
-All text is in `ui/app/strings`, one file for each language. English (`en.ts`) decides what there is to translate: a missing text is a type error. The menu bar and the notifications get their words from the same files.
+All text is in `ui/app/strings`, one file for each language. English (`en.ts`) decides what there is to translate: a missing text is a type error. The menu bar and the notifications get their words from the same files. Texts that name macOS, its keys or its places have a second version for Windows in `windows.ts`.
 
 Every language but English and Korean was translated by Claude and has not been read by a native speaker yet. Corrections are very welcome, however small.
 
 ## Add a language
 
 1. Copy `en.ts`, for example to `pl.ts`, and translate it.
-2. Add it to `strings` and `languageNames` in `index.ts`. The name is in the language itself.
-3. Add its code to `CFBundleLocalizations` in `src-tauri/Info.plist`. Without that macOS doesn't tell the app that someone prefers it.
-4. Run `npm test`, then `npm run dev`, and look at every screen, also in a small window.
+2. Do the same in `windows.ts`, with the words Windows uses.
+3. Add it to `strings` and `languageNames` in `index.ts`. The name is in the language itself.
+4. Add its code to `CFBundleLocalizations` in `src-tauri/Info.plist`. Without that macOS doesn't tell the app that someone prefers it. For the Windows installer add its name to `languages` in `src-tauri/tauri.windows.conf.json`.
+5. Run `npm test`, then `npm run dev`, and look at every screen, also in a small window.
 
 ## How it should read
 

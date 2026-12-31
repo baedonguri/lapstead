@@ -19,7 +19,7 @@ const errors: ErrorWords = {
   arrangeRefused: "macOS didn't accept that display arrangement.",
   moveRefused: "The app didn't let the window move.",
   notInstalled: "That app is not installed.",
-  pictureFailed: "The picture couldn't be copied or saved. Try again.",
+  pictureFailed: "The image couldn't be copied or saved. Try again.",
   soundRefused: "macOS didn't switch to that sound output.",
   muteRefused: "This sound output can't be muted.",
   wallpaperRefused: "That picture can't be used as a wallpaper. The file may be gone.",
@@ -43,6 +43,8 @@ type Arrival = "on" | "ask" | "off";
  * Words are settled, see "Words" in docs/architecture.md. Labels are noun phrases, messages are full sentences.
  */
 export const en = {
+  /** What this computer runs, for the texts that take it. */
+  systemName: "macOS",
   settings: "Settings",
   settingsGroups: { general: "General", restoring: "Restore windows" },
   close: "Close",
@@ -237,7 +239,7 @@ export const en = {
   restoreCount: (n: number) => `Restore ${s(n, "window")}`,
   nothingToRestore: "Nothing to restore",
   /** Only what the screen can't show. Most of the time that is nothing. */
-  layoutText(p: LayoutView, missing: string[], arrival: Arrival): string {
+  layoutText(p: LayoutView, missing: string[], arrival: Arrival, system: string): string {
     if (!p.monitors.length) return "These displays are connected now. Add them to save where your windows go.";
     if (!p.pins.length && p.isDefault && !p.connected)
       return "Where windows go when only the laptop is left. Drag them, or save all of them as they are.";
@@ -245,7 +247,7 @@ export const en = {
     if (p.borrowedFrom)
       return `These positions come from ${p.borrowedFrom}, which has similar displays. What you change here is saved apart from it.`;
     if (p.connected)
-      return p.displaysMoved ? "Displays are arranged differently in macOS. Restoring changes that too." : "";
+      return p.displaysMoved ? `Displays are arranged differently in ${system}. Restoring changes that too.` : "";
     const when = missing.length ? `Connect ${missing.join(", ")}` : "Disconnect the other displays";
     return {
       on: `${when} and this workspace is restored automatically.`,
@@ -333,8 +335,8 @@ export const en = {
   windowsRefused: (n: number) => (n ? `${s(n, "window")} couldn't be moved.` : ""),
 
   picture: {
-    share: "Share as picture",
-    title: "A picture of your desk",
+    title: "Image to share",
+    create: "Create image to share…",
     mood: "Mood",
     sunset: "Sunset",
     day: "Day",
@@ -342,18 +344,18 @@ export const en = {
     shape: "Shape",
     wide: "Wide",
     square: "Square",
-    apps: "Apps in the picture",
+    apps: "Apps in the image",
     appsHint: "Only app icons are shown, never titles or names.",
     save: "Save as file",
-    copy: "Copy picture",
+    copy: "Copy image",
     copied: "Copied",
   },
   place: "Position windows",
   arrange: "Arrange displays",
-  arrangeText: (connected: boolean): string =>
+  arrangeText: (connected: boolean, system: string): string =>
     connected
-      ? "Drag them to match your desk. macOS follows right away."
-      : "Drag them to match your desk. macOS follows when you restore.",
+      ? `Drag them to match your desk. ${system} follows right away.`
+      : `Drag them to match your desk. ${system} follows when you restore.`,
   displays: "Displays",
   mainDisplay: "Main display",
 

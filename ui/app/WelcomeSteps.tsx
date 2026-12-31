@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Rect } from "../bridge";
+import type { Rect, System } from "../bridge";
 import {
   AccessPicture,
   Allowed,
@@ -21,17 +21,25 @@ import { errorText } from "./strings/errors";
 import { ON_MAP, useIcons } from "./useIcons";
 import { useLogin } from "./useLogin";
 import type { Basics, Shown } from "./useScreen";
-import { STEPS, type useWelcome } from "./useWelcome";
+import type { useWelcome } from "./useWelcome";
 
 const r = (x: number, y: number, w: number, h: number): Rect => ({ x, y, w, h });
 const DISPLAY = r(0, 0, 1920, 1080);
 const LAPTOP = r(2010, 390, 1100, 690);
-/** Apps that every Mac has. */
 const STORY = [
-  { app: "com.apple.Safari", apart: r(0, 0, 960, 1080), piled: r(2060, 440, 620, 520) },
-  { app: "com.apple.MobileSMS", apart: r(960, 0, 960, 1080), piled: r(2270, 500, 600, 480) },
-  { app: "com.apple.Music", apart: r(2010, 390, 1100, 690), piled: r(2480, 560, 580, 470) },
+  { apart: r(0, 0, 960, 1080), piled: r(2060, 440, 620, 520) },
+  { apart: r(960, 0, 960, 1080), piled: r(2270, 500, 600, 480) },
+  { apart: r(2010, 390, 1100, 690), piled: r(2480, 560, 580, 470) },
 ];
+/** Apps that every computer with this system has, one for each window of the story. */
+const APPS: Record<System, string[]> = {
+  macos: ["com.apple.Safari", "com.apple.MobileSMS", "com.apple.Music"],
+  windows: [
+    "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+    "C:\\Windows\\explorer.exe",
+    "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App",
+  ],
+};
 /** How long each of the three scenes stays, in milliseconds. The same as in design.css. */
 const SCENE = 3200;
 /** The size of the picture of the open windows, in pixels. */
@@ -59,11 +67,12 @@ export function WelcomeSteps({ screen, welcome }: { screen: Basics & Shown; welc
 
   const monitors = layout?.monitors ?? [];
   const drawn = spreadToFit(monitors, BOX, 26);
+  const apps = APPS[desk.system];
   const items = layout ? layoutItems(layout, drawn) : [];
-  const icons = useIcons(desk, [...STORY.map((w) => w.app), ...items.map((i) => i.bundleId)], ON_MAP);
+  const icons = useIcons(desk, [...apps, ...items.map((i) => i.bundleId)], ON_MAP);
   if (!step) return null;
 
-  const frame = { step: at, steps: STEPS.length, back: words.back, next: words.next, onNext: welcome.next };
+  const frame = { step: at, steps: welcome.count, back: words.back, next: words.next, onNext: welcome.next };
   const onBack = welcome.back;
 
   if (step === "hello")
@@ -90,9 +99,9 @@ export function WelcomeSteps({ screen, welcome }: { screen: Basics & Shown; welc
               { key: "display", name: t.dialog.icons.monitor!, rect: DISPLAY, gone: scene === 1 },
               { key: "laptop", name: t.dialog.icons.laptop!, rect: LAPTOP },
             ]}
-            windows={STORY.map((w) => ({
-              key: w.app,
-              icon: icons[w.app],
+            windows={STORY.map((w, i) => ({
+              key: apps[i]!,
+              icon: icons[apps[i]!],
               rect: scene === 1 ? w.piled : w.apart,
               saved: true,
               lit: scene === 0,

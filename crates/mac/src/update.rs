@@ -19,20 +19,13 @@ const RELEASES: &str = concat!(env!("CARGO_PKG_REPOSITORY"), "/releases");
 const MOST_BYTES: &str = "200000000";
 
 pub fn newest_version() -> Result<Version, Error> {
-    // This address leads to the page of the newest release, whose name ends with the version. The API of
-    // GitHub would tell more, but answers only a few times an hour to everyone behind the same connection.
     let answer = curl()
         .args(["--head", "--max-time", "20", "--output", "/dev/null", "--write-out", "%{url_effective}"])
-        .arg(format!("{RELEASES}/latest"))
+        .arg(Version::newest_page())
         .output()
         .map_err(|_| Error::UpdateUnreachable)?;
     let address = String::from_utf8_lossy(&answer.stdout);
-    version_in(&address).filter(|_| answer.status.success()).ok_or(Error::UpdateUnreachable)
-}
-
-fn version_in(address: &str) -> Option<Version> {
-    let (_, version) = address.rsplit_once("/releases/tag/v")?;
-    version.parse().ok()
+    Version::of_release(&address).filter(|_| answer.status.success()).ok_or(Error::UpdateUnreachable)
 }
 
 pub fn install(version: Version) -> Result<(), Error> {
@@ -57,7 +50,7 @@ fn replace_this_app(archive: &Path, version: Version) -> Result<(), Error> {
 }
 
 pub fn open_download_page() {
-    let _ = Command::new("/usr/bin/open").arg(format!("{RELEASES}/latest")).status();
+    let _ = Command::new("/usr/bin/open").arg(Version::newest_page()).status();
 }
 
 /// `-q` has to come first. It leaves out the settings a person has for their own use of curl.
@@ -135,16 +128,6 @@ impl Drop for Folder {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn the_newest_version_is_in_the_address_of_its_release() {
-        let page = |end: &str| format!("https://github.com/baedonguri/lapstead/releases{end}");
-        assert_eq!(version_in(&page("/tag/v0.10.2")), Some(Version(0, 10, 2)));
-        // The second is where the address leads while there is no release.
-        for other in ["/tag/v1.0.0-beta", "", "/tag/nightly"] {
-            assert_eq!(version_in(&page(other)), None);
-        }
-    }
 
     #[test]
     fn only_the_newer_version_that_was_asked_for_is_an_update() {

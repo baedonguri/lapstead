@@ -89,9 +89,11 @@ function GeneralSettings({ screen, login, onWelcome }: GeneralSettingsProps) {
           <Toggle label={t.login} on={login.on} onChange={(on) => void login.change(on)} />
         )}
       </Setting>
-      <Setting label={t.access} hint={state.hasAccess ? t.accessOn : t.accessOff}>
-        <Button onClick={() => void desk.openAccessSettings()}>{t.openSettings}</Button>
-      </Setting>
+      {desk.system === "macos" && (
+        <Setting label={t.access} hint={state.hasAccess ? t.accessOn : t.accessOff}>
+          <Button onClick={() => void desk.openAccessSettings()}>{t.openSettings}</Button>
+        </Setting>
+      )}
       <Setting label={t.welcome.again} hint={t.welcome.againHint}>
         <Button onClick={onWelcome}>{t.welcome.show}</Button>
       </Setting>
@@ -101,7 +103,8 @@ function GeneralSettings({ screen, login, onWelcome }: GeneralSettingsProps) {
 
 /** When windows go back to their places. */
 function RestoringSettings({ screen }: { screen: Basics }) {
-  const { t, settings } = screen;
+  const { t, desk, settings } = screen;
+  const canAnimate = desk.system === "macos"; // Nothing draws the scene on Windows yet.
   return (
     <>
       <Setting long label={t.arrivals} hint={t.arrivalsHint[settings.arrivals]}>
@@ -116,7 +119,7 @@ function RestoringSettings({ screen }: { screen: Basics }) {
           ]}
         />
       </Setting>
-      {settings.arrivals === "on" && (
+      {settings.arrivals === "on" && canAnimate && (
         <Setting label={t.animate} hint={t.animateHint}>
           <Toggle label={t.animate} on={settings.animate} onChange={settings.setAnimate} />
         </Setting>

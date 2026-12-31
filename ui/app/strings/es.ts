@@ -3,6 +3,7 @@ import type { Strings } from "./en";
 const s = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export const es: Strings = {
+  systemName: "macOS",
   settings: "Ajustes",
   settingsGroups: { general: "General", restoring: "Restauración" },
   close: "Cerrar",
@@ -197,7 +198,7 @@ export const es: Strings = {
   restore: "Restaurar",
   restoreCount: (n) => `Restaurar ${s(n, "ventana")}`,
   nothingToRestore: "Nada que restaurar",
-  layoutText(p, missing, arrival) {
+  layoutText(p, missing, arrival, system) {
     if (!p.monitors.length)
       return "Estas pantallas están conectadas ahora. Añádelas para guardar dónde van tus ventanas.";
     if (!p.pins.length && p.isDefault && !p.connected)
@@ -207,7 +208,7 @@ export const es: Strings = {
       return `Estas posiciones vienen de ${p.borrowedFrom}, que tiene pantallas similares. Lo que cambies aquí se guarda por separado.`;
     if (p.connected)
       return p.displaysMoved
-        ? "Las pantallas están colocadas de otra forma en macOS. Al restaurar también cambiará eso."
+        ? `Las pantallas están colocadas de otra forma en ${system}. Al restaurar también cambiará eso.`
         : "";
     const when = missing.length ? `Conecta ${missing.join(", ")}` : "Desconecta las otras pantallas";
     return {
@@ -297,8 +298,8 @@ export const es: Strings = {
   windowsRefused: (n) => (n ? `No se ha podido mover ${s(n, "ventana")}.` : ""),
 
   picture: {
-    share: "Compartir imagen",
-    title: "Una imagen de tu escritorio",
+    title: "Imagen para compartir",
+    create: "Crear imagen para compartir…",
     mood: "Ambiente",
     sunset: "Atardecer",
     day: "Día",
@@ -314,10 +315,10 @@ export const es: Strings = {
   },
   place: "Colocar ventanas",
   arrange: "Ordenar pantallas",
-  arrangeText: (connected) =>
+  arrangeText: (connected, system) =>
     connected
-      ? "Arrástralas para que estén como en tu mesa. macOS las sigue al momento."
-      : "Arrástralas para que estén como en tu mesa. macOS las seguirá al restaurar.",
+      ? `Arrástralas para que estén como en tu mesa. ${system} las sigue al momento.`
+      : `Arrástralas para que estén como en tu mesa. ${system} las seguirá al restaurar.`,
   displays: "Pantallas",
   mainDisplay: "Pantalla principal",
 

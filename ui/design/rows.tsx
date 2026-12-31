@@ -1,6 +1,7 @@
 import {
   ArrowDownIcon,
   ArrowUpIcon,
+  ImageIcon,
   MonitorIcon,
   PencilSimpleIcon,
   SlidersHorizontalIcon,
@@ -94,6 +95,20 @@ const MuteButton = ({ muted, muteText, muteDisabled, onMute }: Mute) => (
   </IconButton>
 );
 
+type Picture = {
+  pictureText: string;
+  /** Missing while there is nothing to show in it. */
+  onPicture?: () => void;
+};
+
+/** Only in the menu of a row: nobody needs it for the daily work. */
+const PictureItem = ({ pictureText, onPicture }: Picture) => (
+  <ContextMenu.Item disabled={!onPicture} onSelect={onPicture}>
+    <ImageIcon size={16} />
+    {pictureText}
+  </ContextMenu.Item>
+);
+
 type LayoutText = {
   name: string;
   detail: string;
@@ -103,6 +118,7 @@ type LayoutText = {
 };
 
 type FixedRowProps = Mute &
+  Picture &
   LayoutText & {
     icon: string | null;
     selected: boolean;
@@ -121,19 +137,29 @@ export const FixedRow = ({
   selected,
   unsaved,
   onSelect,
+  pictureText,
+  onPicture,
   ...mute
 }: FixedRowProps) => (
-  <div className={row(selected, "layout", !!connectedText && "in-use", !!unsaved && "unsaved")}>
-    <button type="button" className="row-main" aria-current={selected} onClick={onSelect}>
-      <LayoutMark icon={icon} />
-      <LayoutLines {...{ name, detail, connectedText, apps }} />
-    </button>
-    <MuteButton {...mute} />
-    {selected && <i className="slide" />}
-  </div>
+  <ContextMenu.Root>
+    <ContextMenu.Trigger>
+      <div className={row(selected, "layout", !!connectedText && "in-use", !!unsaved && "unsaved")}>
+        <button type="button" className="row-main" aria-current={selected} onClick={onSelect}>
+          <LayoutMark icon={icon} />
+          <LayoutLines {...{ name, detail, connectedText, apps }} />
+        </button>
+        <MuteButton {...mute} />
+        {selected && <i className="slide" />}
+      </div>
+    </ContextMenu.Trigger>
+    <ContextMenu.Content size="1" variant="soft">
+      <PictureItem {...{ pictureText, onPicture }} />
+    </ContextMenu.Content>
+  </ContextMenu.Root>
 );
 
 type LayoutRowProps = Mute &
+  Picture &
   LayoutText & {
     renameText: string;
     nameLabel: string;
@@ -179,6 +205,8 @@ export function LayoutRow({
   onSelect,
   onRename,
   onDelete,
+  pictureText,
+  onPicture,
   ...mute
 }: LayoutRowProps) {
   const [renaming, setRenaming] = useState(false);
@@ -251,6 +279,8 @@ export function LayoutRow({
           <ArrowDownIcon size={16} />
           {downText}
         </ContextMenu.Item>
+        <ContextMenu.Separator />
+        <PictureItem {...{ pictureText, onPicture }} />
         <ContextMenu.Separator />
         <ContextMenu.Item color="red" onSelect={onDelete}>
           <TrashIcon size={16} />

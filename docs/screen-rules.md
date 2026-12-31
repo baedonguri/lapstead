@@ -3,7 +3,7 @@
 Someone who opens the app for the first time should be able to use it without learning words or places first.
 
 1. **One next step, one place.** What comes next is the only solid button, at the end of the header: add displays, save windows, restore. Everything else is quieter. The two things a workspace is made of, windows and displays, are two tabs next to its name.
-2. **Nothing floats and nothing is docked.** No toasts, no title bar, no bars at the bottom, no hint boxes. Panels and header start at the top edge, next to the window buttons of macOS. The header is a name, two tabs and a button, with quieter ones before it, never a sentence. Below it there is only the map, which never jumps.
+2. **Nothing floats and nothing is docked.** No toasts, no title bar, no bars at the bottom, no hint boxes. Panels and header start at the top edge, next to the window buttons of macOS. Only Windows draws a title bar of its own above them. The header is a name, two tabs and a button, with quieter ones before it, never a sentence. Below it there is only the map, which never jumps.
 3. **What you see needs no message.** Results that the screen shows get none. Others take the line right under the map for a few seconds. That line otherwise tells how to use the map or what the screen can't show, and is empty most of the time. Undo always waits next to the window buttons.
 4. **Changes are saved as you make them.** No Save and Cancel for something done on the map. The dialog for a workspace's name is the only form. Only deleting a workspace asks first.
 5. **One list, one switch.** Saved windows are on top, display by display, each with where it goes in words. The others are below them. The switch moves a window from one group to the other in plain sight, and nothing else changes places.
@@ -16,7 +16,7 @@ Someone who opens the app for the first time should be able to use it without le
 
 The settings are grouped by what they are about: the app itself, restoring, positioning windows, and updates (`ui/app/SettingsDialog.tsx`). The groups stand on the side of the dialog and one group shows next to them, without another level below. A new setting goes into the group where someone would look for it. The dialog keeps its size, so nothing jumps between groups.
 
-The picture of the desk, the one thing the app makes for other people, opens in a dialog of its own (`ui/app/PictureDialog.tsx`). It shows the picture as it will be shared, with every choice below it, and drops the windows into place once. Its colors are part of the picture and stand in `ui/design/moods.ts`.
+The picture of the desk, the one thing the app makes for other people, is no part of the daily work. So it stands only in the menu of a workspace, a right-click away, and never in the header. It opens in a dialog of its own (`ui/app/PictureDialog.tsx`). On screen it is called an image to share, because pictures are what wallpapers are chosen from. It shows the picture as it will be shared, with every choice below it, and drops the windows into place once. Its colors are part of the picture and stand in `ui/design/moods.ts`.
 
 The first start is the one exception to the first rule: a dialog that goes from the language over how the app works and access to saving the open windows and what happens on the next connection, one thing at a time (`ui/app/WelcomeSteps.tsx`). Its pictures are drawn with the parts of the real screen, so they are never out of date and need no translation. macOS is asked for access only from there or from the banner. The settings can show it again.
 

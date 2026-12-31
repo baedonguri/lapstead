@@ -70,3 +70,12 @@ test("the group stays while the settings close, and they start with the first on
   await open();
   expect(document.querySelector(".settings-groups h2")!.textContent).toBe("General");
 });
+
+test("Windows has no scene to turn off", async () => {
+  render(<App desk={fakeDesk(new URLSearchParams("windows"))} />);
+  await act(async () => {});
+  await act(async () => void fireEvent.click(screen.getByRole("button", { name: /^Settings/ })));
+  await pick("Restore windows");
+  expect(screen.getByRole("radio", { name: "Ask" })).toBeTruthy();
+  expect(screen.queryByRole("switch", { name: "Animate windows" })).toBeNull();
+});
