@@ -15,7 +15,13 @@ export type Received = {
 /** While a file is held over the window, the browser says so many times a second. After this it is gone, in milliseconds. */
 const GONE = 250;
 
-/** Desks of other people that come as an image: dropped on the window, pasted, or chosen. */
+/** Finds the link in a message around it. Whether it is one is for the core to say. */
+const LINK = /https:\/\/[^\s#]+#desk=[\w-]+/;
+
+/**
+ * Desks of other people. They come as an image that is dropped on the window, pasted or chosen, and as a link that is
+ * pasted or opens the app.
+ */
 export function useReceived({ desk, run, fail }: Basics, inDialog: boolean) {
   const [received, setReceived] = useState<Received | null>(null);
   const [isOver, setIsOver] = useState(false);
@@ -49,9 +55,15 @@ export function useReceived({ desk, run, fail }: Basics, inDialog: boolean) {
     if (file && !inDialog) void readImage(file);
   });
   const onPaste = useEffectEvent((e: ClipboardEvent) => {
+    if (inDialog) return;
     const file = e.clipboardData?.files[0];
-    if (file && !inDialog) void readImage(file);
+    if (file) return void readImage(file);
+    if (e.target instanceof HTMLInputElement) return;
+    const link = LINK.exec(e.clipboardData?.getData("text") ?? "")?.[0];
+    if (link) void readLink(link);
   });
+  const onLink = useEffectEvent((link: string) => void readLink(link));
+  useEffect(() => desk.onLink((link) => onLink(link)), [desk]);
   useEffect(() => {
     let timer = 0;
     const over = (e: DragEvent) => {

@@ -28,6 +28,7 @@ A decision is never rewritten. When one no longer holds, a new record says so an
 | 21  | [A fit is asked for](0021-a-fit-is-asked-for.md)                                   |
 | 22  | [Unfolded windows are the real ones](0022-unfolded-windows-are-real.md)            |
 | 24  | [A desk travels in its link](0024-a-desk-travels-in-its-link.md)                   |
+| 25  | [A link only shows a desk](0025-a-link-only-shows-a-desk.md)                       |
 | 26  | [The small displays are a panel](0026-the-small-displays-are-a-panel.md)           |
 
 To add one, copy the three headings of any record and take the next number.

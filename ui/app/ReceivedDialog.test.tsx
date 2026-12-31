@@ -35,15 +35,18 @@ afterEach(() => {
 
 const image = new File(["png"], "desk.png", { type: "image/png" });
 const files = { types: ["Files"], files: [image] };
+/** What the bridge does when somebody opens a link. */
+let openLink: (link: string) => void;
 const start = async () => {
   const desk = fakeDesk(new URLSearchParams());
+  desk.onLink = (listener) => ((openLink = listener), () => {});
   render(<App desk={desk} />);
   await act(async () => {});
   return { desk, ask: vi.spyOn(desk, "ask") };
 };
 const drop = () => act(async () => void fireEvent.drop(window, { dataTransfer: files }));
 const click = (name: string) => act(async () => void fireEvent.click(screen.getByRole("button", { name })));
-const dialog = () => screen.queryByRole("dialog", { name: "Workspace from an image" });
+const dialog = () => screen.queryByRole("dialog", { name: "Shared workspace" });
 const asked = (ask: { mock: { calls: { type: string }[][] } }) => ask.mock.calls.map(([request]) => request!.type);
 
 test("an image that is dropped shows its desk, and only the button adds it", async () => {
@@ -126,4 +129,47 @@ test("a desk that is read while another dialog opens waits until that one closes
   expect(dialog()).toBeNull();
   await click("Close");
   expect(dialog()).not.toBeNull();
+});
+
+const pasteText = (text: string, on: Element | Window = window) =>
+  act(async () => void fireEvent.paste(on, { clipboardData: { files: [], getData: () => text } }));
+
+test("a link can be pasted, with the message around it", async () => {
+  const { ask } = await start();
+  await pasteText(`Look at my desk: ${LINK}\nNice, isn't it?`);
+  expect(ask).toHaveBeenCalledExactlyOnceWith({ type: "readDesk", link: LINK });
+  expect(dialog()).not.toBeNull();
+});
+
+test("other text that is pasted does nothing, and a link in a text field stays there", async () => {
+  const { ask } = await start();
+  await pasteText("https://example.com/#section");
+  const field = document.body.appendChild(document.createElement("input"));
+  await pasteText(LINK, field);
+  field.remove();
+  expect(asked(ask)).toEqual([]);
+});
+
+test("a link that opens the app shows its desk and adds nothing", async () => {
+  const { ask } = await start();
+  await act(async () => openLink(LINK));
+  expect(dialog()).not.toBeNull();
+  expect(asked(ask)).toEqual(["readDesk"]);
+});
+
+test("a link that comes while another dialog is open waits until that one closes", async () => {
+  await start();
+  await click("Settings");
+  await act(async () => openLink(LINK));
+  expect(dialog()).toBeNull();
+  await click("Close");
+  expect(dialog()).not.toBeNull();
+});
+
+test("a second link takes the place of the first, with all of its apps", async () => {
+  await start();
+  await act(async () => openLink(LINK));
+  await click("Figma");
+  await act(async () => openLink(`${LINK}AA`));
+  expect(screen.getByRole("button", { name: "Figma" }).getAttribute("aria-pressed")).toBe("true");
 });

@@ -76,6 +76,10 @@ impl Platform for MacPlatform {
         share::copy(png)
     }
 
+    fn copy_text(&self, text: &str) -> Result<(), Error> {
+        share::copy_text(text)
+    }
+
     fn save_picture(&self, png: &[u8]) -> Result<(), Error> {
         share::save(png)
     }

@@ -80,6 +80,8 @@ pub trait Platform: Send + Sync + 'static {
 
     /// Puts a PNG on the clipboard.
     fn copy_picture(&self, png: &[u8]) -> Result<(), Error>;
+    /// Puts a text on the clipboard.
+    fn copy_text(&self, text: &str) -> Result<(), Error>;
     /// Lets the person choose where to save a PNG. Choosing nothing is no failure. Waits for them, so never call it on
     /// a thread others wait for.
     fn save_picture(&self, png: &[u8]) -> Result<(), Error>;

@@ -92,7 +92,7 @@ function Main(props: MainProps) {
       {pictured && (
         <PictureDialog screen={screen} layout={pictured} icons={largeIcons} onClose={() => setPictured(null)} />
       )}
-      {received && <ReceivedDialog screen={screen} received={received} onClose={closeReceived} />}
+      {received && <ReceivedDialog key={received.link} screen={screen} received={received} onClose={closeReceived} />}
       {!state.hasAccess && !welcome.step && (
         <Banner text={t.needAccess}>
           <Button onClick={() => void desk.openAccessSettings()}>{t.openSettings}</Button>
