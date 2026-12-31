@@ -4,6 +4,7 @@
 mod above;
 mod apps;
 mod ax;
+mod clicks;
 mod icons;
 mod login;
 mod notify;
