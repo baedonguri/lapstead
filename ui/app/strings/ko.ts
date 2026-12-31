@@ -26,6 +26,8 @@ export const ko: Strings = {
   animateHint: "디스플레이를 연결하면 앱 아이콘이 창이 놓일 자리로 날아갑니다.",
   placing: "앱을 열 때 창 이동",
   placingHint: "나중에 여는 앱의 창도 저장된 위치로 이동합니다.",
+  magnet: "드래그한 창을 저장된 위치에 맞추기",
+  magnetHint: "창을 드래그하면 저장된 위치가 빛납니다. 가까이에서 놓으면 그 자리에 꼭 맞게 들어갑니다.",
   shortcuts: {
     restore: {
       label: "창 복원 단축키",

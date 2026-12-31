@@ -1,20 +1,17 @@
 //! Draws the scene of the core over everything on screen. Each display gets a clear window that lets every click
 //! through, and Core Animation moves the icons, so other apps can't make it stutter.
 
+use crate::overlay::{clear_window, keyframes, number};
 use crate::{icons, screens};
 use block2::StackBlock;
 use dispatch2::{run_on_main, DispatchQueue, DispatchTime};
 use lapstead_core::{Flight, Scene};
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
-use objc2::MainThreadOnly;
-use objc2_app_kit::{
-    NSApplication, NSBackingStoreType, NSColor, NSScreen, NSStatusWindowLevel, NSWindow, NSWindowCollectionBehavior,
-    NSWindowStyleMask, NSWorkspace,
-};
+use objc2_app_kit::{NSApplication, NSColor, NSScreen, NSStatusWindowLevel, NSWindow, NSWorkspace};
 use objc2_core_graphics::CGImage;
-use objc2_foundation::{ns_string, MainThreadMarker, NSArray, NSNumber, NSPoint, NSRect, NSSize, NSString, NSValue};
-use objc2_quartz_core::{kCAFillModeBoth, CACurrentMediaTime, CAKeyframeAnimation, CALayer, CAMediaTiming};
+use objc2_foundation::{ns_string, MainThreadMarker, NSPoint, NSRect, NSSize, NSValue};
+use objc2_quartz_core::{CACurrentMediaTime, CALayer};
 use std::cell::RefCell;
 use std::time::Duration;
 
@@ -78,37 +75,6 @@ fn close(windows: &[Retained<NSWindow>]) {
     }
 }
 
-fn clear_window(mtm: MainThreadMarker, frame: NSRect) -> Retained<NSWindow> {
-    // SAFETY: the window is never released by closing it, see below, so `Retained` stays its owner.
-    let window = unsafe {
-        let window = NSWindow::initWithContentRect_styleMask_backing_defer(
-            NSWindow::alloc(mtm),
-            frame,
-            NSWindowStyleMask::Borderless,
-            NSBackingStoreType::Buffered,
-            false,
-        );
-        window.setReleasedWhenClosed(false);
-        window
-    };
-    window.setOpaque(false);
-    window.setBackgroundColor(Some(&NSColor::clearColor()));
-    window.setHasShadow(false);
-    window.setIgnoresMouseEvents(true);
-    // Above the Dock and the menu bar.
-    window.setLevel(NSStatusWindowLevel);
-    window.setCollectionBehavior(
-        NSWindowCollectionBehavior::CanJoinAllSpaces
-            | NSWindowCollectionBehavior::Stationary
-            | NSWindowCollectionBehavior::IgnoresCycle
-            | NSWindowCollectionBehavior::FullScreenAuxiliary,
-    );
-    if let Some(view) = window.contentView() {
-        view.setWantsLayer(true);
-    }
-    window
-}
-
 /// The color of an empty window, light or dark like the app.
 fn sheet_color(mtm: MainThreadMarker) -> Retained<NSColor> {
     let color = RefCell::new(NSColor::windowBackgroundColor());
@@ -168,6 +134,7 @@ impl Show {
     /// Animation.
     fn put_on(&self, mtm: MainThreadMarker, screen: &NSScreen, begin: f64) -> Option<Retained<NSWindow>> {
         let window = clear_window(mtm, screen.frame());
+        window.setLevel(NSStatusWindowLevel); // Above the Dock and the menu bar.
         let board = CALayer::new();
         let area = screens::frame_of(mtm, screen);
         board.setPosition(NSPoint::new(-area.x, area.y + area.h));
@@ -215,34 +182,12 @@ fn moments(scene: &Scene) -> impl Iterator<Item = f64> {
     (0..=steps as u32).map(move |i| end * f64::from(i) / steps)
 }
 
-/// Goes through the values at an even pace and stays at the last one. `begin` 0 is now.
-fn keyframes(
-    key: &NSString,
-    values: &[Retained<AnyObject>],
-    seconds: f64,
-    begin: f64,
-) -> Retained<CAKeyframeAnimation> {
-    let animation = CAKeyframeAnimation::animationWithKeyPath(Some(key));
-    // SAFETY: every caller gives values of the type that the property has.
-    unsafe { animation.setValues(Some(&NSArray::from_retained_slice(values))) };
-    animation.setDuration(seconds);
-    animation.setBeginTime(begin);
-    animation.setRemovedOnCompletion(false);
-    // SAFETY: a constant of the framework.
-    animation.setFillMode(unsafe { kCAFillModeBoth });
-    animation
-}
-
 fn upwards((x, y): (f64, f64)) -> NSPoint {
     NSPoint::new(x, -y)
 }
 
 fn sized((w, h): (f64, f64)) -> NSRect {
     NSRect::new(NSPoint::ZERO, NSSize::new(w, h))
-}
-
-fn number(n: f64) -> Retained<AnyObject> {
-    NSNumber::new_f64(n).into()
 }
 
 fn value<T: objc2::Encode + Copy + 'static>(of: T) -> Retained<AnyObject> {

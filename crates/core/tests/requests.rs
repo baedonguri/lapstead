@@ -78,6 +78,7 @@ fn settings_are_kept_and_an_older_choice_is_adopted_only_once() {
             auto: AutoRestore::Ask,
             animate: true,
             place: false,
+            magnet: true,
             shortcuts: Shortcuts::new(),
             updates: false
         })

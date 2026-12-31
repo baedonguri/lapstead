@@ -387,6 +387,7 @@ test("choices an older version kept in the screen are handed to the app once, be
     auto: "ask",
     animate: true,
     place: false,
+    magnet: true,
     shortcuts: {},
     updates: false,
   });

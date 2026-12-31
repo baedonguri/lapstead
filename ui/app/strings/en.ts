@@ -71,6 +71,9 @@ export const en = {
   animateHint: "When you connect displays, app icons fly to where their windows go.",
   placing: "Move windows when an app opens",
   placingHint: "Windows of an app you open later go to their saved positions.",
+  magnet: "Snap dragged windows into place",
+  magnetHint:
+    "When you drag a window, its saved position lights up. Drop the window close to it and it goes right there.",
   /** By what they do. */
   shortcuts: {
     restore: {

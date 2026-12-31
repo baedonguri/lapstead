@@ -124,6 +124,9 @@ function RestoringSettings({ screen }: { screen: Basics }) {
       <Setting label={t.placing} hint={t.placingHint}>
         <Toggle label={t.placing} on={settings.placing} onChange={settings.setPlacing} />
       </Setting>
+      <Setting label={t.magnet} hint={t.magnetHint}>
+        <Toggle label={t.magnet} on={settings.magnet} onChange={settings.setMagnet} />
+      </Setting>
       <ShortcutSetting screen={screen} action="restore" />
       <ShortcutSetting screen={screen} action="unfold" />
       <ShortcutSetting screen={screen} action="peek" />

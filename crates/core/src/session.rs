@@ -1,5 +1,6 @@
 //! What the app noticed since it started. None of it is saved.
 
+use crate::drag::Drag;
 use crate::fitting::Fitted;
 use crate::late::Late;
 use crate::sleep::Slept;
@@ -34,6 +35,8 @@ pub(crate) struct Session {
     pub slept: Option<Slept>,
     /// Windows the last restore could not reach.
     pub late: Option<Late>,
+    /// The window the mouse is moving.
+    pub drag: Option<Drag>,
     /// The lock screen is in front of everything.
     pub is_locked: bool,
     /// The window that is being dragged by [`App::move_open`](crate::App::move_open), and the undo step of the drag.

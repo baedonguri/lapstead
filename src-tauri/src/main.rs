@@ -78,6 +78,8 @@ fn main() {
                     }
                     Signal::ShortcutReleased(Action::Peek) => peek::hide(&handle),
                     Signal::ShortcutReleased(_) => {}
+                    Signal::Dragged(hold) => worker.dragged(hold),
+                    Signal::Dropped(hold) => worker.dropped(hold),
                 }
             });
             // At login it only waits for displays, so its window would be in the way.
