@@ -33,6 +33,10 @@ export const es: Strings = {
       label: "Atajo para restaurar las ventanas",
       hint: "Funciona en cualquier app. Restaura el espacio de trabajo de las pantallas conectadas.",
     },
+    unfold: {
+      label: "Atajo para ver una pantalla en el portátil",
+      hint: "Con solo el portátil, muestra las ventanas como en tu pantalla externa. Pulsa otra vez para la siguiente; al final todo vuelve a estar como antes.",
+    },
   },
   shortcutHow: "Mantén pulsadas dos o más de las teclas ⌃ ⌥ ⇧ ⌘ y pulsa una letra o un número. Esc cancela.",
   shortcutSet: "Definir atajo",

@@ -80,6 +80,12 @@ impl<D: Desktop> Desktop for Timed<D> {
     fn move_window(&mut self, id: WindowId, to: Rect) -> Result<Rect, Error> {
         timed("move", || self.0.move_window(id, to))
     }
+    fn front_window(&mut self) -> Option<WindowId> {
+        timed("front", || self.0.front_window())
+    }
+    fn bring_forward(&mut self, windows: &[WindowId]) {
+        timed("bring forward", || self.0.bring_forward(windows));
+    }
     fn play_scene(&mut self, scene: &Scene) {
         timed("scene", || self.0.play_scene(scene));
     }

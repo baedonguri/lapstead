@@ -151,6 +151,16 @@ impl<D: Desktop> Sight<D> {
         }
     }
 
+    /// See [`Desktop::front_window`].
+    pub fn front_window(&mut self) -> Option<WindowId> {
+        self.desktop.front_window()
+    }
+
+    /// See [`Desktop::bring_forward`].
+    pub fn bring_forward(&mut self, windows: &[WindowId]) {
+        self.desktop.bring_forward(windows);
+    }
+
     /// See [`Desktop::play_scene`].
     pub fn play_scene(&mut self, scene: &Scene) {
         self.desktop.play_scene(scene);
@@ -269,7 +279,7 @@ impl<D: Desktop> Sight<D> {
 
     /// The window that counts as pinned for each pin of a layout, connected or not, by its index in
     /// [`Sight::windows`].
-    fn pinned(&self, l: &Layout) -> Vec<Option<usize>> {
+    pub fn pinned(&self, l: &Layout) -> Vec<Option<usize>> {
         let connected = self.is_connected(l);
         let counts = |m: &Match| connected || matches!(m, Match::On(_));
         self.match_anywhere(l).into_iter().map(|m| Some(m).filter(counts)?.window()).collect()

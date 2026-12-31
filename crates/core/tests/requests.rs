@@ -146,6 +146,27 @@ fn a_shortcut_that_does_not_work_is_not_saved() {
 }
 
 #[test]
+fn two_actions_never_have_the_same_keys() {
+    let (w, mut app, _) = office();
+    choose(&mut app, restore_with(keys("R"))).unwrap();
+    let both = |unfold: Shortcut| Shortcuts::from([(Action::Restore, keys("R")), (Action::Unfold, unfold)]);
+    // Another label for the same key is what a change of the keyboard layout looks like.
+    for same in [keys("R"), Shortcut { label: "K".into(), ..keys("R") }] {
+        assert_eq!(choose(&mut app, both(same)), Err(Error::ShortcutRefused));
+        assert_eq!(w.borrow().shortcuts, restore_with(keys("R")), "the one before still works");
+        assert_eq!(app.state().settings.shortcuts, restore_with(keys("R")));
+    }
+    choose(&mut app, both(keys("U"))).unwrap();
+    assert_eq!(w.borrow().shortcuts, both(keys("U")));
+
+    // Only a settings file edited by hand can have both.
+    w.borrow_mut().settings = Some(Settings { shortcuts: both(keys("R")), ..Settings::default() });
+    let mut again = App::new(Fake(w.clone()), Fake(w.clone()));
+    assert!(w.borrow().shortcuts.is_empty());
+    assert_eq!(again.state().refused_shortcuts, [Action::Restore, Action::Unfold].into());
+}
+
+#[test]
 fn the_state_says_when_another_app_took_a_shortcut_before_the_start() {
     let (w, mut app, _) = office();
     choose(&mut app, restore_with(keys("R"))).unwrap();

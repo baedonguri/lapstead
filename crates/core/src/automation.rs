@@ -273,6 +273,12 @@ impl Automation {
                 });
                 true
             }
+            Event::ShortcutPressed(Action::Unfold) => {
+                self.person_is_here(app);
+                app.forget_sleep();
+                app.unfold();
+                true
+            }
             Event::VersionFound(version) => {
                 self.version_at = Some(now + LOOK_FOR_VERSION_EVERY);
                 let is_news = app.found_version(version);

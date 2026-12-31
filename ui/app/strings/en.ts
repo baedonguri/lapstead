@@ -73,6 +73,10 @@ export const en = {
       label: "Shortcut to restore windows",
       hint: "Works in any app. Restores the workspace for the connected displays.",
     },
+    unfold: {
+      label: "Shortcut to see a display on the laptop",
+      hint: "With only the laptop, shows the windows as they stand on your external display. Press again for the next display, and at the end everything is as before.",
+    },
   },
   shortcutHow: "Hold two or more of ⌃ ⌥ ⇧ ⌘ and press a letter or number. Esc cancels.",
   shortcutSet: "Set shortcut",

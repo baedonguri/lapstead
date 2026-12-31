@@ -25,6 +25,7 @@ macOS scatters your windows when you connect or disconnect a display. Lapstead k
 - **Display arrangement:** saved and restored together with the windows
 - **Sound and wallpaper:** a workspace can have its own sound output and wallpapers, or be muted, and leaves all that alone until you choose
 - **Keyboard shortcut:** restores the windows from any app, once you set one
+- **Your displays on the laptop:** on the road, another shortcut shows the windows of each external display on the laptop, one display after the other
 - **Image to share:** right-click a workspace for an image of its displays with nothing but app icons on them, to copy or save
 - **Undo:** for windows, displays and saved positions
 - **Updates:** installed from the settings with one click

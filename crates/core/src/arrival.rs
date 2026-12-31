@@ -71,6 +71,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             self.session.asked.retain(|displays| !same_setup(displays, &fitted.to));
             self.update_drafts();
         }
+        self.session.unfolded = None;
         self.sight.read_wallpapers(); // The system may have changed them while the displays came up.
         if !self.sight.has_access() || auto == AutoRestore::Off {
             return Arrival::Nothing;

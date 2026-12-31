@@ -30,6 +30,7 @@ mod shortcut;
 mod sight;
 mod sleep;
 mod surroundings;
+mod unfolding;
 mod unknown;
 mod version;
 mod view;
@@ -88,6 +89,10 @@ pub trait Desktop {
     fn scan(&mut self) -> Scan;
     /// Moves and resizes a window, then returns the frame it really ended up with.
     fn move_window(&mut self, id: WindowId, to: Rect) -> Result<Rect, Error>;
+    /// The window the person works in. `None` when that is this app, or the system doesn't say.
+    fn front_window(&mut self) -> Option<WindowId>;
+    /// Puts these windows in front of all others, the last one frontmost. The person works in that one then.
+    fn bring_forward(&mut self, windows: &[WindowId]);
     /// Shows the scene over everything else, and returns once it covers the places of the windows, or at once for a
     /// person who asked the system for less motion. The mouse and the keyboard work as always meanwhile.
     fn play_scene(&mut self, scene: &Scene);

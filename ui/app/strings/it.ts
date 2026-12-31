@@ -34,6 +34,10 @@ export const it: Strings = {
       label: "Abbreviazione per ripristinare le finestre",
       hint: "Funziona in qualsiasi app. Ripristina l’area di lavoro dei monitor collegati.",
     },
+    unfold: {
+      label: "Abbreviazione per vedere un monitor sul portatile",
+      hint: "Con il solo portatile, mostra le finestre come sul tuo monitor esterno. Premi di nuovo per il monitor successivo; alla fine torna tutto come prima.",
+    },
   },
   shortcutHow: "Tieni premuti almeno due tasti tra ⌃ ⌥ ⇧ ⌘ e premi una lettera o un numero. Esc annulla.",
   shortcutSet: "Imposta abbreviazione",
