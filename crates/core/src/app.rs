@@ -20,7 +20,7 @@ pub struct App<D, S> {
     pub(crate) library: Library<S>,
     /// See [`App::update_drafts`].
     pub(crate) drafts: Vec<Layout>,
-    /// The name of the saved layout whose positions one of the drafts has.
+    /// The name of the saved layout whose positions one of the drafts has, by itself or because the person had it fitted.
     pub(crate) borrowed_from: Option<String>,
     pub(crate) history: History,
     pub(crate) session: Session,
@@ -278,6 +278,9 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
                 self.history.put_back(step);
                 return Err(e);
             }
+        }
+        if self.session.fitted.as_ref().is_some_and(|fitted| fitted.change == Some(step.id)) {
+            self.session.fitted = None;
         }
         let before = self.last_change();
         match &mut self.session.late {

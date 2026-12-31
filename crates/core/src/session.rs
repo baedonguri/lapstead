@@ -1,5 +1,6 @@
 //! What the app noticed since it started. None of it is saved.
 
+use crate::fitting::Fitted;
 use crate::late::Late;
 use crate::sleep::Slept;
 use crate::surroundings::Awaited;
@@ -19,6 +20,8 @@ pub(crate) struct Session {
     pub awaited_sound: Option<Awaited>,
     /// Bundle IDs of apps this app started itself.
     pub requested: HashSet<String>,
+    /// The layout the person had fitted to the displays that are settled now.
+    pub fitted: Option<Fitted>,
     /// Displays without a layout that the person was already asked about.
     pub asked: Vec<Vec<Monitor>>,
     /// Where the windows were at the last look, see `App::windows_moved`.

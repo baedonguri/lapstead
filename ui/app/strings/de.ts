@@ -48,6 +48,9 @@ export const de: Strings = {
     askText: "Seine Displays sind verbunden.",
     askManyTitle: "Welchen Arbeitsbereich wiederherstellen?",
     askManyText: "Zu den verbundenen Displays passen mehrere Arbeitsbereiche.",
+    fitTitle: "Fenster wie in „{name}“ anordnen?",
+    fitText: "Für diese Displays gibt es noch keinen Arbeitsbereich. Die Fenstergrößen werden angepasst.",
+    fit: "Anordnen",
     doneTitle: "Arbeitsbereich „{name}“ wiederhergestellt",
     moved: "Bewegte Fenster: {n}.",
     sound: "Ton kommt jetzt aus: {name}.",
@@ -188,6 +191,7 @@ export const de: Strings = {
   displaysChanged: (n) =>
     n ? `${s(n, "gesicherte Position", "gesicherte Positionen")} auf ein anderes Display verschoben.` : "",
   pinOpen: (n) => `${n} Fenster sichern`,
+  fit: (name) => `Wie „${name}“ anordnen`,
   startTitle: "Erstelle deinen ersten Arbeitsbereich",
   startText: "Ein Arbeitsbereich merkt sich deine Displays und wo deine Fenster darauf liegen.",
 
@@ -201,7 +205,7 @@ export const de: Strings = {
       return "So liegen die Fenster, wenn nur der Laptop da ist. Ziehe sie an ihren Platz oder sichere alle, wie sie sind.";
     if (!p.pins.length) return "Schalte die Fenster ein, deren Position du sichern möchtest, oder sichere alle.";
     if (p.borrowedFrom)
-      return `Diese Positionen stammen aus „${p.borrowedFrom}“ mit ähnlichen Displays. Änderungen hier werden getrennt gesichert.`;
+      return `Diese Positionen stammen aus „${p.borrowedFrom}“ und sind an diese Displays angepasst. Änderungen hier werden getrennt gesichert.`;
     if (p.connected)
       return p.displaysMoved
         ? "Die Displays sind in macOS anders angeordnet. Beim Wiederherstellen ändert sich auch das."

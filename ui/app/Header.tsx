@@ -63,6 +63,15 @@ function Next({ screen, layout: l }: Props) {
           {t.changeDisplays}
         </Button>
       )}
+      {l.fitting && (
+        <Button
+          large
+          disabled={busy || blocked}
+          onClick={() => void run(desk.ask({ type: "fit", layout: l.fitting!.layout }), { say: t.restored })}
+        >
+          {t.fit(l.fitting.name)}
+        </Button>
+      )}
       {!pinned.length && loose.length > 0 ? (
         <Button primary disabled={busy || blocked} onClick={() => pin(loose)}>
           {t.pinOpen(loose.length)}

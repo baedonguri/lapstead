@@ -88,6 +88,9 @@ export const en = {
     askText: "Its displays are connected.",
     askManyTitle: "Which workspace should be restored?",
     askManyText: "Several workspaces match the connected displays.",
+    fitTitle: "Arrange windows like in {name}?",
+    fitText: "These displays don't have a workspace yet. Window sizes adapt to them.",
+    fit: "Arrange",
     doneTitle: "Workspace {name} restored",
     moved: "Windows moved: {n}.",
     sound: "Sound now comes out of {name}.",
@@ -229,6 +232,8 @@ export const en = {
   otherDisplays: "Other displays…",
   displaysChanged: (n: number) => (n ? `${s(n, "saved position")} moved to another display.` : ""),
   pinOpen: (n: number) => `Save ${s(n, "window")}`,
+  /** Moves windows as another workspace has them, whose name this is. */
+  fit: (name: string) => `Arrange like ${name}`,
   startTitle: "Create your first workspace",
   startText: "A workspace saves your displays and where your windows go on them.",
 
@@ -242,7 +247,7 @@ export const en = {
       return "Where windows go when only the laptop is left. Drag them, or save all of them as they are.";
     if (!p.pins.length) return "Turn on the windows whose position you want to save, or save all of them.";
     if (p.borrowedFrom)
-      return `These positions come from ${p.borrowedFrom}, which has similar displays. What you change here is saved apart from it.`;
+      return `These positions come from ${p.borrowedFrom}, fitted to these displays. What you change here is saved apart from it.`;
     if (p.connected)
       return p.displaysMoved ? "Displays are arranged differently in macOS. Restoring changes that too." : "";
     const when = missing.length ? `Connect ${missing.join(", ")}` : "Disconnect the other displays";
