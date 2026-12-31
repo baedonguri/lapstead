@@ -34,6 +34,11 @@ pub fn at(mtm: MainThreadMarker, frame: &Rect) -> Option<Retained<NSScreen>> {
     NSScreen::screens(mtm).iter().find(|s| flip(s.frame()) == *frame)
 }
 
+/// The frame of a screen as the core measures it.
+pub fn frame_of(mtm: MainThreadMarker, screen: &NSScreen) -> Rect {
+    flipped(mtm)(screen.frame())
+}
+
 /// AppKit measures from the bottom left of the first screen; everything else here from the top left.
 fn flipped(mtm: MainThreadMarker) -> impl Fn(NSRect) -> Rect {
     let first = NSScreen::screens(mtm).firstObject().map_or(NSRect::ZERO, |s| s.frame());

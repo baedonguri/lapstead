@@ -98,7 +98,8 @@ fn asking_first_restores_only_once_the_button_is_pressed() {
 fn started_at_login_the_saved_choice_counts_once_the_screen_is_ready() {
     let (w, _, _) = office();
     scatter(&w);
-    w.borrow_mut().settings = Some(Settings { auto: AutoRestore::On, place: false, shortcut: None, updates: false });
+    w.borrow_mut().settings =
+        Some(Settings { auto: AutoRestore::On, animate: true, place: false, shortcut: None, updates: false });
     let mut app = App::new(Fake(w.clone()), Fake(w.clone()));
     let mut now = Instant::now();
     let mut automation = Automation::new(&mut app, true, now);

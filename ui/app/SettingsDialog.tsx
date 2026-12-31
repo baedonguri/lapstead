@@ -54,6 +54,11 @@ export function SettingsDialog({ screen, open, onClose, onWelcome }: SettingsDia
           ]}
         />
       </Setting>
+      {settings.arrivals === "on" && (
+        <Setting label={t.animate} hint={t.animateHint}>
+          <Toggle label={t.animate} on={settings.animate} onChange={settings.setAnimate} />
+        </Setting>
+      )}
       <Setting label={t.placing} hint={t.placingHint}>
         <Toggle label={t.placing} on={settings.placing} onChange={settings.setPlacing} />
       </Setting>

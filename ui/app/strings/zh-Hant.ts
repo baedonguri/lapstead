@@ -21,6 +21,8 @@ export const zhHant: Strings = {
     ask: "恢復工作區前會以通知詢問。需要在 macOS 中允許通知。",
     off: "連接或中斷連接顯示器時，不會移動任何視窗。",
   },
+  animate: "顯示視窗移動動畫",
+  animateHint: "連接顯示器時，App 圖像會飛到視窗要去的位置。",
   placing: "打開 App 時移動視窗",
   placingHint: "之後打開的 App，其視窗也會移到儲存的位置。",
   shortcut: "恢復視窗的快速鍵",

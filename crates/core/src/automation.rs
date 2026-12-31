@@ -396,6 +396,7 @@ impl Automation {
         if matches!(self.rest, Rest::Waking(_)) && app.is_back_from_sleep() {
             return self.on_back(app, now, effects);
         }
+        app.screen_is_locked(self.locked);
         let arrival = app.displays_settled(app.settings().auto);
         // Restoring moves displays too, which must not clear its own notification.
         if arrival != Arrival::Same {
