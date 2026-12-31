@@ -372,6 +372,7 @@ mod tests {
                 auto: AutoRestore::Ask,
                 animate: true,
                 place: false,
+                magnet: true,
                 shortcuts: Shortcuts::new(),
                 updates: false
             }))
@@ -417,6 +418,7 @@ mod tests {
             auto: AutoRestore::Ask,
             animate: true,
             place: false,
+            magnet: true,
             shortcuts: Shortcuts::new(),
             updates: false,
         };
@@ -426,7 +428,7 @@ mod tests {
         let file: Value = serde_json::from_str(&text).unwrap();
         assert_eq!(
             file,
-            json!({ "version": 2, "auto": "ask", "animate": true, "place": false, "shortcuts": {}, "updates": false })
+            json!({ "version": 2, "auto": "ask", "animate": true, "place": false, "magnet": true, "shortcuts": {}, "updates": false })
         );
         assert!(s.load().unwrap().is_empty(), "the layouts are untouched");
 

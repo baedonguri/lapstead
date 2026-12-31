@@ -17,6 +17,11 @@ animate: boolean,
  */
 place: boolean, 
 /**
+ * Light up the saved position of a window that is dragged, and put the window there when it is dropped close by.
+ * Files up to 0.3 don't have it.
+ */
+magnet: boolean, 
+/**
  * What works from anywhere. Empty until the person picks one, since it is taken away from every
  * other app.
  */

@@ -15,6 +15,10 @@ pub struct Settings {
     pub animate: bool,
     /// Also put the windows of apps that start later in place.
     pub place: bool,
+    /// Light up the saved position of a window that is dragged, and put the window there when it is dropped close by.
+    /// Files up to 0.3 don't have it.
+    #[serde(default = "yes")]
+    pub magnet: bool,
     /// What works from anywhere. Empty until the person picks one, since it is taken away from every
     /// other app.
     pub shortcuts: Shortcuts,
@@ -31,7 +35,14 @@ fn yes() -> bool {
 /// What holds until the person chooses.
 impl Default for Settings {
     fn default() -> Self {
-        Self { auto: AutoRestore::On, animate: true, place: true, shortcuts: Shortcuts::new(), updates: false }
+        Self {
+            auto: AutoRestore::On,
+            animate: true,
+            place: true,
+            magnet: true,
+            shortcuts: Shortcuts::new(),
+            updates: false,
+        }
     }
 }
 
@@ -44,13 +55,19 @@ pub trait SettingsStore {
 
 impl<D: Desktop, S: LayoutStore + SettingsStore> App<D, S> {
     pub fn set_settings(&mut self, settings: Settings) -> Result<(), Error> {
-        let is_new = settings.shortcuts != self.settings().shortcuts;
+        let before = self.settings();
+        let is_new = settings.shortcuts != before.shortcuts;
         if is_new {
             self.listen_for_new(&settings.shortcuts)?;
         }
         let saved = self.library.set_settings(settings);
         if saved.is_err() && is_new {
             self.listen_for_saved();
+        }
+        let magnet = self.settings().magnet;
+        if magnet != before.magnet {
+            self.abandon_drag();
+            self.sight.watch_drags(magnet);
         }
         saved
     }

@@ -2,7 +2,7 @@
 //! person comes out, so every rule about waiting is tested with a clock that is only a number.
 
 use crate::unknown::{Patience, Wait};
-use crate::{Action, App, Arrival, AutoRestore, Desktop, LayoutId, LayoutStore, Power, PutBack, Version};
+use crate::{Action, App, Arrival, AutoRestore, Desktop, Hold, LayoutId, LayoutStore, Power, PutBack, Version};
 use std::time::{Duration, Instant};
 
 /// How often to look at the windows while the person can see them.
@@ -63,6 +63,12 @@ pub enum Event {
     Pressed(Press),
     /// The shortcut for this action was pressed, in whichever app.
     ShortcutPressed(Action),
+    /// The mouse moved a window of another app.
+    Dragged(Hold),
+    /// The mouse let go of that window.
+    Dropped(Hold),
+    /// The mouse let go of that window unnoticed.
+    DragLost,
     /// The answer to [`Effect::LookForVersion`]. None comes when there is no network.
     VersionFound(Version),
     /// The time [`Automation::next`] asked to wait has passed.
@@ -284,6 +290,22 @@ impl Automation {
                 self.person_is_here(app);
                 true
             }
+            Event::Dragged(hold) => {
+                app.dragged(&hold);
+                false
+            }
+            Event::Dropped(hold) => {
+                let is_placed = app.dropped(&hold);
+                if is_placed {
+                    self.person_is_here(app);
+                    app.forget_sleep();
+                }
+                is_placed
+            }
+            Event::DragLost => {
+                app.abandon_drag();
+                false
+            }
             Event::VersionFound(version) => {
                 self.version_at = Some(now + LOOK_FOR_VERSION_EVERY);
                 let is_news = app.found_version(version);
@@ -311,6 +333,9 @@ impl Automation {
     }
 
     fn on_power<D: Desktop, S: LayoutStore>(&mut self, app: &mut App<D, S>, power: Power, now: Instant) {
+        if matches!(power, Power::Sleeping | Power::Locked) {
+            app.abandon_drag(); // The system does not report the drop behind the lock screen.
+        }
         match power {
             // Only the first report comes before macOS moves windows.
             Power::Sleeping if self.rest != Rest::Asleep => {

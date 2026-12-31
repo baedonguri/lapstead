@@ -29,6 +29,9 @@ export const de: Strings = {
   animateHint: "Wenn du Displays anschließt, fliegen die App-Symbole dorthin, wo ihre Fenster hinkommen.",
   placing: "Fenster beim Öffnen einer App bewegen",
   placingHint: "Auch Fenster von Apps, die du später öffnest, kommen an ihre gesicherte Position.",
+  magnet: "Gezogene Fenster einrasten lassen",
+  magnetHint:
+    "Wenn du ein Fenster ziehst, leuchtet seine gesicherte Position. Lässt du es in der Nähe los, rastet es dort ein.",
   shortcuts: {
     restore: {
       label: "Kurzbefehl zum Wiederherstellen",

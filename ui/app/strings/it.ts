@@ -30,6 +30,9 @@ export const it: Strings = {
   animateHint: "Quando colleghi dei monitor, le icone delle app volano dove andranno le loro finestre.",
   placing: "Sposta le finestre quando si apre un’app",
   placingHint: "Anche le finestre delle app che apri in seguito vanno nella posizione salvata.",
+  magnet: "Aggancia le finestre trascinate",
+  magnetHint:
+    "Quando trascini una finestra, la sua posizione salvata si illumina. Rilasciala lì vicino e andrà al suo posto.",
   shortcuts: {
     restore: {
       label: "Abbreviazione per ripristinare le finestre",

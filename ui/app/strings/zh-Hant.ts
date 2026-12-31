@@ -26,6 +26,8 @@ export const zhHant: Strings = {
   animateHint: "連接顯示器時，App 圖像會飛到視窗要去的位置。",
   placing: "打開 App 時移動視窗",
   placingHint: "之後打開的 App，其視窗也會移到儲存的位置。",
+  magnet: "拖移視窗時吸附到儲存的位置",
+  magnetHint: "拖移視窗時，其儲存的位置會亮起。在附近放開，視窗就會準確歸位。",
   shortcuts: {
     restore: {
       label: "恢復視窗的快速鍵",

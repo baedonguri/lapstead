@@ -29,6 +29,8 @@ export const es: Strings = {
   animateHint: "Al conectar pantallas, los iconos de las apps vuelan hasta el lugar de sus ventanas.",
   placing: "Mover las ventanas al abrir una app",
   placingHint: "Las ventanas de las apps que abras después también van a su posición guardada.",
+  magnet: "Encajar las ventanas al arrastrarlas",
+  magnetHint: "Al arrastrar una ventana, su posición guardada se ilumina. Suéltala cerca y encajará justo ahí.",
   shortcuts: {
     restore: {
       label: "Atajo para restaurar las ventanas",

@@ -3,7 +3,7 @@
 use crate::matching::{match_windows, Match};
 use crate::monitors::{carry, identify, owner, rearrange, renumber, same_setup, Display, Monitor, Origins};
 use crate::{
-    Action, Desktop, Error, Layout, Pin, PinId, Rect, Scan, Scene, Shortcuts, Sound, Wallpaper, Window, WindowId,
+    Action, Desktop, Error, Glow, Layout, Pin, PinId, Rect, Scan, Scene, Shortcuts, Sound, Wallpaper, Window, WindowId,
     WindowMark,
 };
 use std::collections::{BTreeSet, HashMap};
@@ -178,6 +178,16 @@ impl<D: Desktop> Sight<D> {
     /// See [`Desktop::listen_for`].
     pub fn listen_for(&mut self, shortcuts: &Shortcuts) -> BTreeSet<Action> {
         self.desktop.listen_for(shortcuts)
+    }
+
+    /// See [`Desktop::watch_drags`].
+    pub fn watch_drags(&mut self, on: bool) {
+        self.desktop.watch_drags(on);
+    }
+
+    /// See [`Desktop::light_up`].
+    pub fn light_up(&mut self, glow: Option<&Glow>) {
+        self.desktop.light_up(glow);
     }
 
     pub fn read_sound(&mut self) {

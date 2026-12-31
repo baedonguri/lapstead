@@ -130,11 +130,14 @@ function RestoringSettings({ screen }: { screen: Basics }) {
   );
 }
 
-/** Moving windows by hand: on the map, and on the small displays. */
+/** Moving windows by hand: on the desktop, on the map, and on the small displays. */
 function PlacingSettings({ screen }: { screen: Basics }) {
   const { t, settings } = screen;
   return (
     <>
+      <Setting label={t.magnet} hint={t.magnetHint}>
+        <Toggle label={t.magnet} on={settings.magnet} onChange={settings.setMagnet} />
+      </Setting>
       <Setting label={t.snapping} hint={t.snappingHint}>
         <Toggle label={t.snapping} on={settings.snapping} onChange={settings.setSnapping} />
       </Setting>
