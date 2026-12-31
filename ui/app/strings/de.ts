@@ -32,6 +32,9 @@ export const de: Strings = {
   magnet: "Gezogene Fenster einrasten lassen",
   magnetHint:
     "Wenn du ein Fenster ziehst, leuchtet seine gesicherte Position. Lässt du es in der Nähe los, rastet es dort ein.",
+  throwing: "Fenster auf ein anderes Display werfen",
+  throwingHint:
+    "Lass ein Fenster los, während du es schnell zu einem anderen Display ziehst, und es landet dort von selbst.",
   shortcuts: {
     restore: {
       label: "Kurzbefehl zum Wiederherstellen",

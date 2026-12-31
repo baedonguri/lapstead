@@ -11,6 +11,7 @@ mod drafts;
 mod drag;
 mod error;
 mod fitting;
+mod fling;
 mod geometry;
 mod history;
 mod ids;
@@ -44,6 +45,7 @@ pub use arrival::{Arrival, AutoRestore};
 pub use automation::{Automation, Effect, Event, Press, Reaction};
 pub use drag::{Glow, Hold};
 pub use error::Error;
+pub use fling::Streak;
 pub use geometry::Rect;
 pub use ids::{LayoutId, PinId, WindowId, WindowMark};
 pub use model::{Layout, Look, Pin, SavedMonitor};
@@ -114,6 +116,8 @@ pub trait Desktop {
     fn watch_drags(&mut self, on: bool);
     /// Lights up a place on the desktop instead of the one before. `None` puts the light out.
     fn light_up(&mut self, glow: Option<&Glow>);
+    /// Shows light on its way over the desktop, and returns at once.
+    fn show_streak(&mut self, streak: &Streak);
     fn sound(&mut self) -> Sound;
     /// Has all sound come out of the output with this id.
     fn set_sound_output(&mut self, id: &str) -> Result<(), Error>;

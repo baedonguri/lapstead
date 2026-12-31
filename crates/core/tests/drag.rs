@@ -13,15 +13,18 @@ struct Hand {
     app: App<Fake, Fake>,
     automation: Automation,
     now: Instant,
+    /// The time of the mouse.
+    at: Duration,
 }
 
 impl Hand {
     fn new((w, mut app): (Rc<RefCell<World>>, App<Fake, Fake>)) -> Self {
+        app.set_settings(Settings { throw: true, ..Settings::default() }).unwrap();
         let now = Instant::now();
         let mut automation = Automation::new(&mut app, false, now);
         automation.on(&mut app, Event::Watching(false), now);
         automation.on(&mut app, Event::Waited, now);
-        Self { w, app, automation, now }
+        Self { w, app, automation, now, at: Duration::ZERO }
     }
 
     fn at_office() -> Self {
@@ -33,16 +36,32 @@ impl Hand {
     fn hold(&self, id: u32) -> Hold {
         let w = self.w.borrow();
         let window = w.windows.iter().find(|x| x.id.0 == id).unwrap();
-        Hold { window: window.mark.clone().unwrap(), frame: window.frame }
+        // By the middle of its title bar.
+        let mouse = (window.frame.x + window.frame.w / 2., window.frame.y + 10.);
+        Hold { window: window.mark.clone().unwrap(), frame: window.frame, mouse, at: self.at }
     }
 
-    /// Moves a window by hand, so that its top left corner is there.
+    /// Moves a window by hand, so that its top left corner is there, and rests.
     fn drag(&mut self, id: u32, (x, y): (f64, f64)) {
         for window in self.w.borrow_mut().windows.iter_mut().filter(|window| window.id.0 == id) {
             (window.frame.x, window.frame.y) = (x, y);
         }
+        self.at += Duration::from_secs(1);
         let hold = self.hold(id);
         self.automation.on(&mut self.app, Event::Dragged(hold), self.now);
+    }
+
+    /// Lets go of a window that moves this far every 8 milliseconds.
+    fn throw(&mut self, id: u32, (x, y): (f64, f64)) -> Reaction {
+        for _ in 0..12 {
+            for window in self.w.borrow_mut().windows.iter_mut().filter(|window| window.id.0 == id) {
+                (window.frame.x, window.frame.y) = (window.frame.x + x, window.frame.y + y);
+            }
+            self.at += Duration::from_millis(8);
+            let hold = self.hold(id);
+            self.automation.on(&mut self.app, Event::Dragged(hold), self.now);
+        }
+        self.drop(id)
     }
 
     fn drop(&mut self, id: u32) -> Reaction {
@@ -239,15 +258,103 @@ fn a_window_that_just_went_with_its_display_is_not_pulled_out_of_the_hand() {
 }
 
 #[test]
-fn windows_are_watched_only_while_the_setting_is_on() {
+fn windows_are_watched_only_while_a_setting_needs_it() {
     let (w, mut app, _) = office();
     assert!(w.borrow().drags_watched);
-    let off = Settings { magnet: false, ..Settings::default() };
-    app.set_settings(off).unwrap();
+    app.set_settings(Settings { magnet: false, throw: true, ..Settings::default() }).unwrap();
+    assert!(w.borrow().drags_watched, "windows can still be thrown");
+    app.set_settings(Settings { magnet: false, ..Settings::default() }).unwrap();
     assert!(!w.borrow().drags_watched);
     let mut app = restart(&w);
     assert!(!w.borrow().drags_watched);
     w.borrow_mut().disk_full = true;
     app.set_settings(Settings::default()).unwrap_err();
     assert!(!w.borrow().drags_watched);
+}
+
+/// The display above the laptop, without its menu bar.
+const ABOVE: Rect = Rect::new(-1158., -2135., 3840., 2135.);
+
+#[test]
+fn a_thrown_window_goes_to_its_saved_position_on_that_display() {
+    let mut hand = Hand::at_office();
+    hand.drag(3, (600., 500.));
+    let reaction = hand.throw(3, (1., -20.));
+    assert!(reaction.look);
+    let home = Rect::new(50., -1500., 600., 400.);
+    assert_eq!(frame(&hand.w, 3), home);
+    let dropped = Rect::new(612., 260., 500., 300.);
+    assert_eq!(hand.w.borrow().streaks, [Streak { from: dropped, to: home }]);
+    hand.app.undo().unwrap();
+    assert_eq!(frame(&hand.w, 3), dropped, "one undo takes it back");
+}
+
+#[test]
+fn a_thrown_window_without_a_saved_position_there_keeps_its_share_of_the_display() {
+    let mut hand = Hand::at_office();
+    // The left half of the laptop, whose saved position is on the laptop too.
+    hand.w.borrow_mut().windows[0].frame = Rect::new(0., 25., 756., 957.);
+    hand.drag(1, (4., 25.));
+    hand.drag(1, (300., 500.));
+    hand.throw(1, (0., -20.));
+    let share = Rect::new(4., 25., 756., 957.).ratio_of(&Rect::new(0., 25., 1512., 957.));
+    assert_eq!(frame(&hand.w, 1), share.from_ratio(&ABOVE));
+}
+
+#[test]
+fn a_window_that_no_layout_knows_can_be_thrown_too() {
+    let (w, app) = start(two_monitors());
+    let mut hand = Hand::new((w, app));
+    hand.drag(1, (100., 400.));
+    hand.throw(1, (0., -20.));
+    assert!(ABOVE.contains(frame(&hand.w, 1).center()));
+}
+
+#[test]
+fn a_throw_to_where_no_display_is_does_nothing() {
+    let mut hand = Hand::at_office();
+    hand.drag(3, (600., 200.));
+    assert_eq!(hand.throw(3, (0., 20.)), Reaction::default());
+    assert_eq!(frame(&hand.w, 3), Rect::new(600., 440., 500., 300.));
+    assert!(hand.w.borrow().streaks.is_empty());
+}
+
+#[test]
+fn a_window_let_go_of_slowly_stays() {
+    let mut hand = Hand::at_office();
+    hand.drag(3, (600., 500.));
+    assert_eq!(hand.throw(3, (0., -8.)), Reaction::default());
+}
+
+#[test]
+fn a_saved_position_that_shines_strong_catches_a_window_before_it_flies_by() {
+    let mut hand = Hand::at_office();
+    hand.drag(1, (110., 360.));
+    hand.throw(1, (0., -20.));
+    assert_eq!(frame(&hand.w, 1), HOME);
+    assert!(hand.w.borrow().streaks.is_empty());
+}
+
+#[test]
+fn each_of_the_two_works_without_the_other() {
+    let mut hand = Hand::at_office();
+    hand.app.set_settings(Settings::default()).unwrap();
+    hand.drag(3, (600., 500.));
+    assert_eq!(hand.throw(3, (0., -20.)), Reaction::default());
+
+    hand.app.set_settings(Settings { magnet: false, throw: true, ..Settings::default() }).unwrap();
+    hand.drag(1, (900., 500.));
+    hand.drag(1, (130., 150.));
+    assert_eq!((hand.glow(), hand.drop(1)), (None, Reaction::default()));
+    hand.drag(3, (600., 500.));
+    assert!(hand.throw(3, (0., -20.)).look);
+}
+
+#[test]
+fn a_thrown_window_that_refuses_to_move_leaves_no_light() {
+    let mut hand = Hand::at_office();
+    hand.w.borrow_mut().stuck.push(3);
+    hand.drag(3, (600., 500.));
+    assert_eq!(hand.throw(3, (0., -20.)), Reaction::default());
+    assert!(hand.w.borrow().streaks.is_empty());
 }

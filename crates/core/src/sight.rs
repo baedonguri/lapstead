@@ -3,8 +3,8 @@
 use crate::matching::{match_windows, Match};
 use crate::monitors::{carry, identify, owner, rearrange, renumber, same_setup, Display, Monitor, Origins};
 use crate::{
-    Action, Desktop, Error, Glow, Layout, Pin, PinId, Rect, Scan, Scene, Shortcuts, Sound, Wallpaper, Window, WindowId,
-    WindowMark,
+    Action, Desktop, Error, Glow, Layout, Pin, PinId, Rect, Scan, Scene, Shortcuts, Sound, Streak, Wallpaper, Window,
+    WindowId, WindowMark,
 };
 use std::collections::{BTreeSet, HashMap};
 
@@ -190,6 +190,11 @@ impl<D: Desktop> Sight<D> {
         self.desktop.light_up(glow);
     }
 
+    /// See [`Desktop::show_streak`].
+    pub fn show_streak(&mut self, streak: &Streak) {
+        self.desktop.show_streak(streak);
+    }
+
     pub fn read_sound(&mut self) {
         self.sound = self.desktop.sound();
     }
@@ -316,16 +321,21 @@ impl<D: Desktop> Sight<D> {
         self.monitors.iter().find(|m| m.key == pin.monitor).map(|m| m.visible)
     }
 
+    /// The monitor a frame is on. `None` on a virtual display.
+    pub fn monitor_of(&self, frame: &Rect) -> Option<&Monitor> {
+        owner(frame, &self.monitors, &self.displays)
+    }
+
     /// Every window on screen with its frame and its monitor. Those on virtual displays are left out.
     pub fn windows_by_monitor(&self) -> Vec<(WindowId, Rect, Monitor)> {
-        let on = |w: &Window| Some((w.id, w.frame, owner(&w.frame, &self.monitors, &self.displays)?.clone()));
+        let on = |w: &Window| Some((w.id, w.frame, self.monitor_of(&w.frame)?.clone()));
         self.scan.windows.iter().filter_map(on).collect()
     }
 
     /// Where a window on screen goes on `monitors`, as a share of the usable area. A monitor that is
     /// not connected now stands in for another one: the first gets the windows of all others.
     pub fn place<'a>(&self, w: &Window, monitors: &'a [Monitor]) -> Option<(&'a Monitor, Rect)> {
-        let on = owner(&w.frame, &self.monitors, &self.displays)?;
+        let on = self.monitor_of(&w.frame)?;
         let to = monitors.iter().find(|m| m.key == on.key).or(monitors.first())?;
         Some((to, w.frame.fit_into(&on.visible).ratio_of(&on.visible)))
     }

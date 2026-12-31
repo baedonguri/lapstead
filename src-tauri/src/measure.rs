@@ -5,7 +5,7 @@ use crate::commands::{self, Reply};
 use crate::worker::Worker;
 use lapstead_core::{
     Action, Answer, Desktop, Display, Error, Glow, LayoutId, Look, OpenView, Rect, Request, Scan, Scene, Shortcuts,
-    Sound, Wallpaper, WindowId,
+    Sound, Streak, Wallpaper, WindowId,
 };
 use std::collections::BTreeSet;
 use std::fs::OpenOptions;
@@ -103,6 +103,9 @@ impl<D: Desktop> Desktop for Timed<D> {
     }
     fn light_up(&mut self, glow: Option<&Glow>) {
         timed("light", || self.0.light_up(glow));
+    }
+    fn show_streak(&mut self, streak: &Streak) {
+        timed("streak", || self.0.show_streak(streak));
     }
     fn sound(&mut self) -> Sound {
         timed("sound", || self.0.sound())

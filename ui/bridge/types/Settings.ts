@@ -22,6 +22,11 @@ place: boolean,
  */
 magnet: boolean, 
 /**
+ * Send a window on to the next display when it is let go of in a fast move there. Off until the person turns it
+ * on, since a fast hand may not mean it. Files up to 0.3 don't have it.
+ */
+throw: boolean, 
+/**
  * What works from anywhere. Empty until the person picks one, since it is taken away from every
  * other app.
  */

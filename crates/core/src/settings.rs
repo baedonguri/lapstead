@@ -19,6 +19,10 @@ pub struct Settings {
     /// Files up to 0.3 don't have it.
     #[serde(default = "yes")]
     pub magnet: bool,
+    /// Send a window on to the next display when it is let go of in a fast move there. Off until the person turns it
+    /// on, since a fast hand may not mean it. Files up to 0.3 don't have it.
+    #[serde(default)]
+    pub throw: bool,
     /// What works from anywhere. Empty until the person picks one, since it is taken away from every
     /// other app.
     pub shortcuts: Shortcuts,
@@ -40,9 +44,17 @@ impl Default for Settings {
             animate: true,
             place: true,
             magnet: true,
+            throw: false,
             shortcuts: Shortcuts::new(),
             updates: false,
         }
+    }
+}
+
+impl Settings {
+    /// Whether anything depends on windows that the mouse moves.
+    pub(crate) fn watches_drags(&self) -> bool {
+        self.magnet || self.throw
     }
 }
 
@@ -64,10 +76,10 @@ impl<D: Desktop, S: LayoutStore + SettingsStore> App<D, S> {
         if saved.is_err() && is_new {
             self.listen_for_saved();
         }
-        let magnet = self.settings().magnet;
-        if magnet != before.magnet {
-            self.abandon_drag();
-            self.sight.watch_drags(magnet);
+        self.abandon_drag(); // It began under the old settings.
+        let watches = self.settings().watches_drags();
+        if watches != before.watches_drags() {
+            self.sight.watch_drags(watches);
         }
         saved
     }

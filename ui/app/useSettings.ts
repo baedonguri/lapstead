@@ -43,6 +43,7 @@ function oldChoices(): Settings | null {
     animate: true,
     place: placing !== "off",
     magnet: true,
+    throw: false,
     shortcuts: {},
     updates: false,
   };
@@ -99,6 +100,7 @@ export function useSettings(desk: Desk, { state, run }: ReturnType<typeof useDes
     animate: true,
     place: true,
     magnet: true,
+    throw: false,
     shortcuts: {},
     updates: false,
   };
@@ -120,6 +122,8 @@ export function useSettings(desk: Desk, { state, run }: ReturnType<typeof useDes
     setPlacing: (place: boolean) => void choose({ place }),
     magnet: chosen.magnet,
     setMagnet: (magnet: boolean) => void choose({ magnet }),
+    throwing: chosen.throw,
+    setThrowing: (on: boolean) => void choose({ throw: on }),
     shortcuts: chosen.shortcuts,
     /** Null removes it. Fails when the shortcut can't be used. */
     setShortcut: (action: Action, shortcut: Shortcut | null) =>

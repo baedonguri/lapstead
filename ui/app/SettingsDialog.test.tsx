@@ -73,12 +73,14 @@ test("the group stays while the settings close, and they start with the first on
   expect(document.querySelector(".settings-groups h2")!.textContent).toBe("General");
 });
 
-test("the light for dragged windows can be turned off", async () => {
+test("what happens to dragged windows can be chosen", async () => {
   const desk = fakeDesk(new URLSearchParams());
   render(<App desk={desk} />);
   await act(async () => {});
   await act(async () => void fireEvent.click(screen.getByRole("button", { name: /^Settings/ })));
   await pick("Position windows");
   await act(async () => void fireEvent.click(screen.getByRole("switch", { name: "Snap dragged windows into place" })));
-  expect((await desk.ask({ type: "getState" })).state.settings).toMatchObject({ magnet: false });
+  expect((await desk.ask({ type: "getState" })).state.settings).toMatchObject({ magnet: false, throw: false });
+  await act(async () => void fireEvent.click(screen.getByRole("switch", { name: "Throw windows to another display" })));
+  expect((await desk.ask({ type: "getState" })).state.settings).toMatchObject({ magnet: false, throw: true });
 });

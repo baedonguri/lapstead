@@ -19,6 +19,7 @@ mod shortcut;
 mod signature;
 mod sleep;
 mod sound;
+mod streak;
 mod update;
 mod wallpaper;
 
@@ -27,7 +28,8 @@ pub use platform::MacPlatform;
 use ax::Element;
 use dispatch2::run_on_main;
 use lapstead_core::{
-    Action, Desktop, Display, Error, Glow, Rect, Scan, Scene, Shortcuts, Sound, Wallpaper, Window, WindowId, WindowMark,
+    Action, Desktop, Display, Error, Glow, Rect, Scan, Scene, Shortcuts, Sound, Streak, Wallpaper, Window, WindowId,
+    WindowMark,
 };
 use objc2_app_kit::{NSApplicationActivationPolicy, NSRunningApplication, NSWorkspace};
 use objc2_foundation::MainThreadMarker;
@@ -219,6 +221,11 @@ impl Desktop for Mac {
     fn light_up(&mut self, glow: Option<&Glow>) {
         let glow = glow.copied();
         run_on_main(move |mtm| glow::show(mtm, glow));
+    }
+
+    fn show_streak(&mut self, streak: &Streak) {
+        let streak = *streak;
+        run_on_main(move |mtm| streak::show(mtm, &streak));
     }
 
     fn sound(&mut self) -> Sound {

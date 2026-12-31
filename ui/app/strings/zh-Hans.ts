@@ -28,6 +28,8 @@ export const zhHans: Strings = {
   placingHint: "之后打开的 App，其窗口也会移到保存的位置。",
   magnet: "拖移窗口时吸附到保存的位置",
   magnetHint: "拖移窗口时，其保存的位置会亮起。在附近松开，窗口就会准确归位。",
+  throwing: "将窗口甩到另一台显示器",
+  throwingHint: "朝另一台显示器快速拖移窗口并松开，窗口就会自动移到那台显示器。",
   shortcuts: {
     restore: {
       label: "恢复窗口的快捷键",
