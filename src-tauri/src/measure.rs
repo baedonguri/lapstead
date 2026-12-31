@@ -215,7 +215,7 @@ async fn restore(app: &AppHandle, id: &LayoutId, test: &[OpenView]) {
         for w in test {
             let away = Rect { x: w.rect.x + 60., y: w.rect.y + 40., ..w.rect };
             let id = w.id;
-            let _ = worker().call(move |app| app.move_open(id, away)).await;
+            let _ = worker().call(move |app| app.move_open(id, away, false)).await;
         }
         PARTS.lock().unwrap().clear();
         let start = Instant::now();

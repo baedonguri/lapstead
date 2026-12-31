@@ -29,6 +29,8 @@ pub(crate) struct Session {
     pub late: Option<Late>,
     /// The lock screen is in front of everything.
     pub is_locked: bool,
+    /// The window that is being dragged by [`App::move_open`](crate::App::move_open), and the undo step of the drag.
+    pub dragged: Option<(WindowId, u64)>,
     /// The saved shortcuts that don't work.
     pub refused_shortcuts: BTreeSet<Action>,
     /// The newest released version, as of the last answer.

@@ -1,6 +1,6 @@
 //! macOS as the app sees it: every part of this crate behind the one trait of the core.
 
-use crate::{apps, ax, icons, login, notify, pictures, screens, share, shortcut, sleep, sound, update, Mac};
+use crate::{above, apps, ax, icons, login, notify, pictures, screens, share, shortcut, sleep, sound, update, Mac};
 use lapstead_core::{Error, Notice, Platform, Signal, Version};
 use std::sync::Arc;
 
@@ -26,7 +26,9 @@ impl Platform for MacPlatform {
         let power = tell.clone();
         sleep::on_change(move |change| power(Signal::Power(change)));
         let keys = tell.clone();
-        shortcut::on_press(move |action| keys(Signal::ShortcutPressed(action)));
+        shortcut::on_change(move |action, is_down| {
+            keys(if is_down { Signal::ShortcutPressed(action) } else { Signal::ShortcutReleased(action) });
+        });
         notify::on_press(move |id| tell(Signal::NoticePressed(id)));
     }
 
@@ -56,6 +58,14 @@ impl Platform for MacPlatform {
 
     fn open_access_settings(&self) {
         ax::open_access_settings();
+    }
+
+    fn show_above(&self, title: &str) {
+        above::show(title);
+    }
+
+    fn hide_above(&self, title: &str) {
+        above::hide(title);
     }
 
     fn app_icon(&self, bundle_id: &str, size: u32) -> Option<Vec<u8>> {

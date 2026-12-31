@@ -38,6 +38,8 @@ pub enum Signal {
     NoticePressed(Option<String>),
     /// The keys of [`Desktop::listen_for`] for this action were pressed.
     ShortcutPressed(Action),
+    /// The keys for this action are up again.
+    ShortcutReleased(Action),
 }
 
 /// One system Lapstead runs on. A crate next to `crates/mac` implements it for another one, and
@@ -66,6 +68,12 @@ pub trait Platform: Send + Sync + 'static {
     fn open_login_settings(&self);
     /// Opens the settings of the system where the person allows moving the windows of other apps.
     fn open_access_settings(&self);
+
+    /// Shows the window of this app with this title above everything else, at [`peek_frame`](crate::peek_frame) on
+    /// the display the mouse is on. It takes clicks, but the app in front stays in front and keeps the keyboard.
+    fn show_above(&self, title: &str);
+    /// Takes a window away that [`Platform::show_above`] has shown.
+    fn hide_above(&self, title: &str);
 
     /// The icon of an installed app as a PNG at least `size` pixels wide.
     fn app_icon(&self, bundle_id: &str, size: u32) -> Option<Vec<u8>>;

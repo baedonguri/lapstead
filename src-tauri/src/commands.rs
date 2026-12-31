@@ -2,6 +2,7 @@
 //! whole new state, and a few about the app itself and the system.
 
 use crate::arrivals::Arrivals;
+use crate::peek;
 use crate::system::Host;
 use crate::tray::{self, Words};
 use crate::worker::{DeskApp, Worker};
@@ -18,13 +19,17 @@ pub struct Reply {
 
 /// Every request about layouts and windows comes through here; `Request` in the core lists them.
 #[tauri::command]
-pub async fn ask(worker: State<'_, Worker>, request: Request) -> Result<Reply, Error> {
+pub async fn ask(app: AppHandle, worker: State<'_, Worker>, request: Request) -> Result<Reply, Error> {
     #[cfg(feature = "measure")]
     let first = request == Request::GetState;
     let reply = worker.call(|app| app.handle(request).map(|value| Reply { state: app.state(), value })).await?;
     #[cfg(feature = "measure")]
     if first {
         crate::measure::first_state();
+    }
+    if let Ok(reply) = &reply {
+        // Without this window the app only lacks the small displays.
+        let _ = peek::prepare(&app, &reply.state.settings);
     }
     reply
 }

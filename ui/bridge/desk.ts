@@ -86,6 +86,8 @@ export interface Desk {
   installUpdate(): Promise<Reply>;
   openDownloadPage(): Promise<void>;
   restart(): Promise<void>;
+  /** Called when the shortcut for the small displays is let go. Returns a function that stops it. */
+  onLetGo(listener: () => void): () => void;
   /** Called when windows or monitors change on their own. Returns a function that stops it. */
   onState(listener: (state: AppState) => void): () => void;
 }

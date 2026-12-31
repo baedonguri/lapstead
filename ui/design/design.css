@@ -109,6 +109,14 @@ img {
   flex-direction: column;
   background: var(--side);
 }
+/* Alone on the page, over the windows of other apps. */
+.peek {
+  background: var(--page);
+}
+/* `peek_frame` in Rust makes the window larger than the displays by as much. */
+.peek .stage {
+  padding: 56px 28px 92px;
+}
 /* Everything that can be pressed gives a little. */
 .radix-themes :is(.rt-Button, .rt-IconButton, .tile, .pick, .more) {
   transition:

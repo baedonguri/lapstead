@@ -34,7 +34,12 @@ export const fr: Strings = {
       label: "Raccourci pour restaurer les fenêtres",
       hint: "Fonctionne dans toutes les apps. Restaure l’espace de travail des écrans connectés.",
     },
+    peek: {
+      label: "Raccourci pour voir tous les écrans",
+      hint: "Affiche tous les écrans en petit tant que vous le maintenez. Faites-y glisser une fenêtre et la vraie se déplace.",
+    },
   },
+  peekText: "Faites glisser une fenêtre pour la déplacer. Relâchez les touches pour fermer.",
   shortcutHow: "Maintenez au moins deux des touches ⌃ ⌥ ⇧ ⌘ et appuyez sur une lettre ou un chiffre. Échap annule.",
   shortcutSet: "Définir un raccourci",
   shortcutWaiting: "Appuyez sur les touches…",
@@ -383,7 +388,7 @@ export const fr: Strings = {
     wallpaperRefused: "Cette image ne peut pas servir de fond d’écran. Le fichier n’existe peut-être plus.",
     loginRefused: "macOS n’a pas modifié le réglage d’ouverture de session.",
     shortcutRefused:
-      "Ce raccourci est inutilisable. Il lui faut au moins deux des touches ⌃ ⌥ ⇧ ⌘, et aucune autre app ne doit l’utiliser.",
+      "Ce raccourci est inutilisable. Il lui faut au moins deux des touches ⌃ ⌥ ⇧ ⌘, et il ne doit pas être déjà utilisé.",
     updateUnreachable:
       "Impossible d’obtenir la mise à jour depuis GitHub. Vérifiez la connexion Internet et réessayez.",
     updateRefused:

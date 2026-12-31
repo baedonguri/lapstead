@@ -4,11 +4,12 @@ mod arrivals;
 mod commands;
 #[cfg(feature = "measure")]
 mod measure;
+mod peek;
 mod system;
 mod tray;
 mod worker;
 
-use lapstead_core::{Platform, Signal};
+use lapstead_core::{Action, Platform, Signal};
 use lapstead_store::JsonStore;
 use system::Host;
 use tauri::plugin::{self, TauriPlugin};
@@ -63,7 +64,14 @@ fn main() {
                         }
                     }
                     Signal::NoticePressed(None) => show(&handle),
-                    Signal::ShortcutPressed(action) => worker.shortcut_pressed(action),
+                    Signal::ShortcutPressed(action) => {
+                        if action == Action::Peek {
+                            peek::show();
+                        }
+                        worker.shortcut_pressed(action);
+                    }
+                    Signal::ShortcutReleased(Action::Peek) => peek::hide(&handle),
+                    Signal::ShortcutReleased(_) => {}
                 }
             });
             // At login it only waits for displays, so its window would be in the way.

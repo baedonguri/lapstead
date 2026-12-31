@@ -537,6 +537,18 @@ fn the_shortcut_offers_to_save_displays_without_a_layout() {
 }
 
 #[test]
+fn the_shortcut_for_the_small_displays_looks_where_the_windows_are_and_moves_none() {
+    let (w, mut app, _) = office();
+    let now = Instant::now();
+    let mut automation = Automation::new(&mut app, false, now);
+    scatter(&w);
+    let before = frames(&w);
+    let reaction = automation.on(&mut app, Event::ShortcutPressed(Action::Peek), now);
+    assert_eq!((reaction.effects, reaction.look), (vec![], true));
+    assert_eq!(frames(&w), before);
+}
+
+#[test]
 fn the_shortcut_restores_borrowed_positions_at_another_desk() {
     for has_settled in [true, false] {
         let (w, mut app, _) = office();

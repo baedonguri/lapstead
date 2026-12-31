@@ -34,7 +34,12 @@ export const it: Strings = {
       label: "Abbreviazione per ripristinare le finestre",
       hint: "Funziona in qualsiasi app. Ripristina l’area di lavoro dei monitor collegati.",
     },
+    peek: {
+      label: "Abbreviazione per vedere tutti i monitor",
+      hint: "Mostra tutti i monitor in piccolo finché la tieni premuta. Trascina lì una finestra e si sposta quella vera.",
+    },
   },
+  peekText: "Trascina una finestra per spostarla. Rilascia i tasti per chiudere.",
   shortcutHow: "Tieni premuti almeno due tasti tra ⌃ ⌥ ⇧ ⌘ e premi una lettera o un numero. Esc annulla.",
   shortcutSet: "Imposta abbreviazione",
   shortcutWaiting: "Premi i tasti…",
@@ -372,7 +377,7 @@ export const it: Strings = {
     wallpaperRefused: "Questa immagine non può essere usata come sfondo. Forse il file non esiste più.",
     loginRefused: "macOS non ha modificato l’impostazione di login.",
     shortcutRefused:
-      "Questa abbreviazione non si può usare. Servono almeno due tasti tra ⌃ ⌥ ⇧ ⌘ e nessun’altra app deve usarla.",
+      "Questa abbreviazione non si può usare. Servono almeno due tasti tra ⌃ ⌥ ⇧ ⌘ e non deve essere già in uso.",
     updateUnreachable: "Impossibile ottenere l’aggiornamento da GitHub. Controlla la connessione a internet e riprova.",
     updateRefused:
       "Impossibile verificare l’aggiornamento scaricato, quindi non è cambiato nulla. Scarica tu la nuova versione.",

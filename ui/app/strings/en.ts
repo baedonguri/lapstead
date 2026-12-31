@@ -24,7 +24,7 @@ const errors: ErrorWords = {
   muteRefused: "This sound output can't be muted.",
   wallpaperRefused: "That picture can't be used as a wallpaper. The file may be gone.",
   loginRefused: "macOS didn't change the login setting.",
-  shortcutRefused: "That shortcut can't be used. It needs two or more of ⌃ ⌥ ⇧ ⌘, and no other app may be using it.",
+  shortcutRefused: "That shortcut can't be used. It needs two or more of ⌃ ⌥ ⇧ ⌘, and nothing else may be using it.",
   updateUnreachable: "Couldn't get the update from GitHub. Check your internet connection and try again.",
   updateRefused:
     "The downloaded update couldn't be verified, so nothing was changed. Download the new version yourself.",
@@ -73,7 +73,13 @@ export const en = {
       label: "Shortcut to restore windows",
       hint: "Works in any app. Restores the workspace for the connected displays.",
     },
+    peek: {
+      label: "Shortcut to see all displays",
+      hint: "Shows every display in small while you hold it. Drag a window there and the real one moves.",
+    },
   },
+  /** The one line under the small displays. */
+  peekText: "Drag a window to move it. Let go of the keys to close this.",
   shortcutHow: "Hold two or more of ⌃ ⌥ ⇧ ⌘ and press a letter or number. Esc cancels.",
   shortcutSet: "Set shortcut",
   shortcutWaiting: "Press the keys…",

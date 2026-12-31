@@ -33,7 +33,12 @@ export const de: Strings = {
       label: "Kurzbefehl zum Wiederherstellen",
       hint: "Funktioniert in jeder App. Stellt den Arbeitsbereich für die verbundenen Displays wieder her.",
     },
+    peek: {
+      label: "Kurzbefehl für alle Displays",
+      hint: "Zeigt alle Displays verkleinert, solange du ihn gedrückt hältst. Ziehst du dort ein Fenster, bewegt sich das echte.",
+    },
   },
+  peekText: "Zieh ein Fenster, um es zu bewegen. Lass die Tasten los, um dies zu schließen.",
   shortcutHow: "Halte mindestens zwei der Tasten ⌃ ⌥ ⇧ ⌘ und drücke einen Buchstaben oder eine Zahl. Esc bricht ab.",
   shortcutSet: "Kurzbefehl festlegen",
   shortcutWaiting: "Tasten drücken …",
@@ -372,7 +377,7 @@ export const de: Strings = {
     wallpaperRefused: "Dieses Bild kann nicht als Hintergrundbild verwendet werden. Vielleicht fehlt die Datei.",
     loginRefused: "macOS hat die Einstellung für die Anmeldung nicht geändert.",
     shortcutRefused:
-      "Dieser Kurzbefehl ist nicht möglich. Er braucht mindestens zwei der Tasten ⌃ ⌥ ⇧ ⌘, und keine andere App darf ihn verwenden.",
+      "Dieser Kurzbefehl ist nicht möglich. Er braucht mindestens zwei der Tasten ⌃ ⌥ ⇧ ⌘, und er darf noch nicht vergeben sein.",
     updateUnreachable:
       "Das Update konnte nicht von GitHub geladen werden. Prüfe die Internetverbindung und versuche es erneut.",
     updateRefused:

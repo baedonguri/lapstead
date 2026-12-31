@@ -1,6 +1,7 @@
 //! The only code that touches other apps' windows, the monitors and the sound.
 #![cfg(target_os = "macos")]
 
+mod above;
 mod apps;
 mod ax;
 mod icons;

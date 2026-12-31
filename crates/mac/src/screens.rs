@@ -6,7 +6,9 @@ use core_graphics::display::{CGConfigureOption, CGDisplay, CGError};
 use lapstead_core::{Display, Rect};
 use objc2::rc::Retained;
 use objc2_app_kit::{NSApplicationDidChangeScreenParametersNotification, NSScreen};
-use objc2_foundation::{ns_string, MainThreadMarker, NSNotification, NSNotificationCenter, NSNumber, NSRect};
+use objc2_foundation::{
+    ns_string, MainThreadMarker, NSNotification, NSNotificationCenter, NSNumber, NSPoint, NSRect, NSSize,
+};
 use std::ptr::NonNull;
 
 pub fn read(mtm: MainThreadMarker) -> Vec<Display> {
@@ -37,6 +39,18 @@ pub fn at(mtm: MainThreadMarker, frame: &Rect) -> Option<Retained<NSScreen>> {
 /// The frame of a screen as the core measures it.
 pub fn frame_of(mtm: MainThreadMarker, screen: &NSScreen) -> Rect {
     flipped(mtm)(screen.frame())
+}
+
+/// The usable area of a screen, without the menu bar and the Dock, as the core measures it.
+pub fn visible_of(mtm: MainThreadMarker, screen: &NSScreen) -> Rect {
+    flipped(mtm)(screen.visibleFrame())
+}
+
+/// The way back from the core to AppKit.
+pub fn to_appkit(mtm: MainThreadMarker, r: &Rect) -> NSRect {
+    // Turning it over twice changes nothing.
+    let turned = flipped(mtm)(NSRect::new(NSPoint::new(r.x, r.y), NSSize::new(r.w, r.h)));
+    NSRect::new(NSPoint::new(turned.x, turned.y), NSSize::new(turned.w, turned.h))
 }
 
 /// AppKit measures from the bottom left of the first screen; everything else here from the top left.

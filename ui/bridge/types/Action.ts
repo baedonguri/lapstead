@@ -3,4 +3,4 @@
 /**
  * What a shortcut does. A new one is a new variant here, and the compiler and TypeScript list what it needs.
  */
-export type Action = "restore";
+export type Action = "restore" | "peek";

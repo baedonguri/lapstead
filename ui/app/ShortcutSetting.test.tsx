@@ -24,7 +24,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const click = (name: string) => act(async () => void fireEvent.click(screen.getByRole("button", { name })));
+/** The first one: every shortcut has the same buttons, and the one that restores the windows comes first. */
+const button = (name: string) => screen.getAllByRole("button", { name })[0]!;
+const click = (name: string) => act(async () => void fireEvent.click(button(name)));
 const press = (key: string, more = {}) =>
   act(async () => void fireEvent.keyDown(document.activeElement!, { key, ...more }));
 const R = { code: "KeyR", keyCode: 82, ctrlKey: true, altKey: true };
@@ -50,14 +52,14 @@ test("the keys pressed next become the shortcut, until it is removed", async () 
   expect(await saved(desk)).toEqual({ key: "KeyR", label: "R", ctrl: true, alt: true, shift: false, meta: false });
   await click("Remove");
   expect(await saved(desk)).toBeUndefined();
-  expect(screen.getByRole("button", { name: "Set shortcut" })).toBeTruthy();
+  expect(button("Set shortcut")).toBeTruthy();
 });
 
 test("Escape ends the recording first, then closes the settings", async () => {
   const desk = await openSettings();
   await click("Set shortcut");
   await press("Escape");
-  expect(screen.getByRole("button", { name: "Set shortcut" })).toBeTruthy();
+  expect(button("Set shortcut")).toBeTruthy();
   await press("®", R);
   expect(await saved(desk)).toBeUndefined();
   await press("Escape");

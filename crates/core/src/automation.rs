@@ -271,6 +271,11 @@ impl Automation {
                 });
                 true
             }
+            // Showing the displays is up to the outside. They should show the windows where they are at this moment.
+            Event::ShortcutPressed(Action::Peek) => {
+                self.person_is_here(app);
+                true
+            }
             Event::VersionFound(version) => {
                 self.version_at = Some(now + LOOK_FOR_VERSION_EVERY);
                 let is_news = app.found_version(version);

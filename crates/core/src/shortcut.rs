@@ -11,6 +11,8 @@ use std::collections::{BTreeMap, BTreeSet};
 pub enum Action {
     /// Restores the layout for the connected displays.
     Restore,
+    /// Shows every display in small for as long as the keys are held.
+    Peek,
 }
 
 /// The shortcuts a person has set. An action without one is not in here.

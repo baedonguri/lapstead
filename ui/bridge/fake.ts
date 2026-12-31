@@ -278,6 +278,9 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
         rect: keys(on) === keys(connectedNow) ? w.rect : placed(w.rect, on),
       }));
 
+  /** A window is on its way, so its next move is no change of its own. */
+  let dragging = false;
+
   /** What each request does, by its type. */
   const on: { [T in Request["type"]]: (request: Extract<Request, { type: T }>) => Promise<Reply<unknown>> } = {
     getState: () => reply(null),
@@ -326,6 +329,13 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
       }),
     unpin: ({ layout, pin: id }) =>
       change(() => ((at(layout).pins = at(layout).pins.filter((l) => l.id !== id)), null)),
+    moveOpen: ({ window: id, rect, goesOn }) => {
+      const bundleId = wins.find((w) => w.id === id)!.bundleId;
+      if (!dragging) past.push(structuredClone({ layouts, wins, connectedNow }));
+      dragging = goesOn;
+      move(bundleId, rect);
+      return reply(null);
+    },
     setPinRects: ({ layout, rects }) =>
       change(() => {
         for (const [id, rect] of rects) {
@@ -415,6 +425,8 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
   return {
     // Each entry of `on` takes the request of its own type, which the lookup can't show.
     ask: (request) => on[request.type](request as never) as never,
+    // Without a shortcut the small displays stay open.
+    onLetGo: () => () => {},
     // A browser can't see displays come and go.
     setArrivals: async () => {},
     setMenuWords: async () => {},
