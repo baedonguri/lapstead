@@ -29,7 +29,7 @@ The interface alone, with the sample data of 30 windows (`?many`, unsaved window
 | Script time for one step of dragging a display | 2 ms   | 5.3–5.7 ms | 1.1 ms | by hand                 |
 | Script time for pointing at another window     | 3 ms   | 6.1–6.5 ms | 1.3 ms | by hand                 |
 | Styles                                         | 300 KB | 709 KB     | 271 KB | `scripts/check-size.sh` |
-| Scripts                                        | 800 KB | 721 KB     | 722 KB | `scripts/check-size.sh` |
+| Scripts                                        | 800 KB | 721 KB     | 726 KB | `scripts/check-size.sh` |
 
 "Now" shows both runs where they differ. A limit is a reason to look, not a promise: other Macs and other open apps give other numbers.
 
@@ -37,6 +37,7 @@ The interface alone, with the sample data of 30 windows (`?many`, unsaved window
 
 - What changes with every movement of the pointer goes into a store (`ui/app/store.ts`), and only the part that shows it reads it with `useStored`. State in `useScreen` draws everything again.
 - Keys that repeat go through `useBurst`: the screen follows at once, the requests in between are left out.
+- A dialog that opens now and then goes through `ui/app/OnDemand.tsx`, so its code is read when it first opens. `Scripts` counts what every start reads, without those dialogs.
 
 ## Measure
 

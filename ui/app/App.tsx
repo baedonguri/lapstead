@@ -6,9 +6,7 @@ import { DisplayPicker } from "./DisplayPicker";
 import { Header } from "./Header";
 import { LayoutDialogs } from "./LayoutDialogs";
 import { LayoutList } from "./LayoutList";
-import { PictureDialog } from "./PictureDialog";
-import { ReceivedDialog } from "./ReceivedDialog";
-import { SettingsDialog } from "./SettingsDialog";
+import { OnDemand, PictureDialog, ReceivedDialog, SettingsDialog, WelcomeSteps } from "./OnDemand";
 import { useStored } from "./store";
 import { errorText } from "./strings/errors";
 import { useDesk } from "./useDesk";
@@ -18,7 +16,6 @@ import { useReceived } from "./useReceived";
 import { useScreen, type Basics, type Placing, type Shown, type Workspaces } from "./useScreen";
 import { useSettings } from "./useSettings";
 import { useWelcome } from "./useWelcome";
-import { WelcomeSteps } from "./WelcomeSteps";
 import { WindowPanel } from "./WindowPanel";
 import { textOf } from "./words";
 
@@ -77,22 +74,30 @@ function Main(props: MainProps) {
       left={left && <LayoutList screen={screen} onSettings={openSettings} onPicture={setPictured} />}
       right={right && !!real.length && <WindowPanel screen={screen} />}
     >
-      <SettingsDialog
-        screen={screen}
-        open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
-        onWelcome={() => {
-          setSettingsOpen(false);
-          welcome.begin();
-        }}
-      />
-      <WelcomeSteps screen={screen} welcome={welcome} />
+      <OnDemand open={settingsOpen}>
+        <SettingsDialog
+          screen={screen}
+          open={settingsOpen}
+          onClose={() => setSettingsOpen(false)}
+          onWelcome={() => {
+            setSettingsOpen(false);
+            welcome.begin();
+          }}
+        />
+      </OnDemand>
+      <OnDemand open={!!welcome.step}>
+        <WelcomeSteps screen={screen} welcome={welcome} />
+      </OnDemand>
       <LayoutDialogs screen={screen} onImage={(file) => void readImage(file)} />
       {layout && <Header screen={screen} layout={layout} />}
-      {pictured && (
-        <PictureDialog screen={screen} layout={pictured} icons={largeIcons} onClose={() => setPictured(null)} />
-      )}
-      {received && <ReceivedDialog key={received.link} screen={screen} received={received} onClose={closeReceived} />}
+      <OnDemand open={!!pictured}>
+        {pictured && (
+          <PictureDialog screen={screen} layout={pictured} icons={largeIcons} onClose={() => setPictured(null)} />
+        )}
+      </OnDemand>
+      <OnDemand open={!!received}>
+        {received && <ReceivedDialog key={received.link} screen={screen} received={received} onClose={closeReceived} />}
+      </OnDemand>
       {!state.hasAccess && !welcome.step && (
         <Banner text={t.needAccess}>
           <Button onClick={() => void desk.openAccessSettings()}>{t.openSettings}</Button>
