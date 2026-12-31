@@ -1,12 +1,12 @@
-/** The QR code in the picture of a desk. The package for it is only loaded once someone needs it. */
+/** The QR code in the picture of a desk. What makes and reads it is only loaded once someone needs it. */
 
 /** On a picture a social network made half as wide, the parts of a larger code would be too small to read. */
 const MOST_PARTS = 77;
-/** The longest side the reader takes, in pixels. */
-const LONGEST = 4096;
-/** Larger ones than this are read in smaller, which is faster and no less certain. */
-const ENOUGH = 2400;
 const LARGEST_FILE = 50_000_000;
+/** In pixels. A small file can hold an image that would fill the memory. */
+const LARGEST_IMAGE = 100_000_000;
+/** An image can be made so that reading it takes minutes. Real ones take well under a second. In milliseconds. */
+const PATIENCE = 5000;
 
 /** The dark parts of the code by row, or null for a text that is too long for a picture. */
 export async function codeOf(text: string): Promise<boolean[][] | null> {
@@ -19,29 +19,32 @@ export async function codeOf(text: string): Promise<boolean[][] | null> {
 
 /** The text of the code in an image. Null when there is none, or the file is no image. */
 export async function readCode(file: Blob): Promise<string | null> {
-  if (file.size > LARGEST_FILE) return null;
-  const [{ decodeQR }, image] = await Promise.all([import("qr/decode.js"), createImageBitmap(file).catch(() => null)]);
-  if (!image) return null;
-  const side = Math.max(image.width, image.height);
+  if (file.size > LARGEST_FILE || (await pixelsOf(file)) > LARGEST_IMAGE) return null;
+  // Strangers make these images, so they are read where they can't hold up the app, and can be stopped.
+  const reader = new Worker(new URL("./qr.worker.ts", import.meta.url), { type: "module" });
   try {
-    // Every size helps with other flaws. In small images the parts of the code only get large enough when doubled.
-    for (const scale of [Math.min(1, ENOUGH / side), Math.min(2, LONGEST / side)]) {
-      const [width, height] = [image.width, image.height].map((v) => Math.max(1, Math.floor(v * scale))) as [
-        number,
-        number,
-      ];
-      const canvas = document.createElement("canvas");
-      Object.assign(canvas, { width, height });
-      const context = canvas.getContext("2d", { willReadFrequently: true })!;
-      context.drawImage(image, 0, 0, width, height);
-      try {
-        return decodeQR(context.getImageData(0, 0, width, height));
-      } catch {
-        // It throws when it finds nothing.
-      }
-    }
-    return null;
+    return await new Promise((resolve) => {
+      reader.onmessage = (e: MessageEvent<string | null>) => resolve(e.data);
+      reader.onerror = () => resolve(null);
+      setTimeout(() => resolve(null), PATIENCE);
+      reader.postMessage(file);
+    });
   } finally {
-    image.close();
+    reader.terminate();
+  }
+}
+
+/** Browsers know the size of an image before they unpack it. None for a file that is no image. */
+async function pixelsOf(file: Blob): Promise<number> {
+  const url = URL.createObjectURL(file);
+  try {
+    return await new Promise((resolve) => {
+      const image = new Image();
+      image.onload = () => resolve(image.naturalWidth * image.naturalHeight);
+      image.onerror = () => resolve(0);
+      image.src = url;
+    });
+  } finally {
+    URL.revokeObjectURL(url);
   }
 }

@@ -72,5 +72,6 @@ export function useReceived({ desk, run, fail }: Basics, inDialog: boolean) {
     };
   }, []);
 
-  return { received, isOver, readImage, close: () => setReceived(null) };
+  // What came while another dialog opened waits until that one closes.
+  return { received: inDialog ? null : received, isOver, readImage, close: () => setReceived(null) };
 }

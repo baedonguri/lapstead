@@ -12,15 +12,17 @@ export function ReceivedDialog({ screen, received: { link, desk: found, icons },
   const words = t.received;
   /** Apps that are left out. */
   const [without, setWithout] = useState<string[]>([]);
+  // Strangers choose these ids. One can be named like something every object has.
+  const isInstalled = (id: string) => Object.hasOwn(icons, id);
   const names = new Map(found.windows.map((w) => [w.bundleId, w.app]));
-  const installed = [...names].filter(([id]) => id in icons);
-  const missing = [...names].filter(([id]) => !(id in icons)).map(([, name]) => name);
+  const installed = [...names].filter(([id]) => isInstalled(id));
+  const missing = [...names].filter(([id]) => !isInstalled(id)).map(([, name]) => name);
   const kept = installed.map(([id]) => id).filter((id) => !without.includes(id));
   const scene = useMemo(
     () =>
       sceneOf(
         found.monitors,
-        found.windows.filter((w) => w.bundleId in icons && !without.includes(w.bundleId)),
+        found.windows.filter((w) => Object.hasOwn(icons, w.bundleId) && !without.includes(w.bundleId)),
       ),
     [found, icons, without],
   );

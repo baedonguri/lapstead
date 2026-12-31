@@ -22,7 +22,9 @@ test("only the bridge talks to Tauri", () => {
 test("the app uses only the front doors of design and bridge", () => {
   const found = imports("ui/app/**/*.{ts,tsx}").filter((i) => !i.includes(".test."));
   const allowed = /-> (react$|\.\/|(\.\.\/)+(design|bridge)$)/;
-  expect(found.filter((i) => !allowed.test(i) && !/^ui\/app\/qr\.ts -> qr(\/decode\.js)?$/.test(i))).toEqual([]);
+  expect(found.filter((i) => !allowed.test(i) && !/^ui\/app\/qr(\.worker)?\.ts -> qr(\/decode\.js)?$/.test(i))).toEqual(
+    [],
+  );
 });
 
 test("only system.rs names the system the app runs on", () => {

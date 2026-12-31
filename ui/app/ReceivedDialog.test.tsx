@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import type { ReceivedDesk } from "../bridge";
 import { fakeDesk } from "../bridge/fake";
 import { App } from "./App";
 import { readCode } from "./qr";
@@ -99,4 +100,30 @@ test("nothing is taken while another dialog is open", async () => {
   await click("Settings");
   await drop();
   expect(asked(ask)).toEqual([]);
+});
+
+test("an app that is named like something every object has is not installed", async () => {
+  const { desk } = await start();
+  const sample = fakeDesk(new URLSearchParams());
+  vi.spyOn(desk, "ask").mockImplementation((async (request: Parameters<typeof sample.ask>[0]) => {
+    const reply = await sample.ask(request);
+    if (request.type !== "readDesk") return reply;
+    const { windows, ...found } = reply.value as unknown as ReceivedDesk;
+    const [first, ...rest] = windows;
+    return { ...reply, value: { ...found, windows: [{ ...first, bundleId: "constructor", app: "Odd" }, ...rest] } };
+  }) as typeof sample.ask);
+  await drop();
+  expect(dialog()!.textContent).toMatch(/aren't installed: .*Odd/);
+});
+
+test("a desk that is read while another dialog opens waits until that one closes", async () => {
+  let finish = (_: string) => {};
+  vi.mocked(readCode).mockReturnValue(new Promise((resolve) => (finish = resolve)));
+  await start();
+  await drop();
+  await click("Settings");
+  await act(async () => finish(LINK));
+  expect(dialog()).toBeNull();
+  await click("Close");
+  expect(dialog()).not.toBeNull();
 });
