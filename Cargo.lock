@@ -1539,7 +1539,7 @@ dependencies = [
 
 [[package]]
 name = "lapstead"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "lapstead-core",
  "lapstead-mac",
@@ -1552,7 +1552,7 @@ dependencies = [
 
 [[package]]
 name = "lapstead-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1562,7 +1562,7 @@ dependencies = [
 
 [[package]]
 name = "lapstead-mac"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "block2",
  "core-foundation",
@@ -1582,7 +1582,7 @@ dependencies = [
 
 [[package]]
 name = "lapstead-store"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "lapstead-core",
  "serde",
