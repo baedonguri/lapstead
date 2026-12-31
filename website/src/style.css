@@ -316,6 +316,28 @@ header a:hover {
   max-width: 10em;
   font-size: clamp(32px, 3.6vw, 76px);
 }
+/* With the link to a desk the page shows only that one. */
+.shared :is(#home, #office, #laptop),
+html:not(.shared) #desk {
+  display: none;
+}
+.live #desk {
+  min-height: 100svh;
+}
+.broken #desk {
+  min-height: 60svh;
+}
+#desk .say {
+  max-width: 34vw;
+  text-wrap: pretty;
+}
+#desk h2 {
+  font-size: clamp(32px, 3.6vw, 76px);
+}
+#desk #apps {
+  font-size: 16px;
+  opacity: 0.85;
+}
 /* What the monitor is doing, and the one thing to do about it. */
 .state {
   --dot: #8a8f99;
@@ -757,6 +779,7 @@ footer .ask {
   .say,
   #office .say,
   #laptop .say,
+  #desk .say,
   #home .say > * {
     max-width: none !important;
     min-width: 0 !important;
@@ -777,7 +800,7 @@ footer .ask {
     background-repeat: no-repeat;
     background-position: 75% 88%;
   }
-  .live #home .say {
+  .live :is(#home, #desk) .say {
     margin-bottom: 50vw;
   }
 }

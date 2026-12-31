@@ -10,7 +10,7 @@
 //! windows  count, then for each: display (3 bits) and app (5 bits), then left, top, right, bottom in 240ths
 //! ```
 //!
-//! `website/src` reads the same bytes, see `tests/desk_links.txt`.
+//! `website/src/desk-code.js` reads the same bytes, see `tests/desk_links.txt`.
 
 use crate::{Error, Rect};
 use std::ops::RangeInclusive;

@@ -2,21 +2,24 @@
 import * as T from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
+import { createCord } from "./cord.js";
 import { Pane, mesh, paint, slab } from "./kit.js";
 import * as made from "./desk.js";
-import { APPS, HUES, LAPTOP, ORDER, PLACES } from "./places.js";
-import GLYPHS from "./glyphs.json";
+import { LAPTOP } from "./places.js";
 
 const RADIUS = 10,
   TURN = (Math.PI * 2) / 3,
   PITCH = 0.21;
+const THINGS = { keyboard: made.keyboard, mouse: made.mouse, mug: made.mug };
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const smooth = (a, b, v) => {
   const k = clamp((v - a) / (b - a));
   return k * k * (3 - 2 * k);
 };
 
-export function createStage(canvas, { still, offText, onChange }) {
+/** `plan` has the places by name in the order they are scrolled through, `apps` the windows on them. See places.js. */
+export function createStage(canvas, { plan, apps, still, offText, onChange }) {
+  const order = Object.keys(plan);
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
   renderer.toneMapping = T.NeutralToneMapping;
   renderer.toneMappingExposure = 1.02;
@@ -70,32 +73,20 @@ export function createStage(canvas, { still, offText, onChange }) {
     group.add(thing);
     return thing;
   };
-  ORDER.forEach((name, i) => {
-    const hue = HUES[name],
+  order.forEach((name, i) => {
+    const { hue, displays, plinth, things } = plan[name],
       seat = new T.Group(),
       g = new T.Group();
     const screens = {};
-    for (const [id, d] of Object.entries(PLACES[name].displays)) {
+    for (const [id, d] of Object.entries(displays)) {
       const body = id === "l" ? made.laptop(hue) : made.monitor(d.size, hue);
       put(g, body, ...d.at, d.turn, d.scale ?? 1);
-      if (id !== "l") body.stand(d.at[1] - d.size[1] / 2);
+      if (id !== "l") body.stand(d.at[1] - d.size[1] / 2, !d.above);
       const [w, h] = id === "l" ? [LAPTOP.w, LAPTOP.h] : d.size;
       screens[id] = { body, node: body.screen, w, h, k: d.scale ?? 1 };
     }
-    if (name === "home") {
-      g.add(made.plinth(14.6, 6.6, 1.3, hue.body));
-      put(g, made.keyboard(hue), 2.2, 0, 1.75, -0.04);
-      put(g, made.mouse(hue), 4.6, 0, 1.8, -0.1);
-      put(g, made.mug("#ffffff"), 6.1, 0, 1.5, 0.4);
-    } else if (name === "office") {
-      g.add(made.plinth(17.6, 6.4, 1.3, hue.body));
-      put(g, made.keyboard(hue), -0.7, 0, 1.75);
-      put(g, made.mouse(hue), 1.7, 0, 1.8, -0.1);
-      put(g, made.mug("#ffd23c"), -3.4, 0, 1.75, 0.4);
-    } else {
-      g.add(made.plinth(8.6, 8.6, 1.3, hue.body, 4.3));
-      put(g, made.mug("#ffffff"), 3.0, 0, 1.0, 0.5, 0.85);
-    }
+    g.add(made.plinth(hue, ...plinth));
+    for (const [thing, ...at] of things) put(g, THINGS[thing](hue), ...at);
     places[name] = { g, seat, screens, edge: edge(g) };
     seat.rotation.y = i * TURN;
     g.position.z = RADIUS;
@@ -103,60 +94,12 @@ export function createStage(canvas, { still, offText, onChange }) {
     wheel.add(seat);
   });
 
-  /* The cable from the monitor at home, and its plug. */
-  const home = places.home,
-    cablePaint = paint("#ffffff", { roughness: 0.4 });
-  const cable = mesh(new T.BufferGeometry(), cablePaint);
-  const plug = new T.Group();
-  plug.add(
-    mesh(slab(0.3, 0.2, 0.7, 0.08, 0.03).rotateY(Math.PI / 2), cablePaint, -0.35),
-    mesh(
-      slab(0.16, 0.08, 0.24, 0.03, 0.01).rotateY(Math.PI / 2),
-      paint("#c9ccd2", { metalness: 0.9, roughness: 0.25 }),
-      0.1,
-    ),
-  );
-  const grip = new T.Mesh(new T.SphereGeometry(0.95, 12, 8), new T.MeshBasicMaterial({ visible: false }));
-  grip.position.x = -0.3;
-  const ring = new T.Mesh(
-    new T.RingGeometry(0.72, 0.8, 48),
-    new T.MeshBasicMaterial({ color: "#ffffff", transparent: true, side: T.DoubleSide }),
-  );
-  ring.rotation.x = -Math.PI / 2;
-  ring.position.set(-0.3, -0.08, 0);
-  plug.add(grip, ring);
-  home.g.add(cable, plug);
-  const lap = home.screens.l.body,
-    side = (x) => new T.Vector3(x, 0.1, -0.35).applyAxisAngle(new T.Vector3(0, 1, 0), lap.rotation.y).add(lap.position);
-  const port = side(LAPTOP.w / 2 + 0.2),
-    rest = new T.Vector3(-0.9, 0.12, 2.35),
-    tip = rest.clone();
-  const drawCable = () => {
-    const near = clamp(1 - tip.distanceTo(port) / 3),
-      turn = Math.PI + T.MathUtils.lerp(-0.2, lap.rotation.y, near);
-    plug.position.copy(tip);
-    plug.rotation.y = turn;
-    const back = new T.Vector3(-0.68, 0, 0).applyAxisAngle(new T.Vector3(0, 1, 0), turn).add(tip),
-      out = new T.Vector3(-0.8, 0, 0.1).applyAxisAngle(new T.Vector3(0, 1, 0), turn).add(back);
-    const curve = new T.CatmullRomCurve3(
-      [
-        new T.Vector3(1.6, 0.14, -1.3),
-        new T.Vector3(0.1, 0.08, -0.9),
-        ...(near > 0.5 ? [] : [new T.Vector3(-0.75, 0.08, 0.1), new T.Vector3(0.15, 0.08, 1.4)]),
-        out,
-        back,
-      ],
-      false,
-      "centripetal",
-    );
-    cable.geometry.dispose();
-    cable.geometry = new T.TubeGeometry(curve, 64, 0.065, 10);
-  };
+  const cord = places.home && createCord(places.home, offText, () => wake());
 
   /* Windows: white panes with the app on them. They belong to no place and fly along. */
   const loader = new SVGLoader(),
     glass = new T.MeshPhysicalMaterial({ color: "#ffffff", roughness: 0.55, clearcoat: 0.2, clearcoatRoughness: 0.4 });
-  const label = (text) => {
+  const label = (text, ink = "#17181a") => {
     const c = document.createElement("canvas"),
       g = c.getContext("2d");
     c.width = 512;
@@ -166,11 +109,11 @@ export function createStage(canvas, { still, offText, onChange }) {
     t.anisotropy = 4;
     const write = () => {
       g.clearRect(0, 0, 512, 128);
-      g.fillStyle = "#17181a";
+      g.fillStyle = ink;
       g.font = '600 74px "Wanted Sans Variable", system-ui, sans-serif';
       g.textAlign = "center";
       g.textBaseline = "middle";
-      g.fillText(text, 256, 66);
+      g.fillText(text, 256, 66, 500);
       t.needsUpdate = true;
     };
     write();
@@ -183,8 +126,30 @@ export function createStage(canvas, { still, offText, onChange }) {
       new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }),
     );
   };
+  /** The mark of an app, from its path in a square of 24. */
+  const drawn = (path, ink) => {
+    const shapes = loader
+      .parse(`<svg xmlns="http://www.w3.org/2000/svg"><path d="${path}"/></svg>`)
+      .paths.flatMap((p) => p.toShapes());
+    const glyph = mesh(
+      new T.ExtrudeGeometry(shapes, { depth: 1.1, bevelEnabled: false, curveSegments: 6 }),
+      paint(ink, { side: T.DoubleSide }),
+      -0.31,
+      0.31,
+      0.1,
+    );
+    glyph.scale.set(0.62 / 24, -0.62 / 24, 0.05);
+    return glyph;
+  };
+  /** Stands for a mark we don't have. */
+  const letter = (name, ink) => {
+    const plane = label([...name][0].toUpperCase(), ink);
+    plane.scale.setScalar(1.7);
+    plane.position.z = 0.115;
+    return plane;
+  };
   const lights = ["#ff5f57", "#febc2e", "#28c840"].map((c) => paint(c));
-  const wins = APPS.map((app, i) => {
+  const wins = apps.map((app, i) => {
     const node = new T.Group(),
       pane = new Pane(glass),
       front = new T.Group();
@@ -195,18 +160,8 @@ export function createStage(canvas, { still, offText, onChange }) {
       0,
       0.05,
     );
-    const shapes = loader
-      .parse(`<svg xmlns="http://www.w3.org/2000/svg"><path d="${GLYPHS[app.id]}"/></svg>`)
-      .paths.flatMap((p) => p.toShapes());
-    const glyph = mesh(
-      new T.ExtrudeGeometry(shapes, { depth: 1.1, bevelEnabled: false, curveSegments: 6 }),
-      paint("#ffffff"),
-      -0.31,
-      0.31,
-      0.1,
-    );
-    glyph.scale.set(0.62 / 24, -0.62 / 24, 0.05);
-    glyph.material.side = T.DoubleSide;
+    const ink = app.ink ?? "#ffffff";
+    const glyph = app.glyph ? drawn(app.glyph, ink) : letter(app.name, ink);
     const name = label(app.name);
     name.position.set(0, -0.82, 0.004);
     front.add(tile, glyph, name);
@@ -237,17 +192,14 @@ export function createStage(canvas, { still, offText, onChange }) {
   });
 
   /* What is true now. */
-  let slots = {
-    home: { ...PLACES.home.pile },
-    office: { ...PLACES.office.windows },
-    laptop: { ...PLACES.laptop.windows },
-  };
+  const slots = Object.fromEntries(
+    Object.entries(plan).map(([name, { windows, pile }]) => [name, { ...(pile ?? windows) }]),
+  );
   let state = "off",
     at = 0,
     want = 0,
-    place = "home",
+    place = order[0],
     run = 0,
-    lit = 0,
     held = null;
   let width = 1,
     height = 1,
@@ -267,9 +219,9 @@ export function createStage(canvas, { still, offText, onChange }) {
   const away = () =>
     place === "home" && state !== "home"
       ? 0
-      : APPS.filter(({ id }) =>
+      : apps.filter(({ id }) =>
           slots[place][id].some((v, i) =>
-            i ? Math.abs(v - PLACES[place].windows[id][i]) > 0.03 : v !== PLACES[place].windows[id][0],
+            i ? Math.abs(v - plan[place].windows[id][i]) > 0.03 : v !== plan[place].windows[id][0],
           ),
         ).length;
   const tell = () => onChange({ place, state, away: away() });
@@ -288,21 +240,21 @@ export function createStage(canvas, { still, offText, onChange }) {
     wake(4000);
     if (!still) await new Promise((r) => setTimeout(r, 420));
     if (me !== run) return;
-    send("home", PLACES.home.mess, 20);
+    send("home", plan.home.mess, 20);
     if (!still) await new Promise((r) => setTimeout(r, 1500));
     if (me !== run) return;
     state = "home";
-    send("home", PLACES.home.windows);
+    send("home", plan.home.windows);
     tell();
   }
   function disconnect() {
     run++;
     state = "off";
-    send("home", PLACES.home.pile, 40);
+    send("home", plan.home.pile, 40);
     tell();
   }
   function restore() {
-    send(place, PLACES[place].windows);
+    send(place, plan[place].windows);
     tell();
   }
 
@@ -324,9 +276,11 @@ export function createStage(canvas, { still, offText, onChange }) {
     m4.multiply(s.node.matrix);
     const loose = place === "home" && state !== "home",
       gap = 0.09 * (loose ? 0 : 1);
-    v3.set((x + sw / 2 - 0.5) * s.w, (0.5 - y - sh / 2) * s.h, (loose ? 0.12 + i * 0.12 : 0.2) + w.lift).applyMatrix4(
-      m4,
-    );
+    v3.set(
+      (x + sw / 2 - 0.5) * s.w,
+      (0.5 - y - sh / 2) * s.h,
+      (loose ? 0.12 + i * 0.12 : 0.2 + (plan[place].layers?.[w.app.id] ?? 0) * 0.11) + w.lift,
+    ).applyMatrix4(m4);
     q.setFromRotationMatrix(m4.extractRotation(m4));
     if (loose)
       q.multiply(
@@ -345,11 +299,12 @@ export function createStage(canvas, { still, offText, onChange }) {
         ),
       );
     }
-    return [(sw * s.w - gap) * s.k, (sh * s.h - gap) * s.k];
+    // Smaller than this the corners of a window turn inside out.
+    return [sw * s.w - gap, sh * s.h - gap].map((v) => Math.max(0.27, v) * s.k);
   }
   /** How far the camera is and where on the page it looks, so that a place exactly touches the edges of its box. */
   function fitted(name, { left, top, right, bottom, x: across = 0.5, y: down = 0.5 }) {
-    const mid = name === "laptop" ? 1.35 : 2.05,
+    const { mid } = plan[name],
       zoom = height / 2 / Math.tan((camera.fov * Math.PI) / 360);
     const seen = (far) => {
       const [x0, y0, x1, y1] = places[name].edge.reduce(
@@ -376,10 +331,6 @@ export function createStage(canvas, { still, offText, onChange }) {
       x = T.MathUtils.lerp(left - b.x0, right - b.x1, across);
     return { frame: [far, x, T.MathUtils.lerp(top - b.y0, bottom - b.y1, down), mid], left: x + b.x0, right: x + b.x1 };
   }
-  // The dark monitor says why it is dark.
-  const notice = made.notice(offText, () => wake());
-  notice.position.z = 0.04;
-  home.screens.a.node.add(notice);
   let first = true;
   function tick(now) {
     frame = 0;
@@ -390,7 +341,7 @@ export function createStage(canvas, { still, offText, onChange }) {
     if (Math.abs(want - at) < 0.0005) at = want;
     look.x += (look.tx - look.x) * ease(5);
     look.y += (look.ty - look.y) * ease(5);
-    const nearest = ORDER[clamp(Math.round(at), 0, 2)];
+    const nearest = order[clamp(Math.round(at), 0, order.length - 1)];
     if (nearest !== place) {
       place = nearest;
       held = null;
@@ -398,26 +349,13 @@ export function createStage(canvas, { still, offText, onChange }) {
       tell();
     }
     wheel.rotation.y = -at * TURN;
-    ORDER.forEach((name, i) => {
+    order.forEach((name, i) => {
       const p = places[name],
         k = smooth(0.52, 0.1, Math.abs(at - i));
       p.g.visible = k > 0.01;
       p.g.scale.setScalar(Math.max(k, 0.001));
     });
-    // Cable and monitor.
-    const goal = held?.plug ? held.to : state === "off" ? rest : port;
-    if (tip.distanceToSquared(goal) > 1e-6 || first) {
-      tip.lerp(goal, ease(held?.plug ? 40 : 9));
-      drawCable();
-    }
-    lit += ((state === "off" ? 0 : 1) - lit) * ease(8);
-    home.screens.a.node.on.material.opacity = lit;
-    notice.material.opacity = 1 - lit;
-    notice.visible = lit < 0.99;
-    const pulse = (now / 1700) % 1;
-    ring.visible = state === "off";
-    ring.scale.setScalar(still ? 1 : 0.7 + pulse * 0.8);
-    ring.material.opacity = still ? 0.8 : (1 - pulse) * 0.9;
+    cord?.step(now, { isOff: state === "off", to: held?.plug && held.to, ease, still });
     wheel.updateMatrixWorld(true);
     // Windows on springs.
     let moving = 0;
@@ -460,8 +398,9 @@ export function createStage(canvas, { still, offText, onChange }) {
       w.dots.position.set(-w.w / 2 + 0.17, w.h / 2 - 0.17, 0.045);
     });
     // Camera: from the frame of one place to that of the next.
-    const i = clamp(Math.floor(at), 0, 1),
-      [far, x, y, mid] = frames[i].map((v, n) => T.MathUtils.lerp(v, frames[i + 1][n], at - i));
+    const i = clamp(Math.floor(at), 0, order.length - 1),
+      next = frames[Math.min(i + 1, order.length - 1)],
+      [far, x, y, mid] = frames[i].map((v, n) => T.MathUtils.lerp(v, next[n], at - i));
     const yaw = look.x * 0.2 + (1 - Math.cos(at * Math.PI * 2)) * 0.05,
       pitch = PITCH + look.y * 0.09;
     camera.position.set(
@@ -497,7 +436,7 @@ export function createStage(canvas, { still, offText, onChange }) {
     ray.setFromCamera(mouse, camera);
   };
   const pick = () => {
-    if (state === "off" && place === "home" && ray.intersectObject(grip).length) return { plug: true };
+    if (state === "off" && place === "home" && ray.intersectObject(cord.grip).length) return { plug: true };
     const free = place !== "home" || state === "home",
       h = free && ray.intersectObjects(wins.map((w) => w.pane.mesh))[0];
     return h ? { win: h.object.userData.win, point: h.point } : null;
@@ -510,11 +449,11 @@ export function createStage(canvas, { still, offText, onChange }) {
     e.preventDefault();
     canvas.setPointerCapture(e.pointerId);
     if (got.plug) {
-      plane.setFromNormalAndCoplanarPoint(new T.Vector3(0, 1, 0), home.g.localToWorld(tip.clone()));
+      plane.setFromNormalAndCoplanarPoint(new T.Vector3(0, 1, 0), places.home.g.localToWorld(cord.tip.clone()));
       ray.ray.intersectPlane(plane, hit);
-      held = { plug: true, to: tip.clone(), off: home.g.worldToLocal(hit.clone()).sub(tip), far: 0 };
+      held = { plug: true, to: cord.tip.clone(), off: places.home.g.worldToLocal(hit.clone()).sub(cord.tip), far: 0 };
     } else {
-      const slot = slots[place][APPS[got.win].id];
+      const slot = slots[place][apps[got.win].id];
       held = { win: got.win, slot: [...slot], from: spot(slot[0]) };
     }
     canvas.style.cursor = "grabbing";
@@ -540,11 +479,11 @@ export function createStage(canvas, { still, offText, onChange }) {
     aim(e);
     if (held?.plug) {
       if (!ray.ray.intersectPlane(plane, hit)) return;
-      const to = home.g.worldToLocal(hit.clone()).sub(held.off);
-      to.set(clamp(to.x, port.x - 0.1, 5), 0.12, clamp(to.z, -0.6, 3));
-      held.far = Math.max(held.far, to.distanceTo(rest));
+      const to = places.home.g.worldToLocal(hit.clone()).sub(held.off);
+      to.set(clamp(to.x, cord.port.x - 0.1, 5), 0.12, clamp(to.z, -0.6, 3));
+      held.far = Math.max(held.far, to.distanceTo(cord.rest));
       held.to.copy(to);
-      if (to.distanceTo(port) < 0.85) {
+      if (to.distanceTo(cord.port) < 0.85) {
         held = null;
         canvas.style.cursor = "";
         void connect();
@@ -567,7 +506,7 @@ export function createStage(canvas, { still, offText, onChange }) {
         gy = (held.from[1] - y) / h;
       slots[place] = {
         ...slots[place],
-        [APPS[held.win].id]: [
+        [apps[held.win].id]: [
           id,
           clamp(p[0] - gx * nw, -0.25, 1.25 - nw),
           clamp(p[1] - gy * nh, -0.15, 1.1 - nh),
@@ -595,7 +534,7 @@ export function createStage(canvas, { still, offText, onChange }) {
     connect,
     disconnect,
     restore,
-    /** Scroll position in places: 0 home, 1 office, 2 laptop. */
+    /** Scroll position in places, from 0 for the first. */
     go(p) {
       if (p !== want) {
         want = p;
@@ -606,7 +545,7 @@ export function createStage(canvas, { still, offText, onChange }) {
     fit(w, h, boxes) {
       width = w;
       height = h;
-      const ends = ORDER.map((name) => fitted(name, boxes[name]));
+      const ends = order.map((name) => fitted(name, boxes[name]));
       frames = ends.map((e) => e.frame);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
