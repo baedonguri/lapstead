@@ -8,7 +8,7 @@
     <a href="#설치"><img src="https://img.shields.io/badge/macOS-14%2B-blue?style=flat-square" alt="macOS 14 이상"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-lightgrey?style=flat-square" alt="MIT 라이선스"></a>
   </p>
-  <p><img src="docs/demo.ko.gif" width="720" alt="노트북 화면에 창 5개가 겹쳐 있습니다. 모니터를 연결하면 앱 아이콘이 저장한 위치로 날아가고 모든 창이 제자리로 돌아갑니다. 앱에서 창을 드래그하거나 오른쪽 절반 같은 위치를 선택하면 바로 저장됩니다."></p>
+  <p><img src="docs/demo.ko.gif" width="720" alt="앱에서 디스플레이를 책상 위 위치대로 배치하고 Notion과 iTerm2를 모니터 왼쪽과 오른쪽 절반으로 드래그하면 위치가 저장됩니다. 모니터를 다시 연결하면 앱 아이콘이 저장한 위치로 날아가고 모든 창이 제자리로 돌아갑니다."></p>
 </div>
 
 맥에 디스플레이를 연결하거나 분리하면 창이 흩어집니다. Lapstead는 집, 사무실 같은 디스플레이 구성마다 작업 공간을 저장해 두고, 모든 창을 제자리로 되돌립니다. 아직 초기 개발 단계입니다.

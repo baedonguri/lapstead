@@ -1,6 +1,6 @@
 /**
  * Films the app for the features on the page and for the README, with its sample data: nobody's windows end up on the
- * web. Needs `npm run dev` in the folder above and ffmpeg. `node tools/films.mjs place-ko` films only one. Every film
+ * web. Needs `npm run dev` in the folder above and ffmpeg. `node tools/films.mjs setup-ko` films only one. Every film
  * ends as it began, so it repeats without a jump, and its first picture is shown until it plays. The words under it are
  * in `../src/text.mjs`.
  *
@@ -48,46 +48,54 @@ const FILMS = {
       }
     },
   },
-  place: {
-    async before({ app }) {
-      await windowOf(app, "Zed").click();
-    },
-    async film({ app, words, say, wait, go, drag, click }) {
-      await say(0);
-      await wait(900);
-      const [x, y] = await middle(windowOf(app, "Zed"));
-      await go([x, y], 700);
-      await drag([x - 105, y + 34], 1100);
-      await say(1);
-      await wait(1500);
-      await say(2);
-      const preset = await middle(app.getByRole("button", { name: words.tiles.rightHalf }).first());
-      // Not across the other presets, which would show where they go.
-      await go([preset[0], preset[1] - 60], 800);
-      await go(preset, 300);
-      await wait(500);
-      await click();
-      await wait(1500);
-    },
-  },
-  displays: {
-    async before({ app, words }) {
+  // From two displays in the wrong places to a workspace: first the displays, then what is on them.
+  setup: {
+    async before({ page, app, words }) {
+      const carry = async (from, to) => {
+        await page.mouse.move(...from);
+        await page.mouse.down();
+        await page.mouse.move(...to, { steps: 12 });
+        await page.mouse.up();
+        await page.waitForTimeout(900);
+      };
+      // Everything starts on the laptop, one window over the other.
+      for (const [name, side] of [
+        ["Chrome", 0],
+        ["Zed", 1],
+      ]) {
+        const { x, y, width, height } = await displayOf(app, "builtin").boundingBox();
+        await carry(await middle(windowOf(app, name)), [x + 6 + side * (width - 12), y + height / 2]);
+      }
       await app.locator("header").getByText(words.arrange).first().click();
-    },
-    async film({ app, say, wait, go, drag }) {
-      await say(0);
-      await wait(900);
-      const from = await middle(displayOf(app, "builtin"));
+      await page.waitForTimeout(900);
       const { x, y, width, height } = await displayOf(app, "benq").boundingBox();
-      await go(from, 700);
-      await drag([x + width / 2, y + height + 60], 1100);
-      await say(1);
-      await wait(1500);
-      await say(2);
-      await go(await middle(displayOf(app, "builtin")), 400);
-      const beside = await displayOf(app, "benq").boundingBox();
-      await drag([beside.x + beside.width + 80, beside.y + beside.height - 45], 1100);
+      await carry(await middle(displayOf(app, "builtin")), [x + width / 2, y + height + 60]);
+    },
+    async film({ app, words, say, wait, go, drag, click, startAgain }) {
+      await say(0);
       await wait(1000);
+      await go(await middle(displayOf(app, "builtin")), 700);
+      const benq = await displayOf(app, "benq").boundingBox();
+      await drag([benq.x + benq.width + 80, benq.y + benq.height - 45], 1400);
+      await wait(1000);
+
+      await say(1);
+      await go(await middle(app.locator("header").getByText(words.place).first()), 800);
+      await click();
+      await wait(1000);
+
+      const { x, y, width, height } = await displayOf(app, "benq").boundingBox();
+      await say(2);
+      await go(await middle(windowOf(app, "Notion")), 700);
+      await drag([x + 8, y + height / 2], 1400);
+      await wait(600);
+      await say(3);
+      await go(await middle(windowOf(app, "iTerm2")), 700);
+      await drag([x + width - 8, y + height / 2], 1100);
+      await say(4);
+      await go(REST, 700);
+      await wait(2200);
+      await startAgain();
     },
   },
 };
@@ -130,7 +138,7 @@ async function shoot(name, lang) {
     // Without the list of workspaces, the displays are as large as they can be.
     await app.getByRole("button").first().click();
     await app.getByRole("button", { name: words.restoreCount(1) }).click();
-    await scene.before({ app, words });
+    await scene.before({ page, app, words });
     await page.mouse.move(...at);
     // Longer than any message stays, and then the time it takes to go.
     await page.clock.fastForward(10_000);
@@ -212,8 +220,20 @@ async function shoot(name, lang) {
     await wait(150);
     await press(false);
   };
-  await scene.film({ page, app, words, say, picture, wait, go, drag, click });
-  if (scene.before) await go(REST, 700);
+  /** Fades to the first picture, so the film repeats without a jump. */
+  const startAgain = async () => {
+    const first = readFileSync(`${pictures}/0000.jpg`).toString("base64");
+    await page.evaluate(async (data) => {
+      const image = Object.assign(new Image(), { id: "first", src: `data:image/jpeg;base64,${data}` });
+      await image.decode();
+      document.body.append(image);
+    }, first);
+    for (let n = 1; n <= FPS / 2; n++) {
+      await page.evaluate((opacity) => (document.querySelector("#first").style.opacity = opacity), n / (FPS / 2));
+      await picture();
+    }
+  };
+  await scene.film({ page, app, words, say, picture, wait, go, drag, click, startAgain });
   await page.close();
 
   // Pictures and films write colours differently. Browsers believe what the film says about its own.
@@ -234,8 +254,8 @@ const chosen = all.filter(([name, lang]) => !process.argv[2] || process.argv.sli
 await Promise.all(chosen.map((film) => shoot(...film)));
 await browser.close();
 
-/** GitHub plays no films in a README, so it gets the first two as one picture that moves. */
-const README = ["auto", "place"];
+/** GitHub plays no films in a README, so it gets both as one picture that moves. */
+const README = ["setup", "auto"];
 for (const lang of new Set(chosen.filter(([name]) => README.includes(name)).map(([, lang]) => lang))) {
   const parts = README.map((name) => `${folder}/film-${name}-${lang}.mp4`);
   if (!parts.every(existsSync)) continue;

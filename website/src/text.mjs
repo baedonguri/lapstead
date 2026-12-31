@@ -56,37 +56,33 @@ export const text = {
       pause: "Pause",
       alt: (name, steps) => `Lapstead, ${name}: ${steps.join(". ")}.`,
       items: [
-        ["place", "Saved window positions", "Drag windows in the preview or choose a preset such as the left half."],
+        [
+          "setup",
+          "Workspace setup",
+          "Place the displays as they are on your desk, then drag each window to its position. Everything is saved right away.",
+        ],
         [
           "auto",
           "Automatic restore",
-          "Connect a monitor and the windows return. You can also have Lapstead ask first or turn it off.",
-        ],
-        [
-          "displays",
-          "Display arrangement",
-          "Save how your displays are arranged and restore it together with the windows.",
+          "Connect a monitor, and the display arrangement and the windows return. You can also have Lapstead ask first or turn it off.",
         ],
       ],
     },
     // What happens in the films, under them and for whoever can't see them.
     films: {
-      place: [
-        "Drag a window to a new place",
-        "Let go, and the position is saved",
-        "Or choose a preset, like Right half",
+      setup: [
+        "1. Place the displays as on your desk",
+        "2. Go on to the windows",
+        "3. Drag Notion to the left of the monitor",
+        "4. Drag iTerm2 to the right",
+        "Saved. Next time, everything returns here",
       ],
       auto: [
-        "On the laptop, 5 windows overlap",
+        "On the laptop, 4 windows overlap",
         "Connect the monitor",
         "App icons fly to the saved positions",
-        "All 5 windows are back in place",
+        "All 4 windows are back in place",
         "Disconnect the monitor",
-      ],
-      displays: [
-        "Drag a display to where it stands",
-        "Let go, and macOS uses it right away",
-        "Saved for each workspace",
       ],
     },
     compare: {
@@ -197,21 +193,33 @@ export const text = {
       pause: "일시 정지",
       alt: (name, steps) => `Lapstead ${name} 화면: ${steps.join(", ")}`,
       items: [
-        ["place", "창 위치 저장", "미리보기에서 창을 드래그하거나 왼쪽 절반 같은 위치를 선택합니다."],
-        ["auto", "자동 복원", "모니터를 연결하면 창을 자동으로 복원합니다. 알림으로 먼저 확인하거나 끌 수도 있습니다."],
-        ["displays", "디스플레이 정렬", "디스플레이 배열을 저장하고 창과 함께 복원합니다."],
+        [
+          "setup",
+          "작업 공간 설정",
+          "디스플레이를 책상 위 위치대로 배치하고 창을 원하는 자리로 드래그합니다. 변경 사항은 바로 저장됩니다.",
+        ],
+        [
+          "auto",
+          "자동 복원",
+          "모니터를 연결하면 디스플레이 배열과 창을 자동으로 복원합니다. 알림으로 먼저 확인하거나 끌 수도 있습니다.",
+        ],
       ],
     },
     films: {
-      place: ["창을 드래그해 위치 변경", "놓으면 바로 저장", "'오른쪽 절반' 같은 위치 선택도 가능"],
+      setup: [
+        "1. 디스플레이를 책상 위 위치대로 배치",
+        "2. 창 배치로 이동",
+        "3. Notion을 모니터 왼쪽으로 드래그",
+        "4. iTerm2를 모니터 오른쪽으로 드래그",
+        "저장 완료. 다음에 연결하면 그대로 복원",
+      ],
       auto: [
-        "노트북 화면에 겹쳐 있는 창 5개",
+        "노트북 화면에 겹쳐 있는 창 4개",
         "모니터 연결",
         "앱 아이콘이 저장한 위치로 이동",
-        "창 5개 복원 완료",
+        "창 4개 복원 완료",
         "모니터 연결 해제",
       ],
-      displays: ["디스플레이를 실제 위치대로 드래그", "놓으면 macOS에 바로 적용", "작업 공간마다 따로 저장"],
     },
     compare: {
       h: "비슷한 앱과 비교",

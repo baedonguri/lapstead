@@ -35,11 +35,10 @@ const FAR = 0.236;
 
 /** [display, x, y, width, height] in shares of the display. */
 const WINDOWS = {
-  chrome: { pile: [0.04, 0.09, 0.64, 0.62], home: ["monitor", 0, 0, 0.5, 1] },
-  zed: { pile: [0.13, 0.15, 0.64, 0.62], home: ["monitor", 0.5, 0, 0.5, 1] },
-  notion: { pile: [0.22, 0.21, 0.6, 0.62], home: ["laptop", 0, 0, 0.5, 1] },
-  iterm: { pile: [0.31, 0.29, 0.58, 0.58], home: ["laptop", 0.5, 0, 0.5, 0.5] },
-  discord: { pile: [0.39, 0.36, 0.56, 0.58], home: ["laptop", 0.5, 0.5, 0.5, 0.5] },
+  chrome: { pile: [0.04, 0.09, 0.64, 0.62], home: ["laptop", 0, 0, 0.5, 1] },
+  zed: { pile: [0.15, 0.17, 0.64, 0.62], home: ["laptop", 0.5, 0, 0.5, 1] },
+  notion: { pile: [0.26, 0.25, 0.62, 0.62], home: ["monitor", 0, 0, 0.5, 1] },
+  iterm: { pile: [0.37, 0.34, 0.58, 0.58], home: ["monitor", 0.5, 0, 0.5, 1] },
 };
 const MENU_BAR = 32;
 /** The app draws them at 128 points, which would be hard to see in a film this small. */
@@ -49,8 +48,6 @@ const bars = (x, y, widths, color, step, h = 10) =>
   widths
     .map((w, i) => `<rect x="${x}" y="${y + i * step}" width="${w}" height="${h}" rx="${h / 2}" fill="${color}"/>`)
     .join("");
-const dots = (x, y, count, step, color) =>
-  Array.from({ length: count }, (_, i) => `<circle cx="${x}" cy="${y + i * step}" r="20" fill="${color}"/>`).join("");
 /** The color of each window and what is in it, in points. */
 const LOOKS = {
   chrome: [
@@ -71,14 +68,18 @@ const LOOKS = {
   notion: [
     "#fff",
     `<path d="M0 0h200v2000H0z" fill="#f4f2ef"/>${bars(30, 80, [110, 130, 96, 124, 108], "#c4c0ba", 40, 12)}
-    <rect x="250" y="90" width="300" height="34" rx="8" fill="#37352f"/>${bars(250, 164, [420, 460, 380, 440, 280, 400, 450, 240, 430, 390, 300], "#d0ccc6", 42, 13)}`,
+    <rect x="250" y="90" width="300" height="34" rx="8" fill="#37352f"/>${bars(250, 164, [820, 900, 760, 860, 480, 800, 880, 420, 840, 760, 900, 520], "#d0ccc6", 42, 13)}<rect x="250" y="700" width="900" height="300" rx="14" fill="#f4f2ef"/>${bars(250, 1050, [860, 780, 900, 400], "#d0ccc6", 42, 13)}`,
   ],
-  iterm: ["#151618", bars(32, 76, [280, 520, 420, 210, 560, 150, 470, 310, 380, 240], "#5fd38a", 38, 12)],
-  discord: [
-    "#313338",
-    `<path d="M0 0h84v2000H0z" fill="#1e1f22"/><path d="M84 0h170v2000H84z" fill="#2b2d31"/>${dots(42, 84, 5, 58, "#5865f2")}
-    ${bars(108, 84, [110, 90, 120, 80], "#6d717a", 42, 12)}${dots(300, 100, 7, 92, "#f0b232")}
-    ${bars(340, 82, [180, 150, 200, 160, 180, 140, 190], "#a3a7af", 92, 12)}${bars(340, 106, [320, 260, 360, 240, 300, 340, 220], "#6d717a", 92, 12)}`,
+  iterm: [
+    "#151618",
+    bars(
+      32,
+      76,
+      [280, 520, 420, 210, 560, 150, 470, 310, 380, 240, 610, 330, 480, 180, 540, 260, 430, 350, 590, 220, 300, 460],
+      "#5fd38a",
+      38,
+      12,
+    ),
   ],
 };
 const LIGHTS = ["#ff5f57", "#febc2e", "#28c840"].map(
