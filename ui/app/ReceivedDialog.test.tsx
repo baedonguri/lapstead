@@ -9,8 +9,8 @@ import { readCode } from "./qr";
 vi.mock("./qr");
 const LINK = "https://baedonguri.github.io/lapstead/#desk=AQ";
 
-// The app loads this dialog when it opens for the first time. A test shouldn't wait for that.
-beforeAll(() => import("./ReceivedDialog"));
+// The app loads a dialog when it opens for the first time. A test shouldn't wait for that.
+beforeAll(() => Promise.all([import("./ReceivedDialog"), import("./SettingsDialog")]));
 beforeEach(() => {
   vi.stubGlobal(
     "ResizeObserver",
