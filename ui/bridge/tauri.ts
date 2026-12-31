@@ -28,6 +28,10 @@ export const tauriDesk: Desk = {
   installUpdate: () => invoke("install_update"),
   openDownloadPage: () => invoke("open_download_page"),
   restart: () => invoke("restart"),
+  onLetGo(listener) {
+    const stop = listen("let-go", listener);
+    return () => void stop.then((f) => f());
+  },
   onState(listener) {
     const stop = listen<AppState>("state", (e) => listener(e.payload));
     return () => void stop.then((f) => f());

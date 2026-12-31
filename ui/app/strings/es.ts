@@ -37,7 +37,12 @@ export const es: Strings = {
       label: "Atajo para ver una pantalla en el portátil",
       hint: "Con solo el portátil, muestra las ventanas como en tu pantalla externa. Pulsa otra vez para la siguiente; al final todo vuelve a estar como antes.",
     },
+    peek: {
+      label: "Atajo para ver todas las pantallas",
+      hint: "Muestra todas las pantallas en pequeño mientras lo mantienes pulsado. Si arrastras una ventana ahí, se mueve la real.",
+    },
   },
+  peekText: "Arrastra una ventana para moverla. Suelta las teclas para cerrar.",
   shortcutHow: "Mantén pulsadas dos o más de las teclas ⌃ ⌥ ⇧ ⌘ y pulsa una letra o un número. Esc cancela.",
   shortcutSet: "Definir atajo",
   shortcutWaiting: "Pulsa las teclas…",
@@ -381,8 +386,7 @@ export const es: Strings = {
     muteRefused: "Esta salida de sonido no se puede silenciar.",
     wallpaperRefused: "Esa imagen no se puede usar como fondo de pantalla. Puede que el archivo ya no exista.",
     loginRefused: "macOS no ha cambiado el ajuste de inicio de sesión.",
-    shortcutRefused:
-      "Ese atajo no se puede usar. Necesita dos o más de las teclas ⌃ ⌥ ⇧ ⌘, y ninguna otra app debe usarlo.",
+    shortcutRefused: "Ese atajo no se puede usar. Necesita dos o más de las teclas ⌃ ⌥ ⇧ ⌘, y no debe estar ya en uso.",
     updateUnreachable:
       "No se pudo obtener la actualización de GitHub. Comprueba la conexión a internet e inténtalo de nuevo.",
     updateRefused:

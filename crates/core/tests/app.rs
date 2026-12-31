@@ -383,7 +383,7 @@ fn a_failed_save_moves_the_window_back() {
 #[test]
 fn undo_stays_on_the_displays_that_are_left() {
     let (w, mut app) = start(two_monitors());
-    app.move_open(WindowId(2), Rect::new(100., 100., 600., 400.)).unwrap();
+    app.move_open(WindowId(2), Rect::new(100., 100., 600., 400.), false).unwrap();
     w.borrow_mut().displays.pop();
     app.undo().unwrap();
     assert_eq!(frames(&w)[1], Rect::new(0., 25., 600., 400.));
@@ -424,8 +424,33 @@ fn a_window_is_pinned_only_once() {
 fn a_window_never_lands_on_a_display_that_was_just_unplugged() {
     let (w, mut app) = start(two_monitors());
     w.borrow_mut().displays.pop();
-    app.move_open(WindowId(1), Rect::new(-1000., -2000., 600., 400.)).unwrap();
+    app.move_open(WindowId(1), Rect::new(-1000., -2000., 600., 400.), false).unwrap();
     assert_eq!(frames(&w)[0], Rect::new(0., 25., 600., 400.));
+}
+
+#[test]
+fn a_drag_is_one_undo_step_and_saves_nothing() {
+    let (w, mut app, _) = office();
+    let (before, saved) = (frames(&w), w.borrow().saved.clone());
+    let drag = |app: &mut App<Fake, Fake>, id: u32, x: f64, goes_on: bool| {
+        let rect = Rect { x, ..before[0] };
+        app.handle(Request::MoveOpen { window: WindowId(id), rect, goes_on }).unwrap();
+    };
+    for (x, goes_on) in [(100., true), (200., true), (300., false)] {
+        drag(&mut app, 1, x, goes_on);
+        assert_eq!(frames(&w)[0].x, x, "the window follows");
+    }
+    let after = frames(&w);
+    drag(&mut app, 1, 400., false);
+    app.undo().unwrap();
+    assert_eq!(frames(&w), after, "the next drag is a step of its own");
+    app.undo().unwrap();
+    assert_eq!((frames(&w), &w.borrow().saved), (before.clone(), &saved));
+
+    drag(&mut app, 1, 100., true); // Whoever dragged it is gone.
+    drag(&mut app, 2, 200., false);
+    app.undo().unwrap();
+    assert_eq!((frames(&w)[0].x, frames(&w)[1]), (100., before[1]));
 }
 
 #[test]

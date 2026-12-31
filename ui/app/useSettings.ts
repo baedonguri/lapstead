@@ -15,6 +15,13 @@ type Value<N extends Name> = (typeof OPTIONS)[N][number];
 function useSetting<N extends Name>(name: N): [Value<N>, (value: string) => void] {
   const valid = (v: string | null) => (OPTIONS[name] as readonly string[]).find((o) => o === v) as Value<N> | undefined;
   const [value, setValue] = useState(() => valid(localStorage.getItem(name)) ?? OPTIONS[name][0]);
+  // Another window of the app may change it, too.
+  useEffect(() => {
+    const onChange = (e: StorageEvent) =>
+      e.key === name && setValue(OPTIONS[name].find((o) => o === e.newValue) ?? OPTIONS[name][0]);
+    addEventListener("storage", onChange);
+    return () => removeEventListener("storage", onChange);
+  }, [name]);
   const save = (next: string) => {
     const v = valid(next);
     if (!v) return;
@@ -40,15 +47,40 @@ function oldChoices(): Settings | null {
   };
 }
 
-/**
- * Kept on this Mac. How the screen looks is kept by the screen; what the app does by itself is kept
- * by the app, which needs it while no window is open. Language and light or dark follow macOS unless
- * chosen in the app.
- */
-export function useSettings(desk: Desk, { state, run }: ReturnType<typeof useDesk>) {
+/** Language, light or dark, and how dragging feels, for every window of the app. Follows macOS unless chosen in the app. */
+export function useLook() {
   const [language, setLanguage] = useSetting("language");
   const [appearance, setAppearance] = useSetting("appearance");
   const [snapping, setSnapping] = useSetting("snapping");
+  const [systemDark, setSystemDark] = useState(() => matchMedia("(prefers-color-scheme: dark)").matches);
+  useEffect(() => {
+    const query = matchMedia("(prefers-color-scheme: dark)");
+    const update = () => setSystemDark(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  const used = language === "system" ? systemLanguage(navigator.languages) : language;
+  useEffect(() => void (document.documentElement.lang = used), [used]);
+  return {
+    t: strings[used],
+    dark: appearance === "system" ? systemDark : appearance === "dark",
+    language,
+    /** What the app speaks, also while it follows macOS. */
+    used,
+    setLanguage,
+    appearance,
+    setAppearance,
+    snapping: snapping === "on",
+    setSnapping: (on: boolean) => setSnapping(on ? "on" : "off"),
+  };
+}
+
+/**
+ * Kept on this Mac. How the screen looks is kept by the screen; what the app does by itself is kept
+ * by the app, which needs it while no window is open.
+ */
+export function useSettings(desk: Desk, { state, run }: ReturnType<typeof useDesk>) {
+  const look = useLook();
   const [unpinned, setUnpinned] = useSetting("unpinned");
   const [ready, setReady] = useState(false);
   useEffect(() => {
@@ -73,27 +105,8 @@ export function useSettings(desk: Desk, { state, run }: ReturnType<typeof useDes
     void run(request);
     return request;
   };
-  const [systemDark, setSystemDark] = useState(() => matchMedia("(prefers-color-scheme: dark)").matches);
-  useEffect(() => {
-    const query = matchMedia("(prefers-color-scheme: dark)");
-    const update = () => setSystemDark(query.matches);
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-
-  const used = language === "system" ? systemLanguage(navigator.languages) : language;
-  useEffect(() => void (document.documentElement.lang = used), [used]);
   return {
-    t: strings[used],
-    dark: appearance === "system" ? systemDark : appearance === "dark",
-    language,
-    /** What the app speaks, also while it follows macOS. */
-    used,
-    setLanguage,
-    appearance,
-    setAppearance,
-    snapping: snapping === "on",
-    setSnapping: (on: boolean) => setSnapping(on ? "on" : "off"),
+    ...look,
     unpinned: unpinned === "on",
     /** The choices are with the app, and anything from an older version was handed over. */
     ready,

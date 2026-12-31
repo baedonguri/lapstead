@@ -13,6 +13,8 @@ pub enum Action {
     Restore,
     /// Shows the windows of an external display on that of the laptop, see [`App::unfold`].
     Unfold,
+    /// Shows every display in small for as long as the keys are held.
+    Peek,
 }
 
 /// The shortcuts a person has set. An action without one is not in here.

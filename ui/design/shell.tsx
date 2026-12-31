@@ -4,18 +4,13 @@ import { useRef, type ReactNode } from "react";
 import { IconButton } from "./basics";
 import { useSlide } from "./slide";
 
+const THEME = { accentColor: "blue", grayColor: "gray", radius: "medium", scaling: "95%" } as const;
+
 type ShellProps = { dark: boolean; top: ReactNode; left: ReactNode; right: ReactNode; children: ReactNode };
 
 export function Shell({ dark, top, left, right, children }: ShellProps) {
   return (
-    <Theme
-      appearance={dark ? "dark" : "light"}
-      accentColor="blue"
-      grayColor="gray"
-      radius="medium"
-      scaling="95%"
-      className="shell"
-    >
+    <Theme {...THEME} appearance={dark ? "dark" : "light"} className="shell">
       {top}
       <div className="body">
         {left}
@@ -25,6 +20,21 @@ export function Shell({ dark, top, left, right, children }: ShellProps) {
     </Theme>
   );
 }
+
+/**
+ * The small displays over other apps. macOS takes a click while Control is held for one with the right button, and
+ * Control may be a part of the shortcut, so there is no context menu.
+ */
+export const PeekShell = ({ dark, children }: { dark: boolean; children: ReactNode }) => (
+  <Theme
+    {...THEME}
+    appearance={dark ? "dark" : "light"}
+    className="shell peek"
+    onContextMenu={(e) => e.preventDefault()}
+  >
+    <div className="stage">{children}</div>
+  </Theme>
+);
 
 type TopBarProps = {
   leftLabel: string;

@@ -1,5 +1,5 @@
 export { AddButton, AppIcon, Banner, Button, EmptyText } from "./basics";
-export { Panel, PanelTitle, Shell, Stage, TopBar } from "./shell";
+export { Panel, PanelTitle, PeekShell, Shell, Stage, TopBar } from "./shell";
 export { Caption, Head, NamedButton, Views } from "./head";
 export { ArrangeMap, Carried, LeavingWindow, MapWindow, MiniMap, MonitorMap, Overlay } from "./map";
 export { DisplayRow, FixedRow, LayoutRow, Rows, WindowRow } from "./rows";

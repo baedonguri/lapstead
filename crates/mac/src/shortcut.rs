@@ -21,16 +21,13 @@ struct Registered {
     actions: HashMap<u32, Action>,
 }
 
-/// Calls back on the main thread when a registered shortcut goes down, once however long it is held.
-/// Only the first call counts.
-pub fn on_press(pressed: impl Fn(Action) + Send + Sync + 'static) {
+/// Calls back on the main thread when a registered shortcut goes down, once however long it is held, and with
+/// `false` when it is up again. Only the first call counts.
+pub fn on_change(changed: impl Fn(Action, bool) + Send + Sync + 'static) {
     GlobalHotKeyEvent::set_event_handler(Some(move |event: GlobalHotKeyEvent| {
-        if event.state != HotKeyState::Pressed {
-            return;
-        }
         let action = REGISTERED.with_borrow(|registered| registered.as_ref()?.actions.get(&event.id).copied());
         if let Some(action) = action {
-            pressed(action);
+            changed(action, event.state == HotKeyState::Pressed);
         }
     }));
 }

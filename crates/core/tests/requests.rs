@@ -186,6 +186,22 @@ fn a_shortcut_that_could_not_be_saved_is_given_back() {
 }
 
 #[test]
+fn every_action_has_keys_of_its_own() {
+    let (w, mut app, _) = office();
+    let both = |peek: &str| Shortcuts::from([(Action::Restore, keys("R")), (Action::Peek, keys(peek))]);
+    choose(&mut app, both("D")).unwrap();
+    assert_eq!(w.borrow().shortcuts, both("D"));
+    assert_eq!(choose(&mut app, both("R")), Err(Error::ShortcutRefused));
+    assert_eq!(w.borrow().shortcuts, both("D"), "those before still work");
+
+    // Another app took one of them. That doesn't stand in the way of the other.
+    w.borrow_mut().taken_keys.push("KeyR".into());
+    choose(&mut app, both("E")).unwrap();
+    assert_eq!(app.state().refused_shortcuts, [Action::Restore].into());
+    assert_eq!(w.borrow().shortcuts, Shortcuts::from([(Action::Peek, keys("E"))]));
+}
+
+#[test]
 fn a_single_key_in_a_settings_file_is_not_taken_from_other_apps() {
     let (w, _, _) = office();
     let bare = Shortcut { ctrl: false, alt: false, ..keys("R") };

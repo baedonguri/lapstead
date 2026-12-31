@@ -52,6 +52,14 @@ pub enum Request {
         layout: LayoutId,
         pin: PinId,
     },
+    /// Moves an open window without saving anything. `goesOn` says that it is still being dragged: moves of one
+    /// window up to the first without it are one undo step.
+    MoveOpen {
+        window: WindowId,
+        rect: Rect,
+        #[serde(rename = "goesOn")]
+        goes_on: bool,
+    },
     /// Several at once are one undo step. Answers with how many windows refused to move.
     SetPinRects {
         layout: LayoutId,
@@ -120,6 +128,8 @@ impl Request {
             | Self::Restore { .. }
             | Self::Fit { .. }
             | Self::Undo => true,
+            // Looking takes longer than the next step of a drag.
+            Self::MoveOpen { goes_on, .. } => !goes_on,
             Self::CreateLayout { .. }
             | Self::EditLayout { .. }
             | Self::MoveLayout { .. }
@@ -164,6 +174,7 @@ impl<D: Desktop, S: LayoutStore + SettingsStore> App<D, S> {
             Request::Pin { layout, windows } => self.pin(&layout, &windows).map(done),
             Request::PinAt { layout, window, rect } => self.pin_at(&layout, window, rect).map(done),
             Request::Unpin { layout, pin } => self.unpin(&layout, &pin).map(done),
+            Request::MoveOpen { window, rect, goes_on } => self.move_open(window, rect, goes_on).map(done),
             Request::SetPinRects { layout, rects } => self.set_pin_rects(&layout, &rects).map(Answer::Count),
             Request::Arrange { layout, origins } => self.arrange(&layout, &origins).map(done),
             Request::Restore { layout } => self.restore(&layout).map(Answer::Restored),

@@ -16,6 +16,8 @@ Someone who opens the app for the first time should be able to use it without le
 
 The picture of the desk, the one thing the app makes for other people, is no part of the daily work. So it stands only in the menu of a workspace, a right-click away, and never in the header. It opens in a dialog of its own (`ui/app/PictureDialog.tsx`). On screen it is called an image to share, because pictures are what wallpapers are chosen from. It shows the picture as it will be shared, with every choice below it, and drops the windows into place once. Its colors are part of the picture and stand in `ui/design/moods.ts`.
 
+The small displays that show while a shortcut is held are the one exception to the second rule (`ui/app/Peek.tsx`). They float above every app, but only as long as the keys are down, so there is nothing to close and nothing that stays behind. They never show up unasked. They are the displays and one line below them, with no buttons, and they are there at once, without a movement.
+
 The first start is the one exception to the first rule: a dialog that goes from the language over how the app works and access to saving the open windows and what happens on the next connection, one thing at a time (`ui/app/WelcomeSteps.tsx`). Its pictures are drawn with the parts of the real screen, so they are never out of date and need no translation. The last step suggests opening at login, which is only set when the person goes on from there. macOS is asked for access only from there or from the banner. The settings can show it again.
 
 `ui/app/App.test.tsx` checks the first six and the last three.
