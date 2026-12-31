@@ -295,8 +295,8 @@ export const it: Strings = {
   windowsRefused: (n) => (n ? `Impossibile spostare ${windows(n)}.` : ""),
 
   picture: {
-    share: "Condividi immagine",
-    title: "Un’immagine della tua scrivania",
+    title: "Immagine da condividere",
+    create: "Crea immagine da condividere…",
     mood: "Atmosfera",
     sunset: "Tramonto",
     day: "Giorno",

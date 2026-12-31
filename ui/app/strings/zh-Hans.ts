@@ -276,8 +276,8 @@ export const zhHans: Strings = {
   windowsRefused: (n) => (n ? `有 ${n} 个窗口无法移动。` : ""),
 
   picture: {
-    share: "分享为图片",
-    title: "我的书桌图片",
+    title: "用于分享的图片",
+    create: "创建用于分享的图片…",
     mood: "氛围",
     sunset: "日落",
     day: "白天",

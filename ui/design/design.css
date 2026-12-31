@@ -201,18 +201,6 @@ header:not(:has(.views)) {
     display: none;
   }
 }
-/* Where the name would have to give way, only the sign for sharing stays. */
-.share svg {
-  display: none;
-}
-@container (min-width: 641px) and (max-width: 800px) {
-  .share:not(:lang(ko), :lang(zh)) svg {
-    display: block;
-  }
-  .share:not(:lang(ko), :lang(zh)) span {
-    display: none;
-  }
-}
 /* No room for the name next to the tabs, so they get a line of their own. */
 @container (max-width: 640px) {
   header:has(.views) {

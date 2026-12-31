@@ -285,8 +285,8 @@ export const ja: Strings = {
   windowsRefused: (n) => (n ? `${n}個のウインドウを移動できませんでした。` : ""),
 
   picture: {
-    share: "画像で共有",
-    title: "自分のデスクの画像",
+    title: "共有用の画像",
+    create: "共有用の画像を作成…",
     mood: "雰囲気",
     sunset: "夕焼け",
     day: "昼",
