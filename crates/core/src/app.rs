@@ -280,7 +280,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
                 return Err(e);
             }
         }
-        if self.session.unfolded.as_ref().is_some_and(|unfolded| unfolded.change == step.id) {
+        if self.session.unfolded.as_ref().is_some_and(|unfolded| unfolded.change == Some(step.id)) {
             self.session.unfolded = None;
         }
         let before = self.last_change();

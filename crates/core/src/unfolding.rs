@@ -14,8 +14,8 @@ pub(crate) struct Unfolded {
     before: Vec<(WindowId, Rect)>,
     /// The window the person worked in then.
     front: Option<WindowId>,
-    /// The step in the history that takes all of it back.
-    pub change: u64,
+    /// The step in the history that takes all of it back. `None` as long as no window moved.
+    pub change: Option<u64>,
 }
 
 impl<D: Desktop, S: LayoutStore> App<D, S> {
@@ -48,9 +48,12 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         last.into_iter().chain(layouts).find(|l| self.next_display(l, None).is_some())
     }
 
-    /// Remembers the layout in use for [`App::unfold`], if it has external displays.
+    /// Remembers the layout in use for [`App::unfold`], if it has external displays. One that isn't saved is gone
+    /// together with its displays.
     pub(crate) fn remember_desk(&mut self) {
-        let desk = self.layout_in_use().filter(|l| !externals(&l.monitors).is_empty()).map(|l| l.id.clone());
+        let is_saved = |id: &LayoutId| self.library.layouts().iter().any(|l| l.id == *id);
+        let desk = self.layout_in_use().filter(|l| is_saved(&l.id) && !externals(&l.monitors).is_empty());
+        let desk = desk.map(|l| l.id.clone());
         if desk.is_some() {
             self.session.last_desk = desk;
         }
@@ -74,8 +77,8 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
 
     fn show_display(&mut self, shown: Option<Unfolded>, next: Display, area: Rect) {
         self.session.late = None; // The person wants to see windows here, so none goes elsewhere meanwhile.
-        let (mut before, front, change) = match shown {
-            Some(shown) => (shown.before, shown.front, Some(shown.change)),
+        let (mut before, front, mut change) = match shown {
+            Some(shown) => (shown.before, shown.front, shown.change),
             None => (vec![], self.sight.front_window(), None),
         };
         let stays = |id: &WindowId| next.windows.iter().any(|(other, _)| other == id);
@@ -85,13 +88,15 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         for (id, share) in &next.windows {
             let Some(was) = self.sight.window(*id).map(|w| w.frame) else { continue };
             let to = share.from_ratio(&area);
-            let is_there = was.near(&to, TOLERANCE);
-            if (is_there || self.sight.move_inside(*id, to, &area).is_ok()) && !before.iter().any(|(b, _)| b == id) {
+            let has_moved = !was.near(&to, TOLERANCE) && self.sight.move_inside(*id, to, &area).is_ok();
+            if has_moved && !before.iter().any(|(b, _)| b == id) {
                 before.push((*id, was));
             }
         }
         self.sight.bring_forward(&next.windows.iter().map(|(id, _)| *id).collect::<Vec<_>>());
-        let change = self.history.add_windows(change, self.library.layouts(), before.clone()).id;
+        if !before.is_empty() {
+            change = Some(self.history.add_windows(change, self.library.layouts(), before.clone()).id);
+        }
         self.session.unfolded = Some(Unfolded { layout: next.layout, monitor: next.monitor, before, front, change });
     }
 
@@ -101,9 +106,9 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         let unfolded: Vec<(WindowId, Rect)> = shown.before.iter().filter_map(here).collect();
         self.put_all(&shown.before);
         self.sight.bring_forward(&shown.front.into_iter().collect::<Vec<_>>());
-        if self.last_change() == Some(shown.change) {
+        if shown.change.is_some() && self.last_change() == shown.change {
             self.history.pop();
-        } else {
+        } else if !unfolded.is_empty() {
             self.history.push(self.library.layouts().to_vec(), unfolded, None);
         }
     }

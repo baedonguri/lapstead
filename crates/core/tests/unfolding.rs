@@ -161,3 +161,39 @@ fn the_shortcut_unfolds_and_tells_nothing() {
     assert_eq!((r.effects, r.look), (vec![], true));
     assert_eq!(frames(&w)[1], first_display().0);
 }
+
+#[test]
+fn a_desk_that_was_never_saved_does_not_take_the_place_of_the_last_one() {
+    let (w, mut app) = on_the_road();
+    let home = display(7, 1512., 0., 1920., 1080.);
+    w.borrow_mut().displays.push(home.clone());
+    w.borrow_mut().windows[0].frame = Rect::new(1600., 100., 600., 400.);
+    app.refresh();
+    make(&mut app, "Home", &[1]).unwrap();
+    app.refresh();
+    // Another display of the same model borrows the positions.
+    w.borrow_mut().displays[1] = Display { serial: 1, ..home };
+    app.displays_settled(AutoRestore::On);
+    assert!(app.state().layouts.iter().any(|l| l.connected && l.borrowed_from.as_deref() == Some("Home")));
+
+    w.borrow_mut().displays.truncate(1);
+    app.displays_settled(AutoRestore::On);
+    scatter(&w);
+    let before = frames(&w);
+    app.unfold();
+    assert_ne!(frames(&w)[0], before[0], "the window of Home");
+    assert_eq!(frames(&w)[1..], before[1..], "those of Office stay");
+}
+
+#[test]
+fn windows_that_refuse_to_move_leave_nothing_to_undo() {
+    let (w, mut app) = on_the_road();
+    w.borrow_mut().stuck = vec![2, 3];
+    let (before, last) = (frames(&w), app.last_change());
+    app.unfold();
+    assert_eq!((frames(&w), app.last_change()), (before.clone(), last));
+    app.unfold();
+    assert_ne!(frame(&w, 4), before[3], "the next display is not held up");
+    app.unfold();
+    assert_eq!((frames(&w), app.last_change()), (before, last));
+}
