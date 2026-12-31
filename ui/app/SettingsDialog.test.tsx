@@ -52,3 +52,21 @@ test("the settings start with the app itself, and with the updates while a newer
   expect(await shown("")).toBe("General");
   expect(await shown("update")).toBe("Updates");
 });
+
+test("the group stays while the settings close, and they start with the first one again", async () => {
+  // Nothing animates here, so the last group on the page is the one that was there when the dialog went.
+  const drawn: (string | null)[] = [];
+  render(<App desk={fakeDesk(new URLSearchParams())} />);
+  await act(async () => {});
+  const open = () => act(async () => void fireEvent.click(screen.getByRole("button", { name: /^Settings/ })));
+  await open();
+  await pick("Restore windows");
+  const heading = document.querySelector(".settings-groups h2")!;
+  const watch = new MutationObserver(() => drawn.push(heading.textContent));
+  watch.observe(heading, { childList: true, characterData: true, subtree: true });
+  await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Close" })));
+  watch.disconnect();
+  expect(drawn).toEqual([]);
+  await open();
+  expect(document.querySelector(".settings-groups h2")!.textContent).toBe("General");
+});

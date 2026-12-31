@@ -20,10 +20,14 @@ export function SettingsDialog({ screen, open, onClose, onWelcome }: SettingsDia
   const { t, desk, state } = screen;
   const login = useLogin(desk, open);
   const update = useUpdate(screen, open);
-  const [picked, setPicked] = useState<SettingsGroup | null>(null);
-  // The button that opens the settings announces a newer version, so they start there. One found later moves nothing.
-  const group = picked ?? (state.update ? "updates" : "general");
-  if (open !== !!picked) setPicked(open ? group : null);
+  const [group, setGroup] = useState<SettingsGroup>("general");
+  const [wasOpen, setWasOpen] = useState(false);
+  // Chosen on opening, not on closing: the dialog still shows its group while it fades away. The button that opens
+  // the settings announces a newer version, so they start there.
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setGroup(state.update ? "updates" : "general");
+  }
   return (
     <SettingsWindow
       open={open}
@@ -37,7 +41,7 @@ export function SettingsDialog({ screen, open, onClose, onWelcome }: SettingsDia
         ["updates", t.update.label],
       ]}
       news={state.update ? { group: "updates", text: t.update.news } : undefined}
-      onPick={setPicked}
+      onPick={setGroup}
       onClose={onClose}
     >
       {group === "general" && <GeneralSettings screen={screen} login={login} onWelcome={onWelcome} />}
