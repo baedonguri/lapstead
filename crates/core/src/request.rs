@@ -65,6 +65,11 @@ pub enum Request {
     Restore {
         layout: LayoutId,
     },
+    /// Moves windows to where this layout has them, fitted to the connected displays, which have none of their own.
+    /// Answers like `Restore`.
+    Fit {
+        layout: LayoutId,
+    },
     /// Where sound comes out in a layout, or null to leave it as it is.
     SetSound {
         layout: LayoutId,
@@ -113,6 +118,7 @@ impl Request {
             | Self::SetPinRects { .. }
             | Self::Arrange { .. }
             | Self::Restore { .. }
+            | Self::Fit { .. }
             | Self::Undo => true,
             Self::CreateLayout { .. }
             | Self::EditLayout { .. }
@@ -161,6 +167,7 @@ impl<D: Desktop, S: LayoutStore + SettingsStore> App<D, S> {
             Request::SetPinRects { layout, rects } => self.set_pin_rects(&layout, &rects).map(Answer::Count),
             Request::Arrange { layout, origins } => self.arrange(&layout, &origins).map(done),
             Request::Restore { layout } => self.restore(&layout).map(Answer::Restored),
+            Request::Fit { layout } => self.fit(&layout).map(Answer::Restored),
             Request::SetSound { layout, sound } => self.set_sound(&layout, sound).map(done),
             Request::SetMuted { layout, muted } => self.set_muted(&layout, muted).map(done),
             Request::SetWallpaper { layout, monitors, file } => {

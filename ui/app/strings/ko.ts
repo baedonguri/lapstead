@@ -49,6 +49,9 @@ export const ko: Strings = {
     askText: "이 작업 공간의 디스플레이가 연결되었습니다.",
     askManyTitle: "어떤 작업 공간을 복원할까요?",
     askManyText: "연결된 디스플레이에 맞는 작업 공간이 여러 개입니다.",
+    fitTitle: "창을 '{name}'처럼 배치할까요?",
+    fitText: "이 디스플레이 구성에는 아직 작업 공간이 없습니다. 창 크기는 디스플레이에 맞춥니다.",
+    fit: "배치",
     doneTitle: "'{name}' 작업 공간을 복원했습니다",
     moved: "창 {n}개를 이동했습니다.",
     sound: "소리 출력을 '{name}'(으)로 바꿨습니다.",
@@ -185,6 +188,7 @@ export const ko: Strings = {
   otherDisplays: "다른 디스플레이…",
   displaysChanged: (n) => (n ? `저장된 창 ${n}개의 디스플레이가 바뀌었습니다.` : ""),
   pinOpen: (n) => `창 ${n}개 위치 저장`,
+  fit: (name) => `'${name}'처럼 배치`,
   startTitle: "첫 작업 공간을 만드세요",
   startText: "작업 공간은 디스플레이 구성과 창 위치를 함께 저장합니다.",
 
@@ -198,7 +202,7 @@ export const ko: Strings = {
       return "노트북만 쓸 때의 창 위치입니다. 창을 끌어 놓거나, 이대로 모두 저장하세요.";
     if (!p.pins.length) return "위치를 저장할 창을 켜거나, 지금 그대로 모두 저장하세요.";
     if (p.borrowedFrom)
-      return `디스플레이 구성이 비슷한 '${p.borrowedFrom}' 작업 공간의 위치를 사용합니다. 여기서 바꾸면 따로 저장됩니다.`;
+      return `'${p.borrowedFrom}' 작업 공간의 위치를 이 디스플레이에 맞춰 사용합니다. 여기서 바꾸면 따로 저장됩니다.`;
     if (p.connected)
       return p.displaysMoved ? "맥의 디스플레이 정렬이 저장된 것과 다릅니다. 복원하면 함께 바뀝니다." : "";
     const when = missing.length ? `${missing.join(", ")} 디스플레이를 연결하면` : "다른 디스플레이를 분리하면";

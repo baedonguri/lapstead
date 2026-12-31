@@ -555,6 +555,33 @@ fn the_shortcut_restores_borrowed_positions_at_another_desk() {
 }
 
 #[test]
+fn a_layout_is_fitted_to_unknown_displays_from_the_notification_and_nothing_else_is_asked() {
+    let (w, mut app, layout) = away_from_office();
+    let (mut automation, mut now) = in_background(&mut app, AutoRestore::On);
+    let offer = Effect::Arrived(Arrival::Fit { layout: layout.clone(), name: "Office".into() });
+    w.borrow_mut().displays.push(display(5, 1512., 0., 1920., 1080.));
+    automation.on(&mut app, Event::DisplaysChanged, now);
+    let (waits, effects) = wait_out(&mut automation, &mut app, &mut now, |_| {});
+    assert_eq!((waits, effects), (vec![3 * SECOND], vec![Effect::ClearNotices, offer.clone()]));
+
+    // The shortcut asks the same, as often as it is pressed, until the answer is yes.
+    let scattered = frames(&w);
+    for _ in 0..2 {
+        let effects = automation.on(&mut app, Event::ShortcutPressed(Action::Restore), now).effects;
+        assert_eq!(effects, std::slice::from_ref(&offer));
+    }
+    assert_eq!(frames(&w), scattered);
+    let r = automation.on(&mut app, Event::Pressed(Press::Fit(layout)), now);
+    assert!(matches!(&r.effects[..], [Effect::Arrived(Arrival::Restored { .. })]), "{r:?}");
+    let fitted = frames(&w);
+    assert_ne!(fitted, scattered);
+    scatter(&w);
+    let r = automation.on(&mut app, Event::ShortcutPressed(Action::Restore), now);
+    assert!(matches!(&r.effects[..], [Effect::Arrived(Arrival::Restored { .. })]), "{r:?}");
+    assert_eq!(frames(&w), fitted);
+}
+
+#[test]
 fn a_restore_by_shortcut_right_after_waking_up_stays() {
     let (w, mut app, _) = office();
     let (mut automation, mut now) = in_background(&mut app, AutoRestore::On);

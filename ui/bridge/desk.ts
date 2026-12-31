@@ -13,6 +13,7 @@ type Values = {
   /** How many windows refused to move. */
   setPinRects: number;
   restore: Restored;
+  fit: Restored;
 };
 /** Null for a request that is not named in `Values`. */
 export type Value<R extends Request> = R["type"] extends keyof Values ? Values[R["type"]] : null;
@@ -25,6 +26,10 @@ export type Arrivals = {
   askText: string;
   askManyTitle: string;
   askManyText: string;
+  /** `{name}` is the workspace that can be fitted to other displays. */
+  fitTitle: string;
+  fitText: string;
+  fit: string;
   doneTitle: string;
   moved: string;
   /** `{name}` is the sound output here. */

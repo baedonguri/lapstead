@@ -73,6 +73,8 @@ pub enum Event {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Press {
     Restore(LayoutId),
+    /// Fit a layout to the connected displays, see [`App::fit_arrived`].
+    Fit(LayoutId),
     /// Take back the change with this number, see [`App::undo_change`].
     Undo(u64),
     /// Start the closed apps of a layout.
@@ -264,7 +266,7 @@ impl Automation {
                 effects.extend(match app.restore_in_use() {
                     // Pressing it says that these displays matter, so no waiting for the windows to rest.
                     Arrival::Unknown => {
-                        app.asked_to_save();
+                        app.remember_asking();
                         Some(Effect::OfferToSave)
                     }
                     arrival => news(arrival),
@@ -445,7 +447,7 @@ impl Automation {
             Wait::Longer => self.unknown = Some((now + LOOK, patience)),
             Wait::GiveUp => {}
             Wait::Ask => {
-                app.asked_to_save();
+                app.remember_asking();
                 return Some(Effect::OfferToSave);
             }
         }
@@ -456,6 +458,7 @@ impl Automation {
 fn press_effect<D: Desktop, S: LayoutStore>(app: &mut App<D, S>, press: Press) -> Option<Effect> {
     match press {
         Press::Restore(layout) => news(app.restore_arrived(&layout)),
+        Press::Fit(layout) => news(app.fit_arrived(&layout)),
         Press::Undo(change) => {
             let _ = app.undo_change(change);
             None
@@ -474,5 +477,6 @@ fn press_effect<D: Desktop, S: LayoutStore>(app: &mut App<D, S>, press: Press) -
 
 /// Only what the person should hear about.
 fn news(arrival: Arrival) -> Option<Effect> {
-    matches!(arrival, Arrival::Ask(_) | Arrival::Restored { .. }).then_some(Effect::Arrived(arrival))
+    matches!(arrival, Arrival::Ask(_) | Arrival::Fit { .. } | Arrival::Restored { .. })
+        .then_some(Effect::Arrived(arrival))
 }

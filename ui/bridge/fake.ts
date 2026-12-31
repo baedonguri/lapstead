@@ -10,6 +10,7 @@ import type { LayoutView } from "./types/LayoutView";
 import type { Rect } from "./types/Rect";
 import type { Request } from "./types/Request";
 import { fakePicture, PICTURES } from "./fakePictures";
+import type { Restored } from "./types/Restored";
 import type { Settings } from "./types/Settings";
 import type { SoundOutput } from "./types/SoundOutput";
 
@@ -141,6 +142,23 @@ const OUTPUTS: SoundOutput[] = [
 ];
 const HEADPHONES: SoundOutput = { id: "pods", name: "AirPods Pro" };
 const DEFAULT = "laptop";
+const NOTHING_RESTORED: Restored = {
+  moved: 0,
+  notVisible: 0,
+  notRunning: 0,
+  opened: 0,
+  failed: 0,
+  unsure: 0,
+  interrupted: false,
+  displaysMoved: false,
+  displaysFailed: false,
+  sound: null,
+  soundFailed: false,
+  muted: null,
+  muteFailed: false,
+  wallpaperChanged: false,
+  wallpaperFailed: false,
+};
 const near = (a: Rect, b: Rect) => (["x", "y", "w", "h"] as const).every((k) => Math.abs(a[k] - b[k]) <= 3);
 
 const inside = (a: Rect, b: Rect) => a.x >= b.x && a.x < b.x + b.w && a.y >= b.y && a.y < b.y + b.h;
@@ -175,7 +193,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
   let chosen = 0;
   let docked: MonitorView[] | null = null;
   let tell: (state: AppState) => void = () => {};
-  let past: { layouts: Layout[]; wins: Win[]; connectedNow: MonitorView[] }[] = [];
+  let past: { layouts: Layout[]; wins: Win[]; connectedNow: MonitorView[]; isFitted: boolean }[] = [];
 
   const open = (w: Win): OpenView => ({ id: w.id, bundleId: w.bundleId, app: w.app, title: w.title, rect: w.rect });
   /** A window goes to the first display when a layout lacks its own. Rust chooses with more care. */
@@ -189,6 +207,10 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
       .sort()
       .join();
   const isConnected = (l: Layout) => keys(l.monitors) === keys(connectedNow);
+  /** The layout to offer for displays without one. */
+  const toFit = () => (connectedNow === UNKNOWN ? layouts.find((l) => l.name === LENDER) : undefined);
+  /** Whether the person had it fitted. */
+  let isFitted = false;
   /** The layouts that are there without being saved. */
   const drafts = (): Layout[] => {
     const draft = (id: string, name: string, monitors: MonitorView[]): Layout[] => [
@@ -200,13 +222,17 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
       if (!external || layouts.some(isConnected)) return [];
       const id = keys(connectedNow);
       const lender = connectedNow === ANOTHER_DESK && layouts.find((l) => l.name === LENDER);
-      if (!lender) return draft(id, external.name, connectedNow);
+      if (!lender) {
+        const pins = structuredClone((isFitted && toFit()?.pins) || []);
+        return draft(id, external.name, connectedNow).map((l) => ({ ...l, pins }));
+      }
       return [structuredClone({ ...lender, id, name: `${LENDER} 2`, monitors: connectedNow })];
     };
     return [...(layouts.some((l) => l.id === DEFAULT) ? [] : draft(DEFAULT, "", [LAPTOP])), ...here()];
   };
   const view = (l: Layout): LayoutView => {
     const connected = isConnected(l);
+    const offer = connected && !l.pins.length && !layouts.includes(l) && toFit();
     const pins = l.pins.map((pin): PinView => {
       const w = wins.find((w) => w.bundleId === pin.window)!;
       const seen = connected && hasAccess;
@@ -231,6 +257,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
       isDefault: l.id === DEFAULT,
       saved: layouts.includes(l),
       borrowedFrom: !layouts.includes(l) && l.pins.length ? LENDER : null,
+      fitting: offer ? { layout: offer.id, name: offer.name } : null,
       connected,
       monitors: l.monitors,
       displaysMoved: connected && displaysMoved,
@@ -259,7 +286,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
   });
   const reply = async <T>(value: T): Promise<Reply<T>> => ({ state: state(), value });
   const change = <T>(edit: () => T): Promise<Reply<T>> => {
-    past.push(structuredClone({ layouts, wins, connectedNow }));
+    past.push({ ...structuredClone({ layouts, wins }), connectedNow, isFitted });
     return reply(edit());
   };
   /** A layout about to change, which saves it. */
@@ -378,21 +405,11 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
       const out = view(at(layout)).pins.filter((p) => p.status === "moved");
       const opens = at(layout).openApps;
       const answer = {
+        ...NOTHING_RESTORED,
         moved: out.length,
-        notVisible: 0,
         notRunning: opens ? 0 : away,
         opened: opens ? away : 0,
-        failed: 0,
-        unsure: 0,
-        interrupted: false,
         displaysMoved,
-        displaysFailed: false,
-        sound: null,
-        soundFailed: false,
-        muted: null,
-        muteFailed: false,
-        wallpaperChanged: false,
-        wallpaperFailed: false,
       };
       const opened = at(layout).openApps ? at(layout).pins.map((pin) => pin.window) : [];
       if (!out.length && !displaysMoved && !answer.opened) return reply(answer);
@@ -403,9 +420,17 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
         return answer;
       });
     },
+    // The sample displays have the size of those at home, so nothing has to be worked out.
+    fit: () =>
+      change(() => {
+        isFitted = true;
+        const out = view(drafts().find(isConnected)!).pins.filter((p) => p.status === "moved");
+        out.forEach((p) => move(p.bundleId, p.rect));
+        return { ...NOTHING_RESTORED, moved: out.length };
+      }),
     undo: () => {
       const before = past.pop();
-      if (before) ({ layouts, wins, connectedNow } = before);
+      if (before) ({ layouts, wins, connectedNow, isFitted } = before);
       return reply(null);
     },
     setSettings: (request) => ((settings = request.settings), reply(null)),

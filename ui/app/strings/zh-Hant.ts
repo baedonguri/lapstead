@@ -49,6 +49,9 @@ export const zhHant: Strings = {
     askText: "它的顯示器已連接。",
     askManyTitle: "要恢復哪個工作區？",
     askManyText: "有多個工作區符合已連接的顯示器。",
+    fitTitle: "要像「{name}」那樣排列視窗嗎？",
+    fitText: "這些顯示器還沒有工作區。視窗大小會配合顯示器。",
+    fit: "排列",
     doneTitle: "已恢復工作區「{name}」",
     moved: "已移動 {n} 個視窗。",
     sound: "聲音輸出已切換到「{name}」。",
@@ -180,6 +183,7 @@ export const zhHant: Strings = {
   otherDisplays: "其他顯示器…",
   displaysChanged: (n) => (n ? `${n} 個儲存的位置已移到其他顯示器。` : ""),
   pinOpen: (n) => `儲存 ${n} 個視窗`,
+  fit: (name) => `依「${name}」排列`,
   startTitle: "建立第一個工作區",
   startText: "工作區會一併儲存顯示器的配置和視窗的位置。",
 
@@ -192,7 +196,8 @@ export const zhHant: Strings = {
     if (!p.pins.length && p.isDefault && !p.connected)
       return "只使用筆電時的視窗位置。請拖移視窗，或照現在的樣子全部儲存。";
     if (!p.pins.length) return "開啟要儲存位置的視窗的開關，或全部儲存。";
-    if (p.borrowedFrom) return `這些位置來自顯示器相似的工作區「${p.borrowedFrom}」。在這裡所做的更改會分開儲存。`;
+    if (p.borrowedFrom)
+      return `這些位置來自工作區「${p.borrowedFrom}」，並已配合這些顯示器。在這裡所做的更改會分開儲存。`;
     if (p.connected) return p.displaysMoved ? "macOS 中的顯示器排列與儲存的不同。恢復時會一併更改。" : "";
     const when = missing.length ? `連接 ${missing.join("、")} 後，` : "中斷連接其他顯示器後，";
     return {

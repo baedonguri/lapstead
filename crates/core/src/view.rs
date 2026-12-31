@@ -60,6 +60,8 @@ pub struct LayoutView {
     pub saved: bool,
     /// The name of the saved layout whose positions this one shows, as long as it is not saved itself.
     pub borrowed_from: Option<String>,
+    /// The saved layout to offer for the connected displays, while this one is for them and still empty.
+    pub fitting: Option<Fitting>,
     /// The monitors of this layout are the ones connected now.
     pub connected: bool,
     pub monitors: Vec<MonitorView>,
@@ -82,6 +84,15 @@ pub struct LayoutView {
     /// Windows on screen that are not pinned here. While not connected, `rect` is where
     /// pinning would put them, not where they are.
     pub open: Vec<OpenView>,
+}
+
+/// A layout that can be fitted to displays it was not saved for.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct Fitting {
+    pub layout: LayoutId,
+    pub name: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -189,6 +200,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         let monitors = self.sight.monitors_of(l);
         let open = self.open_windows(l);
         let saved = self.library.layouts().iter().any(|saved| saved.id == l.id);
+        let is_draft = !saved && !l.is_default();
         LayoutView {
             id: l.id.clone(),
             name: l.name.clone(),
@@ -196,7 +208,8 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             open_apps: l.open_apps,
             is_default: l.is_default(),
             saved,
-            borrowed_from: self.borrowed_from.clone().filter(|_| !saved && !l.is_default()),
+            fitting: is_draft.then(|| self.fitting()).flatten().map(|(layout, name)| Fitting { layout, name }),
+            borrowed_from: self.borrowed_from.clone().filter(|_| is_draft),
             connected,
             monitors: monitors.iter().map(monitor_view).collect(),
             displays_moved: misplaced(&l.monitors, self.sight.monitors()).is_some(),

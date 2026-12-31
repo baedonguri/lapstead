@@ -25,5 +25,6 @@ A decision is never rewritten. When one no longer holds, a new record says so an
 | 17  | [Late windows go once they show up](0017-late-windows-go-once-they-show.md)        |
 | 18  | [A wallpaper is a path](0018-a-wallpaper-is-a-path.md)                             |
 | 19  | [A scene covers the move](0019-a-scene-covers-the-move.md)                         |
+| 21  | [A fit is asked for](0021-a-fit-is-asked-for.md)                                   |
 
 To add one, copy the three headings of any record and take the next number.

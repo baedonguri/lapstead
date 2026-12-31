@@ -2,8 +2,10 @@
 //! the connected displays while no other is for them. The first change to one of them saves it.
 //!
 //! When a saved layout has displays of the same models, the one for the connected displays borrows its positions:
-//! another desk at the office, or the same desk with the lid closed, needs no setting up.
+//! another desk at the office, or the same desk with the lid closed, needs no setting up. For other displays the
+//! person can have a saved layout fitted, see `fitting.rs`.
 
+use crate::fitting::pins_on;
 use crate::monitors::{has_builtin, same_setup, stand_ins, BUILTIN};
 use crate::{App, Desktop, Layout, LayoutId, LayoutStore, Monitor, Pin, Rect};
 use std::cmp::Reverse;
@@ -53,7 +55,11 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         let id = same.map_or_else(LayoutId::random, |l| l.id);
         let monitors = self.sight.monitors().to_vec();
         let Some((lender, pins, wallpapers)) = self.lender() else {
-            self.drafts.push(Layout::draft(id, self.numbered(display.name.trim()), monitors));
+            let mut draft = Layout::draft(id, self.numbered(display.name.trim()), monitors);
+            if let Some((from, pins)) = self.fitted() {
+                (draft.pins, self.borrowed_from) = (pins, Some(from));
+            }
+            self.drafts.push(draft);
             return;
         };
         let from = lender.name.clone();
@@ -78,8 +84,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         if self.pinned_layouts().filter(|l| same_setup(&l.monitors, &lender.monitors)).count() > 1 {
             return None;
         }
-        let moved = |pin: &Pin| Some(Pin { monitor: pairs.get(&pin.monitor)?.clone(), ..pin.clone() });
-        let pins: Vec<Pin> = lender.pins.iter().filter_map(moved).collect();
+        let pins = pins_on(lender, &pairs);
         let hung = |(key, file): (&String, &String)| Some((pairs.get(key)?.clone(), file.clone()));
         let wallpapers = lender.wallpapers.iter().filter_map(hung).collect();
         (!pins.is_empty()).then_some((lender, pins, wallpapers))

@@ -71,6 +71,19 @@ test("the next step is always the one primary button in the header", async () =>
   check();
 });
 
+test("displays without a workspace can take the positions of a saved one, and undo gives them back", async () => {
+  await start("new-displays");
+  check();
+  expect(primaries()[0]!.textContent).toBe("Save 5 windows");
+  await click("Arrange like Home");
+  check();
+  expect(primaries()[0]!.textContent).toBe("Nothing to restore");
+  expect(screen.queryByRole("button", { name: "Arrange like Home" })).toBeNull();
+  await click(/Undo/);
+  expect(primaries()[0]!.textContent).toBe("Save 5 windows");
+  expect(screen.getByRole("button", { name: "Arrange like Home" })).toBeTruthy();
+});
+
 test("what the screen shows by itself gets no message", async () => {
   await start();
   const before = status();

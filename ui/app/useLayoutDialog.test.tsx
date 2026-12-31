@@ -12,6 +12,7 @@ const office: LayoutView = {
   isDefault: false,
   saved: true,
   borrowedFrom: null,
+  fitting: null,
   connected: false,
   displaysMoved: false,
   sound: null,

@@ -87,6 +87,18 @@ fn model(key: &str) -> &str {
     key.rsplit_once(':').map_or(key, |(model, _)| model)
 }
 
+/// Whether two external monitors are of the same model, by their keys.
+pub fn same_model(a: &str, b: &str) -> bool {
+    model(a) == model(b)
+}
+
+/// All but the display of the laptop, from the left.
+pub fn externals(monitors: &[Monitor]) -> Vec<Monitor> {
+    let mut m: Vec<Monitor> = monitors.iter().filter(|m| m.key != BUILTIN).cloned().collect();
+    m.sort_by(|a, b| a.frame.x.total_cmp(&b.frame.x).then(a.frame.y.total_cmp(&b.frame.y)));
+    m
+}
+
 /// Whether the display of the laptop is among them, so its lid is open.
 pub fn has_builtin(monitors: &[Monitor]) -> bool {
     monitors.iter().any(|m| m.key == BUILTIN)
@@ -98,12 +110,7 @@ pub fn has_builtin(monitors: &[Monitor]) -> bool {
 /// The map goes from old to new keys; the display of a laptop is only in it while both have one.
 /// `None` when the external monitors differ, or there are none.
 pub fn stand_ins(old: &[Monitor], new: &[Monitor]) -> Option<HashMap<String, String>> {
-    let external = |monitors: &[Monitor]| {
-        let mut m: Vec<Monitor> = monitors.iter().filter(|m| m.key != BUILTIN).cloned().collect();
-        m.sort_by(|a, b| a.frame.x.total_cmp(&b.frame.x).then(a.frame.y.total_cmp(&b.frame.y)));
-        m
-    };
-    let (old_external, mut free) = (external(old), external(new));
+    let (old_external, mut free) = (externals(old), externals(new));
     if old_external.is_empty() || old_external.len() != free.len() {
         return None;
     }
@@ -111,7 +118,7 @@ pub fn stand_ins(old: &[Monitor], new: &[Monitor]) -> Option<HashMap<String, Str
     free.retain(|n| !same.iter().any(|m| m.key == n.key));
     let mut pairs: HashMap<_, _> = same.into_iter().map(|m| (m.key.clone(), m.key)).collect();
     for m in others {
-        let i = free.iter().position(|n| model(&n.key) == model(&m.key))?;
+        let i = free.iter().position(|n| same_model(&n.key, &m.key))?;
         pairs.insert(m.key, free.remove(i).key);
     }
     if has_builtin(old) && has_builtin(new) {

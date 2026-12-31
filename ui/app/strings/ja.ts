@@ -50,6 +50,9 @@ export const ja: Strings = {
     askText: "このワークスペースのディスプレイが接続されました。",
     askManyTitle: "どのワークスペースを復元しますか？",
     askManyText: "接続中のディスプレイに合うワークスペースが複数あります。",
+    fitTitle: "「{name}」と同じようにウインドウを配置しますか？",
+    fitText: "このディスプレイ構成にはまだワークスペースがありません。ウインドウの大きさはディスプレイに合わせます。",
+    fit: "配置",
     doneTitle: "ワークスペース「{name}」を復元しました",
     moved: "{n}個のウインドウを移動しました。",
     sound: "サウンドの出力先を「{name}」に変更しました。",
@@ -187,6 +190,7 @@ export const ja: Strings = {
   otherDisplays: "ほかのディスプレイ…",
   displaysChanged: (n) => (n ? `保存した${n}個の位置が別のディスプレイに移りました。` : ""),
   pinOpen: (n) => `${n}個のウインドウを保存`,
+  fit: (name) => `「${name}」と同じ配置`,
   startTitle: "最初のワークスペースを作成しましょう",
   startText: "ワークスペースは、ディスプレイの構成とウインドウの位置をまとめて保存します。",
 
@@ -200,7 +204,7 @@ export const ja: Strings = {
       return "ノートだけで使うときのウインドウの位置です。ドラッグして置くか、今のまますべて保存してください。";
     if (!p.pins.length) return "位置を保存したいウインドウをオンにするか、すべて保存してください。";
     if (p.borrowedFrom)
-      return `似たディスプレイ構成のワークスペース「${p.borrowedFrom}」の位置を使っています。ここでの変更は別に保存されます。`;
+      return `ワークスペース「${p.borrowedFrom}」の位置を、このディスプレイに合わせて使っています。ここでの変更は別に保存されます。`;
     if (p.connected)
       return p.displaysMoved ? "macOSのディスプレイの配置が保存したものと違います。復元すると一緒に変わります。" : "";
     const when = missing.length ? `${missing.join("、")}を接続すると、` : "ほかのディスプレイを外すと、";

@@ -17,6 +17,10 @@ pub struct Arrivals {
     ask_text: String,
     ask_many_title: String,
     ask_many_text: String,
+    /// `{name}` stands for the layout that can be fitted.
+    fit_title: String,
+    fit_text: String,
+    fit: String,
     done_title: String,
     /// `{n}` stands for a number of windows.
     moved: String,
@@ -53,6 +57,7 @@ pub struct Arrivals {
 pub fn press_id(press: &Press) -> String {
     match press {
         Press::Restore(layout) => format!("restore {layout}"),
+        Press::Fit(layout) => format!("fit {layout}"),
         Press::Undo(change) => format!("undo {change}"),
         Press::Open(layout) => format!("open {layout}"),
         Press::Save => "save desktop".into(),
@@ -63,6 +68,7 @@ pub fn press_id(press: &Press) -> String {
 pub fn press_from(id: &str) -> Option<Press> {
     match id.split_once(' ')? {
         ("restore", layout) => Some(Press::Restore(layout.into())),
+        ("fit", layout) => Some(Press::Fit(layout.into())),
         ("open", layout) => Some(Press::Open(layout.into())),
         ("save", _) => Some(Press::Save),
         ("back", _) => Some(Press::PutBack),
@@ -113,6 +119,12 @@ impl Arrivals {
                         .map(|(id, name)| (press_id(&Press::Restore(id)), self.name(&name).into()))
                         .collect(),
                 },
+            }),
+            Arrival::Fit { layout, name } => Some(Notice {
+                topic: Topic::Windows,
+                title: self.fit_title.replace("{name}", &name),
+                body: self.fit_text.clone(),
+                buttons: vec![(press_id(&Press::Fit(layout)), self.fit.clone())],
             }),
             Arrival::Restored { name, result, layout, closed, change } => {
                 let skipped = result.unsure + result.failed;
