@@ -1,7 +1,7 @@
 //! What the app asks of the system it runs on besides windows and displays: notifications,
 //! opening at login, app icons, updates and what the system reports by itself.
 
-use crate::{Desktop, Error, Power, Version};
+use crate::{Desktop, Error, Hold, Power, Version};
 
 /// What a notification is about.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -38,6 +38,11 @@ pub enum Signal {
     NoticePressed(Option<String>),
     /// The keys of [`Desktop::listen_for`] were pressed.
     ShortcutPressed,
+    /// The mouse moved a window of another app. Comes again and again until the drop, while
+    /// [`Desktop::watch_drags`] is on. A window that only changes its size is not reported.
+    Dragged(Hold),
+    /// The mouse let go of the window reported last.
+    Dropped(Hold),
 }
 
 /// One system Lapstead runs on. A crate next to `crates/mac` implements it for another one, and

@@ -252,7 +252,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
     layouts: [...layouts, ...drafts()].map(view),
     canUndo: past.length > 0,
     soundOutputs: OUTPUTS,
-    settings: settings ?? { auto: "on", animate: true, place: true, shortcut: null, updates: false },
+    settings: settings ?? { auto: "on", animate: true, place: true, magnet: true, shortcut: null, updates: false },
     shortcutRefused: false,
     version,
     update,

@@ -35,6 +35,7 @@ function oldChoices(): Settings | null {
     auto: auto === "ask" || auto === "off" ? auto : "on",
     animate: true,
     place: placing !== "off",
+    magnet: true,
     shortcut: null,
     updates: false,
   };
@@ -65,6 +66,7 @@ export function useSettings(desk: Desk, { state, run }: ReturnType<typeof useDes
     auto: "on",
     animate: true,
     place: true,
+    magnet: true,
     shortcut: null,
     updates: false,
   };
@@ -103,6 +105,8 @@ export function useSettings(desk: Desk, { state, run }: ReturnType<typeof useDes
     setAnimate: (animate: boolean) => void choose({ animate }),
     placing: chosen.place,
     setPlacing: (place: boolean) => void choose({ place }),
+    magnet: chosen.magnet,
+    setMagnet: (magnet: boolean) => void choose({ magnet }),
     shortcut: chosen.shortcut,
     /** Fails when the shortcut can't be used. */
     setShortcut: (shortcut: Shortcut | null) => choose({ shortcut }),

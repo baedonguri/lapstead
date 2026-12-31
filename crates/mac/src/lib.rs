@@ -3,9 +3,12 @@
 
 mod apps;
 mod ax;
+mod drag;
+mod glow;
 mod icons;
 mod login;
 mod notify;
+mod overlay;
 mod pictures;
 mod platform;
 mod scene;
@@ -23,9 +26,9 @@ pub use platform::MacPlatform;
 use ax::Element;
 use dispatch2::run_on_main;
 use lapstead_core::{
-    Desktop, Display, Error, Rect, Scan, Scene, Shortcut, Sound, Wallpaper, Window, WindowId, WindowMark,
+    Desktop, Display, Error, Glow, Rect, Scan, Scene, Shortcut, Sound, Wallpaper, Window, WindowId, WindowMark,
 };
-use objc2_app_kit::{NSApplicationActivationPolicy, NSWorkspace};
+use objc2_app_kit::{NSApplicationActivationPolicy, NSRunningApplication, NSWorkspace};
 use objc2_foundation::MainThreadMarker;
 use shortcut::Registered;
 use std::collections::{HashMap, HashSet};
@@ -197,6 +200,15 @@ impl Desktop for Mac {
         Ok(())
     }
 
+    fn watch_drags(&mut self, on: bool) {
+        run_on_main(move |_| drag::watch(on));
+    }
+
+    fn light_up(&mut self, glow: Option<&Glow>) {
+        let glow = glow.copied();
+        run_on_main(move |mtm| glow::show(mtm, glow));
+    }
+
     fn sound(&mut self) -> Sound {
         sound::read()
     }
@@ -218,10 +230,19 @@ impl Desktop for Mac {
     }
 }
 
+fn mark_of(app: &RunningApp, window: &Element) -> Option<WindowMark> {
+    Some(mark(app.started?, app.pid, window.number()?))
+}
+
 /// macOS uses the number of a window again after a login, and the one of a process sooner than that. Together
 /// with the time the app started they are unique.
-fn mark_of(app: &RunningApp, window: &Element) -> Option<WindowMark> {
-    Some(format!("{}-{}-{}", app.started?, app.pid, window.number()?).into())
+fn mark(app_started: i64, pid: i32, window: u32) -> WindowMark {
+    format!("{app_started}-{pid}-{window}").into()
+}
+
+/// When an app started, in seconds since 1970.
+fn started(app: &NSRunningApplication) -> Option<i64> {
+    app.launchDate().map(|date| date.timeIntervalSince1970() as i64)
 }
 
 /// AppKit tells these things only to the main thread.
@@ -240,7 +261,7 @@ fn running_apps() -> Vec<RunningApp> {
             .filter_map(|a| {
                 Some(RunningApp {
                     pid: a.processIdentifier(),
-                    started: a.launchDate().map(|date| date.timeIntervalSince1970() as i64),
+                    started: started(&a),
                     bundle_id: a.bundleIdentifier()?.to_string(),
                     name: a.localizedName()?.to_string(),
                     hidden: a.isHidden(),

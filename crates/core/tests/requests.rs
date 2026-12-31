@@ -73,7 +73,14 @@ fn settings_are_kept_and_an_older_choice_is_adopted_only_once() {
     app.handle(old).unwrap();
     assert_eq!(
         w.borrow().settings,
-        Some(Settings { auto: AutoRestore::Ask, animate: true, place: false, shortcut: None, updates: false })
+        Some(Settings {
+            auto: AutoRestore::Ask,
+            animate: true,
+            place: false,
+            magnet: true,
+            shortcut: None,
+            updates: false
+        })
     );
 
     let chosen = Settings { auto: AutoRestore::Off, ..Settings::default() };

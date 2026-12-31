@@ -49,6 +49,11 @@ pub struct World {
     pub is_covered: bool,
     /// How many windows were moved while it did.
     pub moves_covered: usize,
+    /// The system reports windows that the mouse moves.
+    pub drags_watched: bool,
+    pub glow: Option<Glow>,
+    /// How often the light was drawn or put out.
+    pub glows_drawn: usize,
 }
 
 #[derive(Clone)]
@@ -119,6 +124,14 @@ impl Desktop for Fake {
         }
         w.shortcut = shortcut.cloned();
         Ok(())
+    }
+    fn watch_drags(&mut self, on: bool) {
+        self.0.borrow_mut().drags_watched = on;
+    }
+    fn light_up(&mut self, glow: Option<&Glow>) {
+        let mut w = self.0.borrow_mut();
+        w.glow = glow.copied();
+        w.glows_drawn += 1;
     }
     fn sound(&mut self) -> Sound {
         self.0.borrow().sound.clone()

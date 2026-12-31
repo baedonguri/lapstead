@@ -25,6 +25,8 @@ export const zhHans: Strings = {
   animateHint: "连接显示器时，App 图标会飞到窗口要去的位置。",
   placing: "打开 App 时移动窗口",
   placingHint: "之后打开的 App，其窗口也会移到保存的位置。",
+  magnet: "拖移窗口时吸附到保存的位置",
+  magnetHint: "拖移窗口时，其保存的位置会亮起。在附近松开，窗口就会准确归位。",
   shortcut: "恢复窗口的快捷键",
   shortcutHint: "在任何 App 中都可使用，恢复当前所连显示器的工作区。",
   shortcutHow: "按住 ⌃ ⌥ ⇧ ⌘ 中的至少两个，再按一个字母或数字键。按 Esc 取消。",

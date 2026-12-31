@@ -7,6 +7,7 @@ mod app;
 mod arrival;
 mod automation;
 mod drafts;
+mod drag;
 mod error;
 mod geometry;
 mod history;
@@ -36,6 +37,7 @@ mod view;
 pub use app::App;
 pub use arrival::{Arrival, AutoRestore};
 pub use automation::{Automation, Effect, Event, Press, Reaction};
+pub use drag::{Glow, Hold};
 pub use error::Error;
 pub use geometry::Rect;
 pub use ids::{LayoutId, PinId, WindowId, WindowMark};
@@ -97,6 +99,10 @@ pub trait Desktop {
     /// Reports [`Signal::ShortcutPressed`] for these keys from now on, whichever app is in front, and no
     /// longer for those before. After a failure those before still count.
     fn listen_for(&mut self, shortcut: Option<&Shortcut>) -> Result<(), Error>;
+    /// Reports [`Signal::Dragged`] and [`Signal::Dropped`] from now on, or no longer.
+    fn watch_drags(&mut self, on: bool);
+    /// Lights up a place on the desktop instead of the one before. `None` puts the light out.
+    fn light_up(&mut self, glow: Option<&Glow>);
     fn sound(&mut self) -> Sound;
     /// Has all sound come out of the output with this id.
     fn set_sound_output(&mut self, id: &str) -> Result<(), Error>;

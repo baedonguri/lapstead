@@ -67,6 +67,9 @@ export const en = {
   animateHint: "When you connect displays, app icons fly to where their windows go.",
   placing: "Move windows when an app opens",
   placingHint: "Windows of an app you open later go to their saved positions.",
+  magnet: "Snap dragged windows into place",
+  magnetHint:
+    "When you drag a window, its saved position lights up. Drop the window close to it and it goes right there.",
   shortcut: "Shortcut to restore windows",
   shortcutHint: "Works in any app. Restores the workspace for the connected displays.",
   shortcutHow: "Hold two or more of ⌃ ⌥ ⇧ ⌘ and press a letter or number. Esc cancels.",

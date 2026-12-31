@@ -62,6 +62,9 @@ export function SettingsDialog({ screen, open, onClose, onWelcome }: SettingsDia
       <Setting label={t.placing} hint={t.placingHint}>
         <Toggle label={t.placing} on={settings.placing} onChange={settings.setPlacing} />
       </Setting>
+      <Setting label={t.magnet} hint={t.magnetHint}>
+        <Toggle label={t.magnet} on={settings.magnet} onChange={settings.setMagnet} />
+      </Setting>
       <ShortcutSetting screen={screen} />
       <Setting
         label={t.login}

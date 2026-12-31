@@ -28,6 +28,9 @@ export const de: Strings = {
   animateHint: "Wenn du Displays anschließt, fliegen die App-Symbole dorthin, wo ihre Fenster hinkommen.",
   placing: "Fenster beim Öffnen einer App bewegen",
   placingHint: "Auch Fenster von Apps, die du später öffnest, kommen an ihre gesicherte Position.",
+  magnet: "Gezogene Fenster einrasten lassen",
+  magnetHint:
+    "Wenn du ein Fenster ziehst, leuchtet seine gesicherte Position. Lässt du es in der Nähe los, rastet es dort ein.",
   shortcut: "Kurzbefehl zum Wiederherstellen",
   shortcutHint: "Funktioniert in jeder App. Stellt den Arbeitsbereich für die verbundenen Displays wieder her.",
   shortcutHow: "Halte mindestens zwei der Tasten ⌃ ⌥ ⇧ ⌘ und drücke einen Buchstaben oder eine Zahl. Esc bricht ab.",

@@ -4,8 +4,8 @@
 use crate::commands::{self, Reply};
 use crate::worker::Worker;
 use lapstead_core::{
-    Answer, Desktop, Display, Error, LayoutId, Look, OpenView, Rect, Request, Scan, Scene, Shortcut, Sound, Wallpaper,
-    WindowId,
+    Answer, Desktop, Display, Error, Glow, LayoutId, Look, OpenView, Rect, Request, Scan, Scene, Shortcut, Sound,
+    Wallpaper, WindowId,
 };
 use std::fs::OpenOptions;
 use std::future::Future;
@@ -90,6 +90,12 @@ impl<D: Desktop> Desktop for Timed<D> {
     }
     fn listen_for(&mut self, shortcut: Option<&Shortcut>) -> Result<(), Error> {
         timed("listen", || self.0.listen_for(shortcut))
+    }
+    fn watch_drags(&mut self, on: bool) {
+        self.0.watch_drags(on);
+    }
+    fn light_up(&mut self, glow: Option<&Glow>) {
+        timed("light", || self.0.light_up(glow));
     }
     fn sound(&mut self) -> Sound {
         timed("sound", || self.0.sound())

@@ -34,3 +34,12 @@ test("the scene can be turned off, and is no question while nothing is restored 
   await act(async () => void fireEvent.click(screen.getByRole("radio", { name: "Ask" })));
   expect(animate()).toBeNull();
 });
+
+test("the light for dragged windows can be turned off", async () => {
+  const desk = fakeDesk(new URLSearchParams());
+  render(<App desk={desk} />);
+  await act(async () => {});
+  await act(async () => void fireEvent.click(screen.getByRole("button", { name: /^Settings/ })));
+  await act(async () => void fireEvent.click(screen.getByRole("switch", { name: "Snap dragged windows into place" })));
+  expect((await desk.ask({ type: "getState" })).state.settings).toMatchObject({ magnet: false });
+});

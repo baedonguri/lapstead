@@ -29,6 +29,9 @@ export const fr: Strings = {
   animateHint: "Quand vous connectez des écrans, les icônes des apps volent jusqu’à la place de leurs fenêtres.",
   placing: "Déplacer les fenêtres à l’ouverture d’une app",
   placingHint: "Les fenêtres des apps ouvertes plus tard vont aussi à leur position enregistrée.",
+  magnet: "Aimanter les fenêtres déplacées",
+  magnetHint:
+    "Quand vous déplacez une fenêtre, sa position enregistrée s’illumine. Relâchez la fenêtre à proximité et elle s’y place.",
   shortcut: "Raccourci pour restaurer les fenêtres",
   shortcutHint: "Fonctionne dans toutes les apps. Restaure l’espace de travail des écrans connectés.",
   shortcutHow: "Maintenez au moins deux des touches ⌃ ⌥ ⇧ ⌘ et appuyez sur une lettre ou un chiffre. Échap annule.",

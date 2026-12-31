@@ -355,7 +355,14 @@ mod tests {
         let settings = JsonStore::new(dir.path().join("layouts.json")).load_settings();
         assert_eq!(
             settings,
-            Ok(Some(Settings { auto: AutoRestore::Ask, animate: true, place: false, shortcut: None, updates: false }))
+            Ok(Some(Settings {
+                auto: AutoRestore::Ask,
+                animate: true,
+                place: false,
+                magnet: true,
+                shortcut: None,
+                updates: false
+            }))
         );
     }
 
@@ -364,14 +371,21 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let mut s = JsonStore::new(dir.path().join("lapstead/layouts.json"));
         assert_eq!(s.load_settings(), Ok(None), "nothing chosen yet");
-        let chosen = Settings { auto: AutoRestore::Ask, animate: true, place: false, shortcut: None, updates: false };
+        let chosen = Settings {
+            auto: AutoRestore::Ask,
+            animate: true,
+            place: false,
+            magnet: true,
+            shortcut: None,
+            updates: false,
+        };
         s.save_settings(&chosen).unwrap();
         assert_eq!(s.load_settings(), Ok(Some(chosen)));
         let text = fs::read_to_string(dir.path().join("lapstead/settings.json")).unwrap();
         let file: Value = serde_json::from_str(&text).unwrap();
         assert_eq!(
             file,
-            serde_json::json!({ "version": 1, "auto": "ask", "animate": true, "place": false, "shortcut": null, "updates": false })
+            serde_json::json!({ "version": 1, "auto": "ask", "animate": true, "place": false, "magnet": true, "shortcut": null, "updates": false })
         );
         assert!(s.load().unwrap().is_empty(), "the layouts are untouched");
 
