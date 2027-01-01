@@ -432,6 +432,26 @@ test("with the list of windows closed, a window is set next to it and the others
   expect(localStorage.getItem("panel")).toBe("open");
 });
 
+test("nothing in the box next to a window changes places while it is used", async () => {
+  localStorage.removeItem("panel");
+  await start();
+  const zed = document.querySelector('.window [aria-label^="Zed"]')!;
+  await act(async () => void fireEvent.pointerDown(zed, { button: 0, pointerId: 1 }));
+  await act(async () => void fireEvent.pointerUp(zed, { pointerId: 1 }));
+  const box = () => screen.getByRole("region", { name: "Zed" });
+  const order = () => [...box().querySelectorAll("section")].map((s) => s.getAttribute("aria-label"));
+  const before = order();
+  expect(box().querySelector(".notice")).toBeTruthy();
+  const width = screen.getByRole<HTMLInputElement>("textbox", { name: "Width" });
+  width.focus();
+  fireEvent.change(width, { target: { value: "1000" } });
+  await act(async () => void fireEvent.keyDown(width, { key: "Enter" }));
+  // Zed is no longer moved, so the note is gone. The height can be typed next.
+  expect(box().querySelector(".notice")).toBeNull();
+  expect(order()).toEqual(before);
+  expect(document.activeElement).toBe(width);
+});
+
 test("the delete key takes the chosen window off the map, wherever it was chosen", async () => {
   await start();
   const onMap = (app: string) => [...document.querySelectorAll(".window")].some((w) => w.textContent!.startsWith(app));

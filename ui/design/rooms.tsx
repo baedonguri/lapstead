@@ -119,7 +119,7 @@ export const RoomPicks = ({ label, names, value, onPick }: RoomPicksProps) => (
 );
 
 /** The table the displays stand on. It belongs to the map, because it starts right below them. */
-export const Table = () => <div className="table" aria-hidden />;
+export const Table = () => <div className="table" data-under="table" aria-hidden />;
 
 /** How far a display is above the table, as a share of its own height. */
 export const dropOf = (rect: Rect, area: Rect) => (area.y + area.h - rect.y - rect.h) / rect.h;

@@ -77,7 +77,9 @@ function LayoutFace({
   unsaved,
   field,
 }: LayoutText & { unsaved?: boolean; field?: ReactNode }) {
-  const title = field ?? (
+  // The name too, because a long one is cut.
+  const title = [name, hint].filter(Boolean).join("\n");
+  const heading = field ?? (
     <Text as="span" size="2" weight="medium" truncate>
       {name}
     </Text>
@@ -92,8 +94,8 @@ function LayoutFace({
     return (
       <>
         <RoomMark room={room} />
-        <span className="lines" title={hint}>
-          {title}
+        <span className="lines" title={title}>
+          {heading}
           <span className="where-it-is">
             {where}
             {connected}
@@ -103,9 +105,9 @@ function LayoutFace({
     );
   return (
     <>
-      <span className="lines" title={hint}>
+      <span className="lines" title={title}>
         <span className="where-it-is">
-          {title}
+          {heading}
           {connected}
         </span>
         {/* The picture shows the displays. That nothing is saved yet can't be seen in it. */}

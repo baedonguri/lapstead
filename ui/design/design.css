@@ -175,6 +175,7 @@ img {
   /* Words that lie right on a picture of the person, whatever it shows. */
   --on-picture: #fff;
   --on-picture-shadow: 0 1px 3px rgb(0 0 0 / 0.75);
+  --on-picture-ground: rgb(20 18 16 / 0.66);
   --pane: rgb(255 255 255 / 0.95);
   /* Not see-through: the icon of a window behind it would show half. */
   --pane-loose: rgb(255 243 234);
@@ -896,9 +897,6 @@ header > * {
   .stage {
     padding-inline: 24px;
   }
-  .beside > .details > :has(> .fields) {
-    order: 1;
-  }
 }
 /* On the table, out of the way of the line under the displays. */
 .loose-windows {
@@ -1217,7 +1215,7 @@ header > * {
 .pictured .display-words {
   padding: 5px 10px 6px;
   border-radius: 8px;
-  background: rgb(20 18 16 / 0.66);
+  background: var(--on-picture-ground);
 }
 .pictured .display-words .detail {
   opacity: 1;

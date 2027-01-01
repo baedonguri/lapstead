@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   AppIcon,
   Button,
@@ -26,6 +27,9 @@ import { usePlace } from "./usePlacing";
 import type { Basics, Pins, Placing, Shown, Workspaces } from "./useScreen";
 import { placeOf, rivalOf } from "./words";
 
+/** From this width of the app window on, the box has two columns next to the list of workspaces. */
+const TWO_COLUMNS = 977;
+
 type WindowDetailsProps = {
   screen: Basics & Shown & Pins & Placing;
   window: Item;
@@ -46,8 +50,9 @@ export function WindowDetails({ screen, window, isBox, allPlaces, onAllPlaces }:
     if (on) void setRect(w.key, keepInside({ ...w.rect, ...size }, on.visible));
   };
   const hasDisplays = real.length > 1;
-  // Under what is said about a window that was moved, the size would make the first column the longer one.
-  const sizeFirst = isBox && !w.home;
+  // With room for two columns the size fills the first one, unless the note about a moved window already does. Decided
+  // when the box opens, so that nothing in it changes places while it is used.
+  const [sizeFirst] = useState(() => isBox && !w.home && innerWidth >= TWO_COLUMNS);
   const size = canPlace && (
     <Section title={t.size}>
       <SizeFields
