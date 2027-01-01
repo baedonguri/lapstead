@@ -49,7 +49,7 @@ async function until(what, ask, seconds = 20) {
 function helper() {
   const script = join(dirname(fileURLToPath(import.meta.url)), "check-windows.ps1");
   const args = ["-NoProfile", "-STA", "-ExecutionPolicy", "Bypass", "-File", script];
-  const child = spawn("powershell.exe", args, { stdio: ["pipe", "pipe", "inherit"], windowsHide: true });
+  const child = spawn("powershell.exe", args, { stdio: ["pipe", "pipe", "inherit"] });
   const waiting = [];
   createInterface({ input: child.stdout }).on("line", (line) => {
     const { value, error } = JSON.parse(line);
@@ -140,12 +140,20 @@ const install = () => {
 };
 const opensAtLogin = () => spawnSync("reg", ["query", RUN, "/v", name]).status === 0;
 
-const done = [];
+let failures = 0;
+/** One that fails doesn't keep the others from being tried, so a single run tells all. */
 async function step(what, work) {
   const from = Date.now();
-  await work();
-  done.push(what);
-  say(`ok: ${what} (${((Date.now() - from) / 1000).toFixed(1)} s)`);
+  try {
+    await work();
+    say(`ok: ${what} (${((Date.now() - from) / 1000).toFixed(1)} s)`);
+  } catch (e) {
+    failures++;
+    say(`::error::${what}: ${e.message}`);
+    const look = async () => (await page.state()).layouts.find((l) => l.connected).pins;
+    const text = () => page.run("document.body.innerText");
+    for (const ask of [look, text]) say(await Promise.race([ask().catch((e) => e.message), sleep(3000)]));
+  }
 }
 
 const windows = helper();
@@ -281,18 +289,7 @@ try {
     check(!opensAtLogin(), "It is still opened at login.");
     rmSync(data, { recursive: true, force: true });
   });
-  say(`OK, ${done.length} steps`);
-} catch (e) {
-  say(`::error::After "${done.at(-1) ?? "nothing"}": ${e.message}`);
-  // Whether the app and its parts are there.
-  const list = `Get-Process Lapstead*, msedgewebview2 | Select-Object Name, Id, StartTime, Responding | Format-Table`;
-  say("The app ended with", app?.exitCode, spawnSync("powershell.exe", ["-c", list], { encoding: "utf8" }).stdout);
-  say("Its window shows:", await windows.say(`shows ${TITLE}`));
-  const look = async () => page.state().then((s) => s.layouts.find((l) => l.connected).pins);
-  say(await Promise.race([look().catch((e) => e.message), sleep(5000)]));
-  const text = page?.run("document.body.innerText").catch((e) => e.message);
-  say(await Promise.race([text, sleep(5000)]));
-  process.exitCode = 1;
+  process.exitCode = failures ? 1 : 0;
 } finally {
   if (app && !hasEnded(app)) spawnSync("taskkill", ["/F", "/T", "/PID", `${app.pid}`]);
   page?.close();
