@@ -186,10 +186,13 @@ impl Mac {
         let Some((full, _)) = went_full else { return };
         let started = Instant::now();
         let (mut asked, mut rests_since) = (started, started);
+        let mut was_in_front = false;
         while started.elapsed() < COMES_BACK {
             std::thread::sleep(Duration::from_millis(50));
             let front = apps::front();
-            if front.is_some_and(|front| front != pid && front != full) {
+            was_in_front |= front == Some(pid);
+            // Before that it can be one of the apps that this restore brought forward just now.
+            if was_in_front && front.is_some_and(|front| front != pid && front != full) {
                 return;
             }
             if front != Some(pid) || !shows() {
