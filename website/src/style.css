@@ -830,6 +830,19 @@ kbd {
   gap: 8px 24px;
   font-size: 16px;
 }
+footer .help {
+  font-size: 16px;
+  /* Its first line stands beside the one about the star. */
+  align-self: start;
+  line-height: 32px;
+}
+footer .help a {
+  display: inline-block;
+  margin: 10px 20px 0 0;
+  padding-block: 6px;
+  color: var(--ink);
+  font-weight: 650;
+}
 footer .guides {
   flex-basis: 100%;
 }

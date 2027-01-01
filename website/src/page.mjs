@@ -24,6 +24,8 @@ const CHECK = icon(
   "M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z",
 );
 export const INSTALLER = "/releases/latest/download/Lapstead.dmg";
+const ISSUES = "/issues";
+const CONTRIBUTING = "/blob/main/CONTRIBUTING.md";
 
 /** The apps in the comparison, in the order of its columns. */
 export const APPS = [
@@ -218,6 +220,7 @@ ${each(
     <p class="ask">${esc(t.star.ask)}</p>
     <div class="acts">${repo("btn", t.download, INSTALLER)}${repo("btn line", t.star.button, "", STAR)}</div>
   </div>
+  <p class="help">${esc(t.help.p)}<br>${repo("", t.help.issues, ISSUES)}${repo("", t.help.contribute, CONTRIBUTING)}</p>
   <nav class="guides" aria-label="${esc(common[lang].more)}">${each(
     guides.filter((g) => g.lang === lang),
     (g) => `<a href="${up}${g.path}">${esc(g.h1)}</a>`,
@@ -261,6 +264,8 @@ export const llms = (text, site) => {
 - Needs: ${t.needs}
 - ${t.next}
 - Code: ${site.repo}
+- ${t.help.issues}: ${site.repo}${ISSUES}
+- ${t.help.contribute}: ${site.repo}${CONTRIBUTING}
 
 ## What it does
 
