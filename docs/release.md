@@ -34,7 +34,7 @@ The release page also shows the SHA-256 of each file, to compare with `shasum -a
 
 ## What is checked on Windows
 
-`scripts/check-windows.mjs` installs the app on a Windows of GitHub and goes through it like a person: the first start, saving and restoring windows, the shortcut, a notification, another start, an installer that replaces the running app, and uninstalling. CI does the same with the development build. That computer has one display and no sound, and nobody sits in front of it. So these are never tried there: connecting displays, sleep, sound outputs and what things look like.
+`scripts/check-windows.mjs` installs the app on a Windows of GitHub and goes through it like a person: the first start, saving and restoring windows, the shortcut, a notification, windows that open later, another resolution, a wallpaper, another start, an installer that replaces the running app, and uninstalling. CI does the same with the development build. That computer has one display and no sound, and nobody sits in front of it. So these are never tried there: connecting displays, sleep, sound outputs and what things look like.
 
 The installer is not signed, because there is no certificate for Windows. SmartScreen warns about it until **More info** and **Run anyway** are clicked. The app only tells when there is a newer version, and that one is installed over it.
 

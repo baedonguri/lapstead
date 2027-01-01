@@ -1,5 +1,5 @@
 // Installs Lapstead on a Windows computer that nobody uses, such as one of GitHub, and goes through it like a person:
-// the first start, saving, restoring, the shortcut, another start, a newer installer and uninstalling.
+// the first start, saving, restoring, the shortcut, another resolution, another start, a newer installer and uninstalling.
 // Usage: node scripts/check-windows.mjs "path/to/Lapstead Dev_0.4.0_x64-setup.exe"
 // It clicks the real buttons through the debugging port of WebView2 and reads the real windows, see check-windows.ps1.
 // Don't run it where you work: it moves windows, and removes the app and its workspaces in the end.
@@ -274,8 +274,8 @@ try {
   });
 
   await step("the app gets icons and hangs up a wallpaper", async () => {
-    const size = `window.__TAURI_INTERNALS__.invoke("app_icon", { bundleId: "C:\\\\Windows\\\\explorer.exe", size: 64 })`;
-    check((await page.run(`${size}.then((png) => png.byteLength)`)) > 100, "There is no icon.");
+    const icon = `window.__TAURI_INTERNALS__.invoke("app_icon", { bundleId: "C:\\\\Windows\\\\explorer.exe", size: 64 })`;
+    check((await page.run(`${icon}.then((png) => png.byteLength)`)) > 100, "There is no icon.");
     const { layouts, monitors } = await page.state();
     const layout = layouts.find((l) => l.connected).id;
     const file = join(folder, "icon.png");

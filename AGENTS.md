@@ -1,6 +1,6 @@
 # Working on Lapstead with a coding agent
 
-Lapstead saves where windows belong on every set of displays and puts them back. It is a macOS app in Rust and Tauri with an interface in React, and a website in `website`. A version for Windows is in the making.
+Lapstead saves where windows belong on every set of displays and puts them back. It is a macOS app in Rust and Tauri with an interface in React, and a website in `website`. The version for Windows is a beta.
 
 This page is a short start for any agent. [CONTRIBUTING.md](CONTRIBUTING.md) has the rules in full and applies to people and agents alike. Read it before the first change.
 
