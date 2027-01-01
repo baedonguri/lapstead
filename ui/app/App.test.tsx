@@ -530,6 +530,7 @@ test("choices an older version kept in the screen are handed to the app once, be
     place: false,
     magnet: true,
     shake: false,
+    hide: true,
     throw: false,
     shortcuts: {},
     updates: false,
