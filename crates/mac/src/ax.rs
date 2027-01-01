@@ -88,6 +88,7 @@ impl AxError {
     }
 }
 
+#[derive(Clone)]
 pub struct Element(CFType);
 
 impl Element {
