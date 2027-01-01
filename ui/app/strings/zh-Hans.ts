@@ -63,7 +63,8 @@ export const zhHans: Strings = {
   },
   peekText: "拖动窗口即可移动。已保存的位置不会改变。松开按键即可关闭。",
   switching: {
-    how: "再按一次选择下一个，松开即可切换，按 Esc 取消。",
+    how: "再按一次选择下一个，松开即可切换。",
+    howOrCancel: "再按一次选择下一个，松开即可切换，按 Esc 取消。",
     alone: "再为这些显示器创建一个工作区后，就可以在这里切换。",
     inUse: "使用中",
     hide: "切换工作区时隐藏其他 App",

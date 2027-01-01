@@ -50,6 +50,8 @@ const FULL_SCREEN_STARTS: Duration = Duration::from_secs(1);
 const FULL_SCREEN_ENDS: Duration = Duration::from_secs(4);
 /// It has arrived once its frame stayed the same for this long. macOS puts it back when something moves it earlier.
 const FULL_SCREEN_RESTS: Duration = Duration::from_millis(400);
+/// macOS brings its app to the front, and at times only after it has arrived.
+const FULL_SCREEN_COMES_FORWARD: Duration = Duration::from_millis(800);
 
 struct Known {
     id: WindowId,
@@ -71,6 +73,14 @@ impl Known {
             app.set_enhanced_ui(true);
         }
         result
+    }
+
+    /// Whoever brings another window forward before macOS is done with this one would lose against it.
+    fn wait_until_in_front(&self) {
+        let started = Instant::now();
+        while apps::front() != Some(self.pid) && started.elapsed() < FULL_SCREEN_COMES_FORWARD {
+            std::thread::sleep(Duration::from_millis(50));
+        }
     }
 
     /// Answers `false` when the app refused without saying so.
@@ -108,6 +118,9 @@ impl Known {
             } else if now != frame {
                 (frame, rests_since) = (now, Instant::now());
             } else if rests_since.elapsed() >= FULL_SCREEN_RESTS {
+                if on {
+                    self.wait_until_in_front();
+                }
                 return Ok(true);
             }
         }

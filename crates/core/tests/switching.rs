@@ -45,6 +45,7 @@ fn each_press_picks_the_next_layout_and_letting_go_restores_it() {
         choices: vec![work.clone(), video.clone()],
         in_use: Some(work.clone()),
         picked: Some(picked.clone()),
+        can_cancel: true,
     };
     assert_eq!(app.state().switching, Some(picking(&video)));
     app.pick_next();
@@ -85,7 +86,10 @@ fn only_layouts_for_the_connected_displays_can_be_picked() {
     let Office { w, mut app, .. } = two_layouts();
     w.borrow_mut().displays.pop();
     assert_eq!(app.pick_next(), 0);
-    assert_eq!(app.state().switching, Some(Switching { choices: vec![], in_use: None, picked: None }));
+    assert_eq!(
+        app.state().switching,
+        Some(Switching { choices: vec![], in_use: None, picked: None, can_cancel: true })
+    );
     assert_eq!(app.switch(), Arrival::Nothing);
 }
 
@@ -371,4 +375,16 @@ fn when_no_layout_is_in_use_yet_an_app_that_would_not_come_back_stays() {
     app.pick_layout(&video).unwrap();
     app.switch();
     assert_eq!(w.borrow().hidden, ["slack"]);
+}
+
+#[test]
+fn esc_is_only_offered_when_the_system_leaves_it_to_this_app() {
+    let Office { mut app, .. } = two_layouts();
+    for (ctrl, meta, can_cancel) in [(true, false, true), (false, true, false)] {
+        let keys = Shortcut { key: "KeyW".into(), label: "W".into(), ctrl, alt: true, meta, ..Shortcut::default() };
+        app.set_settings(Settings { shortcuts: [(Action::Switch, keys)].into(), ..Settings::default() }).unwrap();
+        app.pick_next();
+        assert_eq!(app.state().switching.unwrap().can_cancel, can_cancel);
+        app.stop_switching();
+    }
 }

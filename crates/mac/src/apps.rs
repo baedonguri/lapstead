@@ -45,7 +45,9 @@ pub fn front() -> Option<i32> {
 
 /// Makes this app the one the person works in.
 pub fn come_forward() {
-    run_on_main(|mtm| NSApplication::sharedApplication(mtm).activate());
+    // `activate` only asks for it, and macOS says no while the person seems to work in another app.
+    #[allow(deprecated)]
+    run_on_main(|mtm| NSApplication::sharedApplication(mtm).activateIgnoringOtherApps(true));
 }
 
 /// Call it on the main thread. Calls back there with the bundle ID of every app with a Dock icon that starts.

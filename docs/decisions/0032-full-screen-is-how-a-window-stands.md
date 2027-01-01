@@ -21,4 +21,4 @@ Someone who keeps an app in full screen on one display loses that when the displ
 - Two windows that share a display in Split View each count as full screen. They are saved that way and come back one by one, not next to each other.
 - On Windows there is none of this: every app there fills the display in its own way.
 - After a start of Lapstead, a window in full screen counts as not visible until its Space has shown once.
-- Two windows of one app in full screen on the same display look like tabs of one window. While neither shows, only one of them can be reached.
+- Two windows of one app in full screen on the same display look like tabs of one window. Only one of them can be reached, the one that shows if there is one.
