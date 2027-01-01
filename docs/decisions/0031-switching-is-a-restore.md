@@ -11,7 +11,7 @@ Someone with several workspaces for the same displays, such as one for writing a
 - macOS reports when the other key is up, but not the modifier keys, unless the app may watch the whole keyboard. It does answer which ones are down, without any permission. So while the pictures show, and only then, the app asks fifty times a second.
 - Letting go is a restore like any other, with one undo step. There is no scene and no notification, because the person is looking.
 - The apps that are not part of the new workspace are hidden, as with ⌘H. Closing them would lose work, and putting their windows aside would mix up places that belong to another workspace.
-- Hidden apps that are part of it are shown. Their windows come back a moment later and go to their places the way [late windows](0017-late-windows-go-once-they-show.md) do, so nothing waits for them.
+- Hidden apps that are part of it are shown. Their windows come back a moment later and go to their places the way [late windows](0017-late-windows-go-once-they-show.md) do, so nothing waits for them. Only here those come to the front as well, because macOS shows a hidden app behind the others.
 - Nothing else hides apps. A restore that nobody asked for must not make windows disappear.
 
 ## What follows

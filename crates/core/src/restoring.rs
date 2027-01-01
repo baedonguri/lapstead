@@ -207,7 +207,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             step.active = Some((in_use, Some(l.id.clone())));
         }
         if !out.interrupted {
-            self.wait_for_late(l.id, late, undo);
+            self.wait_for_late(l.id, late, undo, way == Way::Switched);
         }
         Ok(out)
     }

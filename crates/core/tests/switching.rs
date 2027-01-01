@@ -239,6 +239,7 @@ fn a_window_of_a_hidden_app_goes_to_its_place_once_it_shows() {
     now += Duration::from_millis(300);
     automation.on(&mut app, Event::Waited, now);
     assert_eq!(frames(&w), places, "as in {work:?}");
+    assert_eq!(w.borrow().stack.last(), Some(&WindowId(3)), "the system shows it behind the others");
     app.undo().unwrap();
     assert_eq!((frame(&w, 3), app.last_change()), (VIDEO, before), "it belongs to the same step");
 }

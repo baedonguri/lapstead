@@ -68,8 +68,8 @@ test("a shortcut for something else leaves the first one as it is", async () => 
   await press("®", R);
   await click("Set shortcut");
   await press("¥", { ...R, code: "KeyY", keyCode: 89 });
-  const { restore, unfold } = await all(desk);
-  expect([restore?.label, unfold?.label]).toEqual(["R", "Y"]);
+  const { restore, switch: next } = await all(desk);
+  expect([restore?.label, next?.label]).toEqual(["R", "Y"]);
 });
 
 test("Escape ends the recording first, then closes the settings", async () => {
