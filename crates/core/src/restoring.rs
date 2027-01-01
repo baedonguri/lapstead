@@ -129,6 +129,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
                 Err(_) => out.displays_failed = true,
             }
         }
+        let left = self.layout_in_use().map(|l| l.id.clone());
         let in_use = self.session.here.active.replace(l.id.clone());
         self.session.here.late = None;
         self.session.here.unfolded = None;
@@ -186,7 +187,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         if way == Way::Switched && !out.interrupted {
             // In this order, or hiding the app in front would bring up whichever comes next.
             self.bring_layout_forward(&l);
-            hidden = self.hide_other_apps(&l);
+            hidden = self.hide_other_apps(&l, left);
         }
         if l.open_apps && !out.interrupted {
             for bundle_id in self.closed_apps(&l) {
@@ -196,6 +197,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
                 }
             }
         }
+        let returning = if way == Way::Switched { shown.clone() } else { vec![] };
         let mut undo = Spot::After(self.last_change());
         let has_apps = !hidden.is_empty() || !shown.is_empty();
         if !before.is_empty() || displays.is_some() || !replaced.is_empty() || has_apps {
@@ -207,7 +209,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             step.active = Some((in_use, Some(l.id.clone())));
         }
         if !out.interrupted {
-            self.wait_for_late(l.id, late, undo, way == Way::Switched);
+            self.wait_for_late(l.id, late, undo, returning);
         }
         Ok(out)
     }
