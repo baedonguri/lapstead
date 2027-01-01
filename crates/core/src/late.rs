@@ -19,6 +19,9 @@ pub(crate) struct Late {
     seen: HashSet<WindowId>,
     /// Late windows are taken back together with the restore.
     pub undo: Spot,
+    /// At the next look, the windows that showed up come to the front: the person just changed to this layout, and the
+    /// system shows a hidden app behind the others. Later than that they may work in another window.
+    comes_forward: bool,
     /// Nobody was told yet, see [`App::started_waiting`].
     is_new: bool,
 }
@@ -36,8 +39,8 @@ pub(crate) struct Missing {
 impl<D: Desktop, S: LayoutStore> App<D, S> {
     /// From now on [`App::place_late`] looks for the windows of these pins. Those in view that they name could not
     /// be moved.
-    pub(crate) fn wait_for_late(&mut self, layout: LayoutId, pins: Vec<Missing>, undo: Spot) {
-        let mut late = Late { layout, pins: vec![], seen: HashSet::new(), undo, is_new: true };
+    pub(crate) fn wait_for_late(&mut self, layout: LayoutId, pins: Vec<Missing>, undo: Spot, comes_forward: bool) {
+        let mut late = Late { layout, pins: vec![], seen: HashSet::new(), undo, comes_forward, is_new: true };
         self.keep_waiting(&mut late, pins);
         self.session.here.late = Some(late).filter(|late| !late.pins.is_empty());
     }
@@ -76,6 +79,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         let Ok(l) = self.connected(&late.layout).cloned() else { return };
         let started_with = self.sight.monitors().to_vec();
         let mut before = vec![];
+        let mut shown = vec![];
         let mut waiting = vec![];
         let mut interrupted = false;
         for ((pin, target), m) in self.sight.targets(&l).into_iter().zip(self.sight.matches(&l)) {
@@ -94,6 +98,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
                 }
                 continue;
             };
+            shown.push(w.id);
             if w.frame.near(&target, TOLERANCE) {
                 continue;
             }
@@ -105,6 +110,9 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
                 waiting.push(Missing { pin: pin.id.clone(), window: Some(w.id), left_at });
             }
             interrupted |= moved == Moved::Interrupted;
+        }
+        if std::mem::take(&mut late.comes_forward) && !shown.is_empty() {
+            self.sight.bring_forward(&shown);
         }
         if !before.is_empty() {
             late.undo = self.history.add_windows_at(late.undo, self.library.layouts(), before);
