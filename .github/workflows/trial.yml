@@ -1,0 +1,19 @@
+# A short experiment. This branch is deleted afterwards.
+name: Trial
+on: { push: { branches: [feat/full-trial] } }
+permissions: { contents: read }
+jobs:
+  full:
+    strategy: { fail-fast: false, matrix: { os: [macos-26, macos-15] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: cargo build -p lapstead-mac --example trial
+      - run: |
+          mkdir shots; clang -w -fno-objc-arc -framework Cocoa -framework ApplicationServices .trial/second.m -Wl,-undefined,dynamic_lookup -o second
+          ./second & sleep 6
+          echo text > note.txt; echo 'display "x"' > other.applescript; open -a TextEdit note.txt; open -a "Script Editor" other.applescript; sleep 25
+          target/debug/examples/trial || echo TROUBLE
+          for f in shots/*.png; do sips -Z 700 -s format jpeg -s formatOptions 45 "$f" --out "$f.jpg" > /dev/null; echo "SHOT $(basename "$f") $(base64 -i "$f.jpg" | tr -d '\n')"; done
+          kill %1

@@ -1571,6 +1571,7 @@ dependencies = [
  "dispatch2",
  "global-hotkey",
  "lapstead-core",
+ "lapstead-store",
  "libc",
  "objc2",
  "objc2-app-kit",

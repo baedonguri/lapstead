@@ -1,0 +1,65 @@
+//! Saves a window in full screen on the second display, and restores it from everywhere. Only for a Mac nobody uses.
+use lapstead_core::*;
+use lapstead_mac::MacPlatform;
+use lapstead_store::JsonStore;
+use objc2_app_kit::NSApplication;
+use objc2_foundation::MainThreadMarker;
+use std::time::{Duration, Instant};
+
+type Real = App<<MacPlatform as Platform>::Desktop, JsonStore>;
+fn wait(ms: u64) { std::thread::sleep(Duration::from_millis(ms)); }
+fn main() {
+    let ns = NSApplication::sharedApplication(MainThreadMarker::new().unwrap());
+    std::thread::spawn(|| { run(); std::process::exit(0) });
+    ns.run();
+}
+fn look(what: &str, app: &mut Real) {
+    app.refresh();
+    println!("{what}: front {:?}", MacPlatform.desktop().scan().windows.len());
+    let state = app.state();
+    for l in state.layouts.iter().filter(|l| l.saved) {
+        for p in &l.pins { println!("   {} saved full {} {:?} now {:?} {:?}", p.app, p.full_screen, p.status, p.now.as_ref().map(|n| n.full_screen), p.now.as_ref().map(|n| n.rect)); }
+    }
+}
+fn shot(name: &str) { let _ = std::process::Command::new("screencapture").args(["-x", &format!("shots/{name}a.png"), &format!("shots/{name}b.png")]).status(); }
+fn timed<T: std::fmt::Debug>(what: &str, f: impl FnOnce() -> T) { let s = Instant::now(); let r = f(); println!("{what}: {r:?} in {:?}", s.elapsed()); }
+fn osa(s: &str) { println!("osa {:?}", std::process::Command::new("osascript").args(["-e", s]).output().map(|o| String::from_utf8_lossy(&o.stderr).to_string())); }
+fn full(on: bool) { osa(&format!("tell application \"System Events\" to tell process \"TextEdit\" to set value of attribute \"AXFullScreen\" of window 1 to {on}")); wait(2500); }
+fn run() {
+    let file = std::env::temp_dir().join("trial/layouts.json");
+    let mut app: Real = App::new(MacPlatform.desktop(), JsonStore::new(file));
+    println!("access {}", MacPlatform.desktop().has_access());
+    for _ in 0..30 { if MacPlatform.desktop().scan().windows.len() >= 2 { break; } wait(2000); }
+    app.refresh();
+    let displays = app.state().monitors;
+    println!("{:?}", displays.iter().map(|m| (&m.key, m.frame, m.visible)).collect::<Vec<_>>());
+    let second = displays.iter().max_by(|a, b| a.frame.x.total_cmp(&b.frame.x)).unwrap().visible;
+    let first = displays.iter().min_by(|a, b| a.frame.x.total_cmp(&b.frame.x)).unwrap().visible;
+    let id = app.create_layout(Look { name: "Desk".into(), ..Look::default() }).unwrap();
+    app.set_monitors(&id, None).unwrap();
+    app.refresh();
+    let open: Vec<_> = app.state().layouts.iter().find(|l| l.id == id).unwrap().open.iter().map(|w| (w.id, w.bundle_id.clone())).collect();
+    println!("{open:?}");
+    app.pin(&id, &open.iter().map(|w| w.0).collect::<Vec<_>>()).unwrap();
+    look("saved", &mut app);
+    let pin = |app: &mut Real, b: &str| app.state().layouts.iter().find(|l| l.id == id).unwrap().pins.iter().find(|p| p.bundle_id == b).unwrap().id.clone();
+    let text = pin(&mut app, "com.apple.TextEdit");
+    timed("to the second display", || app.set_pin_rects(&id, &[(text.clone(), Rect::new(second.x + 200., second.y + 100., 600., 400.))]));
+    look("there", &mut app);
+    timed("choice on", || app.set_full_screen(&id, &text, true)); wait(500);
+    look("full", &mut app); shot("1");
+    full(false); look("the person left it", &mut app);
+    timed("restore", || app.restore(&id)); look("restored", &mut app); shot("2");
+    timed("undo", || app.undo()); look("undone", &mut app);
+    timed("redo", || app.redo()); look("redone", &mut app);
+    full(false);
+    osa("tell application \"System Events\" to tell process \"TextEdit\" to set position of window 1 to {100, 100}"); let _ = first;
+    full(true); look("the person has it full on the first display", &mut app); shot("3");
+    osa("tell application \"Script Editor\" to activate"); wait(1500);
+    timed("restore", || app.restore(&id)); look("changed over", &mut app); shot("4");
+    timed("undo", || app.undo()); look("full on the first again", &mut app);
+    timed("choice off", || app.set_full_screen(&id, &text, false)); look("ordinary", &mut app);
+    full(true);
+    timed("unasked restore leaves it", || app.restore_certain(&id)); look("left alone", &mut app);
+    timed("asked restore", || app.restore(&id)); look("ordinary again", &mut app); shot("5");
+}
