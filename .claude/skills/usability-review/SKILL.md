@@ -9,7 +9,7 @@ Look at the running interface as someone who opens the app for the first time. R
 
 ## Before you look
 
-Read [the screen rules](../../../docs/screen-rules.md) and [DESIGN.md](../../../DESIGN.md). They are decisions. Where a heuristic suggests something they rule out, they win: no toast to confirm a save, no second question where undo is enough, no search field or breadcrumbs by habit. If a rule itself causes the problem, say so in a part of its own.
+Read [the screen rules](../../../docs/screen-rules.md) and [DESIGN.md](../../../DESIGN.md). They are decisions. Where a heuristic suggests something they rule out, they win: no message for what the screen shows anyway, no second question where undo is enough, no search field or breadcrumbs by habit. If a rule itself causes the problem, say so in a part of its own.
 
 Run `npm run dev`. It has sample data from `ui/bridge/fake.ts` and moves no windows. What only the sample data does, such as an old version number, is not a finding. [CONTRIBUTING.md](../../../CONTRIBUTING.md) lists the states to open, such as `?empty`, `?no-access`, `?store-error` and `?new-displays`.
 
@@ -30,7 +30,7 @@ At every step ask four questions. Does the person know what they want here? Do t
 
 Look at the same screens once more, one question at a time.
 
-1. **Status.** Is it visible what is connected, moved, saved and still going on?
+1. **Status.** Is it visible what is connected, moved, saved and still going on? Is a message where people look, and there long enough to read? Would a toast serve better than the line under the map?
 2. **Their words.** Would someone who never saw the app understand each label without its hint?
 3. **Way out.** Can every step be left or undone, with Esc and ⌘Z too?
 4. **Consistency.** Does one thing have one name and one look, and does it behave like other apps on the system?
