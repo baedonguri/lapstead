@@ -1,12 +1,15 @@
 import type { LayoutView } from "../bridge";
-import { Button, Head, NamedButton, Views } from "../design";
+import { Button, Head, NamedButton, PanelButton, Views } from "../design";
 import { setups } from "./setups";
 import type { Basics, Pins, Shown, Workspaces } from "./useScreen";
 
 type Props = { screen: Basics & Shown & Pins & Workspaces; layout: LayoutView };
+/** What the panel below shows. Null while it is closed. */
+export type PanelView = "list" | "workspace" | null;
+type HeaderProps = Props & { panel: { view: PanelView; toggle: (view: "list" | "workspace") => void } };
 
 /** The name of the layout, its two views, and what comes next. */
-export function Header({ screen, layout: l }: Props) {
+export function Header({ screen, layout: l, panel }: HeaderProps) {
   const { t, real, arranging, locked, zoom } = screen;
   const show = (view: "windows" | "displays") => {
     if (view === "windows") return arranging.stop();
@@ -16,6 +19,14 @@ export function Header({ screen, layout: l }: Props) {
   return (
     <Head
       title={l.name}
+      settings={
+        real.length > 0 && {
+          label: t.openWorkspaceSettings,
+          open: panel.view === "workspace",
+          disabled: arranging.on,
+          onClick: () => panel.toggle("workspace"),
+        }
+      }
       views={
         real.length > 1 && (
           <Views
@@ -27,6 +38,17 @@ export function Header({ screen, layout: l }: Props) {
             ]}
             disabled={locked}
             onPick={show}
+          />
+        )
+      }
+      panel={
+        real.length > 0 && (
+          <PanelButton
+            text={t.windowList}
+            label={t.windowsPanel}
+            open={panel.view === "list"}
+            disabled={arranging.on}
+            onClick={() => panel.toggle("list")}
           />
         )
       }

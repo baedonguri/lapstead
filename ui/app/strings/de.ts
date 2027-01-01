@@ -12,6 +12,12 @@ export const de: Strings = {
   system: "Automatisch",
   light: "Hell",
   dark: "Dunkel",
+  listForm: {
+    label: "Liste der Arbeitsbereiche",
+    hint: "Zeigt ein Bild jedes Schreibtischs oder nur die Namen.",
+    brief: "Namen",
+    pictures: "Bilder",
+  },
   snapping: "Beim Ziehen einrasten",
   snappingHint:
     "Richtet Fenster an den Rändern der Displays und an anderen Fenstern aus. Zum kurzen Ausschalten die Wahltaste gedrückt halten.",
@@ -189,20 +195,11 @@ export const de: Strings = {
     close: "Schließen",
     name: "Name",
     namePlaceholder: "Zuhause, Büro, Besprechung …",
-    icon: "Symbol",
+    room: "Wand und Tisch",
+    rooms: { wood: "Holz", white: "Weiß", red: "Rot", green: "Grün" },
     icons: {
       monitor: "Display",
       laptop: "Laptop",
-      house: "Zuhause",
-      buildings: "Büro",
-      briefcase: "Arbeit",
-      code: "Programmieren",
-      brush: "Design",
-      video: "Video",
-      present: "Präsentation",
-      book: "Lernen",
-      coffee: "Café",
-      game: "Spiele",
     },
     openApps: "Geschlossene Apps öffnen",
     openAppsHint: "Beim Wiederherstellen werden auch die Apps geöffnet, die gerade nicht laufen.",
@@ -211,6 +208,8 @@ export const de: Strings = {
   editTitle: "Arbeitsbereich bearbeiten",
   moveUp: "Nach oben",
   moveDown: "Nach unten",
+  displayCount: (n) => s(n, "Display", "Displays"),
+  moreWindows: (n) => `${n} weitere`,
   noDisplays: "Keine Displays",
   detected: (n) => `Jetzt verbunden: ${s(n, "Display", "Displays")}`,
   sameAs: (name, n) => `${s(n, "Display", "Displays")} von „${name}“`,
@@ -242,7 +241,7 @@ export const de: Strings = {
       return "Diese Displays sind gerade verbunden. Füge sie hinzu, um Fensterpositionen zu sichern.";
     if (!p.pins.length && p.isDefault && !p.connected)
       return "So liegen die Fenster, wenn nur der Laptop da ist. Ziehe sie an ihren Platz oder sichere alle, wie sie sind.";
-    if (!p.pins.length) return "Schalte die Fenster ein, deren Position du sichern möchtest, oder sichere alle.";
+    if (!p.pins.length) return "Klicke auf ein Fenster, um seine Position zu sichern, oder sichere alle.";
     if (p.borrowedFrom)
       return `Diese Positionen stammen aus „${p.borrowedFrom}“ und sind an diese Displays angepasst. Änderungen hier werden getrennt gesichert.`;
     if (p.connected)
@@ -297,6 +296,7 @@ export const de: Strings = {
   savedWindows: "Position gesichert",
   otherWindows: "Nicht gesichert",
   workspaceSettings: "Arbeitsbereich",
+  openWorkspaceSettings: "Einstellungen des Arbeitsbereichs",
   noWindows: "Keine offenen Fenster.",
   putOn: "Display",
   position: "Position",

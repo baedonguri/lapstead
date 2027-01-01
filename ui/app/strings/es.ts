@@ -12,6 +12,12 @@ export const es: Strings = {
   system: "Automático",
   light: "Claro",
   dark: "Oscuro",
+  listForm: {
+    label: "Lista de espacios de trabajo",
+    hint: "Muestra una imagen de cada escritorio o solo los nombres.",
+    brief: "Nombres",
+    pictures: "Imágenes",
+  },
   snapping: "Alinear al arrastrar",
   snappingHint:
     "Alinea las ventanas con los bordes de las pantallas y con otras ventanas. Mantén pulsada la tecla Opción para desactivarlo un momento.",
@@ -188,20 +194,11 @@ export const es: Strings = {
     close: "Cerrar",
     name: "Nombre",
     namePlaceholder: "Casa, oficina, reunión…",
-    icon: "Icono",
+    room: "Pared y mesa",
+    rooms: { wood: "Madera", white: "Blanco", red: "Rojo", green: "Verde" },
     icons: {
       monitor: "Pantalla",
       laptop: "Portátil",
-      house: "Casa",
-      buildings: "Oficina",
-      briefcase: "Trabajo",
-      code: "Programación",
-      brush: "Diseño",
-      video: "Vídeo",
-      present: "Presentación",
-      book: "Estudio",
-      coffee: "Cafetería",
-      game: "Juegos",
     },
     openApps: "Abrir apps cerradas",
     openAppsHint: "Al restaurar este espacio de trabajo también se abren sus apps cerradas.",
@@ -210,6 +207,8 @@ export const es: Strings = {
   editTitle: "Editar espacio de trabajo",
   moveUp: "Subir",
   moveDown: "Bajar",
+  displayCount: (n) => s(n, "pantalla"),
+  moreWindows: (n) => `${n} más`,
   noDisplays: "Sin pantallas",
   detected: (n) => `Ahora ${n === 1 ? "conectada" : "conectadas"}: ${s(n, "pantalla")}`,
   sameAs: (name, n) => `${s(n, "pantalla")} de ${name}`,
@@ -240,7 +239,7 @@ export const es: Strings = {
       return "Estas pantallas están conectadas ahora. Añádelas para guardar dónde van tus ventanas.";
     if (!p.pins.length && p.isDefault && !p.connected)
       return "Dónde van las ventanas cuando solo queda el portátil. Arrástralas o guárdalas todas como están.";
-    if (!p.pins.length) return "Activa las ventanas cuya posición quieras guardar, o guárdalas todas.";
+    if (!p.pins.length) return "Haz clic en una ventana para guardar su posición, o guárdalas todas.";
     if (p.borrowedFrom)
       return `Estas posiciones vienen de ${p.borrowedFrom} y se adaptan a estas pantallas. Lo que cambies aquí se guarda por separado.`;
     if (p.connected)
@@ -295,6 +294,7 @@ export const es: Strings = {
   savedWindows: "Posición guardada",
   otherWindows: "Sin guardar",
   workspaceSettings: "Espacio",
+  openWorkspaceSettings: "Ajustes del espacio de trabajo",
   noWindows: "No hay ventanas abiertas.",
   putOn: "Pantalla",
   position: "Posición",

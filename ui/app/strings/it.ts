@@ -13,6 +13,12 @@ export const it: Strings = {
   system: "Automatico",
   light: "Chiaro",
   dark: "Scuro",
+  listForm: {
+    label: "Elenco delle aree di lavoro",
+    hint: "Mostra un’immagine di ogni scrivania o solo i nomi.",
+    brief: "Nomi",
+    pictures: "Immagini",
+  },
   snapping: "Allinea durante il trascinamento",
   snappingHint:
     "Allinea le finestre ai bordi dei monitor e alle altre finestre. Tieni premuto Opzione per disattivarlo temporaneamente.",
@@ -190,20 +196,11 @@ export const it: Strings = {
     close: "Chiudi",
     name: "Nome",
     namePlaceholder: "Casa, ufficio, riunione…",
-    icon: "Icona",
+    room: "Parete e tavolo",
+    rooms: { wood: "Legno", white: "Bianco", red: "Rosso", green: "Verde" },
     icons: {
       monitor: "Monitor",
       laptop: "Portatile",
-      house: "Casa",
-      buildings: "Ufficio",
-      briefcase: "Lavoro",
-      code: "Programmazione",
-      brush: "Design",
-      video: "Video",
-      present: "Presentazione",
-      book: "Studio",
-      coffee: "Bar",
-      game: "Giochi",
     },
     openApps: "Apri le app chiuse",
     openAppsHint: "Il ripristino di quest’area di lavoro apre anche le sue app chiuse.",
@@ -212,6 +209,8 @@ export const it: Strings = {
   editTitle: "Modifica area di lavoro",
   moveUp: "Sposta su",
   moveDown: "Sposta giù",
+  displayCount: (n) => `${n} monitor`,
+  moreWindows: (n) => `Altre ${n}`,
   noDisplays: "Nessun monitor",
   detected: (n) => `Ora ${n === 1 ? "collegato" : "collegati"}: ${n} monitor`,
   sameAs: (name, n) => `${n} monitor di ${name}`,
@@ -242,7 +241,7 @@ export const it: Strings = {
       return "Questi monitor sono collegati ora. Aggiungili per salvare la posizione delle finestre.";
     if (!p.pins.length && p.isDefault && !p.connected)
       return "Dove vanno le finestre quando resta solo il portatile. Trascinale, oppure salvale tutte così come sono.";
-    if (!p.pins.length) return "Attiva le finestre di cui vuoi salvare la posizione, oppure salvale tutte.";
+    if (!p.pins.length) return "Fai clic su una finestra per salvarne la posizione, oppure salvale tutte.";
     if (p.borrowedFrom)
       return `Queste posizioni vengono da ${p.borrowedFrom} e sono adattate a questi monitor. Le modifiche fatte qui vengono salvate a parte.`;
     if (p.connected)
@@ -297,6 +296,7 @@ export const it: Strings = {
   savedWindows: "Posizione salvata",
   otherWindows: "Non salvata",
   workspaceSettings: "Area di lavoro",
+  openWorkspaceSettings: "Impostazioni dell’area di lavoro",
   noWindows: "Nessuna finestra aperta.",
   putOn: "Monitor",
   position: "Posizione",

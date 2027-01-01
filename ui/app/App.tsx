@@ -3,7 +3,7 @@ import type { AppState, Desk, LayoutView } from "../bridge";
 import { Banner, Button, Caption, Carried, Shell, Stage, Start, TopBar } from "../design";
 import { DisplayMap, WindowMap } from "./DeskMap";
 import { DisplayPicker } from "./DisplayPicker";
-import { Header } from "./Header";
+import { Header, type PanelView } from "./Header";
 import { LayoutDialogs } from "./LayoutDialogs";
 import { LayoutList } from "./LayoutList";
 import { OnDemand, PictureDialog, ReceivedDialog, SettingsDialog, WelcomeSteps } from "./OnDemand";
@@ -18,7 +18,7 @@ import { useReceived } from "./useReceived";
 import { useScreen, type Basics, type Placing, type Shown, type Workspaces } from "./useScreen";
 import { useSettings } from "./useSettings";
 import { useWelcome } from "./useWelcome";
-import { WindowPanel } from "./WindowPanel";
+import { LooseList, WindowBeside, WindowPanel } from "./WindowPanel";
 import { textOf } from "./words";
 
 export function App({ desk }: { desk: Desk }) {
@@ -50,11 +50,22 @@ function Main(props: MainProps) {
   const welcome = useWelcome(props.desk.system, props.state, props.settings);
   const { t, desk, state, layout, real, focus, arranging, dialog } = screen;
   const [left, setLeft] = useState(true);
-  const [right, setRight] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
   /** The workspace whose picture is open, as it was then: the picture stays still whatever happens behind it. */
   const [pictured, setPictured] = useState<LayoutView | null>(null);
   const largeIcons = useIcons(desk, pictured?.pins.map((p) => p.bundleId) ?? [], IN_PICTURE);
+  const { panel: listOpen, setPanel } = props.settings;
+  // What can be set for a whole display has its place only in the panel.
+  const panelOpen = (listOpen || !!focus) && !!real.length;
+  const isWorkspace = screen.detailed && !screen.picked && !focus;
+  const panelView: PanelView = !panelOpen ? null : isWorkspace ? "workspace" : "list";
+  const togglePanel = (view: "list" | "workspace") => {
+    // A window that is picked stays so in the list. The workspace is all of its displays.
+    if (focus || view === "workspace") screen.zoom(null);
+    if (view === "workspace") screen.setDetailed(panelView !== view);
+    else if (isWorkspace) screen.setDetailed(false);
+    setPanel(panelView !== view);
+  };
   const openSettings = () => setSettingsOpen(true);
   const inOther = !!welcome.step || settingsOpen || !!pictured || dialog.open || !!screen.toChange || !!screen.toDelete;
   const { received, isOver, readImage, close: closeReceived } = useReceived(screen, inOther);
@@ -66,63 +77,71 @@ function Main(props: MainProps) {
       dark={props.settings.dark}
       receiving={isOver}
       hasTitleBar={desk.system === "windows"}
+      room={screen.roomOf(layout?.id)}
       top={
         <TopBar
           leftLabel={t.layoutsPanel}
-          rightLabel={t.windowsPanel}
           left={left}
-          right={right}
           undo={`${t.undo} (${commandSigns("Z", desk.system)})`}
           onUndo={screen.undo}
           onLeft={() => setLeft(!left)}
-          onRight={() => setRight(!right)}
         />
       }
       left={left && <LayoutList screen={screen} onSettings={openSettings} onPicture={setPictured} />}
-      right={right && !!real.length && <WindowPanel screen={screen} />}
+      head={
+        <>
+          {layout && <Header screen={screen} layout={layout} panel={{ view: panelView, toggle: togglePanel }} />}
+          {!state.hasAccess && !welcome.step && (
+            <Banner text={t.needAccess}>
+              <Button onClick={() => void desk.openAccessSettings()}>{t.openSettings}</Button>
+              <Button onClick={() => void desk.restart()}>{t.restart}</Button>
+            </Banner>
+          )}
+          {/* Where nothing is restored without an answer. Otherwise the settings say it. */}
+          {props.settings.isMute && props.settings.arrivals === "ask" && !welcome.step && (
+            <Banner text={t.noticesOff}>
+              <Button onClick={() => void desk.openNoticeSettings()}>{t.openSettings}</Button>
+            </Banner>
+          )}
+          {state.settingsError && (
+            <Banner text={t.settingsError}>
+              <Button onClick={openSettings}>{t.settings}</Button>
+            </Banner>
+          )}
+          {state.storeError && <Banner text={t.storeError(errorText(t.errors, state.storeError))} />}
+        </>
+      }
+      right={panelOpen && <WindowPanel screen={screen} />}
+      dialogs={
+        <>
+          <OnDemand open={settingsOpen}>
+            <SettingsDialog
+              screen={screen}
+              open={settingsOpen}
+              onClose={() => setSettingsOpen(false)}
+              onWelcome={() => {
+                setSettingsOpen(false);
+                welcome.begin();
+              }}
+            />
+          </OnDemand>
+          <OnDemand open={!!welcome.step}>
+            <WelcomeSteps screen={screen} welcome={welcome} />
+          </OnDemand>
+          <LayoutDialogs screen={screen} onImage={(file) => void readImage(file)} />
+          <OnDemand open={!!pictured}>
+            {pictured && (
+              <PictureDialog screen={screen} layout={pictured} icons={largeIcons} onClose={() => setPictured(null)} />
+            )}
+          </OnDemand>
+          <OnDemand open={!!received}>
+            {received && (
+              <ReceivedDialog key={received.link} screen={screen} received={received} onClose={closeReceived} />
+            )}
+          </OnDemand>
+        </>
+      }
     >
-      <OnDemand open={settingsOpen}>
-        <SettingsDialog
-          screen={screen}
-          open={settingsOpen}
-          onClose={() => setSettingsOpen(false)}
-          onWelcome={() => {
-            setSettingsOpen(false);
-            welcome.begin();
-          }}
-        />
-      </OnDemand>
-      <OnDemand open={!!welcome.step}>
-        <WelcomeSteps screen={screen} welcome={welcome} />
-      </OnDemand>
-      <LayoutDialogs screen={screen} onImage={(file) => void readImage(file)} />
-      {layout && <Header screen={screen} layout={layout} />}
-      <OnDemand open={!!pictured}>
-        {pictured && (
-          <PictureDialog screen={screen} layout={pictured} icons={largeIcons} onClose={() => setPictured(null)} />
-        )}
-      </OnDemand>
-      <OnDemand open={!!received}>
-        {received && <ReceivedDialog key={received.link} screen={screen} received={received} onClose={closeReceived} />}
-      </OnDemand>
-      {!state.hasAccess && !welcome.step && (
-        <Banner text={t.needAccess}>
-          <Button onClick={() => void desk.openAccessSettings()}>{t.openSettings}</Button>
-          <Button onClick={() => void desk.restart()}>{t.restart}</Button>
-        </Banner>
-      )}
-      {/* Where nothing is restored without an answer. Otherwise the settings say it. */}
-      {props.settings.isMute && props.settings.arrivals === "ask" && !welcome.step && (
-        <Banner text={t.noticesOff}>
-          <Button onClick={() => void desk.openNoticeSettings()}>{t.openSettings}</Button>
-        </Banner>
-      )}
-      {state.settingsError && (
-        <Banner text={t.settingsError}>
-          <Button onClick={openSettings}>{t.settings}</Button>
-        </Banner>
-      )}
-      {state.storeError && <Banner text={t.storeError(errorText(t.errors, state.storeError))} />}
       <Stage onClear={screen.clear}>
         {!layout && (
           <>
@@ -136,6 +155,14 @@ function Main(props: MainProps) {
         )}
         {layout && arranging.on && <DisplayMap screen={screen} caption={caption} layout={layout} />}
         {layout && !arranging.on && <WindowMap screen={screen} caption={caption} />}
+        {layout && !panelOpen && !arranging.on && !!real.length && (
+          <>
+            {layout.connected && !!screen.pinned.length && !screen.picked && (
+              <LooseList screen={screen} onMore={() => setPanel(true)} />
+            )}
+            <WindowBeside screen={screen} />
+          </>
+        )}
         {focus && <DisplayPicker screen={screen} label={t.displays} current={focus.key} onPick={screen.zoom} />}
       </Stage>
       <CarriedWindow screen={screen} />

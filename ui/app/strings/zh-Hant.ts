@@ -10,6 +10,12 @@ export const zhHant: Strings = {
   system: "自動",
   light: "淺色",
   dark: "深色",
+  listForm: {
+    label: "工作區列表",
+    hint: "選擇顯示每張桌子的圖片，還是只顯示名稱。",
+    brief: "僅名稱",
+    pictures: "圖片",
+  },
   snapping: "拖移時自動對齊",
   snappingHint: "將視窗對齊顯示器邊緣和其他視窗。按住 Option 鍵可暫時關閉。",
   showUnpinned: "在預覽中顯示所有打開的視窗",
@@ -173,20 +179,11 @@ export const zhHant: Strings = {
     close: "關閉",
     name: "名稱",
     namePlaceholder: "例如：家、辦公室、會議",
-    icon: "圖像",
+    room: "牆面和桌子",
+    rooms: { wood: "木色", white: "白色", red: "紅色", green: "綠色" },
     icons: {
       monitor: "顯示器",
       laptop: "筆電",
-      house: "家",
-      buildings: "辦公室",
-      briefcase: "工作",
-      code: "程式開發",
-      brush: "設計",
-      video: "影片",
-      present: "簡報",
-      book: "讀書",
-      coffee: "咖啡廳",
-      game: "遊戲",
     },
     openApps: "打開已關閉的 App",
     openAppsHint: "恢復此工作區時，也會打開其中未執行的 App。",
@@ -195,6 +192,8 @@ export const zhHant: Strings = {
   editTitle: "編輯工作區",
   moveUp: "上移",
   moveDown: "下移",
+  displayCount: (n) => `${n} 台顯示器`,
+  moreWindows: (n) => `另外 ${n} 個`,
   noDisplays: "沒有顯示器",
   detected: (n) => `目前已連接 ${n} 台顯示器`,
   sameAs: (name, n) => `「${name}」的 ${n} 台顯示器`,
@@ -222,7 +221,7 @@ export const zhHant: Strings = {
     if (!p.monitors.length) return "這些是目前已連接的顯示器。加入後即可儲存視窗位置。";
     if (!p.pins.length && p.isDefault && !p.connected)
       return "只使用筆電時的視窗位置。請拖移視窗，或照現在的樣子全部儲存。";
-    if (!p.pins.length) return "開啟要儲存位置的視窗的開關，或全部儲存。";
+    if (!p.pins.length) return "點按視窗以儲存其位置，或全部儲存。";
     if (p.borrowedFrom)
       return `這些位置來自工作區「${p.borrowedFrom}」，並已配合這些顯示器。在這裡所做的更改會分開儲存。`;
     if (p.connected) return p.displaysMoved ? `${system} 中的顯示器排列與儲存的不同。恢復時會一併更改。` : "";
@@ -273,6 +272,7 @@ export const zhHant: Strings = {
   savedWindows: "已儲存位置",
   otherWindows: "未儲存",
   workspaceSettings: "工作區設定",
+  openWorkspaceSettings: "打開工作區設定",
   noWindows: "沒有打開的視窗。",
   putOn: "顯示器",
   position: "位置",

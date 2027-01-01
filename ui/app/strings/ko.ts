@@ -10,6 +10,12 @@ export const ko: Strings = {
   system: "자동",
   light: "라이트",
   dark: "다크",
+  listForm: {
+    label: "작업 공간 목록",
+    hint: "왼쪽 목록에 책상 그림까지 보여 줄지 고릅니다.",
+    brief: "간단히",
+    pictures: "그림으로",
+  },
   snapping: "드래그할 때 스냅",
   snappingHint: "창을 디스플레이 가장자리와 다른 창에 맞춰 정렬합니다. Option 키를 누르는 동안에는 꺼집니다.",
   showUnpinned: "열린 창을 미리보기에 모두 표시",
@@ -178,20 +184,11 @@ export const ko: Strings = {
     close: "닫기",
     name: "이름",
     namePlaceholder: "예: 집, 사무실, 회의",
-    icon: "아이콘",
+    room: "책상 모습",
+    rooms: { wood: "나무", white: "흰색", red: "붉은 벽", green: "풀색" },
     icons: {
       monitor: "디스플레이",
       laptop: "노트북",
-      house: "집",
-      buildings: "사무실",
-      briefcase: "업무",
-      code: "개발",
-      brush: "디자인",
-      video: "영상",
-      present: "발표",
-      book: "공부",
-      coffee: "카페",
-      game: "게임",
     },
     openApps: "꺼진 앱 열기",
     openAppsHint: "이 작업 공간을 복원할 때 실행 중이 아닌 앱도 엽니다.",
@@ -200,6 +197,8 @@ export const ko: Strings = {
   editTitle: "작업 공간 편집",
   moveUp: "위로 이동",
   moveDown: "아래로 이동",
+  displayCount: (n) => `디스플레이 ${n}대`,
+  moreWindows: (n) => `${n}개 더 보기`,
   noDisplays: "디스플레이 없음",
   detected: (n) => `현재 연결된 디스플레이 ${n}대`,
   sameAs: (name, n) => `'${name}' 작업 공간의 디스플레이 ${n}대`,
@@ -228,7 +227,7 @@ export const ko: Strings = {
     if (!p.monitors.length) return "지금 연결된 디스플레이입니다. 추가하면 창 위치를 저장할 수 있습니다.";
     if (!p.pins.length && p.isDefault && !p.connected)
       return "노트북만 쓸 때의 창 위치입니다. 창을 끌어 놓거나, 이대로 모두 저장하세요.";
-    if (!p.pins.length) return "위치를 저장할 창을 켜거나, 지금 그대로 모두 저장하세요.";
+    if (!p.pins.length) return "창을 눌러 위치를 저장하거나, 지금 그대로 모두 저장하세요.";
     if (p.borrowedFrom)
       return `'${p.borrowedFrom}' 작업 공간의 위치를 이 디스플레이에 맞춰 사용합니다. 여기서 바꾸면 따로 저장됩니다.`;
     if (p.connected)
@@ -280,6 +279,7 @@ export const ko: Strings = {
   savedWindows: "위치를 저장한 창",
   otherWindows: "저장 안 한 창",
   workspaceSettings: "작업 공간 설정",
+  openWorkspaceSettings: "작업 공간 설정 열기",
   noWindows: "열린 창이 없습니다.",
   putOn: "디스플레이",
   position: "위치",

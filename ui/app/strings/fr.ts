@@ -13,6 +13,12 @@ export const fr: Strings = {
   system: "Auto",
   light: "Clair",
   dark: "Sombre",
+  listForm: {
+    label: "Liste des espaces de travail",
+    hint: "Affiche une image de chaque bureau ou seulement les noms.",
+    brief: "Noms",
+    pictures: "Images",
+  },
   snapping: "Aligner pendant le déplacement",
   snappingHint:
     "Aligne les fenêtres sur les bords des écrans et sur les autres fenêtres. Maintenez la touche Option pour désactiver temporairement.",
@@ -195,20 +201,11 @@ export const fr: Strings = {
     close: "Fermer",
     name: "Nom",
     namePlaceholder: "Maison, bureau, réunion…",
-    icon: "Icône",
+    room: "Mur et table",
+    rooms: { wood: "Bois", white: "Blanc", red: "Rouge", green: "Vert" },
     icons: {
       monitor: "Écran",
       laptop: "Portable",
-      house: "Maison",
-      buildings: "Bureau",
-      briefcase: "Travail",
-      code: "Programmation",
-      brush: "Design",
-      video: "Vidéo",
-      present: "Présentation",
-      book: "Études",
-      coffee: "Café",
-      game: "Jeux",
     },
     openApps: "Ouvrir les apps fermées",
     openAppsHint: "Restaurer cet espace de travail ouvre aussi ses apps qui ne sont pas ouvertes.",
@@ -217,6 +214,8 @@ export const fr: Strings = {
   editTitle: "Modifier l’espace de travail",
   moveUp: "Déplacer vers le haut",
   moveDown: "Déplacer vers le bas",
+  displayCount: (n) => s(n, "écran"),
+  moreWindows: (n) => `${n} de plus`,
   noDisplays: "Aucun écran",
   detected: (n) => `Connecté${n < 2 ? "" : "s"} maintenant\u00a0: ${s(n, "écran")}`,
   sameAs: (name, n) => `${s(n, "écran")} de ${name}`,
@@ -247,8 +246,7 @@ export const fr: Strings = {
       return "Ces écrans sont connectés maintenant. Ajoutez-les pour enregistrer la place de vos fenêtres.";
     if (!p.pins.length && p.isDefault && !p.connected)
       return "La place des fenêtres quand il ne reste que le portable. Faites-les glisser, ou enregistrez-les toutes telles quelles.";
-    if (!p.pins.length)
-      return "Activez les fenêtres dont vous voulez enregistrer la position, ou enregistrez-les toutes.";
+    if (!p.pins.length) return "Cliquez sur une fenêtre pour enregistrer sa position, ou enregistrez-les toutes.";
     if (p.borrowedFrom)
       return `Ces positions viennent de ${p.borrowedFrom} et sont adaptées à ces écrans. Vos changements ici sont enregistrés à part.`;
     if (p.connected)
@@ -306,6 +304,7 @@ export const fr: Strings = {
   savedWindows: "Position enregistrée",
   otherWindows: "Non enregistrée",
   workspaceSettings: "Espace",
+  openWorkspaceSettings: "Réglages de l’espace de travail",
   noWindows: "Aucune fenêtre ouverte.",
   putOn: "Écran",
   position: "Position",

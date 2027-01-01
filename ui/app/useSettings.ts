@@ -9,6 +9,8 @@ const OPTIONS = {
   appearance: ["system", "light", "dark"],
   snapping: ["on", "off"],
   unpinned: ["off", "on"],
+  workspaces: ["pictures", "brief"],
+  panel: ["closed", "open"],
 } as const;
 type Name = keyof typeof OPTIONS;
 type Value<N extends Name> = (typeof OPTIONS)[N][number];
@@ -86,6 +88,8 @@ export function useLook(system: System) {
 export function useSettings(desk: Desk, { state, run }: ReturnType<typeof useDesk>) {
   const look = useLook(desk.system);
   const [unpinned, setUnpinned] = useSetting("unpinned");
+  const [workspaces, setWorkspaces] = useSetting("workspaces");
+  const [panel, setPanel] = useSetting("panel");
   const [ready, setReady] = useState(false);
   useEffect(() => {
     const old = oldChoices();
@@ -117,6 +121,12 @@ export function useSettings(desk: Desk, { state, run }: ReturnType<typeof useDes
   return {
     ...look,
     unpinned: unpinned === "on",
+    /** The form of the list of workspaces. */
+    workspaces,
+    setWorkspaces,
+    /** The list of windows is open. */
+    panel: panel === "open",
+    setPanel: (open: boolean) => setPanel(open ? "open" : "closed"),
     /** The choices are with the app, and anything from an older version was handed over. */
     ready,
     arrivals: chosen.auto,

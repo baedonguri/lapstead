@@ -56,6 +56,13 @@ export const en = {
   system: "Auto",
   light: "Light",
   dark: "Dark",
+  /** The two forms of the list on the left. */
+  listForm: {
+    label: "Workspace list",
+    hint: "Shows a picture of every desk, or only the names.",
+    brief: "Names",
+    pictures: "Pictures",
+  },
   snapping: "Snap while dragging",
   snappingHint: "Aligns windows to display edges and other windows. Hold Option to turn it off temporarily.",
   showUnpinned: "Show all open windows in the preview",
@@ -234,20 +241,11 @@ export const en = {
     close: "Close",
     name: "Name",
     namePlaceholder: "Home, office, meeting…",
-    icon: "Icon",
+    room: "Wall and desk",
+    rooms: { wood: "Wood", white: "White", red: "Red", green: "Green" },
     icons: {
       monitor: "Display",
       laptop: "Laptop",
-      house: "Home",
-      buildings: "Office",
-      briefcase: "Work",
-      code: "Coding",
-      brush: "Design",
-      video: "Video",
-      present: "Presentation",
-      book: "Study",
-      coffee: "Café",
-      game: "Games",
     } as Record<string, string>,
     openApps: "Open closed apps",
     openAppsHint: "Restoring this workspace also opens its apps that aren't running.",
@@ -256,6 +254,8 @@ export const en = {
   editTitle: "Edit workspace",
   moveUp: "Move up",
   moveDown: "Move down",
+  displayCount: (n: number) => s(n, "display"),
+  moreWindows: (n: number) => `${n} more`,
   noDisplays: "No displays",
   detected: (n: number) => `Connected now: ${s(n, "display")}`,
   sameAs: (name: string, n: number) => `${s(n, "display")} from ${name}`,
@@ -289,7 +289,7 @@ export const en = {
     if (!p.monitors.length) return "These displays are connected now. Add them to save where your windows go.";
     if (!p.pins.length && p.isDefault && !p.connected)
       return "Where windows go when only the laptop is left. Drag them, or save all of them as they are.";
-    if (!p.pins.length) return "Turn on the windows whose position you want to save, or save all of them.";
+    if (!p.pins.length) return "Click a window to save its position, or save all of them.";
     if (p.borrowedFrom)
       return `These positions come from ${p.borrowedFrom}, fitted to these displays. What you change here is saved apart from it.`;
     if (p.connected)
@@ -341,6 +341,7 @@ export const en = {
   savedWindows: "Position saved",
   otherWindows: "Not saved",
   workspaceSettings: "Workspace",
+  openWorkspaceSettings: "Workspace settings",
   noWindows: "No open windows.",
   putOn: "Display",
   position: "Position",

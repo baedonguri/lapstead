@@ -33,6 +33,7 @@ beforeEach(() => {
   localStorage.clear();
   localStorage.setItem("language", "en");
   localStorage.setItem("welcome", "done");
+  localStorage.setItem("panel", "open");
 });
 afterEach(() => {
   cleanup();

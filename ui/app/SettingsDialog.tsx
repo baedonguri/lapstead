@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Choice, Picker, Setting, SettingsWindow, Toggle, type SettingsGroup } from "../design";
+import { Button, Choice, ListForms, Picker, Setting, SettingsWindow, Toggle, type SettingsGroup } from "../design";
 import { abilitiesOf } from "./abilities";
 import { NoticesOff } from "./NoticesOff";
 import { ShortcutSetting } from "./ShortcutSetting";
@@ -78,6 +78,17 @@ function GeneralSettings({ screen, login, onWelcome }: GeneralSettingsProps) {
             ["system", t.system],
             ["light", t.light],
             ["dark", t.dark],
+          ]}
+        />
+      </Setting>
+      <Setting label={t.listForm.label} hint={t.listForm.hint}>
+        <ListForms
+          label={t.listForm.label}
+          value={settings.workspaces}
+          onPick={settings.setWorkspaces}
+          options={[
+            ["brief", t.listForm.brief],
+            ["pictures", t.listForm.pictures],
           ]}
         />
       </Setting>
