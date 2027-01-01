@@ -1,6 +1,5 @@
 //! What is on the desktop right now: the displays, the windows, and which window a pin stands for.
 
-use crate::history::Pose;
 use crate::matching::{match_windows, Match};
 use crate::monitors::{carry, identify, land, owner, rearrange, renumber, same_setup, Display, Monitor, Origins};
 use crate::{

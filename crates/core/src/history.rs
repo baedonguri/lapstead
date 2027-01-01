@@ -6,25 +6,6 @@ use crate::{Layout, LayoutId, Pose, WindowId};
 
 const LIMIT: usize = 40;
 
-/// Where a window is or was, and how.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) struct Pose {
-    pub frame: Rect,
-    pub full_screen: bool,
-}
-
-impl From<Rect> for Pose {
-    fn from(frame: Rect) -> Self {
-        Self { frame, full_screen: false }
-    }
-}
-
-impl Window {
-    pub(crate) fn pose(&self) -> Pose {
-        Pose { frame: self.frame, full_screen: self.full_screen }
-    }
-}
-
 /// Everything one change touched, as it was before.
 pub(crate) struct Step {
     pub id: u64,

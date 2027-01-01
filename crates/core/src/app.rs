@@ -2,7 +2,7 @@
 //! Pinning is in `pinning.rs`, restoring in `restoring.rs`, what happens unasked in `arrival.rs` and after.
 
 use crate::drafts::DEFAULT;
-use crate::history::{History, Pose, Step};
+use crate::history::{History, Step};
 use crate::library::Library;
 use crate::monitors::{successor, Origins};
 use crate::session::Session;
