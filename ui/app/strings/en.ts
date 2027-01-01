@@ -116,12 +116,12 @@ export const en = {
   peekText: "Drag a window to move it. Saved positions stay as they are. Let go of the keys to close this.",
   /** What shows while the shortcut for changing the workspace is held, and the setting that goes with it. */
   switching: {
-    how: "Press the key again for the next one. Let go to change to it.",
+    how: "Press the key again for the next one, let go to change to it, Esc to cancel.",
     alone: "Once you have another workspace for these displays, you can change to it here.",
     inUse: "In use",
-    hide: "Hide other apps when changing",
+    hide: "Hide other apps when changing the workspace",
     hideHint:
-      "Apps without a window in the new workspace are hidden. They keep running, and come back with their workspace.",
+      "Hides apps without a window in the new workspace, only when you change with this shortcut. They keep running, and show again when you go back.",
   },
   shortcutHow: "Hold two or more of ⌃ ⌥ ⇧ ⌘ and press a letter or number. Esc cancels.",
   shortcutSet: "Set shortcut",

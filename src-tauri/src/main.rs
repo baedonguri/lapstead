@@ -59,7 +59,14 @@ fn main() {
                     Effect::LookForVersion => outside.state::<Worker>().look_for_version(),
                     Effect::ShowChoices(count) => peek::show_choices(count),
                     Effect::HideChoices => peek::hide(&outside),
-                    _ => {}
+                    // The worker shows a notification for these.
+                    Effect::Arrived(_)
+                    | Effect::ClearNotices
+                    | Effect::OfferToSave
+                    | Effect::OfferToPutBack
+                    | Effect::PutBack(_)
+                    | Effect::Saved { .. }
+                    | Effect::NewVersion(_) => {}
                 },
             )?;
             app.manage(worker);
@@ -96,6 +103,7 @@ fn main() {
                         }
                         worker.shortcut_released(action);
                     }
+                    Signal::ShortcutCancelled(action) => worker.shortcut_cancelled(action),
                     Signal::Dragged(hold) => worker.dragged(hold),
                     Signal::Dropped(hold) => worker.dropped(hold),
                     Signal::DragLost => worker.drag_lost(),

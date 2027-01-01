@@ -17,7 +17,7 @@ export function Choices({
   const { t, dark } = useLook(desk.system);
   const rooms = roomsNow(state.layouts);
   const layouts = choices.flatMap((id) => state.layouts.filter((l) => l.id === id));
-  const text = layouts.length > 1 ? t.switching.how : t.switching.alone;
+  const text = !state.hasAccess ? t.needAccess : layouts.length > 1 ? t.switching.how : t.switching.alone;
   return (
     <PeekShell dark={dark}>
       <LayoutChoices

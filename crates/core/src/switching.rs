@@ -21,22 +21,19 @@ pub struct Switching {
 
 impl<D: Desktop, S: LayoutStore> App<D, S> {
     /// Call this for each press. The first one shows the layouts and picks the one after that in use, and each further
-    /// one picks the next. Answers with how many there are, or `None` when no window could be moved anyway.
-    pub fn pick_next(&mut self) -> Option<usize> {
+    /// one picks the next. Answers with how many there are. Without access there is none, and the screen says why.
+    pub fn pick_next(&mut self) -> usize {
         if self.session.switching.is_none() {
             self.read_monitors(); // The pictures show saved places, so a look at the windows can wait.
-            if !self.sight.has_access() {
-                return None;
-            }
-            let choices = self.ready_layouts().map(|l| l.id.clone()).collect();
+            let choices = self.ready_layouts().filter(|_| self.sight.has_access()).map(|l| l.id.clone()).collect();
             let in_use = self.layout_in_use().map(|l| l.id.clone());
             self.session.switching = Some(Switching { choices, picked: in_use.clone(), in_use });
         }
-        let switching = self.session.switching.as_mut()?;
+        let switching = self.session.switching.as_mut().expect("it is there, from above or from before");
         let choices = &switching.choices;
         let next = choices.iter().position(|id| Some(id) == switching.picked.as_ref()).map_or(0, |i| i + 1);
         switching.picked = choices.get(next).or(choices.first()).cloned();
-        Some(choices.len())
+        choices.len()
     }
 
     /// Picks a layout that was clicked. Too late a click does nothing.
@@ -65,8 +62,12 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     /// Shows hidden apps that have a window in this layout, and answers with them. Unless the person changes to the
     /// layout, only those this app has hidden: whoever hid another one may not want to see it.
     pub(crate) fn show_apps_of(&mut self, l: &Layout, way: Way) -> Vec<String> {
-        let counts = |app: &&String| way == Way::Switched || self.session.hidden.contains(*app);
-        let hidden = self.sight.hidden().iter().filter(|app| has_app(l, app)).filter(counts);
+        let is_ours = |app: &String| self.session.hidden.contains_key(app);
+        let comes_back = |app: &String| match way {
+            Way::Switched => has_app(l, app) || is_ours(app) && self.was_set_aside(l, app),
+            _ => has_app(l, app) && is_ours(app),
+        };
+        let hidden = self.sight.hidden().iter().filter(|app| comes_back(app));
         let hidden: Vec<String> = hidden.cloned().collect();
         self.set_hidden(&hidden, false)
     }
@@ -83,25 +84,47 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         }
     }
 
-    /// Hides the apps in view that have no window in this layout, and answers with them. Without any saved window the
-    /// layout is not about windows, so every app stays.
-    pub(crate) fn hide_other_apps(&mut self, l: &Layout) -> Vec<String> {
+    /// Whether an app was hidden when the person left this layout.
+    fn was_set_aside(&self, l: &Layout, bundle_id: &str) -> bool {
+        self.session.set_aside.get(&l.id).is_some_and(|apps| apps.iter().any(|app| app == bundle_id))
+    }
+
+    /// Hides the apps in view that have no window in this layout, unless they were there when the person left it, and
+    /// answers with them. `from` is the layout they come from. Without any saved window the layout is not about windows,
+    /// so every app stays.
+    pub(crate) fn hide_other_apps(&mut self, l: &Layout, from: Option<LayoutId>) -> Vec<String> {
         if l.pins.is_empty() || !self.settings().hide {
             return vec![];
         }
         let others = self.sight.windows().iter().filter(|w| !w.full_screen);
         let others = others.filter(|w| !has_app(l, &w.bundle_id) && !self.is_in_hand(w.id));
+        let others = others.filter(|w| !self.was_set_aside(l, &w.bundle_id));
         let others: BTreeSet<String> = others.map(|w| w.bundle_id.clone()).collect();
-        self.set_hidden(&others.into_iter().collect::<Vec<_>>(), true)
+        let hidden = self.set_hidden(&others.into_iter().collect::<Vec<_>>(), true);
+        if let Some(from) = from {
+            self.session.set_aside.insert(from, hidden.clone());
+        }
+        hidden
+    }
+
+    /// Forgets the apps that someone else has shown again. Whoever hides one of them later may not want to see it.
+    pub(crate) fn forget_shown_apps(&mut self) {
+        let now = self.sight.hidden();
+        self.session.hidden.retain(|app, was_seen| {
+            let is_hidden = now.contains(app);
+            let stays = is_hidden || !*was_seen;
+            *was_seen |= is_hidden;
+            stays
+        });
     }
 
     /// Hides apps or shows them again. Answers with those that did.
     pub(crate) fn set_hidden(&mut self, apps: &[String], hidden: bool) -> Vec<String> {
         let changed: Vec<String> = apps.iter().filter(|app| self.sight.set_hidden(app, hidden)).cloned().collect();
         if hidden {
-            self.session.hidden.extend(changed.iter().cloned());
+            self.session.hidden.extend(changed.iter().map(|app| (app.clone(), false)));
         } else {
-            self.session.hidden.retain(|app| !changed.contains(app));
+            self.session.hidden.retain(|app, _| !changed.contains(app));
         }
         changed
     }

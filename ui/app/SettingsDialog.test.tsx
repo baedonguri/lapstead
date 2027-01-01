@@ -98,7 +98,7 @@ test("hiding apps can be chosen once there is a shortcut for changing the worksp
     await act(async () => {});
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: /^Settings/ })));
     await pick("Restore windows");
-    return screen.queryByRole("switch", { name: "Hide other apps when changing" });
+    return screen.queryByRole("switch", { name: "Hide other apps when changing the workspace" });
   };
   expect(await open()).toBeNull();
   cleanup();

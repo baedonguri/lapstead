@@ -73,12 +73,12 @@ export const de: Strings = {
   peekText:
     "Zieh ein Fenster, um es zu bewegen. Gesicherte Positionen bleiben, wie sie sind. Lass die Tasten los, um dies zu schließen.",
   switching: {
-    how: "Drück die Taste nochmal für den nächsten. Lass los, um zu wechseln.",
+    how: "Nochmal drücken für den nächsten, loslassen zum Wechseln, Esc bricht ab.",
     alone: "Sobald es einen weiteren Arbeitsbereich für diese Displays gibt, kannst du hier wechseln.",
     inUse: "Aktiv",
-    hide: "Andere Apps beim Wechseln ausblenden",
+    hide: "Andere Apps beim Wechseln des Arbeitsbereichs ausblenden",
     hideHint:
-      "Apps ohne Fenster im neuen Arbeitsbereich werden ausgeblendet. Sie laufen weiter und kommen mit ihrem Arbeitsbereich zurück.",
+      "Blendet Apps ohne Fenster im neuen Arbeitsbereich aus, nur beim Wechseln mit diesem Kurzbefehl. Sie laufen weiter und erscheinen wieder, wenn du zurückwechselst.",
   },
   shortcutHow: "Halte mindestens zwei der Tasten ⌃ ⌥ ⇧ ⌘ und drücke einen Buchstaben oder eine Zahl. Esc bricht ab.",
   shortcutSet: "Kurzbefehl festlegen",

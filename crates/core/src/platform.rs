@@ -55,6 +55,8 @@ pub enum Signal {
     /// The keys for this action are up again. For [`Action::Switch`] that means the modifier keys: the other one goes up
     /// and down to pick the next layout.
     ShortcutReleased(Action),
+    /// The person pressed Esc while the keys for this action were held. They still get up later.
+    ShortcutCancelled(Action),
     /// The mouse moved a window of another app. Comes again and again until the drop, while
     /// [`Desktop::watch_drags`] is on. A window that only changes its size is not reported.
     Dragged(Hold),

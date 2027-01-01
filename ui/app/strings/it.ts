@@ -71,12 +71,12 @@ export const it: Strings = {
   },
   peekText: "Trascina una finestra per spostarla. Le posizioni salvate non cambiano. Rilascia i tasti per chiudere.",
   switching: {
-    how: "Premi ancora il tasto per la successiva. Rilascia per cambiare.",
+    how: "Premi ancora per la successiva, rilascia per cambiare, Esc per annullare.",
     alone: "Quando avrai un’altra area di lavoro per questi monitor, potrai cambiare qui.",
     inUse: "In uso",
-    hide: "Nascondi le altre app quando cambi",
+    hide: "Nascondi le altre app quando cambi area di lavoro",
     hideHint:
-      "Le app senza finestre nella nuova area di lavoro vengono nascoste. Restano aperte e tornano con la loro area.",
+      "Nasconde le app senza finestre nella nuova area, solo quando cambi con questa abbreviazione. Restano aperte e riappaiono quando torni.",
   },
   shortcutHow: "Tieni premuti almeno due tasti tra ⌃ ⌥ ⇧ ⌘ e premi una lettera o un numero. Esc annulla.",
   shortcutSet: "Imposta abbreviazione",
