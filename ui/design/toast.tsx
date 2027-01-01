@@ -1,5 +1,6 @@
 import { WarningCircleIcon } from "@phosphor-icons/react";
 import { Theme } from "@radix-ui/themes";
+import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { bareTheme } from "./theme";
 
@@ -26,24 +27,34 @@ export const Toast = ({ dark, besideList, message, undo, onHold }: ToastProps) =
       role="status"
       aria-live="polite"
     >
-      {message && (
-        <div
-          key={message.text}
-          className={message.failed ? "toast failed" : "toast"}
-          onPointerEnter={() => onHold(true)}
-          onPointerLeave={() => onHold(false)}
-          onFocus={() => onHold(true)}
-          onBlur={() => onHold(false)}
-        >
-          {message.failed && <WarningCircleIcon size={16} weight="fill" aria-hidden />}
-          <span>{message.text}</span>
-          {message.onUndo && (
-            <button type="button" onClick={message.onUndo}>
-              {undo}
-            </button>
-          )}
-        </div>
-      )}
+      {message && <Words key={message.text} {...{ message, undo, onHold }} />}
     </Theme>,
     document.body,
   );
+
+type WordsProps = Pick<ToastProps, "undo" | "onHold"> & { message: NonNullable<ToastProps["message"]> };
+
+function Words({ message, undo, onHold }: WordsProps) {
+  // Nothing tells that the pointer left when this goes away under it, as after a click on Undo.
+  useEffect(() => () => onHold(false), [onHold]);
+  return (
+    <div
+      className={message.failed ? "toast failed" : "toast"}
+      onPointerEnter={() => onHold(true)}
+      onPointerLeave={() => onHold(false)}
+      onFocus={() => onHold(true)}
+      onBlur={() => onHold(false)}
+    >
+      {message.failed && <WarningCircleIcon size={16} weight="fill" aria-hidden />}
+      <span>{message.text}</span>
+      {message.onUndo && (
+        <button type="button" onClick={message.onUndo}>
+          {undo}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Whether something happened on a toast. It belongs to no dialog, so it is not outside of one either. */
+export const isOnToast = (target: EventTarget | null) => target instanceof Element && !!target.closest(".toasts");

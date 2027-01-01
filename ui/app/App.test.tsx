@@ -6,6 +6,7 @@ import type { Desk } from "../bridge";
 import { App } from "./App";
 
 beforeEach(() => {
+  Element.prototype.scrollIntoView = () => {};
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -561,4 +562,30 @@ test("a name that is taken stays in the field, which says so", async () => {
   fireEvent.keyDown(field, { key: "Enter" });
   expect((screen.getByRole("textbox", { name: "Workspace name" }) as HTMLInputElement).value).toBe("home");
   expect(field.closest(".row")!.textContent).toContain("Name already in use");
+});
+
+test("the toast after one that went away under the mouse still goes", async () => {
+  await start();
+  await click("Don't save position of Chrome");
+  vi.useFakeTimers();
+  try {
+    fireEvent.pointerEnter(document.querySelector(".toast")!);
+    await click("Undo");
+    await click("Don't save position of Chrome");
+    expect(toast()).toContain("no longer saved");
+    await act(async () => void vi.advanceTimersByTime(6100));
+    expect(toast()).toBe("");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("a click on a toast leaves the dialog open", async () => {
+  await start("store-error");
+  await click("Try Again");
+  await click(/^New workspace/);
+  await act(async () => new Promise((r) => setTimeout(r)));
+  const words = document.querySelector(".toast")!;
+  await act(async () => void (fireEvent.pointerDown(words), fireEvent.click(words)));
+  expect(screen.queryByRole("dialog")).not.toBeNull();
 });

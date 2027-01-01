@@ -347,6 +347,11 @@ function NameField({
   const closed = useRef(false);
   const problem = problemOf(draft.trim());
   const problemId = useId();
+  const all = useRef<HTMLSpanElement>(null);
+  // The list may end right below the field.
+  useEffect(() => {
+    if (problem) all.current!.scrollIntoView({ block: "nearest" });
+  }, [problem]);
   const close = (save: boolean) => {
     if (closed.current) return;
     closed.current = true;
@@ -354,7 +359,7 @@ function NameField({
     onClose();
   };
   return (
-    <span className="lines">
+    <span className="renaming" ref={all}>
       <TextField.Root
         className="name-field"
         size="1"

@@ -17,6 +17,7 @@ body {
     -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "Apple SD Gothic Neo", "Pretendard",
     sans-serif;
   --heading-font-family: var(--default-font-family);
+  --side-width: 216px;
   cursor: default;
   user-select: none;
   -webkit-user-select: none;
@@ -515,18 +516,6 @@ header > * {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.link {
-  margin-left: 10px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  text-decoration: underline;
-  font: inherit;
-}
-.link:hover {
-  text-decoration: underline;
-}
 /* The first 48px of every column are the title bar. macOS draws its window buttons in the middle of it.
    Windows has a title bar of its own above. */
 .top > div {
@@ -572,7 +561,7 @@ header > * {
   opacity: 0.35;
 }
 .panel.left {
-  width: 216px;
+  width: var(--side-width);
   padding-top: 48px;
 }
 /* Beside the displays and never over them. */
@@ -865,12 +854,14 @@ header > * {
 .beside .detail-head {
   padding-right: 32px;
 }
+/* Stays in its corner when the rest scrolls. */
 .radix-themes .beside-close {
-  position: absolute;
+  position: sticky;
   z-index: 1;
-  top: 12px;
-  right: 12px;
-  margin: 0;
+  top: 0;
+  display: flex;
+  margin: 0 4px -28px auto;
+  background: var(--card);
 }
 @container (max-width: 760px) {
   .stage {
@@ -1674,7 +1665,6 @@ header > * {
   .monitor-name,
   .setup,
   .back,
-  .link,
   .panel-button,
   .loose-window,
   .loose-more,
@@ -2477,7 +2467,7 @@ header > * {
   pointer-events: none;
 }
 .toasts.beside-list {
-  left: 236px;
+  left: calc(var(--side-width) + 20px);
 }
 .toast {
   display: flex;
@@ -2488,7 +2478,7 @@ header > * {
   border-radius: 10px;
   background: var(--gray-12);
   color: var(--gray-1);
-  box-shadow: 0 8px 24px -6px rgb(0 0 0 / 0.4);
+  box-shadow: var(--float);
   font-size: var(--font-size-2);
   line-height: 20px;
   text-wrap: pretty;
@@ -2515,6 +2505,10 @@ header > * {
 }
 .toast > button:focus-visible {
   outline: 2px solid var(--gray-1);
+}
+.renaming {
+  display: grid;
+  flex: 1;
 }
 .row.layout .name-problem {
   margin-top: 4px;
