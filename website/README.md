@@ -17,6 +17,7 @@ npm start   # builds dist/ and shows it on http://localhost:8123
 - **Films of the app:** `npm run films` films the features again after a change to the app, `tools/films.mjs`, and makes the pictures at the top of the two READMEs from them. What happens on the displays is drawn, in `tools/film/desk.js`. Both files say what has to run for it, and `npx playwright install chromium` gets the browser once.
 - **Installation:** `src/drawings.mjs` draws what to press for the first start.
 - **Comparison:** the rows are in `src/text.mjs` and the apps in `src/page.mjs`. Check the official pages again before changing it, and change the month in its note.
+- **Guides:** pages that answer one search each, `src/guides.mjs`. `src/guide.mjs` puts them into HTML, and the home page, `sitemap.xml` and `llms.txt` link to them. Answer the question first, and say what Lapstead does not do.
 - **A new language:** an entry in `src/text.mjs`, then `npm run pictures` and `npm run films`. The font has Latin and Korean letters; another script needs its own part in `build.mjs`.
 
 ## Publishing
