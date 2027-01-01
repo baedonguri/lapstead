@@ -796,6 +796,9 @@ header > * {
 .section > .empty {
   padding: 0;
 }
+.together > .setting + .setting {
+  padding-top: 14px;
+}
 .section {
   display: grid;
   gap: 10px;

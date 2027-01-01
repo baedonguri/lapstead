@@ -52,6 +52,10 @@ pub struct World {
     pub wallpaper_reads: u32,
     /// The windows from the back to the front, as far as they were brought forward.
     pub stack: Vec<WindowId>,
+    /// The person works in this app.
+    pub is_in_front: bool,
+    /// Windows that can be moved and don't go to full screen.
+    pub no_full_screen: Vec<u32>,
     pub scenes: Vec<Scene>,
     /// The last scene still covers the desktop.
     pub is_covered: bool,
@@ -126,6 +130,9 @@ impl Desktop for Fake {
         if w.stuck.contains(&id.0) {
             return Err(Error::MoveRefused);
         }
+        if on && w.no_full_screen.contains(&id.0) {
+            return Err(Error::MoveRefused);
+        }
         let w = &mut *w;
         let window = w.windows.iter_mut().find(|x| x.id == id).ok_or(Error::WindowClosed)?;
         if window.full_screen != on {
@@ -138,6 +145,7 @@ impl Desktop for Fake {
         if on {
             w.stack.retain(|other| *other != id);
             w.stack.push(id);
+            w.is_in_front = false;
         }
         Ok(())
     }
@@ -146,6 +154,12 @@ impl Desktop for Fake {
     }
     fn front_window(&mut self) -> Option<WindowId> {
         self.0.borrow().stack.last().copied()
+    }
+    fn is_in_front(&mut self) -> bool {
+        self.0.borrow().is_in_front
+    }
+    fn come_forward(&mut self) {
+        self.0.borrow_mut().is_in_front = true;
     }
     fn bring_forward(&mut self, windows: &[WindowId]) {
         let mut w = self.0.borrow_mut();

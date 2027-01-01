@@ -67,6 +67,8 @@ pub enum Event {
     ShortcutPressed(Action),
     /// Its keys are up again, see [`Signal::ShortcutReleased`](crate::Signal::ShortcutReleased).
     ShortcutReleased(Action),
+    /// See [`Signal::ShortcutCancelled`](crate::Signal::ShortcutCancelled).
+    ShortcutCancelled(Action),
     /// The mouse moved a window of another app.
     Dragged(Hold),
     /// The mouse let go of that window.
@@ -220,7 +222,10 @@ impl Automation {
     pub fn on<D: Desktop, S: LayoutStore>(&mut self, app: &mut App<D, S>, event: Event, now: Instant) -> Reaction {
         let mut effects = vec![];
         let mut show = false;
-        let ends_picking = matches!(event, Event::DisplaysChanged | Event::Power(Power::Sleeping | Power::Locked));
+        let ends_picking = matches!(
+            event,
+            Event::DisplaysChanged | Event::Power(Power::Sleeping | Power::Locked) | Event::ShortcutCancelled(_)
+        );
         if ends_picking && app.stop_switching() {
             effects.push(Effect::HideChoices);
             show = true;
@@ -299,7 +304,7 @@ impl Automation {
             }
             Event::ShortcutPressed(Action::Switch) => {
                 self.person_is_here(app);
-                effects.extend(app.pick_next().map(Effect::ShowChoices));
+                effects.push(Effect::ShowChoices(app.pick_next()));
                 show = true;
                 false
             }
@@ -312,7 +317,7 @@ impl Automation {
                 effects.extend(news(arrival).filter(|_| has_failed));
                 true
             }
-            Event::ShortcutReleased(_) => false,
+            Event::ShortcutReleased(_) | Event::ShortcutCancelled(_) => false,
             Event::Dragged(hold) => {
                 let is_shaken = app.dragged(&hold);
                 if is_shaken {

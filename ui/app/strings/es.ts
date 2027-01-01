@@ -69,12 +69,12 @@ export const es: Strings = {
   },
   peekText: "Arrastra una ventana para moverla. Las posiciones guardadas no cambian. Suelta las teclas para cerrar.",
   switching: {
-    how: "Pulsa la tecla otra vez para el siguiente. Suelta para cambiar.",
+    how: "Pulsa otra vez para el siguiente, suelta para cambiar, Esc para cancelar.",
     alone: "Cuando tengas otro espacio de trabajo para estas pantallas, podrás cambiar aquí.",
     inUse: "En uso",
-    hide: "Ocultar otras apps al cambiar",
+    hide: "Ocultar otras apps al cambiar de espacio de trabajo",
     hideHint:
-      "Se ocultan las apps sin ventana en el nuevo espacio de trabajo. Siguen abiertas y vuelven con su espacio.",
+      "Oculta las apps sin ventana en el nuevo espacio, solo al cambiar con este atajo. Siguen abiertas y reaparecen cuando vuelves.",
   },
   shortcutHow: "Mantén pulsadas dos o más de las teclas ⌃ ⌥ ⇧ ⌘ y pulsa una letra o un número. Esc cancela.",
   shortcutSet: "Definir atajo",
@@ -320,7 +320,8 @@ export const es: Strings = {
   saveThis: "Guardar posición",
   saveThisHint: "Actívalo para guardar dónde está ahora.",
   fullScreen: "Pantalla completa",
-  fullScreenHint: "Da a esta ventana toda la pantalla, también al restaurar.",
+  fullScreenHint:
+    "Oculta también la barra de menús, a diferencia de «Llenar». Al restaurar, la ventana vuelve a pantalla completa.",
   offPlace: "Esta ventana no está en su posición guardada.",
   layoutSummary: (displays, windows) => `${s(displays, "pantalla")}, ${s(windows, "ventana")}`,
   sound: "Salida de sonido",

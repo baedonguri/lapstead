@@ -69,6 +69,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
                 placed_now.push((pin.id.clone(), w.id));
             }
         }
+        self.sight.return_to_front();
         self.know(placed_now);
     }
 

@@ -35,9 +35,7 @@ impl Platform for MacPlatform {
         let power = tell.clone();
         sleep::on_change(move |change| power(Signal::Power(change)));
         let keys = tell.clone();
-        shortcut::on_change(move |action, is_down| {
-            keys(if is_down { Signal::ShortcutPressed(action) } else { Signal::ShortcutReleased(action) });
-        });
+        shortcut::on_change(move |signal| keys(signal));
         let drags = tell.clone();
         drag::on_drag(move |signal| drags(signal));
         notify::on_press(move |id| tell(Signal::NoticePressed(id)));

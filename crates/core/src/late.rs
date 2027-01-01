@@ -19,9 +19,9 @@ pub(crate) struct Late {
     seen: HashSet<WindowId>,
     /// Late windows are taken back together with the restore.
     pub undo: Spot,
-    /// At the next look, the windows that showed up come to the front: the person just changed to this layout, and the
-    /// system shows a hidden app behind the others. Later than that they may work in another window.
-    comes_forward: bool,
+    /// Bundle IDs of apps that were shown because the person just changed to this layout. The system shows them behind the
+    /// others, so their windows come forward at the next look. Later than that the person may work in another window.
+    returning: Vec<String>,
     /// Nobody was told yet, see [`App::started_waiting`].
     is_new: bool,
 }
@@ -39,8 +39,8 @@ pub(crate) struct Missing {
 impl<D: Desktop, S: LayoutStore> App<D, S> {
     /// From now on [`App::place_late`] looks for the windows of these pins. Those in view that they name could not
     /// be moved.
-    pub(crate) fn wait_for_late(&mut self, layout: LayoutId, pins: Vec<Missing>, undo: Spot, comes_forward: bool) {
-        let mut late = Late { layout, pins: vec![], seen: HashSet::new(), undo, comes_forward, is_new: true };
+    pub(crate) fn wait_for_late(&mut self, layout: LayoutId, pins: Vec<Missing>, undo: Spot, returning: Vec<String>) {
+        let mut late = Late { layout, pins: vec![], seen: HashSet::new(), undo, returning, is_new: true };
         self.keep_waiting(&mut late, pins);
         self.session.here.late = Some(late).filter(|late| !late.pins.is_empty());
     }
@@ -91,15 +91,19 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             let is_same = |w: &Window| missing.window == Some(w.id) && is_untouched(w);
             let counts = |w: &Window| !late.seen.contains(&w.id) && (any || is_same(w));
             let found = m.certain().map(|i| self.sight.windows()[i].clone()).filter(counts);
-            let found = found.filter(|w| !is_taken(w, pin));
+            let is_taken = m.certain().is_some_and(|i| is_taken(&self.sight.windows()[i], pin));
+            let found = found.filter(|_| !is_taken);
             let Some(w) = found else {
-                let window = self.sight.known(&pin.id).filter(|id| m == Match::Away || missing.window == Some(*id));
+                let window =
+                    self.sight.known(&pin.id).filter(|id| m == Match::Away || is_taken && missing.window == Some(*id));
                 if any || window.is_some() {
                     waiting.push(Missing { pin: pin.id.clone(), window, left_at: None });
                 }
                 continue;
             };
-            shown.push(w.id);
+            if late.returning.contains(&w.bundle_id) {
+                shown.push(w.id);
+            }
             if self.sight.is_in_place(&w, pin, &target) {
                 continue;
             }
@@ -112,9 +116,15 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             }
             interrupted |= moved == Moved::Interrupted;
         }
-        if std::mem::take(&mut late.comes_forward) && !shown.is_empty() {
+        late.returning.clear();
+        if !shown.is_empty() {
+            // The one the person works in stays in front of them, unless it is from before the change.
+            let front = self.sight.take_front().filter(|id| self.sight.pin_of(&l, *id).is_some());
+            shown.retain(|id| Some(*id) != front);
+            shown.extend(front);
             self.sight.bring_forward(&shown);
         }
+        self.sight.return_to_front();
         if !before.is_empty() {
             late.undo = self.history.add_windows_at(late.undo, self.library.layouts(), before);
         }

@@ -74,12 +74,12 @@ export const fr: Strings = {
   peekText:
     "Faites glisser une fenêtre pour la déplacer. Les positions enregistrées ne changent pas. Relâchez les touches pour fermer.",
   switching: {
-    how: "Appuyez encore sur la touche pour le suivant. Relâchez pour changer.",
+    how: "Appuyez encore pour le suivant, relâchez pour changer, Échap pour annuler.",
     alone: "Dès que vous aurez un autre espace de travail pour ces écrans, vous pourrez en changer ici.",
     inUse: "Utilisé",
-    hide: "Masquer les autres apps en changeant",
+    hide: "Masquer les autres apps en changeant d’espace de travail",
     hideHint:
-      "Les apps sans fenêtre dans le nouvel espace de travail sont masquées. Elles restent ouvertes et reviennent avec leur espace.",
+      "Masque les apps sans fenêtre dans le nouvel espace, seulement avec ce raccourci. Elles restent ouvertes et réapparaissent à votre retour.",
   },
   shortcutHow: "Maintenez au moins deux des touches ⌃ ⌥ ⇧ ⌘ et appuyez sur une lettre ou un chiffre. Échap annule.",
   shortcutSet: "Définir un raccourci",
@@ -328,7 +328,8 @@ export const fr: Strings = {
   saveThis: "Enregistrer la position",
   saveThisHint: "Activez pour enregistrer sa position actuelle.",
   fullScreen: "Plein écran",
-  fullScreenHint: "Donne tout l’écran à cette fenêtre, aussi lors d’une restauration.",
+  fullScreenHint:
+    "Masque aussi la barre des menus, contrairement à « Remplir ». La fenêtre revient en plein écran lors d’une restauration.",
   offPlace: "Cette fenêtre n’est pas à sa position enregistrée.",
   layoutSummary: (displays, windows) => `${s(displays, "écran")}, ${s(windows, "fenêtre")}`,
   sound: "Sortie audio",

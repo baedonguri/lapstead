@@ -8,7 +8,9 @@ use crate::monitors::{successor, Origins};
 use crate::session::Session;
 use crate::sight::Sight;
 use crate::view::AppState;
-use crate::{preferred, Desktop, Error, Layout, LayoutId, LayoutStore, Look, PinId, SettingsStore, Version, WindowId};
+use crate::{
+    preferred, Desktop, Error, Layout, LayoutId, LayoutStore, Look, PinId, Pose, SettingsStore, Version, WindowId,
+};
 use serde::Serialize;
 use std::collections::BTreeMap;
 
@@ -75,6 +77,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         self.sight.learn(self.library.layouts().iter().chain(&self.drafts), self.library.marks());
         self.library.remember(&self.sight.marks());
         self.remember_desk();
+        self.forget_shown_apps();
     }
 
     /// From now on these pins stand for these windows, whatever their titles become.
@@ -331,7 +334,11 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         } else {
             self.read_monitors();
         }
-        let now = |(id, _): &(WindowId, Pose)| Some((*id, self.sight.window(*id)?.pose()));
+        // Those of a hidden app are not in view, but they are where they were.
+        let now = |(id, _): &(WindowId, Pose)| {
+            let seen = self.sight.window(*id).map(|w| w.pose());
+            Some((*id, seen.or_else(|| self.sight.frame_now(*id).map(Pose::from))?))
+        };
         let windows = step.windows.iter().filter_map(now).collect();
         let mut displays = None;
         let mut result = Ok(());
@@ -350,6 +357,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
                 Err(e) => result = Err(e),
             }
         }
+        self.sight.return_to_front();
         let replaced = self.put_surroundings_back(&step.replaced);
         let hidden = self.set_hidden(&step.shown, true);
         if !edited && !moved && replaced.is_empty() && shown.is_empty() && hidden.is_empty() {

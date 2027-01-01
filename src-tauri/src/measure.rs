@@ -89,6 +89,15 @@ impl<D: Desktop> Desktop for Timed<D> {
     fn front_window(&mut self) -> Option<WindowId> {
         timed("front", || self.0.front_window())
     }
+    fn is_in_front(&mut self) -> bool {
+        timed("in front", || self.0.is_in_front())
+    }
+    fn come_forward(&mut self) {
+        timed("come forward", || self.0.come_forward());
+    }
+    fn set_full_screen(&mut self, id: WindowId, on: bool) -> Result<(), Error> {
+        timed("full screen", || self.0.set_full_screen(id, on))
+    }
     fn bring_forward(&mut self, windows: &[WindowId]) {
         timed("bring forward", || self.0.bring_forward(windows));
     }

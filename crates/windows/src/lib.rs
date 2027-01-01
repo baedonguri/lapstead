@@ -163,6 +163,13 @@ impl Desktop for WindowsDesktop {
         self.known.iter().find(|k| k.handle == front).map(|k| k.id)
     }
 
+    /// Only full screen needs this, which there is none of here.
+    fn is_in_front(&mut self) -> bool {
+        false
+    }
+
+    fn come_forward(&mut self) {}
+
     fn bring_forward(&mut self, windows: &[WindowId]) {
         let handles = windows.iter().filter_map(|id| self.known.iter().find(|k| k.id == *id)).map(|k| k.handle);
         let handles: Vec<Handle> = handles.filter(|handle| handle.answers()).collect();

@@ -3,9 +3,9 @@
 
 use crate::after;
 use dispatch2::run_on_main;
-use global_hotkey::hotkey::{HotKey, Modifiers};
+use global_hotkey::hotkey::{Code, HotKey, Modifiers};
 use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
-use lapstead_core::{Action, Error, Shortcut, Shortcuts};
+use lapstead_core::{Action, Error, Shortcut, Shortcuts, Signal};
 use objc2_app_kit::{NSEvent, NSEventModifierFlags};
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeSet, HashMap};
@@ -27,27 +27,40 @@ struct Registered {
     manager: GlobalHotKeyManager,
     /// By the number macOS reports for the keys, each with its modifier keys.
     actions: HashMap<u32, (Action, NSEventModifierFlags)>,
+    /// Esc with the modifier keys of [`Action::Switch`]. It only belongs to this app while they are held.
+    cancel: Option<HotKey>,
 }
 
-/// Calls back on the main thread when a registered shortcut goes down, once however long it is held, and with
-/// `false` when it is up again, see [`Signal::ShortcutReleased`](lapstead_core::Signal::ShortcutReleased). Only the
-/// first call counts.
-pub fn on_change(changed: impl Fn(Action, bool) + Send + Sync + 'static) {
-    let changed = Arc::new(changed);
+/// Tells on the main thread when a registered shortcut goes down, once however long it is held, when it is up again, and
+/// when Esc cancels it. Only the first call counts.
+pub fn on_change(tell: impl Fn(Signal) + Send + Sync + 'static) {
+    let tell = Arc::new(tell);
     GlobalHotKeyEvent::set_event_handler(Some(move |event: GlobalHotKeyEvent| {
-        let registered = REGISTERED.with_borrow(|registered| registered.as_ref()?.actions.get(&event.id).copied());
-        let Some((action, held)) = registered else { return };
         let is_down = event.state == HotKeyState::Pressed;
-        if action != Action::Switch {
-            changed(action, is_down);
-        } else if is_down {
-            changed(action, true);
-            if !WAITS.replace(true) {
-                let changed = changed.clone();
-                wait_until_up(held, move || changed(action, false));
-            }
+        if is_down && with_registered(|r| r.cancel.is_some_and(|keys| keys.id() == event.id)) == Some(true) {
+            return tell(Signal::ShortcutCancelled(Action::Switch));
+        }
+        let found = with_registered(|r| r.actions.get(&event.id).copied()).flatten();
+        let Some((action, held)) = found else { return };
+        if is_down {
+            tell(Signal::ShortcutPressed(action));
+        } else if action != Action::Switch {
+            tell(Signal::ShortcutReleased(action));
+        }
+        if is_down && action == Action::Switch && !WAITS.replace(true) {
+            // Without it, which another app may have, the person can still go round to the layout in use.
+            with_registered(|r| r.cancel.map(|keys| r.manager.register(keys)));
+            let tell = tell.clone();
+            wait_until_up(held, move || {
+                with_registered(|r| r.cancel.map(|keys| r.manager.unregister(keys)));
+                tell(Signal::ShortcutReleased(action));
+            });
         }
     }));
+}
+
+fn with_registered<T>(look: impl FnOnce(&Registered) -> T) -> Option<T> {
+    REGISTERED.with_borrow(|registered| registered.as_ref().map(look))
 }
 
 /// Calls back on the main thread once one of these modifier keys is up. macOS reports that only to apps that may watch
@@ -73,7 +86,7 @@ pub fn listen_for(shortcuts: &Shortcuts) -> BTreeSet<Action> {
             return BTreeSet::new();
         }
         let Ok(manager) = GlobalHotKeyManager::new() else { return shortcuts.into_keys().collect() };
-        let mut registered = Registered { manager, actions: HashMap::new() };
+        let mut registered = Registered { manager, actions: HashMap::new(), cancel: None };
         let mut refused = BTreeSet::new();
         for (action, shortcut) in shortcuts {
             if registered.add(action, &shortcut).is_err() {
@@ -89,6 +102,9 @@ impl Registered {
     fn add(&mut self, action: Action, shortcut: &Shortcut) -> Result<(), Error> {
         let keys = keys(shortcut)?;
         self.manager.register(keys).map_err(|_| Error::ShortcutRefused)?;
+        if action == Action::Switch {
+            self.cancel = Some(HotKey::new(Some(keys.mods), Code::Escape));
+        }
         self.actions.insert(keys.id(), (action, flags(shortcut)));
         Ok(())
     }

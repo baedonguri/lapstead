@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import type { Rect } from "../bridge";
 import { sceneOf } from "./scene";
+import { inOrder } from "./setups";
 
 const r = (x: number, y: number, w: number, h: number): Rect => ({ x, y, w, h });
 const monitor = (key: string, frame: Rect) => ({ key, name: key, frame, visible: frame });
@@ -39,7 +40,7 @@ test("windows keep their place on their display", () => {
   const up = monitor("up", r(-500, -1440, 2560, 1440));
   const { displays, windows } = sceneOf([LAPTOP, up], [{ bundleId: "zed", rect: r(-400, -1400, 800, 600) }]);
   const on = displays.find((d) => !d.laptop)!.rect;
-  expect(windows).toEqual([{ app: "zed", on, rect: r(on.x + 100, on.y + 40, 800, 600) }]);
+  expect(windows).toEqual([{ app: "zed", on, rect: r(on.x + 100, on.y + 40, 800, 600), full: false }]);
 });
 
 test("the area holds every display and reaches down to the desk", () => {
@@ -47,4 +48,13 @@ test("the area holds every display and reaches down to the desk", () => {
   expect(bottom(area)).toBe(0);
   expect(area.y).toBe(displays[0]!.rect.y);
   expect(area.w).toBe(2560);
+});
+
+test("the small pictures draw a window in full screen last, so it covers the others", () => {
+  const pin = (id: string, fullScreen: boolean) => ({ id, fullScreen });
+  expect(inOrder([pin("film", true), pin("zed", false), pin("mail", false)]).map((p) => p.id)).toEqual([
+    "zed",
+    "mail",
+    "film",
+  ]);
 });

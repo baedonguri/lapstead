@@ -86,6 +86,25 @@ pub struct Window {
     pub full_screen: bool,
 }
 
+/// Where a window is or was, and how.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Pose {
+    pub frame: Rect,
+    pub full_screen: bool,
+}
+
+impl From<Rect> for Pose {
+    fn from(frame: Rect) -> Self {
+        Self { frame, full_screen: false }
+    }
+}
+
+impl Window {
+    pub(crate) fn pose(&self) -> Pose {
+        Pose { frame: self.frame, full_screen: self.full_screen }
+    }
+}
+
 /// One look at the desktop.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Scan {
@@ -136,6 +155,10 @@ pub trait Desktop {
     fn frame_of(&mut self, id: WindowId) -> Option<Rect>;
     /// The window the person works in. `None` when that is this app, or the system doesn't say.
     fn front_window(&mut self) -> Option<WindowId>;
+    /// Whether this app is the one the person works in.
+    fn is_in_front(&mut self) -> bool;
+    /// Puts this app in front, for when another one came there meanwhile.
+    fn come_forward(&mut self);
     /// Puts these windows in front of all others, the last one frontmost. The person works in that one then.
     fn bring_forward(&mut self, windows: &[WindowId]);
     /// Shows the scene over everything else, and returns once it covers the places of the windows, or at once for a
