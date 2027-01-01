@@ -1,0 +1,36 @@
+# A short experiment. This branch is deleted afterwards.
+name: Trial
+on: { push: { branches: [feat/switch-trial] } }
+permissions: { contents: read }
+jobs:
+  full:
+    strategy: { fail-fast: false, matrix: { os: [macos-26, macos-15, xcode-27] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: |
+          mkdir shots; clang -w -fno-objc-arc -framework Cocoa -framework ApplicationServices .trial/full.m -Wl,-undefined,dynamic_lookup -o full
+          echo text > note.txt; open -a TextEdit note.txt; sleep 25
+          ./full || echo TROUBLE
+          for f in shots/*.png; do sips -Z 700 -s format jpeg -s formatOptions 45 "$f" --out "$f.jpg" > /dev/null; echo "SHOT $(basename "$f") $(base64 -i "$f.jpg" | tr -d '\n')"; done
+  switch:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx tauri build --debug --bundles app --config src-tauri/tauri.dev.conf.json
+      - run: cargo build -p lapstead-mac --example trial
+      - run: |
+          mkdir shots; echo "A window" > note.txt; echo 'display "x"' > other.applescript
+          open -a TextEdit note.txt; open -a "Script Editor" other.applescript; sleep 30
+          target/debug/examples/trial seed
+          app="target/debug/bundle/macos/Lapstead Dev.app/Contents/MacOS/lapstead"
+          "$app" > app.log 2>&1 & sleep 12
+          osascript -e 'tell application "System Events" to set visible of process "lapstead" to true' || true
+          target/debug/examples/trial keys || echo TROUBLE
+          cat app.log | tail -20
+          for f in shots/*.png; do sips -Z 1000 -s format jpeg -s formatOptions 55 "$f" --out "$f.jpg" > /dev/null; echo "SHOT $(basename "$f") $(base64 -i "$f.jpg" | tr -d '\n')"; done
