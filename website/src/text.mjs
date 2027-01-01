@@ -85,7 +85,7 @@ export const text = {
         ],
       ],
     },
-    // What happens in the films, under them and for whoever can't see them.
+    // What happens in the films, for whoever can't see them.
     films: {
       setup: [
         "1. Place the displays as on your desk",

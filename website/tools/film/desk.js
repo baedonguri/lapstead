@@ -21,15 +21,13 @@ const PLUG = 1.6;
 const SCENE = 3.2;
 const UNPLUG = 7.8;
 export const LENGTH = 9.4;
-/** When the next words are said. */
-export const WORDS = [0, PLUG, SCENE, SCENE + 1.55, UNPLUG];
 
 /** All sizes are in points of the displays, and `FLOOR` is where they stand on the picture: the laptop alone, and both. */
 const MONITOR = [2560, 1440];
 const LAPTOP = [1512, 982];
 const GAP = 130;
 const FOOT = 250;
-const FLOOR = [612, 566];
+const FLOOR = [636, 590];
 const NEAR = 0.52;
 const FAR = 0.236;
 
@@ -90,7 +88,6 @@ const STYLE = `
 #wall, #table { position: absolute; inset: 0; }
 #wall { background: radial-gradient(60% 70% at 22% 0%, #fff3d9, transparent 75%), linear-gradient(#eed9c5, #dfc0a3); }
 #table { background: linear-gradient(#b47a4b, #a8693c); box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.16); }
-#words { color: #2d1005; }
 .display { position: absolute; transform-origin: 0 0; }
 .glass { position: absolute; inset: 0; border-radius: 22px; overflow: hidden; background: #08080a;
   box-shadow: 0 0 0 20px #1d1d20, 0 0 0 24px #4b4b51, 0 70px 110px -30px rgb(0 0 0 / 0.4); }
