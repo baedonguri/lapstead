@@ -150,6 +150,8 @@ async function shoot(name, lang) {
     await app.locator(".window").first().waitFor();
     // Without the list of workspaces, the displays are as large as they can be.
     await app.getByRole("button").first().click();
+    // The displays glide to their new size, and nothing can be dragged to them before they stand.
+    await page.waitForTimeout(900);
     await app.getByRole("button", { name: words.restoreCount(1) }).click();
     await scene.before({ page, app, words });
     await page.mouse.move(...at);
