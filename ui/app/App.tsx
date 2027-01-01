@@ -114,7 +114,6 @@ function Main(props: MainProps) {
       right={panelOpen && <WindowPanel screen={screen} />}
       dialogs={
         <>
-          {" "}
           <OnDemand open={settingsOpen}>
             <SettingsDialog
               screen={screen}

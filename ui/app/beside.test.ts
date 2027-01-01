@@ -21,3 +21,9 @@ test("it leaves a neighbour free when there is another place, and stays within t
   expect(full.x + size.w).toBeLessThanOrEqual(stage.w);
   expect(full.y + size.h).toBeLessThanOrEqual(stage.h);
 });
+
+test("its own window stays in sight, even if that covers others", () => {
+  const own = { x: 24, y: 130, w: 260, h: 300 };
+  const others = [300, 560].map((x) => ({ x, y: 130, w: 250, h: 300 }));
+  expect(placeBeside(size, stage, own, others).x).toBeGreaterThanOrEqual(own.x + own.w);
+});

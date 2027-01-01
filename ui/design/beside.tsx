@@ -26,7 +26,7 @@ export function placeBeside(size: { w: number; h: number }, stage: { w: number; 
     for (const [j, y] of ys.entries()) {
       const box = { x, y, ...size };
       const hidden = others.reduce((sum, o) => sum + covered(box, o) ** 2, 0);
-      const cost = hidden + 2 * covered(box, own) ** 2 + (i < next.length ? i * 0.05 : 0.3) + (j ? 0.1 : 0);
+      const cost = hidden + 6 * covered(box, own) ** 2 + (i < next.length ? i * 0.05 : 0.3) + (j ? 0.1 : 0);
       if (cost < best.cost) best = { x, y, cost };
     }
   return best;
