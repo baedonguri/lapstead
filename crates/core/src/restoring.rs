@@ -206,6 +206,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             self.bring_layout_forward(&l);
             hidden = self.hide_other_apps(&l, left);
         }
+        self.sight.return_to_front();
         if l.open_apps && !out.interrupted {
             for bundle_id in self.closed_apps(&l) {
                 if self.request(&bundle_id) {

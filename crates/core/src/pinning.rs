@@ -104,6 +104,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             }
             placed.push((index, pin));
         }
+        self.sight.return_to_front();
         if placed.is_empty() {
             return refused.pop().map_or(Ok(0), Err);
         }
@@ -135,7 +136,9 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         let window = self.sight.matches(&l)[index].window().map(|i| self.sight.windows()[i].clone());
         let mut before = vec![];
         if let Some(w) = window.filter(|w| !self.sight.is_in_place(w, pin, &target)) {
-            self.sight.move_to(pin, w.id, target)?;
+            let moved = self.sight.move_to(pin, w.id, target);
+            self.sight.return_to_front();
+            moved?;
             before.push((w.id, w.pose()));
         }
         let saved = self.edit(layout, before.clone(), |l| l.pins[index].full_screen = on);
@@ -165,7 +168,9 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             if monitor.frame.contains(before.frame.center()) {
                 return Ok(());
             }
-            self.sight.enter_full_screen(window, &monitor)?;
+            let moved = self.sight.enter_full_screen(window, &monitor);
+            self.sight.return_to_front();
+            moved?;
         } else if goes_on {
             if !rect.is_usable() {
                 return Err(Error::BadSize);

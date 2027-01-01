@@ -2,13 +2,15 @@
 //! Pinning is in `pinning.rs`, restoring in `restoring.rs`, what happens unasked in `arrival.rs` and after.
 
 use crate::drafts::DEFAULT;
-use crate::history::{History, Pose, Step};
+use crate::history::{History, Step};
 use crate::library::Library;
 use crate::monitors::{successor, Origins};
 use crate::session::Session;
 use crate::sight::Sight;
 use crate::view::AppState;
-use crate::{preferred, Desktop, Error, Layout, LayoutId, LayoutStore, Look, PinId, SettingsStore, Version, WindowId};
+use crate::{
+    preferred, Desktop, Error, Layout, LayoutId, LayoutStore, Look, PinId, Pose, SettingsStore, Version, WindowId,
+};
 use serde::Serialize;
 use std::collections::BTreeMap;
 
@@ -355,6 +357,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
                 Err(e) => result = Err(e),
             }
         }
+        self.sight.return_to_front();
         let replaced = self.put_surroundings_back(&step.replaced);
         let hidden = self.set_hidden(&step.shown, true);
         if !edited && !moved && replaced.is_empty() && shown.is_empty() && hidden.is_empty() {

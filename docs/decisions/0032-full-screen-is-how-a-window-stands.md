@@ -9,9 +9,10 @@ Someone who keeps an app in full screen on one display loses that when the displ
 - A pin says whether its window is in full screen, next to its position. The position stays as it was, so the window has a place to go when it no longer is. In a file without the field no window is, so older files need no step.
 - A look at the desktop finds windows in full screen too and marks them. The rules that only move windows, such as those after sleep or while dragging, pass over them as before.
 - One step brings a window to full screen on a display: leave it if needed, move, enter (`Sight::enter_full_screen`). Restoring, undo and late windows all use it, and an undo knows how each window stood before.
-- The system tells only that a window is on its way, and puts it back when it is moved too early. So the Mac part waits until its frame rests.
-- A window that goes to full screen comes to the front. Afterwards the one the person works in comes forward again.
+- The system tells only that a window is on its way, and puts it back when it is moved too early. So the Mac part waits until its frame rests. One that never does, or an app that doesn't answer, counts as refused, and the window goes back to how it was.
+- A window that goes to full screen comes to the front. So the first one that changes makes the app remember what the person works in, and that comes forward again after the last one. This is the window of Lapstead itself when they restore from there.
 - A restore that nobody asked for never takes a window out of full screen: it may show a film or a talk. The window counts as out of reach, and goes to its place once it is out of it, like other [late windows](0017-late-windows-go-once-they-show.md). One that somebody asked for does.
+- Changing the workspace hides no app that has a window in full screen, because hiding always takes the whole app.
 
 ## What follows
 

@@ -3,7 +3,11 @@
 mod common;
 use common::*;
 use lapstead_core::*;
-use std::{cell::RefCell, rc::Rc};
+use std::{
+    cell::RefCell,
+    rc::Rc,
+    time::{Duration, Instant},
+};
 
 type Desk = (Rc<RefCell<World>>, App<Fake, Fake>, LayoutId);
 
@@ -255,4 +259,64 @@ fn nothing_flies_to_full_screen() {
     app.displays_settled(AutoRestore::On);
     assert!(w.borrow().scenes.iter().flat_map(|s| &s.flights).all(|f| f.bundle_id != "slack"));
     assert_eq!(place(&w, 103), (EXTERNAL, true));
+}
+
+#[test]
+fn one_that_refuses_full_screen_goes_back_to_where_it_was() {
+    let (w, mut app, id) = desk();
+    let before = Rect::new(100., 100., 600., 400.);
+    shrink(&w, 3, before);
+    w.borrow_mut().no_full_screen.push(3);
+    app.refresh();
+    assert_eq!(app.restore(&id).unwrap().failed, 1);
+    assert_eq!(place(&w, 3), (before, false));
+}
+
+#[test]
+fn whoever_restores_in_lapstead_stays_there() {
+    let (w, mut app, id) = desk();
+    shrink(&w, 3, Rect::new(100., 100., 600., 400.));
+    (w.borrow_mut().stack, w.borrow_mut().is_in_front) = (vec![], true);
+    app.refresh();
+    app.restore(&id).unwrap();
+    assert_eq!(place(&w, 3), (EXTERNAL, true));
+    assert!(w.borrow().is_in_front);
+}
+
+#[test]
+fn a_film_keeps_its_app_from_being_hidden() {
+    let (w, mut app, _) = desk();
+    let other = make(&mut app, "Mail", &[1]).unwrap();
+    w.borrow_mut().windows.push(window(9, "slack", "Another", 50., 50.));
+    app.refresh();
+    app.pick_next();
+    app.pick_layout(&other).unwrap();
+    app.switch();
+    assert!(!w.borrow().hidden.iter().any(|a| a == "slack"));
+}
+
+#[test]
+fn a_window_that_refused_and_was_moved_by_hand_stays_there() {
+    let (w, mut app, _) = away_from_office();
+    let mut now = Instant::now();
+    let mut automation = Automation::new(&mut app, false, now);
+    let mut run = |app: &mut App<Fake, Fake>, event, secs| {
+        automation.on(app, event, now);
+        let end = now + Duration::from_secs(secs);
+        while let Some(wait) = automation.next(now).filter(|wait| now + *wait <= end) {
+            now += wait;
+            automation.on(app, Event::Waited, now);
+        }
+        now = end;
+    };
+    run(&mut app, Event::Watching(false), 1);
+    w.borrow_mut().stuck = vec![3];
+    plug_in(&w);
+    run(&mut app, Event::DisplaysChanged, 3 * 3600);
+    w.borrow_mut().stuck.clear();
+    shrink(&w, 3, Rect::new(500., 200., 600., 400.));
+    for _ in 0..3 {
+        run(&mut app, Event::WindowsShown, 2);
+        assert_eq!(place(&w, 3).0, Rect::new(500., 200., 600., 400.));
+    }
 }

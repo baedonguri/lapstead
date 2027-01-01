@@ -51,12 +51,13 @@ impl Rect {
         Rect { w, h, ..*self }.push_into(area)
     }
 
-    /// Moves without shrinking. A rect larger than `area` is aligned to its top left.
+    /// In the middle of an area, and smaller if it has to be.
     pub fn centered_in(&self, area: &Rect) -> Rect {
         let (w, h) = (self.w.min(area.w), self.h.min(area.h));
         Rect { x: area.x + (area.w - w) / 2., y: area.y + (area.h - h) / 2., w, h }
     }
 
+    /// Moves without shrinking. A rect larger than `area` is aligned to its top left.
     pub fn push_into(&self, area: &Rect) -> Rect {
         Rect {
             x: self.x.min(area.x + area.w - self.w).max(area.x),

@@ -82,10 +82,18 @@ impl Known {
         self.element.set_full_screen(on)?;
         let started = Instant::now();
         let mut rests_since = started;
+        let mut answer = Ok(());
         while started.elapsed() < FULL_SCREEN_ENDS {
             std::thread::sleep(Duration::from_millis(50));
             // On the way an app may be too busy to answer.
-            let Ok((now, is_full)) = self.element.pose() else { continue };
+            let (now, is_full) = match self.element.pose() {
+                Ok(pose) => pose,
+                Err(e) => {
+                    answer = Err(e);
+                    continue;
+                }
+            };
+            answer = Ok(());
             if is_full != on {
                 if started.elapsed() > FULL_SCREEN_STARTS {
                     return Ok(false);
@@ -94,10 +102,11 @@ impl Known {
             } else if now != frame {
                 (frame, rests_since) = (now, Instant::now());
             } else if rests_since.elapsed() >= FULL_SCREEN_RESTS {
-                break;
+                return Ok(true);
             }
         }
-        Ok(true)
+        // Too late, with the reason if the app gave one.
+        answer.map(|()| false)
     }
 }
 
@@ -281,6 +290,14 @@ impl Desktop for Mac {
     fn front_window(&mut self) -> Option<WindowId> {
         let window = Element::app(apps::front()?).focused_window()?;
         self.known.iter().find(|k| k.element.same_as(&window)).map(|k| k.id)
+    }
+
+    fn is_in_front(&mut self) -> bool {
+        apps::front() == Some(std::process::id() as i32)
+    }
+
+    fn come_forward(&mut self) {
+        Element::app(std::process::id() as i32).set_frontmost();
     }
 
     fn bring_forward(&mut self, windows: &[WindowId]) {

@@ -1,10 +1,9 @@
 //! What is on the desktop right now: the displays, the windows, and which window a pin stands for.
 
-use crate::history::Pose;
 use crate::matching::{match_windows, Match};
 use crate::monitors::{carry, identify, land, owner, rearrange, renumber, same_setup, Display, Monitor, Origins};
 use crate::{
-    Abilities, Action, Desktop, Error, Glow, Layout, Pin, PinId, Rect, Scan, Scene, Shortcuts, Sound, Streak,
+    Abilities, Action, Desktop, Error, Glow, Layout, Pin, PinId, Pose, Rect, Scan, Scene, Shortcuts, Sound, Streak,
     Wallpaper, Window, WindowId, WindowMark,
 };
 use std::collections::{BTreeSet, HashMap};
@@ -26,6 +25,15 @@ pub(crate) struct Sight<D> {
     sound: Sound,
     /// By the key of their monitor.
     wallpapers: HashMap<String, Wallpaper>,
+    /// Set from the first window that changes to full screen or back until [`Sight::return_to_front`].
+    front: Option<Front>,
+}
+
+/// What the person works in.
+enum Front {
+    Window(WindowId),
+    ThisApp,
+    Unknown,
 }
 
 impl<D: Desktop> Sight<D> {
@@ -40,6 +48,7 @@ impl<D: Desktop> Sight<D> {
             held: HashMap::new(),
             sound: Sound::default(),
             wallpapers: HashMap::new(),
+            front: None,
         }
     }
 
@@ -162,36 +171,85 @@ impl<D: Desktop> Sight<D> {
 
     /// Takes a window out of full screen if it is in it, so that it can be moved.
     pub fn leave_full_screen(&mut self, id: WindowId) -> Result<(), Error> {
-        let is_full = |w: &&mut Window| w.id == id && w.full_screen;
-        if let Some(w) = self.scan.windows.iter_mut().find(is_full) {
-            self.desktop.set_full_screen(id, false)?;
-            w.full_screen = false;
+        if self.window(id).is_some_and(|w| w.full_screen) {
+            self.note_front();
+            self.switch_full_screen(id, false)?;
         }
         Ok(())
     }
 
-    /// Gives a window the whole monitor. The person goes on in the window they work in.
+    fn switch_full_screen(&mut self, id: WindowId, on: bool) -> Result<(), Error> {
+        self.desktop.set_full_screen(id, on)?;
+        if let Some(w) = self.scan.windows.iter_mut().find(|w| w.id == id) {
+            w.full_screen = on;
+        }
+        Ok(())
+    }
+
+    /// Gives a window the whole monitor. One that refuses stays how it was. Call [`Sight::return_to_front`] after the
+    /// last one.
     pub fn enter_full_screen(&mut self, id: WindowId, on: &Monitor) -> Result<Rect, Error> {
         let is_on = |w: &Window| self.monitor_of(&w.frame).is_some_and(|m| m.key == on.key);
+        let before = self.window(id).map(Window::pose);
         if self.window(id).is_some_and(|w| w.full_screen && is_on(w)) {
             return Ok(on.frame);
         }
-        let front = self.desktop.front_window();
+        self.note_front();
+        self.held.remove(&id);
+        if let Err(e) = self.try_full_screen(id, on) {
+            if let Some(before) = before {
+                let _ = self.leave_full_screen(id);
+                let _ = self.put(id, before.frame);
+                let _ = before.full_screen.then(|| self.switch_full_screen(id, true));
+            }
+            return Err(e);
+        }
+        if let Some(w) = self.scan.windows.iter_mut().find(|w| w.id == id) {
+            w.frame = on.frame;
+        }
+        Ok(on.frame)
+    }
+
+    fn try_full_screen(&mut self, id: WindowId, on: &Monitor) -> Result<(), Error> {
         // The system picks the display the window is on, so it has to be on that one first.
         self.leave_full_screen(id)?;
         let now = self.desktop.frame_of(id).ok_or(Error::MoveRefused)?;
         if !on.frame.contains(now.center()) {
             self.put(id, now.centered_in(&on.visible))?;
         }
-        self.held.remove(&id);
-        self.desktop.set_full_screen(id, true)?;
-        if let Some(w) = self.scan.windows.iter_mut().find(|w| w.id == id) {
-            (w.frame, w.full_screen) = (on.frame, true);
+        self.switch_full_screen(id, true)
+    }
+
+    /// Remembers what the person works in, before the first window on its way to full screen or out of it takes its
+    /// place.
+    fn note_front(&mut self) {
+        if self.front.is_none() {
+            let window = self.desktop.front_window();
+            self.front = Some(match window {
+                Some(id) => Front::Window(id),
+                None if self.desktop.is_in_front() => Front::ThisApp,
+                None => Front::Unknown,
+            });
         }
-        if let Some(front) = front.filter(|front| *front != id) {
-            self.desktop.bring_forward(&[front]);
+    }
+
+    /// The window the person works in, or did before others changed to full screen. Whoever asks takes care of it from
+    /// here on.
+    pub fn take_front(&mut self) -> Option<WindowId> {
+        match self.front.take() {
+            Some(Front::Window(id)) => Some(id),
+            Some(Front::ThisApp | Front::Unknown) => None,
+            None => self.desktop.front_window(),
         }
-        Ok(on.frame)
+    }
+
+    /// The person goes on where they worked before windows changed to full screen. Does nothing when none did.
+    pub fn return_to_front(&mut self) {
+        match self.front.take() {
+            Some(Front::Window(id)) => self.desktop.bring_forward(&[id]),
+            Some(Front::ThisApp) => self.desktop.come_forward(),
+            Some(Front::Unknown) | None => {}
+        }
     }
 
     /// Moves a window to the position of its pin, which [`Sight::targets`] has as `target`.
@@ -200,8 +258,13 @@ impl<D: Desktop> Sight<D> {
         if let Some(on) = on.as_ref().filter(|_| pin.full_screen) {
             return self.enter_full_screen(id, on);
         }
+        let was_full = self.window(id).is_some_and(|w| w.full_screen);
         self.leave_full_screen(id)?;
-        self.move_inside(id, target, &on.map_or(target, |m| m.visible))
+        let moved = self.move_inside(id, target, &on.map_or(target, |m| m.visible));
+        if moved.is_err() && was_full {
+            let _ = self.switch_full_screen(id, true);
+        }
+        moved
     }
 
     /// Brings a window back to how it was, or close to it when the display it was on is gone.

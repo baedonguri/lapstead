@@ -328,7 +328,8 @@ export const fr: Strings = {
   saveThis: "Enregistrer la position",
   saveThisHint: "Activez pour enregistrer sa position actuelle.",
   fullScreen: "Plein écran",
-  fullScreenHint: "Donne tout l’écran à cette fenêtre, aussi lors d’une restauration.",
+  fullScreenHint:
+    "Masque aussi la barre des menus, contrairement à « Remplir ». La fenêtre revient en plein écran lors d’une restauration.",
   offPlace: "Cette fenêtre n’est pas à sa position enregistrée.",
   layoutSummary: (displays, windows) => `${s(displays, "écran")}, ${s(windows, "fenêtre")}`,
   sound: "Sortie audio",

@@ -310,7 +310,7 @@ export const ja: Strings = {
   saveThis: "位置を保存",
   saveThisHint: "オンにすると今の位置を保存します。",
   fullScreen: "フルスクリーン",
-  fullScreenHint: "このウインドウがディスプレイ全体を使い、復元するときも同じ状態に戻ります。",
+  fullScreenHint: "「画面全体」と違い、メニューバーも隠れます。復元するときもフルスクリーンに戻ります。",
   offPlace: "保存した位置から離れています。",
   layoutSummary: (displays, windows) => `ディスプレイ${displays}・ウインドウ${windows}`,
   sound: "サウンド出力",

@@ -1,10 +1,9 @@
 //! With only the laptop, its display can show the windows as they stand on one of the others, one after the other,
 //! and then as they were before.
 
-use crate::history::Pose;
 use crate::monitors::{externals, BUILTIN};
 use crate::sight::TOLERANCE;
-use crate::{App, Desktop, Layout, LayoutId, LayoutStore, Rect, WindowId};
+use crate::{App, Desktop, Layout, LayoutId, LayoutStore, Pose, Rect, WindowId};
 
 /// The display the laptop stands in for right now.
 #[derive(Clone)]
