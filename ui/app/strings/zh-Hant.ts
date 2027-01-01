@@ -63,7 +63,8 @@ export const zhHant: Strings = {
   },
   peekText: "拖移視窗即可移動。已儲存的位置不會改變。放開按鍵即可關閉。",
   switching: {
-    how: "再按一次選擇下一個，放開即可切換，按 Esc 取消。",
+    how: "再按一次選擇下一個，放開即可切換。",
+    howOrCancel: "再按一次選擇下一個，放開即可切換，按 Esc 取消。",
     alone: "再為這些顯示器建立一個工作區後，就可以在這裡切換。",
     inUse: "使用中",
     hide: "切換工作區時隱藏其他 App",

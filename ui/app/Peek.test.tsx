@@ -106,6 +106,12 @@ test("the workspaces for these displays show while the other shortcut is held, a
   expect(screen.getByRole("button", { name: /Home/ }).textContent).toContain("In use");
   await act(async () => void fireEvent.click(screen.getByRole("button", { name: /Review/ })));
   expect(picked()).toBe("Review");
+  expect(document.body.textContent).toContain("Esc to cancel");
+});
+
+test("Esc is not named when it doesn't work with the keys of the shortcut", async () => {
+  await open("more-at-home&switching&no-esc");
+  expect(document.body.textContent).not.toContain("Esc");
 });
 
 test("with a single workspace it says what it takes to change", async () => {

@@ -384,7 +384,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
   const switching = (): AppState["switching"] => {
     const choices = alike(connectedNow).map((l) => l.id);
     const inUse = choices[0] ?? null;
-    return { choices, inUse, picked: picked ?? choices[1] ?? inUse };
+    return { choices, inUse, picked: picked ?? choices[1] ?? inUse, canCancel: !options.has("no-esc") };
   };
   const chosenSettings = () => settings ?? (settingsError ? CAUTIOUS : DEFAULTS);
   const state = (): AppState => ({
