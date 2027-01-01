@@ -56,5 +56,8 @@ function Words({ message, undo, onHold }: WordsProps) {
   );
 }
 
-/** Whether something happened on a toast. It belongs to no dialog, so it is not outside of one either. */
-export const isOnToast = (target: EventTarget | null) => target instanceof Element && !!target.closest(".toasts");
+/**
+ * Whether something happened on a toast. It belongs to no dialog, so it is not outside of one either.
+ * After a click on Undo the toast is gone from the page, so this looks for the toast and not for what was around it.
+ */
+export const isOnToast = (target: EventTarget | null) => target instanceof Element && !!target.closest(".toast");

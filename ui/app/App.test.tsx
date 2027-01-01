@@ -580,12 +580,14 @@ test("the toast after one that went away under the mouse still goes", async () =
   }
 });
 
-test("a click on a toast leaves the dialog open", async () => {
-  await start("store-error");
-  await click("Try Again");
+test("a click on a toast leaves the dialog open, also one on Undo", async () => {
+  await start();
+  await click("Don't save position of Chrome");
   await click(/^New workspace/);
   await act(async () => new Promise((r) => setTimeout(r)));
-  const words = document.querySelector(".toast")!;
-  await act(async () => void (fireEvent.pointerDown(words), fireEvent.click(words)));
+  const press = (el: Element) => act(async () => void (fireEvent.pointerDown(el), fireEvent.click(el)));
+  await press(document.querySelector(".toast > span")!);
   expect(screen.queryByRole("dialog")).not.toBeNull();
+  await press(document.querySelector(".toast > button")!);
+  expect([toast(), !!screen.queryByRole("dialog")]).toEqual(["", true]);
 });
