@@ -84,6 +84,10 @@ impl Worker {
         self.tell(Event::ShortcutReleased(action));
     }
 
+    pub fn shortcut_cancelled(&self, action: Action) {
+        self.tell(Event::ShortcutCancelled(action));
+    }
+
     pub fn dragged(&self, hold: Hold) {
         self.tell(Event::Dragged(hold));
     }

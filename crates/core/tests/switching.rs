@@ -40,7 +40,7 @@ fn switch(app: &mut App<Fake, Fake>, presses: usize) -> Arrival {
 fn each_press_picks_the_next_layout_and_letting_go_restores_it() {
     let Office { w, mut app, work, video } = two_layouts();
     let before = frames(&w);
-    assert_eq!(app.pick_next(), Some(2));
+    assert_eq!(app.pick_next(), 2);
     let picking = |picked: &LayoutId| Switching {
         choices: vec![work.clone(), video.clone()],
         in_use: Some(work.clone()),
@@ -84,7 +84,7 @@ fn a_click_picks_too_but_not_what_is_not_there() {
 fn only_layouts_for_the_connected_displays_can_be_picked() {
     let Office { w, mut app, .. } = two_layouts();
     w.borrow_mut().displays.pop();
-    assert_eq!(app.pick_next(), Some(0));
+    assert_eq!(app.pick_next(), 0);
     assert_eq!(app.state().switching, Some(Switching { choices: vec![], in_use: None, picked: None }));
     assert_eq!(app.switch(), Arrival::Nothing);
 }
@@ -239,7 +239,123 @@ fn a_window_of_a_hidden_app_goes_to_its_place_once_it_shows() {
     now += Duration::from_millis(300);
     automation.on(&mut app, Event::Waited, now);
     assert_eq!(frames(&w), places, "as in {work:?}");
-    assert_eq!(w.borrow().stack.last(), Some(&WindowId(3)), "the system shows it behind the others");
+    assert_eq!(w.borrow().stack, ids(&[1, 3, 2]), "the system shows it behind the others, and the last one is in use");
     app.undo().unwrap();
     assert_eq!((frame(&w, 3), app.last_change()), (VIDEO, before), "it belongs to the same step");
+}
+
+#[test]
+fn an_app_without_a_saved_place_comes_back_with_the_layout_it_was_in_view_with() {
+    let Office { w, mut app, work, .. } = two_layouts();
+    open(&w, vec![window(9, "music", "Songs", 400., 400.)]);
+    app.refresh();
+    switch(&mut app, 1);
+    assert_eq!(w.borrow().hidden, ["music", "slack"]);
+    switch(&mut app, 1);
+    assert_eq!(w.borrow().hidden, Vec::<String>::new());
+    // Someone who shows it in the other layout takes it along.
+    switch(&mut app, 1);
+    w.borrow_mut().hidden.retain(|app| app != "music");
+    app.refresh();
+    switch(&mut app, 1);
+    assert_eq!((app.layout_names()[0].0.clone(), w.borrow().hidden.len()), (work, 0));
+}
+
+#[test]
+fn an_app_the_person_hid_without_a_saved_place_stays_hidden() {
+    let Office { w, mut app, .. } = two_layouts();
+    open(&w, vec![window(9, "music", "Songs", 400., 400.)]);
+    w.borrow_mut().hidden = vec!["music".into()];
+    app.refresh();
+    switch(&mut app, 1);
+    switch(&mut app, 1);
+    assert_eq!(w.borrow().hidden, ["music"]);
+}
+
+#[test]
+fn esc_ends_it_without_a_change() {
+    let Office { w, mut app, .. } = two_layouts();
+    let now = Instant::now();
+    let mut automation = Automation::new(&mut app, false, now);
+    let before = frames(&w);
+    automation.on(&mut app, Event::ShortcutPressed(Action::Switch), now);
+    let r = automation.on(&mut app, Event::ShortcutCancelled(Action::Switch), now);
+    assert_eq!((r.effects, app.state().switching), (vec![Effect::HideChoices], None));
+    automation.on(&mut app, Event::ShortcutReleased(Action::Switch), now);
+    assert_eq!((frames(&w), w.borrow().hidden.len()), (before, 0));
+}
+
+/// Goes on for this long after the windows showed, and then looks at the desktop, as the app always does.
+fn wait(automation: &mut Automation, app: &mut App<Fake, Fake>, from: Instant, seconds: u64) {
+    let (mut now, end) = (from, from + Duration::from_secs(seconds));
+    while let Some(next) = automation.next(now).filter(|next| now + *next <= end) {
+        now += next;
+        automation.on(app, Event::Waited, now);
+    }
+    app.refresh();
+}
+
+#[test]
+fn an_app_that_shows_again_later_leaves_the_keyboard_where_it_is() {
+    let Office { w, mut app, video, .. } = two_layouts();
+    app.restore(&video).unwrap();
+    let now = Instant::now();
+    let mut automation = Automation::new(&mut app, false, now);
+    let slack = w.borrow_mut().windows.pop().unwrap();
+    (w.borrow_mut().away, w.borrow_mut().hidden) = (vec![3], vec!["slack".into()]);
+    w.borrow_mut().stack = ids(&[3, 2, 1]);
+    app.refresh();
+    automation.on(&mut app, Event::ShortcutPressed(Action::Switch), now);
+    automation.on(&mut app, Event::ShortcutReleased(Action::Switch), now);
+    w.borrow_mut().away.clear();
+    w.borrow_mut().windows.push(slack);
+    automation.on(&mut app, Event::WindowsShown, now);
+    wait(&mut automation, &mut app, now, 1);
+    assert_eq!(w.borrow().stack, ids(&[2, 3, 1]), "in front of the others, and behind the one the person works in");
+}
+
+#[test]
+fn a_window_that_refused_at_first_does_not_come_forward_later() {
+    let Office { w, mut app, .. } = two_layouts();
+    let now = Instant::now();
+    let mut automation = Automation::new(&mut app, false, now);
+    w.borrow_mut().stuck = vec![1];
+    automation.on(&mut app, Event::ShortcutPressed(Action::Switch), now);
+    automation.on(&mut app, Event::ShortcutReleased(Action::Switch), now);
+    w.borrow_mut().stuck.clear();
+    w.borrow_mut().hidden.clear();
+    w.borrow_mut().stack = ids(&[1, 2, 3]);
+    wait(&mut automation, &mut app, now, 6);
+    assert_eq!((frame(&w, 1), w.borrow().stack.last().copied()), (VIDEO, Some(WindowId(3))));
+}
+
+#[test]
+fn an_app_the_person_showed_and_hid_again_stays_hidden() {
+    let Office { w, mut app, work, .. } = two_layouts();
+    switch(&mut app, 1);
+    w.borrow_mut().hidden.clear();
+    app.refresh();
+    w.borrow_mut().hidden = vec!["slack".into()];
+    app.refresh();
+    app.restore(&work).unwrap();
+    assert_eq!(w.borrow().hidden, ["slack"]);
+}
+
+#[test]
+fn undo_moves_the_window_of_a_shown_app_back_each_time() {
+    let Office { w, mut app, .. } = two_layouts();
+    switch(&mut app, 1);
+    let home = frame(&w, 3);
+    w.borrow_mut().windows[2].frame = VIDEO;
+    let now = Instant::now();
+    let mut automation = Automation::new(&mut app, false, now);
+    automation.on(&mut app, Event::ShortcutPressed(Action::Switch), now);
+    automation.on(&mut app, Event::ShortcutReleased(Action::Switch), now);
+    automation.on(&mut app, Event::WindowsShown, now);
+    wait(&mut automation, &mut app, now, 1);
+    assert_eq!(frame(&w, 3), home);
+    for (request, place) in [(Request::Undo, VIDEO), (Request::Redo, home), (Request::Undo, VIDEO)] {
+        app.handle(request).unwrap();
+        assert_eq!(frame(&w, 3), place);
+    }
 }

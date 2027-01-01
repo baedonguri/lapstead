@@ -77,6 +77,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         self.sight.learn(self.library.layouts().iter().chain(&self.drafts), self.library.marks());
         self.library.remember(&self.sight.marks());
         self.remember_desk();
+        self.forget_shown_apps();
     }
 
     /// From now on these pins stand for these windows, whatever their titles become.
@@ -333,7 +334,11 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         } else {
             self.read_monitors();
         }
-        let now = |(id, _): &(WindowId, Rect)| Some((*id, self.sight.window(*id)?.frame));
+        // Those of a hidden app are not in view, but they are where they were.
+        let now = |(id, _): &(WindowId, Rect)| {
+            let seen = self.sight.window(*id).map(|w| w.frame);
+            Some((*id, seen.or_else(|| self.sight.frame_now(*id))?))
+        };
         let windows = step.windows.iter().filter_map(now).collect();
         let mut displays = None;
         let mut result = Ok(());
