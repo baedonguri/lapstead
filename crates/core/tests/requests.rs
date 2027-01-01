@@ -74,8 +74,7 @@ fn only_a_request_that_may_move_something_looks_at_the_desktop_again() {
 fn settings_are_kept_and_an_older_choice_is_adopted_only_once() {
     let (w, mut app, _) = office();
     assert_eq!(app.state().settings, Settings::default(), "before any choice");
-    let old =
-        request(json!({ "type": "adoptSettings", "settings": { "auto": "ask", "place": false, "shortcuts": {} } }));
+    let old = request(json!({ "type": "adoptSettings", "choices": { "auto": "ask", "place": false } }));
     app.handle(old).unwrap();
     assert_eq!(
         w.borrow().settings,
@@ -94,7 +93,7 @@ fn settings_are_kept_and_an_older_choice_is_adopted_only_once() {
     let chosen = Settings { auto: AutoRestore::Off, place: false, ..Settings::default() };
     app.handle(Request::ChangeSettings { change: auto(AutoRestore::Off) }).unwrap();
     let revision = app.state().revision;
-    app.handle(Request::AdoptSettings { settings: Settings::default() }).unwrap();
+    app.handle(Request::AdoptSettings { choices: SettingsChange::default() }).unwrap();
     assert_eq!((app.state().settings, app.state().revision), (chosen.clone(), revision), "the later choice stays");
 
     // The next start reads them before any screen is there.
@@ -134,7 +133,7 @@ fn settings_that_cannot_be_read_move_nothing_and_are_kept() {
     assert_eq!((state.settings.auto, state.settings.place, state.settings.magnet), (AutoRestore::Off, false, false));
 
     // An older choice of the screen is no reason to forget what is in the file.
-    app.handle(Request::AdoptSettings { settings: Settings::default() }).unwrap();
+    app.handle(Request::AdoptSettings { choices: SettingsChange::default() }).unwrap();
     assert_eq!(w.borrow().settings, Some(off.clone()));
 
     // Repaired meanwhile, they count again.

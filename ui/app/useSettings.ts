@@ -38,19 +38,10 @@ function useSetting<N extends Name>(name: N): [Value<N>, (value: string) => void
  * An older version kept the choices about restoring here, under these names. They are handed to
  * the app once and then removed.
  */
-function oldChoices(): Settings | null {
+function oldChoices(): SettingsChange | null {
   const [auto, placing] = [localStorage.getItem("arrivals"), localStorage.getItem("placing")];
   if (auto === null && placing === null) return null;
-  return {
-    auto: auto === "ask" || auto === "off" ? auto : "on",
-    animate: true,
-    place: placing !== "off",
-    magnet: true,
-    shake: false,
-    throw: false,
-    shortcuts: {},
-    updates: false,
-  };
+  return { auto: auto === "ask" || auto === "off" ? auto : "on", place: placing !== "off" };
 }
 
 /** Language, light or dark, and how dragging feels, for every window of the app. Follows the system unless chosen in the app. */
@@ -93,14 +84,14 @@ export function useSettings(desk: Desk, { state, run }: ReturnType<typeof useDes
   const [ready, setReady] = useState(false);
   useEffect(() => {
     const old = oldChoices();
-    const adopted = old ? run(desk.ask({ type: "adoptSettings", settings: old })) : Promise.resolve(null);
+    const adopted = old ? run(desk.ask({ type: "adoptSettings", choices: old })) : Promise.resolve(null);
     void adopted.then((done) => {
       // Undefined means it failed, and the next start tries again.
       if (done !== undefined) ["arrivals", "placing"].forEach((name) => localStorage.removeItem(name));
       setReady(true);
     });
   }, [desk, run]);
-  // Nothing is shown before the first state, so this default is never seen.
+  // Nothing is shown before the first state, so nobody sees these. The defaults are up to the core.
   const chosen: Settings = state?.settings ?? {
     auto: "on",
     animate: true,

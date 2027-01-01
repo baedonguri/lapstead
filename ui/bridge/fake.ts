@@ -540,7 +540,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
       if (others.auto) settingsError = null;
       return reply(null);
     },
-    adoptSettings: (request) => ((settings ??= request.settings), reply(null)),
+    adoptSettings: ({ choices }) => ((settings ??= { ...DEFAULTS, ...choices, shortcuts: {} }), reply(null)),
   };
 
   return {

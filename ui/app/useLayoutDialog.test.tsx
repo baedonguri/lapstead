@@ -92,3 +92,16 @@ test("another room alone is not a change to undo, and one goes with a change onl
     expect([sent.length, chosen.length]).toEqual([1, fails ? 1 : 2]);
   }
 });
+
+test("the dialog and what was typed stay when saving fails", async () => {
+  for (const fails of [true, false]) {
+    const { dialog } = setup({ fails });
+    for (const begin of [() => dialog.current.startEdit(office), () => dialog.current.startNew()]) {
+      act(begin);
+      act(() => dialog.current.setLook({ ...dialog.current.look, name: "Work" }));
+      await act(() => dialog.current.save());
+      const typed = dialog.current.open ? dialog.current.look.name : null;
+      expect(typed).toBe(fails ? "Work" : null);
+    }
+  }
+});
