@@ -37,10 +37,9 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: cargo test -p lapstead-core -p lapstead-store -p lapstead-windows
-      - run: scripts/build-windows.sh
-      - run: cp target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe Lapstead-setup.exe
+      - run: scripts/build-windows.sh --dev
       - name: Go through the installed app
-        run: node scripts/check-windows.mjs Lapstead-setup.exe
+        run: node scripts/check-windows.mjs target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe
         timeout-minutes: 10
       - run: cargo clippy -p lapstead-windows -p lapstead --all-targets -- -D warnings
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
