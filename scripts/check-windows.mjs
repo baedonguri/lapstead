@@ -8,6 +8,7 @@ import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
+import { format } from "node:util";
 
 const installer = resolve(process.argv[2]);
 const name = basename(installer).includes("Dev") ? "Lapstead Dev" : "Lapstead";
@@ -18,6 +19,7 @@ const data = join(local, `io.github.baedonguri.Lapstead${name.endsWith("Dev") ? 
 const RUN = String.raw`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`;
 const PORT = 9333;
 
+const say = (...words) => process.stdout.write(`${format(...words)}\n`);
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 const same = (a, b) => a.every((n, i) => Math.abs(n - b[i]) <= 1);
 const check = (is, what) => {
@@ -132,7 +134,7 @@ async function step(what, work) {
   const from = Date.now();
   await work();
   done.push(what);
-  console.log(`ok: ${what} (${((Date.now() - from) / 1000).toFixed(1)} s)`);
+  say(`ok: ${what} (${((Date.now() - from) / 1000).toFixed(1)} s)`);
 }
 
 const windows = helper();
@@ -148,14 +150,14 @@ const ELSEWHERE = [300, 300, 300, 250];
 let app, page;
 
 try {
-  console.log(await windows.say("screens"));
+  say(await windows.say("screens"));
   await windows.say(`open A ${A.join(" ")}`);
   await windows.say(`open B ${B.join(" ")}`);
 
   await step("the installer asks nothing", () => {
     install();
     check(existsSync(program), `There is no ${program}.`);
-    console.log(readdirSync(folder));
+    say(readdirSync(folder));
   });
 
   await step("the app starts and shows its window", async () => {
@@ -173,7 +175,7 @@ try {
     await until("the app to open at login", opensAtLogin);
     const { monitors, layouts } = await page.state();
     const { pins } = layouts.find((l) => l.connected);
-    console.log(
+    say(
       monitors,
       pins.map((p) => [p.app, p.bundleId, p.title, p.status]),
     );
@@ -211,12 +213,12 @@ try {
     await windows.say(`move B ${ELSEWHERE.join(" ")}`);
     await windows.say("press 9");
     await isAt("B", B);
-    console.log("Notifications are", await page.invoke("notices"));
+    say("Notifications are", await page.invoke("notices"));
     const shown = async () => {
       const notices = await windows.say(`notices baedonguri.${name.replace(" ", ".")}`);
       return notices?.length && notices;
     };
-    console.log(await until("a notification", shown));
+    say(await until("a notification", shown));
   });
 
   await step("the app runs on without its window, and another start shows it", async () => {
@@ -263,18 +265,18 @@ try {
     const { status } = spawnSync(join(folder, "uninstall.exe"), ["/S"], { timeout: 60_000 });
     check(status === 0, `It ended with ${status}.`);
     await until("the program to go", () => !existsSync(program));
-    console.log("Left:", existsSync(folder) && readdirSync(folder), existsSync(data) && readdirSync(data));
+    say("Left:", existsSync(folder) && readdirSync(folder), existsSync(data) && readdirSync(data));
     check(!opensAtLogin(), "It is still opened at login.");
     rmSync(data, { recursive: true, force: true });
   });
-  console.log(`OK, ${done.length} steps`);
+  say(`OK, ${done.length} steps`);
 } catch (e) {
-  console.log(`::error::After "${done.at(-1) ?? "nothing"}": ${e.message}`);
+  say(`::error::After "${done.at(-1) ?? "nothing"}": ${e.message}`);
   const text = page?.run("document.body.innerText").catch((e) => e.message);
-  console.log(await Promise.race([text, sleep(5000)]));
+  say(await Promise.race([text, sleep(5000)]));
   process.exitCode = 1;
 } finally {
   if (app && !hasEnded(app)) spawnSync("taskkill", ["/F", "/T", "/PID", `${app.pid}`]);
+  page?.close();
   windows.end();
 }
-process.exit();
