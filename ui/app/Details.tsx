@@ -25,7 +25,7 @@ import { assign, isSplit, splits } from "./splits";
 import { RATIOS, tileOf, tileRect, TILES, withRatio } from "./tiles";
 import { usePlace } from "./usePlacing";
 import type { Basics, Pins, Placing, Shown, Workspaces } from "./useScreen";
-import { placeOf, rivalOf } from "./words";
+import { placeOf, preferredHint } from "./words";
 
 /** From this width of the app window on, the box has two columns next to the list of workspaces. */
 const TWO_COLUMNS = 977;
@@ -171,7 +171,7 @@ export function LayoutDetails({ screen, layout: l }: { screen: Basics & Shown & 
         />
       </Setting>
       {settings.arrivals === "on" && l.shared && (
-        <Setting label={t.preferred} hint={rivalOf(screen, l) ?? t.preferredHint}>
+        <Setting label={t.preferred} hint={preferredHint(screen, l)}>
           <Toggle
             label={t.preferred}
             on={l.shared.preferred === l.id}

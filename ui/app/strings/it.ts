@@ -61,7 +61,7 @@ export const it: Strings = {
       hint: "Con il solo portatile, mostra le finestre come sul tuo monitor esterno. Premi di nuovo per il monitor successivo; alla fine torna tutto come prima.",
     },
     peek: {
-      label: "Abbreviazione per spostare le finestre su monitor in piccolo",
+      label: "Abbreviazione per spostare le finestre in una vista ridotta di tutti i monitor",
       hint: "Mostra tutti i monitor in piccolo finché la tieni premuta. Trascina lì una finestra e si sposta quella vera.",
     },
   },
@@ -137,7 +137,7 @@ export const it: Strings = {
     settingsText: "Puoi cambiare tutto in seguito nelle impostazioni.",
     loginWhy: "Lapstead deve essere aperto per accorgersi che colleghi un monitor.",
     answers: {
-      on: "Tornano subito alla posizione salvata.",
+      on: "Le finestre tornano subito alla posizione salvata.",
       ask: "Una notifica chiede prima di spostare qualcosa.",
       off: "Le finestre si spostano solo se fai clic sul pulsante nell’app.",
     },

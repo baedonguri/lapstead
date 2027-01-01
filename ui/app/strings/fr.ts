@@ -63,7 +63,7 @@ export const fr: Strings = {
       hint: "Avec le portable seul, montre les fenêtres comme sur votre écran externe. Appuyez encore pour l’écran suivant ; à la fin, tout est comme avant.",
     },
     peek: {
-      label: "Raccourci pour déplacer les fenêtres sur de petits écrans",
+      label: "Raccourci pour déplacer les fenêtres dans une vue réduite de tous les écrans",
       hint: "Affiche tous les écrans en petit tant que vous le maintenez. Faites-y glisser une fenêtre et la vraie se déplace.",
     },
   },
@@ -140,7 +140,7 @@ export const fr: Strings = {
     settingsText: "Vous pourrez tout modifier plus tard dans les réglages.",
     loginWhy: "Lapstead doit être ouvert pour détecter la connexion d’un écran.",
     answers: {
-      on: "Elles reprennent aussitôt leur position enregistrée.",
+      on: "Les fenêtres reprennent aussitôt leur position enregistrée.",
       ask: "Une notification demande avant tout déplacement.",
       off: "Les fenêtres ne bougent que si vous cliquez sur le bouton dans l’app.",
     },

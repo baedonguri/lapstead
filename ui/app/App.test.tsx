@@ -291,6 +291,9 @@ test("nothing promises a question while notifications are off", async () => {
   await act(async () => {});
   await click(/^Received/);
   expect(status()).toMatch(/can't ask which one to restore while notifications are off/);
+  await view("Workspace");
+  const row = screen.getByRole("switch", { name: "Restore without asking" }).closest(".setting")!;
+  expect(row.textContent).toMatch(/Notifications are off, so Lapstead can't ask/);
   cleanup();
   await desk.ask({ type: "changeSettings", change: { auto: "ask" } });
   render(<App desk={desk} />);

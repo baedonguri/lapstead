@@ -125,7 +125,7 @@ export const zhHant: Strings = {
     settingsText: "之後可以隨時在設定中更改。",
     loginWhy: "Lapstead 需要保持執行，才能發現顯示器已連接。",
     answers: {
-      on: "立即移到儲存的位置。",
+      on: "立即將視窗移到儲存的位置。",
       ask: "移動之前透過通知詢問。",
       off: "只有在 App 中按下按鈕時才移動。",
     },

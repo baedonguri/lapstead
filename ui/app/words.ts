@@ -29,6 +29,12 @@ export function rivalOf({ t, layouts, settings }: Basics & Shown, l: LayoutView)
   return settings.isMute ? t.severalFitUnasked : t.severalFit;
 }
 
+/** Next to the switch that restores a layout without asking. It doesn't say to turn on what is right there. */
+export function preferredHint(screen: Basics & Shown, l: LayoutView) {
+  const { t, settings } = screen;
+  return settings.isMute && !l.shared?.preferred ? t.noticesOff : (rivalOf(screen, l) ?? t.preferredHint);
+}
+
 /** What the screen can't show about a layout. */
 export function textOf(screen: Basics & Shown, l: LayoutView) {
   const { t, settings, state } = screen;

@@ -104,7 +104,7 @@ export const en = {
       hint: "With only the laptop, shows the windows as they stand on your external display. Press again for the next display, and at the end everything is as before.",
     },
     peek: {
-      label: "Shortcut for moving windows on small displays",
+      label: "Shortcut for moving windows in a small view of all displays",
       hint: "Shows every display in small while you hold it. Drag a window there and the real one moves.",
     },
   },
@@ -185,7 +185,7 @@ export const en = {
     loginWhy: "Lapstead has to be running to notice that a display was connected.",
     /** Under the names of `arrivalsOn`, `arrivalsAsk` and `arrivalsOff`. */
     answers: {
-      on: "They go to their saved positions right away.",
+      on: "Windows go to their saved positions right away.",
       ask: "A notification asks before anything moves.",
       off: "Windows only move when you click the button in the app.",
     },

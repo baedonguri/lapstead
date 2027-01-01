@@ -62,7 +62,7 @@ export const de: Strings = {
       hint: "Zeigt die Fenster, wenn nur der Laptop da ist, so wie auf deinem externen Display. Nochmal drücken wechselt zum nächsten, am Ende ist alles wie vorher.",
     },
     peek: {
-      label: "Kurzbefehl zum Bewegen von Fenstern auf kleinen Displays",
+      label: "Kurzbefehl zum Bewegen von Fenstern in einer kleinen Ansicht aller Displays",
       hint: "Zeigt alle Displays verkleinert, solange du ihn gedrückt hältst. Ziehst du dort ein Fenster, bewegt sich das echte.",
     },
   },
@@ -139,7 +139,7 @@ export const de: Strings = {
     settingsText: "Du kannst alles später in den Einstellungen ändern.",
     loginWhy: "Lapstead muss laufen, um ein neues Display zu bemerken.",
     answers: {
-      on: "Sie kehren sofort an ihre gesicherte Position zurück.",
+      on: "Fenster kehren sofort an ihre gesicherte Position zurück.",
       ask: "Eine Mitteilung fragt, bevor sich etwas bewegt.",
       off: "Fenster bewegen sich nur, wenn du in der App auf die Taste klickst.",
     },
@@ -238,7 +238,7 @@ export const de: Strings = {
   severalFit:
     "Mehrere Arbeitsbereiche haben diese Displays. Beim Verbinden wird gefragt, welcher wiederhergestellt werden soll.",
   severalFitUnasked:
-    "Mehrere Arbeitsbereiche haben diese Displays. Da Mitteilungen ausgeschaltet sind, kann Lapstead nicht fragen, welcher wiederhergestellt werden soll. Schalte bei einem davon „Ohne Nachfrage wiederherstellen“ ein.",
+    "Mehrere Arbeitsbereiche haben diese Displays, und ohne Mitteilungen kann Lapstead nicht fragen. Schalte bei einem davon „Ohne Nachfrage wiederherstellen“ ein.",
   layoutText(p, missing, arrival, system) {
     if (!p.monitors.length)
       return "Diese Displays sind gerade verbunden. Füge sie hinzu, um Fensterpositionen zu sichern.";

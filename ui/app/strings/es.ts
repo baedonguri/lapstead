@@ -59,7 +59,7 @@ export const es: Strings = {
       hint: "Con solo el portátil, muestra las ventanas como en tu pantalla externa. Pulsa otra vez para la siguiente; al final todo vuelve a estar como antes.",
     },
     peek: {
-      label: "Atajo para mover ventanas en pantallas pequeñas",
+      label: "Atajo para mover ventanas en una vista pequeña de todas las pantallas",
       hint: "Muestra todas las pantallas en pequeño mientras lo mantienes pulsado. Si arrastras una ventana ahí, se mueve la real.",
     },
   },
@@ -135,7 +135,7 @@ export const es: Strings = {
     settingsText: "Puedes cambiarlo todo más tarde en los ajustes.",
     loginWhy: "Lapstead debe estar abierto para detectar que se conecta una pantalla.",
     answers: {
-      on: "Vuelven enseguida a su posición guardada.",
+      on: "Las ventanas vuelven enseguida a su posición guardada.",
       ask: "Una notificación pregunta antes de mover nada.",
       off: "Las ventanas solo se mueven al hacer clic en el botón de la app.",
     },
