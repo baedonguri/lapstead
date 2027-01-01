@@ -25,6 +25,16 @@ public static class Native {
     var mode = new Mode { Size = (ushort)Marshal.SizeOf(typeof(Mode)), Fields = 0x180000, Width = width, Height = height };
     return ChangeDisplaySettings(ref mode, 0);
   }
+  [ComImport, Guid("B92B56A9-8B55-4E14-9A89-0199BBB6F93B"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IDesktopWallpaper {
+    void SetWallpaper([MarshalAs(UnmanagedType.LPWStr)] string monitor, [MarshalAs(UnmanagedType.LPWStr)] string file);
+    [return: MarshalAs(UnmanagedType.LPWStr)] string GetWallpaper([MarshalAs(UnmanagedType.LPWStr)] string monitor);
+    [return: MarshalAs(UnmanagedType.LPWStr)] string GetMonitorDevicePathAt(uint index);
+  }
+  public static string Wallpaper() {
+    var desktop = (IDesktopWallpaper)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("C2CF3110-460E-4FC1-B9D0-8A1C0C9CC4BD")));
+    return desktop.GetWallpaper(desktop.GetMonitorDevicePathAt(0));
+  }
   public static bool Shows(string title) { return IsWindowVisible(FindWindow("Tauri Window", title)); }
   public static bool Close(string title) { return PostMessage(FindWindow("Tauri Window", title), 0x10, IntPtr.Zero, IntPtr.Zero); }
 }
@@ -62,6 +72,7 @@ function Invoke-Line($line) {
     'frame' { $b = $forms[$rest].Bounds; return @($b.X, $b.Y, $b.Width, $b.Height) }
     'state' { return "$($forms[$rest].WindowState)" }
     'screens' { return @([System.Windows.Forms.Screen]::AllScreens | ForEach-Object { "$($_.DeviceName) $($_.Bounds)" }) }
+    'wallpaper' { return [Native]::Wallpaper() }
     'shows' { return [Native]::Shows($rest) }
     'close' { return [Native]::Close($rest) }
     'press' {

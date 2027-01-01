@@ -279,12 +279,13 @@ try {
     const { layouts, monitors } = await page.state();
     const layout = layouts.find((l) => l.connected).id;
     const file = join(folder, "icon.png");
-    const wallpaper = () =>
-      spawnSync("reg", ["query", String.raw`HKCU\Control Panel\Desktop`, "/v", "WallPaper"], { encoding: "utf8" })
-        .stdout;
-    say("Before:", wallpaper().trim());
+    const before = await windows.say("wallpaper");
+    say("Before:", before);
     await page.ask({ type: "setWallpaper", layout, monitors: [monitors[0].key], file });
-    await until("the wallpaper", () => wallpaper().includes(file));
+    const shows = (picture) => async () => (await windows.say("wallpaper")).toLowerCase() === picture.toLowerCase();
+    await until("the wallpaper", shows(file));
+    await page.ask({ type: "undo" });
+    await until("the wallpaper from before", shows(before));
   });
 
   await step("the app runs on without its window, and another start shows it", async () => {
