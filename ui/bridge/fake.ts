@@ -259,14 +259,13 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
     };
     return [...(layouts.some((l) => l.id === DEFAULT) ? [] : draft(DEFAULT, "", [LAPTOP])), ...here()];
   };
-  /** Those for the same displays as this one, which are only restored without asking when one is preferred. */
-  const alike = (l: Layout) =>
-    [...layouts, ...drafts()].filter((other) => other.pins.length && keys(other.monitors) === keys(l.monitors));
+  /** Those with something to restore on these displays. Several are only restored without asking when one is preferred. */
+  const alike = (monitors: MonitorView[]) =>
+    [...layouts, ...drafts()].filter((l) => l.pins.length && keys(l.monitors) === keys(monitors));
   /** Without a word of the person, a new one takes nothing away from the one that was alone. */
-  const welcome = (added: Layout) => {
-    const [only, ...others] = alike(added);
+  const keepFirst = (monitors: MonitorView[]) => {
+    const [only, ...others] = alike(monitors);
     if (only && !others.length) at(only.id).preferred = true;
-    layouts = [...layouts, added];
   };
   const view = (l: Layout): LayoutView => {
     const connected = isConnected(l);
@@ -306,7 +305,9 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
       oneWayWallpapers: connected ? l.monitors.map((m) => m.key).filter((key) => !hung[key]) : [],
       surroundingsDiffer: false,
       shared:
-        l.pins.length && alike(l).length > 1 ? { preferred: alike(l).find((one) => one.preferred)?.id ?? null } : null,
+        l.pins.length && alike(l.monitors).length > 1
+          ? { preferred: alike(l.monitors).find((one) => one.preferred)?.id ?? null }
+          : null,
       pins,
       open: hasAccess ? loose.map((w) => ({ ...open(w), rect: connected ? w.rect : placed(w.rect, l.monitors) })) : [],
     };
@@ -372,7 +373,12 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
       change(() => {
         const layout = at(id);
         const before = layout.monitors;
-        layout.monitors = from ? at(from).monitors : connectedNow;
+        const after = from ? at(from).monitors : connectedNow;
+        if (keys(before) !== keys(after)) {
+          keepFirst(after);
+          layout.preferred = false;
+        }
+        layout.monitors = after;
         const gone = layout.pins.filter((pin) => {
           const on = before.find((m) => inside(pin.rect, m.frame))!;
           const to = layout.monitors.find((m) => m.key === on.key) ?? layout.monitors[0]!;
@@ -491,7 +497,8 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
         const id = `p${next++}`;
         const kept = RECEIVED.filter(([app]) => apps.includes(app));
         const pins = kept.map(([window, , rect]) => ({ id: `f${next++}`, window, rect: onFirst(rect) }));
-        welcome({ id, name, icon: null, openApps: false, monitors: connectedNow, pins });
+        keepFirst(connectedNow);
+        layouts = [...layouts, { id, name, icon: null, openApps: false, monitors: connectedNow, pins }];
         return id;
       }),
     undo: () => {
@@ -501,7 +508,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
     },
     setPreferred: ({ layout: id, preferred }) =>
       change(() => {
-        for (const l of alike(at(id)).filter((l) => l.preferred)) at(l.id).preferred = false;
+        for (const l of alike(at(id).monitors).filter((l) => l.preferred)) at(l.id).preferred = false;
         at(id).preferred = preferred;
         return null;
       }),
