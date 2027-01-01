@@ -108,7 +108,8 @@ pub trait Desktop {
     fn bring_forward(&mut self, windows: &[WindowId]);
     /// Shows the scene over everything else, and returns once it covers the places of the windows, or at once for a
     /// person who asked the system for less motion. Without a scene, too, when the system does not hand over the icons in
-    /// time. The mouse and the keyboard work as always meanwhile.
+    /// time. The mouse and the keyboard work as always meanwhile. When [`Desktop::end_scene`] does not come within a few
+    /// seconds, the places are uncovered without it.
     fn play_scene(&mut self, scene: &Scene);
     /// Uncovers the places again. Returns at once.
     fn end_scene(&mut self);

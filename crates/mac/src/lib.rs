@@ -26,7 +26,7 @@ mod wallpaper;
 
 pub use platform::MacPlatform;
 
-use ax::Element;
+use ax::{AxError, Element};
 use dispatch2::run_on_main;
 use lapstead_core::{
     Action, Desktop, Display, Error, Glow, Rect, Scan, Scene, Shortcuts, Sound, Streak, Wallpaper, Window, WindowId,
@@ -49,6 +49,22 @@ struct Known {
     mark: Option<WindowMark>,
 }
 
+impl Known {
+    fn put(&self, to: &Rect) -> Result<Rect, AxError> {
+        // Some apps animate or misplace windows while this is on (known from Rectangle).
+        let app = Element::app(self.pid);
+        let enhanced = app.enhanced_ui()?;
+        if enhanced {
+            app.set_enhanced_ui(false);
+        }
+        let result = self.element.set_frame(to);
+        if enhanced {
+            app.set_enhanced_ui(true);
+        }
+        result
+    }
+}
+
 struct RunningApp {
     pid: i32,
     /// In seconds since 1970. `None` when the app was not started the usual way.
@@ -69,6 +85,11 @@ impl Mac {
     pub fn new() -> Self {
         ax::limit_waiting(1.0);
         Self { known: vec![], next_id: 1, unresponsive: HashMap::new() }
+    }
+
+    /// Whether an app did not answer a moment ago, so that asking again would only mean waiting again.
+    fn is_cooling_down(&self, pid: i32) -> bool {
+        self.unresponsive.get(&pid).is_some_and(|since| since.elapsed() < COOL_DOWN)
     }
 
     /// The same window keeps its id, so the rest of the app never sees an accessibility element.
@@ -172,17 +193,16 @@ impl Desktop for Mac {
 
     fn move_window(&mut self, id: WindowId, to: Rect) -> Result<Rect, Error> {
         let known = self.known.iter().find(|k| k.id == id).ok_or(Error::WindowClosed)?;
-        // Some apps animate or misplace windows while this is on (known from Rectangle).
-        let app = Element::app(known.pid);
-        let enhanced = app.enhanced_ui();
-        if enhanced {
-            app.set_enhanced_ui(false);
+        // One wait for an app that hangs is enough, however many windows it has.
+        if self.is_cooling_down(known.pid) {
+            return Err(Error::MoveRefused);
         }
-        let result = known.element.set_frame(&to);
-        if enhanced {
-            app.set_enhanced_ui(true);
-        }
-        result.map_err(|_| Error::MoveRefused)
+        known.put(&to).map_err(|e| {
+            if e.is_timeout() {
+                self.unresponsive.insert(known.pid, Instant::now());
+            }
+            Error::MoveRefused
+        })
     }
 
     fn front_window(&mut self) -> Option<WindowId> {
@@ -193,6 +213,9 @@ impl Desktop for Mac {
     fn bring_forward(&mut self, windows: &[WindowId]) {
         for id in windows {
             let Some(known) = self.known.iter().find(|k| k.id == *id) else { continue };
+            if self.is_cooling_down(known.pid) {
+                continue;
+            }
             // First the window among those of its app. An app that comes to the front only takes along that one.
             known.element.raise();
             Element::app(known.pid).set_frontmost();
