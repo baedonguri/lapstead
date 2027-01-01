@@ -25,6 +25,7 @@ fn a_request_reads_the_json_of_the_screen() {
 #[test]
 fn an_answer_is_only_its_value_for_the_screen() {
     assert_eq!(to_value(Answer::Nothing).unwrap(), json!(null));
+    assert_eq!(to_value(Answer::Touched(None)).unwrap(), json!(null));
     assert_eq!(to_value(Answer::Count(2)).unwrap(), json!(2));
     assert_eq!(to_value(Answer::Layout("a".into())).unwrap(), json!("a"));
     assert_eq!(to_value(Answer::Restored(Restored::default())).unwrap()["moved"], json!(0));
@@ -40,14 +41,17 @@ fn a_request_does_what_its_method_does() {
     };
     assert_eq!(restored.moved, 3);
     assert_ne!(frames(&w), before);
-    assert_eq!(app.handle(Request::Undo), Ok(Answer::Nothing));
+    assert_eq!(app.handle(Request::Undo), Ok(Answer::Touched(None)));
     assert_eq!(frames(&w), before);
 
     let created = app.handle(request(json!({ "type": "createLayout", "look": look_json("Home") })));
     let Ok(Answer::Layout(home)) = created else { panic!("creating answers with the id") };
     let taken = Request::RenameLayout { layout: office, name: "home".into() };
     assert_eq!(app.handle(taken), Err(Error::NameTaken("home".into())));
-    assert_eq!(app.handle(Request::DeleteLayout { layout: home }), Ok(Answer::Nothing));
+    assert_eq!(app.handle(Request::DeleteLayout { layout: home.clone() }), Ok(Answer::Nothing));
+    let back = Some(Touched { layout: home, name: "Home".into() });
+    assert_eq!(app.handle(Request::Undo), Ok(Answer::Touched(back.clone())));
+    assert_eq!(app.handle(Request::Redo), Ok(Answer::Touched(back)));
 }
 
 fn look_json(name: &str) -> serde_json::Value {

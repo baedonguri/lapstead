@@ -27,5 +27,8 @@ export const signsOf = ({ ctrl, alt, shift, meta, label }: Shortcut, system: Sys
 /** Whether the key is held that makes a command out of a letter. */
 export const isCommand = (e: KeyboardEvent, system: System) => (system === "windows" ? e.ctrlKey : e.metaKey);
 
+/** What does the last change again after an undo. */
+export const redoSigns = (system: System) => (system === "windows" ? "Ctrl+Y" : "⇧⌘Z");
+
 /** The command that `isCommand` and a letter make. */
 export const commandSigns = (letter: string, system: System) => (system === "windows" ? "Ctrl+" : "⌘") + letter;

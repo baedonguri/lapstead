@@ -100,29 +100,17 @@ export const NamedButton = ({ label, primary, disabled, onClick }: NamedButtonPr
   </Button>
 );
 
-type CaptionProps = {
-  text: string;
-  /** Takes the place of `text` for a moment. */
-  message?: { text: string; failed?: boolean; onUndo?: () => void } | null;
-  undo: string;
-};
-
 /** Belongs to the picture above it: how to use it, or what the screen can't show. Empty most of the time. */
-export const Caption = ({ text, message, undo }: CaptionProps) => (
+export const Caption = ({ text, failed }: { text: string; failed?: boolean }) => (
   <Text
-    key={message?.text ?? text}
+    key={text}
     as="p"
     size="2"
-    color={message?.failed ? "amber" : "gray"}
-    highContrast={!!message && !message.failed}
+    color={failed ? "amber" : "gray"}
     className="status"
+    data-under="caption"
     role="status"
   >
-    {message?.text ?? text}
-    {message?.onUndo && (
-      <button type="button" className="link" onClick={message.onUndo}>
-        {undo}
-      </button>
-    )}
+    {text}
   </Text>
 );

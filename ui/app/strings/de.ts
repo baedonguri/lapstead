@@ -287,8 +287,12 @@ export const de: Strings = {
   savePosition: (app) => `Position von ${app} sichern`,
   dontSave: (app) => `Position von ${app} nicht sichern`,
   putBack: "Zurücksetzen",
-  pinHere: "Hier sichern",
+  pinHere: (n) => (n === 1 ? "Aktuelle Position sichern" : "Aktuelle Positionen sichern"),
   undo: "Widerrufen",
+  redo: "Wiederholen",
+  undone: (name) => (name ? `Letzte Änderung an „${name}“ widerrufen.` : "Letzte Änderung widerrufen."),
+  redone: (name) => (name ? `Änderung an „${name}“ wiederholt.` : "Änderung wiederholt."),
+  unpinned: (app) => `Die Position von ${app} ist nicht mehr gesichert.`,
   savedPlace: (app) => `${app}, gesicherte Position`,
   zoomIn: (name) => `${name} vergrößern`,
   zoomOut: "Alle Displays zeigen",
@@ -403,6 +407,10 @@ export const de: Strings = {
     "Lapstead braucht die Erlaubnis für Bedienungshilfen, um Fenster zu erkennen und zu bewegen. Erlaube es in den Systemeinstellungen und starte Lapstead dann neu.",
   openSettings: "Systemeinstellungen öffnen",
   restart: "Neu starten",
+  showFile: "Datei zeigen",
+  readAgain: "Erneut versuchen",
+  stillUnreadable:
+    "Die Datei kann noch immer nicht gelesen werden. Repariere oder verschiebe sie und versuche es dann erneut.",
   storeError: (e) => `${e.replace(/\.?$/, ".")} Änderungen können erst wieder gesichert werden, wenn das behoben ist.`,
   errors: {
     noAccess: "Lapstead braucht die Erlaubnis für Bedienungshilfen.",
@@ -439,7 +447,7 @@ export const de: Strings = {
     unreadable: "Die gesicherten Daten (layouts.json) können nicht gelesen werden.",
     badVersion: (version) =>
       `Die gesicherten Daten (layouts.json) haben eine Version, die nicht unterstützt wird (${version}).`,
-    saveFailed: (why) => `Arbeitsbereiche konnten nicht gesichert werden: ${why}`,
+    saveFailed: (why) => `Sichern nicht möglich: ${why}`,
     stopped: "Etwas ist schiefgelaufen. Versuche es noch einmal und starte Lapstead neu, wenn es wieder passiert.",
   },
 };

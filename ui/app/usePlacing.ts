@@ -37,6 +37,7 @@ export function usePlacing({ desk, run, t, settings }: Basics, view: Shown, { re
     const to = view.onFocus.map((w, i): [string, Rect] => [w.pinId!, toReal(rects[i]!, drawn)]);
     void run(desk.ask({ type: "setPinRects", layout: layout.id, rects: to }), {
       say: (refused) => t.windowsRefused(refused),
+      fellShort: (refused) => refused > 0,
     });
   };
   /** The same part of another display. */

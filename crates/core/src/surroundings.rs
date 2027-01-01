@@ -227,15 +227,24 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         (changed, result)
     }
 
-    /// Answers whether anything changed. An output or a monitor may be gone by now.
-    pub(crate) fn put_surroundings_back(&mut self, replaced: &Replaced) -> bool {
+    /// Answers with the way back from this, which is empty if nothing changed. An output or a monitor may be gone by now.
+    pub(crate) fn put_surroundings_back(&mut self, replaced: &Replaced) -> Replaced {
         if replaced.awaits_sound || replaced.sound.is_some() {
             self.session.awaited_sound = None;
         }
-        let sound = replaced.sound.as_ref().is_some_and(|id| self.sight.play_on(id).is_ok());
-        let muted = self.put_mute_back(&replaced.muted);
-        let hung = replaced.wallpapers.iter().filter(|(key, before)| self.sight.hang(key, before).is_ok()).count();
-        sound || muted || hung > 0
+        let mut back = Replaced::default();
+        if let Some(id) = &replaced.sound {
+            let current = self.sight.sound().current.clone();
+            back.sound = current.filter(|_| self.sight.play_on(id).is_ok());
+        }
+        back.muted = self.put_mute_back(&replaced.muted);
+        for (key, before) in &replaced.wallpapers {
+            let now = self.sight.wallpaper(key).cloned();
+            if self.sight.hang(key, before).is_ok() {
+                back.wallpapers.extend(now.map(|now| (key.clone(), now)));
+            }
+        }
+        back
     }
 
     /// The keys of connected monitors whose wallpaper can't be put back, because the system did not say what it is.

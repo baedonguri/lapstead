@@ -2,6 +2,7 @@ import type { LayoutView } from "../bridge";
 import { Button, Head, NamedButton, PanelButton, Views } from "../design";
 import { setups } from "./setups";
 import type { Basics, Pins, Shown, Workspaces } from "./useScreen";
+import { fellShort } from "./words";
 
 type Props = { screen: Basics & Shown & Pins & Workspaces; layout: LayoutView };
 /** What the panel below shows. Null while it is closed. */
@@ -83,7 +84,7 @@ function Next({ screen, layout: l }: Props) {
       {/* With the displays arranged differently, the windows are not where the person put them. */}
       {l.connected && moved.length > 0 && !l.displaysMoved && (
         <Button large disabled={busy || blocked} onClick={() => keep(moved)}>
-          {t.pinHere}
+          {t.pinHere(moved.length)}
         </Button>
       )}
       {!pinned.length && loose.length > 0 ? (
@@ -96,7 +97,7 @@ function Next({ screen, layout: l }: Props) {
           <Button
             primary
             disabled={busy || blocked || !canRestore}
-            onClick={() => void run(desk.ask({ type: "restore", layout: l.id }), { say: t.restored })}
+            onClick={() => void run(desk.ask({ type: "restore", layout: l.id }), { say: t.restored, fellShort })}
           >
             {moved.length ? t.restoreCount(moved.length) : canRestore || blocked ? t.restore : t.nothingToRestore}
           </Button>
@@ -108,7 +109,7 @@ function Next({ screen, layout: l }: Props) {
           primary
           label={t.fit(l.fitting.name)}
           disabled={busy || blocked}
-          onClick={() => void run(desk.ask({ type: "fit", layout: l.fitting!.layout }), { say: t.restored })}
+          onClick={() => void run(desk.ask({ type: "fit", layout: l.fitting!.layout }), { say: t.restored, fellShort })}
         />
       )}
     </>

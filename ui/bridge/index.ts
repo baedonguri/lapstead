@@ -19,6 +19,7 @@ export type { OpenView } from "./types/OpenView";
 export type { LayoutView } from "./types/LayoutView";
 export type { Rect } from "./types/Rect";
 export type { Version } from "./types/Version";
+export type { Touched } from "./types/Touched";
 export type { Status } from "./types/Status";
 
 /** The real desk inside the app, sample data in a plain browser. */

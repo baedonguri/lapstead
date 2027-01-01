@@ -3,7 +3,7 @@
 
 use crate::{
     App, Desktop, Error, LayoutId, LayoutStore, Look, Origins, PinId, ReceivedDesk, Rect, Restored, Settings,
-    SettingsChange, SettingsStore, SoundOutput, WindowId,
+    SettingsChange, SettingsStore, SoundOutput, Touched, WindowId,
 };
 use serde::{Deserialize, Serialize};
 
@@ -115,7 +115,10 @@ pub enum Request {
         name: String,
         apps: Vec<String>,
     },
+    /// Answers with the workspace that changed, if it is a single one.
     Undo,
+    /// Does the last change again that was taken back. Answers like `Undo`.
+    Redo,
     ChangeSettings {
         change: SettingsChange,
     },
@@ -135,6 +138,7 @@ pub enum Answer {
     Restored(Restored),
     Link(String),
     Desk(ReceivedDesk),
+    Touched(Option<Touched>),
 }
 
 impl Request {
@@ -150,7 +154,8 @@ impl Request {
             | Self::Arrange { .. }
             | Self::Restore { .. }
             | Self::Fit { .. }
-            | Self::Undo => true,
+            | Self::Undo
+            | Self::Redo => true,
             // Looking takes longer than the next step of a drag.
             Self::MoveOpen { goes_on, .. } => !goes_on,
             Self::CreateLayout { .. }
@@ -216,7 +221,8 @@ impl<D: Desktop, S: LayoutStore + SettingsStore> App<D, S> {
             Request::ShareDesk { layout, apps } => self.share_desk(&layout, &apps).map(Answer::Link),
             Request::ReadDesk { link } => self.read_desk(&link).map(Answer::Desk),
             Request::AddDesk { link, name, apps } => self.add_desk(&link, &name, &apps).map(Answer::Layout),
-            Request::Undo => self.undo().map(done),
+            Request::Undo => self.undo().map(Answer::Touched),
+            Request::Redo => self.redo().map(Answer::Touched),
             Request::ChangeSettings { change } => self.change_settings(change).map(done),
             Request::AdoptSettings { settings } => self.adopt_settings(settings).map(done),
         }

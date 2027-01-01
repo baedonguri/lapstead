@@ -4,6 +4,7 @@ use crate::{
     address, icons, instance, listener, login, notify, pictures, share, shortcut, sound, update, WindowsDesktop,
 };
 use lapstead_core::{Error, Notice, Notices, Platform, Signal, Version};
+use std::path::Path;
 use std::sync::Arc;
 
 pub struct WindowsPlatform;
@@ -97,6 +98,12 @@ impl Platform for WindowsPlatform {
 
     fn small_picture(&self, file: &str) -> Option<Vec<u8>> {
         pictures::small(file)
+    }
+
+    fn show_file(&self, file: &Path) {
+        if let Some(folder) = file.parent() {
+            address::open(&folder.to_string_lossy());
+        }
     }
 
     fn newest_version(&self) -> Result<Version, Error> {

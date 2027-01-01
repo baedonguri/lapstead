@@ -68,3 +68,7 @@ export function setups(t: Strings, own: MonitorView[], connected: MonitorView[],
       area: bounds(monitors.map((m) => m.frame)),
     }));
 }
+
+/** Whether a layout other than `except` has this name, which Rust would refuse. */
+export const isTaken = (layouts: LayoutView[], name: string, except?: string) =>
+  layouts.some((l) => l.id !== except && l.name.toLowerCase() === name.toLowerCase());

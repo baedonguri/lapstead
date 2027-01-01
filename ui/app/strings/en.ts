@@ -32,9 +32,9 @@ const errors: ErrorWords = {
   updateRefused:
     "The downloaded update couldn't be verified, so nothing was changed. Download the new version yourself.",
   updateBlocked: "macOS didn't let Lapstead replace itself. Download the new version and drag it into Applications.",
-  unreadable: (why) => `layouts.json could not be read: ${why}`,
+  unreadable: "The file with your workspaces (layouts.json) can't be read.",
   badVersion: (version) => `layouts.json has version ${version}, which this version of Lapstead can't read.`,
-  saveFailed: (why) => `Couldn't save workspaces: ${why}`,
+  saveFailed: (why) => `Couldn't save: ${why}`,
   stopped: "Something went wrong. Try again, and restart Lapstead if it keeps happening.",
 };
 
@@ -332,8 +332,13 @@ export const en = {
   savePosition: (app: string) => `Save position of ${app}`,
   dontSave: (app: string) => `Don't save position of ${app}`,
   putBack: "Restore",
-  pinHere: "Save here",
+  pinHere: (n: number): string => (n === 1 ? "Save current position" : "Save current positions"),
   undo: "Undo",
+  redo: "Redo",
+  /** The change was not in the workspace on screen. */
+  undone: (name?: string) => (name ? `Undid the last change to ${name}.` : "Undid the last change."),
+  redone: (name?: string) => (name ? `Redid the last change to ${name}.` : "Redid the last change."),
+  unpinned: (app: string) => `Position of ${app} is no longer saved.`,
   savedPlace: (app: string) => `${app}, saved position`,
   zoomIn: (name: string) => `Zoom in on ${name}`,
   zoomOut: "Show all displays",
@@ -447,6 +452,9 @@ export const en = {
     "Lapstead needs Accessibility permission to detect and move windows. Allow it in System Settings, then restart Lapstead.",
   openSettings: "Open System Settings",
   restart: "Restart",
+  showFile: "Show File",
+  readAgain: "Try Again",
+  stillUnreadable: "The file still can't be read. Repair it or move it away, then try again.",
   storeError: (e: string) => `${e.replace(/\.?$/, ".")} Changes can't be saved until this is resolved.`,
   errors,
 };

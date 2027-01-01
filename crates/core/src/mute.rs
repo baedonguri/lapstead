@@ -73,13 +73,16 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         Ok(())
     }
 
-    /// Answers whether anything changed.
-    pub(crate) fn put_mute_back(&mut self, replaced: &[Muting]) -> bool {
-        let mut changed = false;
+    /// Answers with the way back from this.
+    pub(crate) fn put_mute_back(&mut self, replaced: &[Muting]) -> Vec<Muting> {
+        let mut changed = vec![];
         for before in replaced {
+            let output = before.output.clone();
+            let was_muted = self.sight.sound().muted.get(&output).copied().unwrap_or(!before.was_muted);
+            let by_layout = self.library.muted_outputs().contains(&output);
             if self.sight.mute(&before.output, before.was_muted).is_ok() {
                 self.library.set_muted_output(&before.output, before.by_layout);
-                changed = true;
+                changed.push(Muting { output, was_muted, by_layout });
             }
         }
         changed

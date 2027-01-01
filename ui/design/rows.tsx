@@ -10,7 +10,7 @@ import {
   TrashIcon,
 } from "@phosphor-icons/react";
 import { Badge, ContextMenu, Switch, Text, TextField } from "@radix-ui/themes";
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { AppIcon, IconButton } from "./basics";
 import { DeskScene, RoomMark, type Room, type SceneDisplay } from "./rooms";
 
@@ -77,7 +77,9 @@ function LayoutFace({
   unsaved,
   field,
 }: LayoutText & { unsaved?: boolean; field?: ReactNode }) {
-  const title = field ?? (
+  // The name too, because a long one is cut.
+  const title = [name, hint].filter(Boolean).join("\n");
+  const heading = field ?? (
     <Text as="span" size="2" weight="medium" truncate>
       {name}
     </Text>
@@ -92,8 +94,8 @@ function LayoutFace({
     return (
       <>
         <RoomMark room={room} />
-        <span className="lines" title={hint}>
-          {title}
+        <span className="lines" title={title}>
+          {heading}
           <span className="where-it-is">
             {where}
             {connected}
@@ -103,9 +105,9 @@ function LayoutFace({
     );
   return (
     <>
-      <span className="lines" title={hint}>
+      <span className="lines" title={title}>
         <span className="where-it-is">
-          {title}
+          {heading}
           {connected}
         </span>
         {/* The picture shows the displays. That nothing is saved yet can't be seen in it. */}
@@ -212,6 +214,8 @@ type LayoutRowProps = Mute &
     onSelect: () => void;
     /** Until this settles the row shows the new name, so the old one never flashes back. */
     onRename: (name: string) => Promise<unknown>;
+    /** Why a name can't be used, if it can't. */
+    nameProblem: (name: string) => string | undefined;
     onDelete: () => void;
   };
 
@@ -239,6 +243,7 @@ export function LayoutRow({
   onDisplays,
   onSelect,
   onRename,
+  nameProblem,
   onDelete,
   pictureText,
   onPicture,
@@ -267,6 +272,7 @@ export function LayoutRow({
               <NameField
                 label={nameLabel}
                 name={name}
+                problemOf={nameProblem}
                 onRename={(to) => void rename(to)}
                 onClose={() => setRenaming(false)}
               />
@@ -325,45 +331,61 @@ export function LayoutRow({
   );
 }
 
-/** Enter or leaving the field saves, Escape cancels. */
+/** Enter or leaving the field saves, Escape cancels. A name that can't be used stays in the field until it is left. */
 function NameField({
   label,
   name,
+  problemOf,
   onRename,
   onClose,
 }: {
   label: string;
   name: string;
+  problemOf: (name: string) => string | undefined;
   onRename: (name: string) => void;
   onClose: () => void;
 }) {
   const [draft, setDraft] = useState(name);
   const closed = useRef(false);
+  const problem = problemOf(draft.trim());
+  const problemId = useId();
+  const all = useRef<HTMLSpanElement>(null);
+  // The list may end right below the field.
+  useEffect(() => {
+    if (problem) all.current!.scrollIntoView({ block: "nearest" });
+  }, [problem]);
   const close = (save: boolean) => {
     if (closed.current) return;
     closed.current = true;
-    if (save && draft.trim() && draft.trim() !== name) onRename(draft.trim());
+    if (save && !problem && draft.trim() && draft.trim() !== name) onRename(draft.trim());
     onClose();
   };
   return (
-    <TextField.Root
-      className="name-field"
-      size="1"
-      autoFocus
-      autoComplete="off"
-      maxLength={30}
-      aria-label={label}
-      value={draft}
-      onChange={(e) => setDraft(e.target.value)}
-      onFocus={(e) => e.target.select()}
-      onBlur={() => close(true)}
-      onKeyDown={(e) => {
-        // 229: the key belongs to the input method, such as Enter finishing a Korean syllable.
-        if (e.nativeEvent.isComposing || e.keyCode === 229) return;
-        if (e.key === "Enter") close(true);
-        else if (e.key === "Escape") close(false);
-      }}
-    />
+    <span className="renaming" ref={all}>
+      <TextField.Root
+        className="name-field"
+        size="1"
+        autoFocus
+        autoComplete="off"
+        maxLength={30}
+        aria-label={label}
+        aria-invalid={!!problem}
+        aria-describedby={problemId}
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onFocus={(e) => e.target.select()}
+        onBlur={() => close(true)}
+        onKeyDown={(e) => {
+          // 229: the key belongs to the input method, such as Enter finishing a Korean syllable.
+          if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+          if (e.key === "Escape") close(false);
+          else if (e.key === "Enter" && !problem) close(true);
+        }}
+      />
+      <Text as="span" id={problemId} size="1" color="red" className="name-problem" role="alert">
+        {problem}
+      </Text>
+    </span>
   );
 }
 

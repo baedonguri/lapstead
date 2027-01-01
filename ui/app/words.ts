@@ -1,4 +1,4 @@
-import type { LayoutView } from "../bridge";
+import type { LayoutView, Restored } from "../bridge";
 import { monitorOf } from "./geometry";
 import type { Item } from "./items";
 import { missing } from "./setups";
@@ -32,8 +32,19 @@ export function rivalOf({ t, layouts, settings }: Basics & Shown, l: LayoutView)
 export function textOf(screen: Basics & Shown, l: LayoutView) {
   const { t, settings, state } = screen;
   if (l.fitting) return t.canFit(l.fitting.name);
+  // The banner says what to do first. Until then there is no window to click.
+  if (!state.hasAccess && l.monitors.length && !l.pins.length) return "";
   const rival = rivalOf(screen, l);
   // Connecting the displays brings back another one, or a question.
   if (rival && !l.connected) return rival;
   return t.layoutText(l, missing(l, state.monitors), settings.arrivals, t.systemName) || (rival ?? "");
 }
+
+/** Whether a restore left something as it was. */
+export const fellShort = (a: Restored) =>
+  a.interrupted ||
+  a.displaysFailed ||
+  a.soundFailed ||
+  a.muteFailed ||
+  a.wallpaperFailed ||
+  a.failed + a.notVisible + a.notRunning > 0;

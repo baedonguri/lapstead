@@ -29,6 +29,7 @@ export const tauriDesk: Desk = {
   copyText: (text) => invoke("copy_text", { text }),
   savePicture: async (png) => invoke("save_picture", await png.arrayBuffer()),
   openAccessSettings: () => invoke("open_access_settings"),
+  showLayoutsFile: () => invoke("show_layouts_file"),
   lookForUpdate: () => invoke("look_for_update"),
   installUpdate: () => invoke("install_update"),
   openDownloadPage: () => invoke("open_download_page"),

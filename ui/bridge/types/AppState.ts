@@ -18,7 +18,7 @@ settingsError: DeskError | null, monitors: Array<MonitorView>,
 /**
  * While displays are connected, at least one of these is for them.
  */
-layouts: Array<LayoutView>, canUndo: boolean, settings: Settings, 
+layouts: Array<LayoutView>, canUndo: boolean, canRedo: boolean, settings: Settings, 
 /**
  * Every connected device that can play the sound of the system.
  */
