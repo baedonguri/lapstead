@@ -46,7 +46,7 @@ export function Welcome(p: WelcomeProps) {
       >
         {/* The dialog covers the title bar, so its picture moves the window instead. */}
         {p.picture && (
-          <div className="welcome-picture" data-tauri-drag-region>
+          <div className="welcome-picture at-wood" data-tauri-drag-region>
             {p.picture}
           </div>
         )}

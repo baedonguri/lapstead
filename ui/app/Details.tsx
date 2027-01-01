@@ -6,9 +6,9 @@ import {
   DisplayRow,
   EmptyText,
   Group,
-  LayoutMark,
   More,
   Notice,
+  RoomMark,
   Section,
   Setting,
   SizeFields,
@@ -143,7 +143,7 @@ export function LayoutDetails({ screen, layout: l }: { screen: Basics & Shown & 
   return (
     <>
       <DetailHead
-        icon={<LayoutMark icon={l.icon} />}
+        icon={<RoomMark room={screen.roomOf(l.id)} />}
         title={l.name}
         text={t.layoutSummary(real.length, l.pins.length)}
         action={!l.isDefault && <Button onClick={() => screen.dialog.startEdit(l)}>{t.editLook}</Button>}

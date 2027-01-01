@@ -21,10 +21,12 @@ export function LayoutDialogs({ screen, onImage }: Props) {
         title={dialog.editing ? t.editTitle : t.newLayout}
         words={t.dialog}
         look={dialog.look}
+        room={dialog.room}
         problem={dialog.taken ? t.nameTaken : undefined}
         save={t.save}
         disabled={busy || locked || !dialog.ready}
         onLook={dialog.setLook}
+        onRoom={dialog.setRoom}
         onSave={() => void dialog.save()}
         onClose={dialog.close}
         fromImage={

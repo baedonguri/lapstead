@@ -1,5 +1,16 @@
 import { useEffect, useState } from "react";
-import { BackButton, EmptyText, Panel, PanelTitle, Rows, Views, WindowRow } from "../design";
+import {
+  AppIcon,
+  BackButton,
+  Beside,
+  EmptyText,
+  LooseWindows,
+  Panel,
+  PanelTitle,
+  Rows,
+  Views,
+  WindowRow,
+} from "../design";
 import { DisplayDetails, LayoutDetails, WindowDetails } from "./Details";
 import { monitorOf } from "./geometry";
 import type { Item } from "./items";
@@ -78,6 +89,48 @@ export function WindowPanel({ screen }: { screen: Basics & Shown & Pins & Placin
         </div>
       )}
     </Panel>
+  );
+}
+
+/** With the panel closed: the settings of the window that is picked, next to it. Out of the way during a drag. */
+export function WindowBeside({ screen }: { screen: Basics & Shown & Pins & Placing }) {
+  const { picked, preview, drag } = screen;
+  const isDragging = useStored(drag.live, (live) => !!live);
+  const [allPlaces, setAllPlaces] = useState(false);
+  useEffect(() => () => preview.set([]), [picked?.key, preview]);
+  if (!picked || isDragging) return null;
+  return (
+    <Beside label={picked.app}>
+      <WindowDetails
+        screen={screen}
+        window={picked}
+        allPlaces={allPlaces}
+        onAllPlaces={() => setAllPlaces(!allPlaces)}
+      />
+    </Beside>
+  );
+}
+
+/** How many windows are named before the rest is only counted. */
+const NAMED = 2;
+
+/** With the panel closed: the open windows without a saved position. */
+export function LooseList({ screen, onMore }: { screen: Basics & Shown & Pins; onMore: () => void }) {
+  const { t, items, icons, busy, blocked, toggle } = screen;
+  const loose = items.filter((i) => !i.pinned);
+  if (!loose.length) return null;
+  return (
+    <LooseWindows
+      title={t.otherWindows}
+      disabled={busy || blocked}
+      windows={loose.slice(0, NAMED).map((w) => ({
+        key: w.key,
+        icon: <AppIcon src={icons[w.bundleId]} />,
+        label: t.savePosition(w.app),
+        onSave: () => toggle(w),
+      }))}
+      more={loose.length > NAMED ? { label: t.moreWindows(loose.length - NAMED), onClick: onMore } : undefined}
+    />
   );
 }
 

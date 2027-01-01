@@ -1,5 +1,5 @@
 import { LayoutIcon, ListBulletsIcon, MonitorIcon, SlidersHorizontalIcon, type Icon } from "@phosphor-icons/react";
-import { Button, Heading, Tabs, Text } from "@radix-ui/themes";
+import { Button, Heading, Tabs, Text, Tooltip } from "@radix-ui/themes";
 import { useRef, type ReactNode } from "react";
 import { useSlide } from "./slide";
 
@@ -45,17 +45,32 @@ type HeadProps = {
   views?: ReactNode;
   /** What to do next, as one primary button at the end. Quieter ones go before it. */
   children?: ReactNode;
+  /** Opens the panel below it, see `PanelButton`. */
+  panel?: ReactNode;
 };
 
 /** One line, as high as the first row of the panels: where you are, what can be set here, what comes next. */
-export const Head = ({ title, views, children }: HeadProps) => (
+export const Head = ({ title, views, children, panel }: HeadProps) => (
   <header data-tauri-drag-region>
-    <Heading as="h1" size="4" weight="bold" className="where" title={title} truncate data-tauri-drag-region>
+    <Heading as="h1" size="7" weight="bold" className="where" title={title} truncate data-tauri-drag-region>
       {title}
     </Heading>
     {views}
     <div className="next">{children}</div>
+    {panel}
   </header>
+);
+
+type PanelButtonProps = { text: string; label: string; open: boolean; onClick: () => void };
+
+/** Shows or hides the panel under it. In a narrow window only its icon is left. */
+export const PanelButton = ({ text, label, open, onClick }: PanelButtonProps) => (
+  <Tooltip content={label}>
+    <button type="button" className="panel-button" aria-label={label} aria-expanded={open} onClick={onClick}>
+      <ListBulletsIcon size={18} />
+      <span>{text}</span>
+    </button>
+  </Tooltip>
 );
 
 type NamedButtonProps = { label: string; primary?: boolean; disabled?: boolean; onClick: () => void };

@@ -1,5 +1,5 @@
 import type { AppState, LayoutView, MonitorView } from "../bridge";
-import { bounds } from "./geometry";
+import { bounds, monitorOf } from "./geometry";
 import type { Strings } from "./strings";
 
 /** The key of the displays connected now, where others have the id of the layout they come from. */
@@ -25,11 +25,19 @@ export function nameLaptop(state: AppState, name: string): AppState {
 const namesOf = (monitors: MonitorView[]) =>
   (monitors.some(isExternal) ? monitors.filter(isExternal) : monitors).map((m) => m.name).join(", ");
 
-/** The displays of a layout, for the line under its name. Never the same twice. */
-export const detailOf = ({ name, monitors }: LayoutView) => {
-  const names = namesOf(monitors);
-  return names === name ? monitors.map((m) => m.name).join(", ") : names;
-};
+/** The displays of a layout by name, for whoever points at it. */
+export const displayNames = ({ monitors }: LayoutView) => namesOf(monitors);
+
+/** A layout as its picture in the list shows it: its displays where they stand, with the saved windows on them. */
+export const sceneOf = ({ monitors, pins }: LayoutView, icons: Record<string, string | undefined>) =>
+  monitors.map((m) => ({
+    key: m.key,
+    laptop: !isExternal(m),
+    rect: m.frame,
+    windows: pins
+      .filter((p) => monitorOf(p.rect, monitors)?.key === m.key)
+      .map((p) => ({ key: p.id, rect: p.rect, icon: icons[p.bundleId] })),
+  }));
 
 /** The apps with a saved window in a layout, each once, by bundle ID. */
 export const appsOf = ({ pins }: LayoutView) =>

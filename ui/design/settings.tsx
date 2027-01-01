@@ -147,6 +147,22 @@ export function Choice({ label, value, options, onPick }: ChoiceProps) {
   );
 }
 
+/** The two forms of the list of workspaces, drawn with what each of them shows. */
+export const ListForms = ({ label, value, options, onPick }: ChoiceProps) => (
+  <div className="list-forms" role="group" aria-label={label}>
+    {options.map(([v, text]) => (
+      <button key={v} type="button" aria-pressed={v === value} onClick={() => onPick(v)}>
+        <i className={`list-form as-${v}`} aria-hidden>
+          <i />
+          <i />
+          <i />
+        </i>
+        {text}
+      </button>
+    ))}
+  </div>
+);
+
 /** A `Choice` with too many options to show side by side. */
 export const Picker = ({ label, value, options, disabled, onPick }: ChoiceProps & { disabled?: boolean }) => (
   <Select.Root value={value} disabled={disabled} onValueChange={onPick}>

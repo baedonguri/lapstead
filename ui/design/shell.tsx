@@ -2,9 +2,9 @@ import { ArrowUUpLeftIcon, SidebarSimpleIcon } from "@phosphor-icons/react";
 import { Heading, Text, Theme } from "@radix-ui/themes";
 import { useRef, type ReactNode } from "react";
 import { IconButton } from "./basics";
+import { Place, type Room } from "./rooms";
 import { useSlide } from "./slide";
-
-const THEME = { accentColor: "blue", grayColor: "gray", radius: "medium", scaling: "95%" } as const;
+import { bareTheme } from "./theme";
 
 type ShellProps = {
   dark: boolean;
@@ -12,24 +12,33 @@ type ShellProps = {
   hasTitleBar: boolean;
   /** A file that can be dropped is held over the window. */
   receiving: boolean;
+  /** Where the open workspace is. */
+  room: Room;
   top: ReactNode;
   left: ReactNode;
+  /** The header and what has to be said before anything else, over the whole width. */
+  head: ReactNode;
   right: ReactNode;
   children: ReactNode;
 };
 
-export function Shell({ dark, hasTitleBar, receiving, top, left, right, children }: ShellProps) {
+export function Shell({ dark, hasTitleBar, receiving, room, top, left, head, right, children }: ShellProps) {
   return (
     <Theme
-      {...THEME}
+      {...bareTheme}
       appearance={dark ? "dark" : "light"}
       className={["shell", hasTitleBar && "has-title-bar", receiving && "receiving"].filter(Boolean).join(" ")}
     >
       {top}
       <div className="body">
         {left}
-        <main>{children}</main>
-        {right}
+        <Place room={room} dark={dark}>
+          {head}
+          <div className="work">
+            {children}
+            {right}
+          </div>
+        </Place>
       </div>
     </Theme>
   );
@@ -41,7 +50,7 @@ export function Shell({ dark, hasTitleBar, receiving, top, left, right, children
  */
 export const PeekShell = ({ dark, children }: { dark: boolean; children: ReactNode }) => (
   <Theme
-    {...THEME}
+    {...bareTheme}
     appearance={dark ? "dark" : "light"}
     className="shell peek"
     onContextMenu={(e) => e.preventDefault()}
@@ -52,22 +61,18 @@ export const PeekShell = ({ dark, children }: { dark: boolean; children: ReactNo
 
 type TopBarProps = {
   leftLabel: string;
-  rightLabel: string;
   left: boolean;
-  right: boolean;
   undo: string;
   /** Missing when there is nothing to take back. */
   onUndo?: () => void;
   onLeft: () => void;
-  onRight: () => void;
 };
 
 /**
- * The buttons of the app window itself, next to those of macOS if they are there, and in the opposite corner. They never
- * move. There is no bar around them: panels and header reach up to the edge, and their empty parts
+ * The buttons of the app window itself, next to those of macOS if they are there. They never move. There is no bar around them: panels and header reach up to the edge, and their empty parts
  * drag the window.
  */
-export function TopBar({ leftLabel, rightLabel, left, right, undo, onUndo, onLeft, onRight }: TopBarProps) {
+export function TopBar({ leftLabel, left, undo, onUndo, onLeft }: TopBarProps) {
   return (
     <nav className="top">
       <div>
@@ -76,11 +81,6 @@ export function TopBar({ leftLabel, rightLabel, left, right, undo, onUndo, onLef
         </IconButton>
         <IconButton label={undo} disabled={!onUndo} onClick={() => onUndo?.()}>
           <ArrowUUpLeftIcon size={16} />
-        </IconButton>
-      </div>
-      <div>
-        <IconButton label={rightLabel} expanded={right} onClick={onRight}>
-          <SidebarSimpleIcon size={16} />
         </IconButton>
       </div>
     </nav>
@@ -143,7 +143,7 @@ export function PanelTitle({ children, detail, action }: { children: ReactNode; 
 
 /** Everything between the header and the bottom of the window. Nothing floats over it. */
 export const Stage = ({ onClear, children }: { onClear: () => void; children: ReactNode }) => (
-  <div className="stage" onPointerDown={(e) => !(e.target as Element).closest(".window, button") && onClear()}>
+  <div className="stage" onPointerDown={(e) => !(e.target as Element).closest(".window, .beside, button") && onClear()}>
     {children}
   </div>
 );

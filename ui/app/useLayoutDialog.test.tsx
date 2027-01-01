@@ -32,10 +32,22 @@ function setup() {
   const desk = { ask: async (request: Request) => sent.push(request) } as unknown as Desk;
   const run = async (request: Promise<unknown>) => (await request, "new");
   const created: string[] = [];
+  const chosen: unknown[] = [];
+  const rooms = {
+    roomOf: () => "wood" as const,
+    nextRoom: "red" as const,
+    setRoom: (id: string, room: string) => void chosen.push([id, room]),
+  };
   const hook = renderHook(() =>
-    useLayoutDialog(desk, run as never, [office, { ...office, id: "2", name: "Desk" }], (id) => created.push(id)),
+    useLayoutDialog(
+      desk,
+      run as never,
+      [office, { ...office, id: "2", name: "Desk" }],
+      (id) => created.push(id),
+      rooms,
+    ),
   );
-  return { sent, created, dialog: hook.result };
+  return { sent, created, chosen, dialog: hook.result };
 }
 afterEach(cleanup);
 
