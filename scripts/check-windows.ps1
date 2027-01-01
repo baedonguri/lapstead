@@ -1,0 +1,75 @@
+# The windows that scripts/check-windows.mjs moves. Reads one command a line and answers each with a line of JSON.
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class Native {
+  [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr context);
+  [DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string type, string title);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr window);
+  [DllImport("user32.dll")] static extern bool PostMessage(IntPtr window, uint message, IntPtr w, IntPtr l);
+  public static bool Shows(string title) { return IsWindowVisible(FindWindow("Tauri Window", title)); }
+  public static bool Close(string title) { return PostMessage(FindWindow("Tauri Window", title), 0x10, IntPtr.Zero, IntPtr.Zero); }
+}
+'@
+[void][Native]::SetProcessDpiAwarenessContext([IntPtr]-4) # Per monitor, so the numbers are real pixels.
+
+$forms = @{}
+function Open-Form($name, $x, $y, $w, $h) {
+  $form = New-Object System.Windows.Forms.Form
+  $form.Text = "Lapstead check $name"
+  $form.StartPosition = 'Manual'
+  $form.Bounds = New-Object System.Drawing.Rectangle $x, $y, $w, $h
+  $form.Show()
+  $forms[$name] = $form
+}
+
+function Invoke-Line($line) {
+  $name, $rest = $line.Split(' ', 2)
+  switch ($name) {
+    'open' { $n, $x, $y, $w, $h = $rest.Split(' '); Open-Form $n $x $y $w $h; return $true }
+    'move' {
+      $n, $x, $y, $w, $h = $rest.Split(' ')
+      $forms[$n].WindowState = 'Normal'
+      $forms[$n].SetBounds($x, $y, $w, $h)
+      return $true
+    }
+    'maximize' { $forms[$rest].WindowState = 'Maximized'; return $true }
+    'minimize' { $forms[$rest].WindowState = 'Minimized'; return $true }
+    'frame' { $b = $forms[$rest].Bounds; return @($b.X, $b.Y, $b.Width, $b.Height) }
+    'state' { return "$($forms[$rest].WindowState)" }
+    'screens' { return @([System.Windows.Forms.Screen]::AllScreens | ForEach-Object { "$($_.DeviceName) $($_.Bounds)" }) }
+    'shows' { return [Native]::Shows($rest) }
+    'close' { return [Native]::Close($rest) }
+    'press' {
+      # Ctrl, Alt and a key.
+      $keys = @(0x11, 0x12, [int][char]$rest)
+      foreach ($key in $keys) { [Native]::keybd_event($key, 0, 0, [UIntPtr]::Zero) }
+      [array]::Reverse($keys)
+      foreach ($key in $keys) { [Native]::keybd_event($key, 0, 2, [UIntPtr]::Zero) }
+      return $true
+    }
+    'notices' {
+      [void][Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]
+      $shown = [Windows.UI.Notifications.ToastNotificationManager]::History.GetHistory($rest)
+      return @($shown | ForEach-Object { $_.Content.InnerText })
+    }
+  }
+}
+
+$in = New-Object System.IO.StreamReader ([Console]::OpenStandardInput())
+$script:next = $in.ReadLineAsync()
+$timer = New-Object System.Windows.Forms.Timer
+$timer.Interval = 30
+$timer.Add_Tick({
+  while ($script:next.IsCompleted) {
+    $line = $script:next.Result
+    if ($null -eq $line) { [System.Windows.Forms.Application]::Exit(); return }
+    try { $answer = @{ value = (Invoke-Line $line) } } catch { $answer = @{ error = "$_" } }
+    [Console]::Out.WriteLine((ConvertTo-Json $answer -Compress))
+    $script:next = $in.ReadLineAsync()
+  }
+})
+$timer.Start()
+[System.Windows.Forms.Application]::Run()
