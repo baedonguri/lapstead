@@ -320,6 +320,9 @@ export const es: Strings = {
   size: "Tamaño",
   saveThis: "Guardar posición",
   saveThisHint: "Actívalo para guardar dónde está ahora.",
+  fullScreen: "Pantalla completa",
+  fullScreenHint:
+    "Oculta también la barra de menús, a diferencia de «Llenar». Al restaurar, la ventana vuelve a pantalla completa.",
   offPlace: "Esta ventana no está en su posición guardada.",
   layoutSummary: (displays, windows) => `${s(displays, "pantalla")}, ${s(windows, "ventana")}`,
   sound: "Salida de sonido",

@@ -28,13 +28,17 @@ const namesOf = (monitors: MonitorView[]) =>
 /** The displays of a layout by name, for whoever points at it. */
 export const displayNames = ({ monitors }: LayoutView) => namesOf(monitors);
 
+/** In the order to draw them: one in full screen covers the others on its display. */
+export const inOrder = <P extends { fullScreen: boolean }>(pins: P[]) =>
+  [...pins].sort((one, other) => Number(one.fullScreen) - Number(other.fullScreen));
+
 /** A layout as its picture in the list shows it: its displays where they stand, with the saved windows on them. */
 export const sceneOf = ({ monitors, pins }: LayoutView, icons: Record<string, string | undefined>) =>
   monitors.map((m) => ({
     key: m.key,
     laptop: !isExternal(m),
     rect: m.frame,
-    windows: pins
+    windows: inOrder(pins)
       .filter((p) => monitorOf(p.rect, monitors)?.key === m.key)
       .map((p) => ({ key: p.id, rect: p.rect, icon: icons[p.bundleId] })),
   }));

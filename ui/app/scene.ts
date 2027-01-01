@@ -14,7 +14,7 @@ const overlaps = (a: Rect, b: Rect) => Math.min(a.x + a.w, b.x + b.w) > Math.max
  * The displays as they stand on a desk, whose top is at y = 0. macOS only knows where they touch, so a laptop
  * next to a tall monitor would hang in the air. Here everything comes down until it stands on something.
  */
-export function sceneOf(monitors: Monitor[], pins: { bundleId: string; rect: Rect }[]): Scene {
+export function sceneOf(monitors: Monitor[], pins: { bundleId: string; rect: Rect; fullScreen?: boolean }[]): Scene {
   const wide = bounds(monitors.map((m) => m.frame)).w;
   const [stand, gap] = [wide * STAND, wide * GAP];
   const drawn = spread(monitors, gap);
@@ -25,7 +25,7 @@ export function sceneOf(monitors: Monitor[], pins: { bundleId: string; rect: Rec
     const foot = Math.min(laptop ? 0 : -stand, ...below.map((o) => o.rect.y - gap));
     placed.push({ key: m.key, from: m.frame, rect: { ...m.frame, y: foot - m.frame.h }, laptop });
   }
-  const windows = pins.flatMap(({ bundleId, rect }) => {
+  const windows = pins.flatMap(({ bundleId, rect, fullScreen = false }) => {
     const on = monitorOf(rect, monitors);
     const to = placed.find((d) => d.key === on?.key);
     if (!on || !to) return [];
@@ -34,6 +34,7 @@ export function sceneOf(monitors: Monitor[], pins: { bundleId: string; rect: Rec
         app: bundleId,
         rect: { ...rect, x: rect.x - on.frame.x + to.rect.x, y: rect.y - on.frame.y + to.rect.y },
         on: to.rect,
+        full: fullScreen,
       },
     ];
   });

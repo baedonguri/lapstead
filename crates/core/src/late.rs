@@ -4,7 +4,7 @@
 use crate::history::Spot;
 use crate::matching::Match;
 use crate::monitors::same_setup;
-use crate::restoring::Moved;
+use crate::restoring::{is_taken, Moved};
 use crate::sight::TOLERANCE;
 use crate::{App, Desktop, LayoutId, LayoutStore, PinId, Rect, Window, WindowId};
 use std::collections::HashSet;
@@ -91,8 +91,11 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             let is_same = |w: &Window| missing.window == Some(w.id) && is_untouched(w);
             let counts = |w: &Window| !late.seen.contains(&w.id) && (any || is_same(w));
             let found = m.certain().map(|i| self.sight.windows()[i].clone()).filter(counts);
+            let is_taken = m.certain().is_some_and(|i| is_taken(&self.sight.windows()[i], pin));
+            let found = found.filter(|_| !is_taken);
             let Some(w) = found else {
-                let window = self.sight.known(&pin.id).filter(|_| m == Match::Away);
+                let window =
+                    self.sight.known(&pin.id).filter(|id| m == Match::Away || is_taken && missing.window == Some(*id));
                 if any || window.is_some() {
                     waiting.push(Missing { pin: pin.id.clone(), window, left_at: None });
                 }
@@ -101,12 +104,12 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             if late.returning.contains(&w.bundle_id) {
                 shown.push(w.id);
             }
-            if w.frame.near(&target, TOLERANCE) {
+            if self.sight.is_in_place(&w, pin, &target) {
                 continue;
             }
             let moved = if interrupted { Moved::Interrupted } else { self.move_to(pin, w.id, target, &started_with) };
             if moved == Moved::Yes {
-                before.push((w.id, w.frame));
+                before.push((w.id, w.pose()));
             } else {
                 let left_at = (moved == Moved::Refused).then_some(w.frame);
                 waiting.push(Missing { pin: pin.id.clone(), window: Some(w.id), left_at });
@@ -116,11 +119,12 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         late.returning.clear();
         if !shown.is_empty() {
             // The one the person works in stays in front of them, unless it is from before the change.
-            let front = self.sight.front_window().filter(|id| self.sight.pin_of(&l, *id).is_some());
+            let front = self.sight.take_front().filter(|id| self.sight.pin_of(&l, *id).is_some());
             shown.retain(|id| Some(*id) != front);
             shown.extend(front);
             self.sight.bring_forward(&shown);
         }
+        self.sight.return_to_front();
         if !before.is_empty() {
             late.undo = self.history.add_windows_at(late.undo, self.library.layouts(), before);
         }

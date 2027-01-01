@@ -4,12 +4,12 @@
 use crate::drafts::DEFAULT;
 use crate::history::{History, Step};
 use crate::library::Library;
-use crate::monitors::{land, successor, Origins};
+use crate::monitors::{successor, Origins};
 use crate::session::Session;
 use crate::sight::Sight;
 use crate::view::AppState;
 use crate::{
-    preferred, Desktop, Error, Layout, LayoutId, LayoutStore, Look, PinId, Rect, SettingsStore, Version, WindowId,
+    preferred, Desktop, Error, Layout, LayoutId, LayoutStore, Look, PinId, Pose, SettingsStore, Version, WindowId,
 };
 use serde::Serialize;
 use std::collections::BTreeMap;
@@ -227,7 +227,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     pub(crate) fn edit(
         &mut self,
         layout: &LayoutId,
-        moved: Vec<(WindowId, Rect)>,
+        moved: Vec<(WindowId, Pose)>,
         change: impl FnOnce(&mut Layout),
     ) -> Result<(), Error> {
         let mut layouts = self.library.layouts().to_vec();
@@ -241,7 +241,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     }
 
     /// Saves the layouts as one undo step, together with the windows that moved along the way.
-    pub(crate) fn commit(&mut self, mut layouts: Vec<Layout>, windows: Vec<(WindowId, Rect)>) -> Result<(), Error> {
+    pub(crate) fn commit(&mut self, mut layouts: Vec<Layout>, windows: Vec<(WindowId, Pose)>) -> Result<(), Error> {
         let before = self.library.layouts().to_vec();
         let known: Vec<Layout> = before.iter().chain(&self.drafts).cloned().collect();
         preferred::welcome(&known, &mut layouts);
@@ -335,9 +335,9 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             self.read_monitors();
         }
         // Those of a hidden app are not in view, but they are where they were.
-        let now = |(id, _): &(WindowId, Rect)| {
-            let seen = self.sight.window(*id).map(|w| w.frame);
-            Some((*id, seen.or_else(|| self.sight.frame_now(*id))?))
+        let now = |(id, _): &(WindowId, Pose)| {
+            let seen = self.sight.window(*id).map(|w| w.pose());
+            Some((*id, seen.or_else(|| self.sight.frame_now(*id).map(Pose::from))?))
         };
         let windows = step.windows.iter().filter_map(now).collect();
         let mut displays = None;
@@ -351,18 +351,13 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             }
         }
         let shown = self.set_hidden(&step.hidden, false);
-        for (id, frame) in &step.windows {
-            // The display it was on may be gone.
-            let to = if self.sight.is_on_screen(frame) {
-                Ok(*frame)
-            } else {
-                land(*frame, self.sight.monitors()).map(|(_, to)| to)
-            };
-            match to.and_then(|to| self.sight.put(*id, to)) {
+        for (id, pose) in &step.windows {
+            match self.sight.put_back(*id, pose) {
                 Ok(_) => moved = true,
                 Err(e) => result = Err(e),
             }
         }
+        self.sight.return_to_front();
         let replaced = self.put_surroundings_back(&step.replaced);
         let hidden = self.set_hidden(&step.shown, true);
         if !edited && !moved && replaced.is_empty() && shown.is_empty() && hidden.is_empty() {

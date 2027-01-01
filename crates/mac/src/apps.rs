@@ -5,10 +5,10 @@ use block2::RcBlock;
 use dispatch2::run_on_main;
 use lapstead_core::Error;
 use objc2_app_kit::{
-    NSApplicationActivationPolicy, NSRunningApplication, NSWorkspace, NSWorkspaceActiveSpaceDidChangeNotification,
-    NSWorkspaceApplicationKey, NSWorkspaceDidActivateApplicationNotification,
-    NSWorkspaceDidLaunchApplicationNotification, NSWorkspaceDidUnhideApplicationNotification,
-    NSWorkspaceOpenConfiguration,
+    NSApplication, NSApplicationActivationPolicy, NSRunningApplication, NSWindow, NSWorkspace,
+    NSWorkspaceActiveSpaceDidChangeNotification, NSWorkspaceApplicationKey,
+    NSWorkspaceDidActivateApplicationNotification, NSWorkspaceDidLaunchApplicationNotification,
+    NSWorkspaceDidUnhideApplicationNotification, NSWorkspaceOpenConfiguration,
 };
 use objc2_foundation::{NSNotification, NSString};
 use std::ptr::NonNull;
@@ -41,6 +41,33 @@ pub fn set_hidden(bundle_id: &str, hidden: bool) -> bool {
 /// The process of the app the person works in.
 pub fn front() -> Option<i32> {
     run_on_main(|_| Some(NSWorkspace::sharedWorkspace().frontmostApplication()?.processIdentifier()))
+}
+
+/// Makes this app the one the person works in.
+pub fn come_forward() {
+    // `activate` only asks for it, and macOS says no while the person seems to work in another app.
+    #[allow(deprecated)]
+    run_on_main(|mtm| {
+        let app = NSApplication::sharedApplication(mtm);
+        app.activateIgnoringOtherApps(true);
+        // An app that is in front already gets to the Space of its window only by way of the window.
+        for window in app.windows().iter().filter(|w| is_main(w) && !w.isOnActiveSpace()) {
+            window.makeKeyAndOrderFront(None);
+        }
+    });
+}
+
+/// Whether the window of this app is on a Space that shows. Without a window in view there is nothing to wait for.
+pub fn shows() -> bool {
+    run_on_main(|mtm| {
+        let windows = NSApplication::sharedApplication(mtm).windows();
+        windows.iter().filter(|w| is_main(w)).all(|w| w.isOnActiveSpace())
+    })
+}
+
+/// The panels that show pictures above everything are no such window.
+fn is_main(window: &NSWindow) -> bool {
+    window.isVisible() && window.canBecomeMainWindow()
 }
 
 /// Call it on the main thread. Calls back there with the bundle ID of every app with a Dock icon that starts.

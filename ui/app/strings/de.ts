@@ -323,6 +323,9 @@ export const de: Strings = {
   size: "Größe",
   saveThis: "Position sichern",
   saveThisHint: "Einschalten, um die jetzige Position zu sichern.",
+  fullScreen: "Vollbild",
+  fullScreenHint:
+    "Verdeckt anders als „Ausfüllen“ auch die Menüleiste. Beim Zurücksetzen kommt das Fenster wieder ins Vollbild.",
   offPlace: "Dieses Fenster ist nicht an seiner gesicherten Position.",
   layoutSummary: (displays, windows) => `${s(displays, "Display", "Displays")}, ${windows} Fenster`,
   sound: "Tonausgabe",

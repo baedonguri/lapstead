@@ -298,6 +298,8 @@ export const zhHans: Strings = {
   size: "大小",
   saveThis: "保存位置",
   saveThisHint: "打开后会保存当前位置。",
+  fullScreen: "全屏幕",
+  fullScreenHint: "与“填满”不同，菜单栏也会隐藏。恢复时也会回到全屏幕。",
   offPlace: "此窗口不在保存的位置。",
   layoutSummary: (displays, windows) => `${displays} 台显示器，${windows} 个窗口`,
   sound: "声音输出",

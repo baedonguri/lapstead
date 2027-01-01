@@ -10,7 +10,8 @@ export function placeOf({ t, drawn }: Basics & Shown, w: Item) {
   const rect = w.home ?? w.rect;
   const on = monitorOf(rect, drawn);
   const tile = on && tileOf(rect, on);
-  return [tile && t.tiles[tile.name], on?.name].filter(Boolean).join(", ");
+  const part = w.savedFull ? t.fullScreen : tile && t.tiles[tile.name];
+  return [part, on?.name].filter(Boolean).join(", ");
 }
 
 /** The line under a window in the list: where it belongs, or why it is not there. */

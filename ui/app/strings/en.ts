@@ -370,6 +370,9 @@ export const en = {
   size: "Size",
   saveThis: "Save position",
   saveThisHint: "Turn on to save where it is now.",
+  fullScreen: "Full screen",
+  fullScreenHint:
+    "Hides the menu bar too, so this is more than “Fill”. Restoring brings the window back in full screen.",
   offPlace: "This window isn't in its saved position.",
   layoutSummary: (displays: number, windows: number) => `${s(displays, "display")}, ${s(windows, "window")}`,
   sound: "Sound output",
