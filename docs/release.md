@@ -1,19 +1,20 @@
 # Releasing
 
-Two files are published, and both run on Apple silicon and Intel. `Lapstead.dmg` is the installer. Its name never changes, so this address always gives the latest version:
+Three files are published. `Lapstead.dmg` is the installer for macOS and `Lapstead-setup.exe` the one for Windows, which is a beta. Their names never change, so these addresses always give the latest version:
 
-https://github.com/baedonguri/lapstead/releases/latest/download/Lapstead.dmg
+- https://github.com/baedonguri/lapstead/releases/latest/download/Lapstead.dmg
+- https://github.com/baedonguri/lapstead/releases/latest/download/Lapstead-setup.exe
 
-`Lapstead-update.zip` holds the same signed app. Installed copies download it to [update themselves](decisions/0016-an-update-is-the-same-app.md). They look for this name in the release tagged `v` and the version, so keep both as they are.
+`Lapstead-update.zip` holds the same signed app as the one for macOS. Both run on Apple silicon and Intel. Installed copies download it to [update themselves](decisions/0016-an-update-is-the-same-app.md). They look for this name in the release tagged `v` and the version, so keep both as they are.
 
 ## A new version
 
 1. Start `release/0.2.0` from `develop`. Change `version` in `Cargo.toml`, the only place that has it. Run `cargo check` so `Cargo.lock` follows, then commit both. The release is built from exactly the packages in that file, and fails when it doesn't fit.
 2. Merge the branch into `main` and into `develop`.
 3. Tag the merge on `main` and push the tag: `git tag v0.2.0 && git push origin v0.2.0`.
-4. The Release workflow builds the app and then waits. Open the run and check that its tag is the one you pushed, and that its commit is the merge on `main` from step 2. Then choose **Review deployments** and approve `release`. Reject a run you did not start. The built app is kept for seven days. After that, choose **Re-run all jobs** first.
-5. The workflow signs the app, [attests](#where-a-file-was-made) both files and adds them to a **draft** release. Nobody else sees the draft. The packages the app uses run only in the first job, which has neither the certificate nor the right to publish.
-6. Download both files from the draft and [check where they were made](#where-a-file-was-made), with `--source-digest` and the commit of the merge on `main` from step 2 as well. Check also that `codesign -dvv` names the same certificate as before. Install the app on a Mac.
+4. The Release workflow builds the app for both systems, [goes through the one for Windows](#what-is-checked-on-windows) and then waits. Open the run and check that its tag is the one you pushed, and that its commit is the merge on `main` from step 2. Then choose **Review deployments** and approve `release`. Reject a run you did not start. The built app is kept for seven days. After that, choose **Re-run all jobs** first.
+5. The workflow signs the app for macOS, [attests](#where-a-file-was-made) all files and adds them to a **draft** release. Nobody else sees the draft. The packages the app uses run only in the jobs that build it, which have neither the certificate nor the right to publish.
+6. Download all files from the draft and [check where they were made](#where-a-file-was-made), with `--source-digest` and the commit of the merge on `main` from step 2 as well. Check also that `codesign -dvv` names the same certificate as before. Install the app on a Mac.
 7. Rehearse the update when the code for it, the signing or this workflow changed. A version that can't update itself can't be repaired by an update.
 8. Correct the notes and publish. From then on the settings of older versions offer it.
 
@@ -30,6 +31,12 @@ gh attestation verify ~/Downloads/Lapstead.dmg --repo baedonguri/lapstead \
 It fails for a file that was changed, came from elsewhere or belongs to another version. The record tells where a file was made. It is no proof that the maintainer approved that version, and no approval by Apple, so macOS still blocks the first start.
 
 The release page also shows the SHA-256 of each file, to compare with `shasum -a 256 ~/Downloads/Lapstead.dmg`. That finds a broken download or a changed copy from another site, but not a file that was replaced on the release page itself.
+
+## What is checked on Windows
+
+`scripts/check-windows.mjs` installs the app on a Windows of GitHub and goes through it like a person: the first start, saving and restoring windows, the shortcut, a notification, another start, an installer that replaces the running app, and uninstalling. CI does the same with the development build. That computer has one display and no sound, and nobody sits in front of it. So these are never tried there: connecting displays, sleep, sound outputs and what things look like.
+
+The installer is not signed, because there is no certificate for Windows. SmartScreen warns about it until **More info** and **Run anyway** are clicked. The app only tells when there is a newer version, and that one is installed over it.
 
 ## Rehearse an update
 
