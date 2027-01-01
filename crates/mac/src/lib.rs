@@ -119,6 +119,20 @@ struct RunningApp {
     hidden: bool,
 }
 
+impl RunningApp {
+    fn window(&self, known: &Known, title: String, frame: Rect, full_screen: bool) -> Window {
+        Window {
+            id: known.id,
+            mark: known.mark.clone(),
+            bundle_id: self.bundle_id.clone(),
+            app: self.name.clone(),
+            title,
+            frame,
+            full_screen,
+        }
+    }
+}
+
 /// Lives on one worker thread, never the main one: calls into a hung app block for up to a second.
 pub struct Mac {
     known: Vec<Known>,
@@ -136,6 +150,30 @@ impl Mac {
     /// Whether an app did not answer a moment ago, so that asking again would only mean waiting again.
     fn is_cooling_down(&self, pid: i32) -> bool {
         self.unresponsive.get(&pid).is_some_and(|until| Instant::now() < *until)
+    }
+
+    /// An app lists only the windows of the Spaces that show now, and one in full screen has a Space of its own. Those
+    /// seen before still answer and can be taken out of it, so they are not away.
+    fn add_full_screens_elsewhere(&mut self, apps: &[RunningApp], windows: &mut Vec<Window>) {
+        for known in &self.known {
+            let Some(app) = apps.iter().find(|a| a.pid == known.pid && !a.hidden) else { continue };
+            if windows.iter().any(|w| w.id == known.id) || self.unresponsive.contains_key(&known.pid) {
+                continue;
+            }
+            match known.element.describe() {
+                Ok(Some((title, frame, true))) => {
+                    // The tabs behind the one that shows say they are in full screen too.
+                    let is_tab = |w: &Window| w.full_screen && w.bundle_id == app.bundle_id && w.frame.near(&frame, 1.);
+                    if !windows.iter().any(is_tab) {
+                        windows.push(app.window(known, title, frame, true));
+                    }
+                }
+                Err(e) if e.is_timeout() => {
+                    self.unresponsive.insert(known.pid, Instant::now() + COOL_DOWN);
+                }
+                _ => {}
+            }
+        }
     }
 
     /// The same window keeps its id, so the rest of the app never sees an accessibility element.
@@ -215,15 +253,7 @@ impl Desktop for Mac {
                 match element.describe() {
                     Ok(Some((title, frame, full_screen))) => {
                         let known = self.known(app, element);
-                        windows.push(Window {
-                            id: known.id,
-                            mark: known.mark.clone(),
-                            bundle_id: app.bundle_id.clone(),
-                            app: app.name.clone(),
-                            title,
-                            frame,
-                            full_screen,
-                        });
+                        windows.push(app.window(known, title, frame, full_screen));
                     }
                     Ok(None) => {}
                     Err(e) if e.is_timeout() => {
@@ -235,6 +265,7 @@ impl Desktop for Mac {
             }
         }
 
+        self.add_full_screens_elsewhere(&apps, &mut windows);
         let on: HashSet<WindowId> = windows.iter().map(|w| w.id).collect();
         let unresponsive = &self.unresponsive;
         self.known.retain(|k| on.contains(&k.id) || unresponsive.contains_key(&k.pid) || k.element.exists());
