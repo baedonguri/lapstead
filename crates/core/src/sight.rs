@@ -151,6 +151,11 @@ impl<D: Desktop> Sight<D> {
         }
     }
 
+    /// See [`Desktop::frame_of`].
+    pub fn frame_now(&mut self, id: WindowId) -> Option<Rect> {
+        self.desktop.frame_of(id)
+    }
+
     /// See [`Desktop::front_window`].
     pub fn front_window(&mut self) -> Option<WindowId> {
         self.desktop.front_window()

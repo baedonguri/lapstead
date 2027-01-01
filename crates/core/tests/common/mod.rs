@@ -111,6 +111,9 @@ impl Desktop for Fake {
         win.frame = Rect { w: to.w.max(min), ..to };
         Ok(win.frame)
     }
+    fn frame_of(&mut self, id: WindowId) -> Option<Rect> {
+        self.0.borrow().windows.iter().find(|w| w.id == id).map(|w| w.frame)
+    }
     fn front_window(&mut self) -> Option<WindowId> {
         self.0.borrow().stack.last().copied()
     }

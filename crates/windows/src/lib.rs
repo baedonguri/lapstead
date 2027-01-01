@@ -143,6 +143,10 @@ impl Desktop for WindowsDesktop {
         known.handle.set_frame(&to).ok_or(Error::MoveRefused)
     }
 
+    fn frame_of(&mut self, id: WindowId) -> Option<Rect> {
+        self.known.iter().find(|k| k.id == id)?.handle.frame()
+    }
+
     fn front_window(&mut self) -> Option<WindowId> {
         let front = Handle::in_front()?;
         self.known.iter().find(|k| k.handle == front).map(|k| k.id)

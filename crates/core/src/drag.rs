@@ -11,6 +11,10 @@ use std::time::Duration;
 /// How close a window has to be to its saved position to go there, in points. About as far as the hand misses.
 const REACH: f64 = 80.;
 
+/// How far a window may be from where it was dropped and still count as lying there, in points. The report of the drop
+/// can be a moment older than the last move.
+const SLACK: f64 = 20.;
+
 /// A window that the mouse is moving, at one moment.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Hold {
@@ -145,7 +149,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         let is_thrown = caught.is_none() && self.settings().throw;
         let thrown = || path.target(&held.on, &held.monitors).map(|to| (held.place_on(to), to.key.clone()));
         let Some((place, on)) = caught.or_else(|| is_thrown.then(thrown)?) else { return false };
-        if hold.frame.near(&place, TOLERANCE) || !self.put_dropped(&held, place, &on) {
+        if hold.frame.near(&place, TOLERANCE) || !self.put_dropped(&held, hold, place, &on) {
             return false;
         }
         if is_thrown {
@@ -160,17 +164,19 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         // The restore may have arranged the displays, and which layout is in use can be clear only since then.
         let Some(held) = self.find_held(hold) else { return false };
         let Some(home) = &held.home else { return false };
-        if hold.frame.near(&home.place, TOLERANCE) || !self.put_dropped(&held, home.place, &home.on) {
+        if hold.frame.near(&home.place, TOLERANCE) || !self.put_dropped(&held, hold, home.place, &home.on) {
             return false;
         }
         self.history.add_windows_at(spot, self.library.layouts(), vec![(held.window, hold.frame)]);
         true
     }
 
-    /// Answers whether that worked. It does not on other displays than those the place was worked out for.
-    fn put_dropped(&mut self, held: &Held, place: Rect, on: &str) -> bool {
+    /// Answers whether that worked. It does not on other displays than those the place was worked out for, nor when the
+    /// person has moved the window on: the report of the drop may have waited behind something slow.
+    fn put_dropped(&mut self, held: &Held, hold: &Hold, place: Rect, on: &str) -> bool {
         self.read_monitors();
-        if self.sight.monitors() != held.monitors {
+        let now = self.sight.frame_now(held.window);
+        if self.sight.monitors() != held.monitors || !now.is_some_and(|now| now.near(&hold.frame, SLACK)) {
             return false;
         }
         let Some(area) = held.monitors.iter().find(|m| m.key == on).map(|m| m.visible) else { return false };

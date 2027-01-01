@@ -102,6 +102,8 @@ pub trait Desktop {
     fn scan(&mut self) -> Scan;
     /// Moves and resizes a window, then returns the frame it really ended up with.
     fn move_window(&mut self, id: WindowId, to: Rect) -> Result<Rect, Error>;
+    /// Where a window is at this moment, without looking at any other. `None` when it is gone or its app does not answer.
+    fn frame_of(&mut self, id: WindowId) -> Option<Rect>;
     /// The window the person works in. `None` when that is this app, or the system doesn't say.
     fn front_window(&mut self) -> Option<WindowId>;
     /// Puts these windows in front of all others, the last one frontmost. The person works in that one then.

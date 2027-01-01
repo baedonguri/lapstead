@@ -205,6 +205,18 @@ impl Desktop for Mac {
         })
     }
 
+    fn frame_of(&mut self, id: WindowId) -> Option<Rect> {
+        let known = self.known.iter().find(|k| k.id == id)?;
+        if self.is_cooling_down(known.pid) {
+            return None;
+        }
+        let frame = known.element.frame();
+        if frame.is_err_and(AxError::is_timeout) {
+            self.unresponsive.insert(known.pid, Instant::now());
+        }
+        frame.ok()
+    }
+
     fn front_window(&mut self) -> Option<WindowId> {
         let window = Element::app(apps::front()?).focused_window()?;
         self.known.iter().find(|k| k.element.same_as(&window)).map(|k| k.id)
