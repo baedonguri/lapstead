@@ -65,5 +65,6 @@ fn keys() {
     wait(1500); look("switched"); shot("4-switched");
     hold(); tap(); release(); wait(2500); look("a quick tap back"); shot("5-back");
     hold(); tap(); wait(600); tap(); wait(300); release(); wait(1500); look("stayed"); 
+    hold(); tap(); wait(600); post(53, true, C | CGEventFlags::CGEventFlagAlternate); post(53, false, C | CGEventFlags::CGEventFlagAlternate); wait(400); shot("7-esc"); release(); wait(1500); look("cancelled with esc");
     for _ in 0..4 { hold(); tap(); release(); wait(60); } wait(3000); look("four quick taps"); shot("6-quick");
 }
