@@ -25,7 +25,8 @@ export const zhHant: Strings = {
   },
   notices: "通知",
   noticesOff: "通知已關閉，因此 Lapstead 無法詢問是否恢復工作區。",
-  settingsError: "無法讀取你的設定，因此不會自動恢復任何內容。請打開設定重新選擇。舊檔案會保留一份副本。",
+  noticesNeeded: "自動恢復正常。通知已關閉，只有需要詢問時才會用到。",
+  settingsError: "無法讀取你的設定，因此不會自動恢復任何內容。請重新選擇顯示器變更時的動作。舊檔案會保留一份副本。",
   animate: "顯示視窗移動動畫",
   animateHint: "連接顯示器時，App 圖像會飛到視窗要去的位置。",
   placing: "打開 App 時移動視窗",
@@ -213,7 +214,9 @@ export const zhHant: Strings = {
   restoreCount: (n) => `恢復 ${n} 個視窗`,
   nothingToRestore: "不需恢復",
   preferred: "不詢問直接恢復",
+  preferredHint: "連接這些顯示器時會恢復此工作區。",
   otherPreferred: (name) => `連接這些顯示器時會恢復 ${name}。`,
+  canFit: (name) => `可以按照 ${name} 的視窗配置排列，並配合這些顯示器。`,
   severalFit: "有多個工作區使用這些顯示器，因此連接時會詢問恢復哪一個。",
   layoutText(p, missing, arrival, system) {
     if (!p.monitors.length) return "這些是目前已連接的顯示器。加入後即可儲存視窗位置。";

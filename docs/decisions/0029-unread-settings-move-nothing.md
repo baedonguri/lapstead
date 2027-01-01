@@ -8,7 +8,8 @@ A settings file that could not be read counted as nothing chosen ([12](0012-the-
 
 - While the file can't be read, everything the app does by itself is off, and the state names the error, so the screen can say it.
 - The file is read again with every request, so a repaired one counts at once.
-- The first choice after that copies the old file to `settings.unread.json`. Without that copy nothing is written.
+- It stays that way until the person chooses what happens when displays change. Other settings can be changed meanwhile, and are saved together with that choice: one of them alone would end the warning and leave restoring off without a word.
+- That choice copies the old file to `settings.unread.json`. Without that copy nothing is written.
 - New settings are added to the file without raising its version, as long as an older app can ignore them. The shortcut that restores windows is also written the way 0.3.0 reads it.
 
 ## What follows

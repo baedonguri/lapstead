@@ -31,6 +31,7 @@ export function rivalOf({ t, layouts, settings }: Basics & Shown, l: LayoutView)
 /** What the screen can't show about a layout. */
 export function textOf(screen: Basics & Shown, l: LayoutView) {
   const { t, settings, state } = screen;
+  if (l.fitting) return t.canFit(l.fitting.name);
   const rival = rivalOf(screen, l);
   // Connecting the displays brings back another one, or a question.
   if (rival && !l.connected) return rival;

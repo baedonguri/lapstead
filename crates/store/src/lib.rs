@@ -5,7 +5,7 @@
 
 use lapstead_core::{Action, Error, Layout, LayoutStore, PinId, Settings, SettingsStore, Shortcut, WindowMark};
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{json, Map, Value};
 use std::collections::{BTreeSet, HashMap};
 use std::fmt::Display;
 use std::fs::{self, DirBuilder, OpenOptions};
@@ -47,10 +47,12 @@ fn keep(path: &Path, version: u32) -> Result<(), Error> {
     fs::copy(path, path.with_extension(format!("v{version}.json"))).map(|_| ()).map_err(|e| unreadable(&e))
 }
 
-/// Read first and alone, so a newer file is reported as newer, whatever else it holds.
-#[derive(Deserialize)]
-struct FileVersion {
-    version: u32,
+/// The version of a file and everything in it. The version is read alone, so a newer file is reported as newer, whatever
+/// else it holds. Only an object is a file of this app: a list that starts with a number could pass as one, too.
+fn versioned(text: &str) -> Result<(u32, Value), Error> {
+    let file: Map<String, Value> = serde_json::from_str(text).map_err(|e| unreadable(&e))?;
+    let version = file.get("version").and_then(Value::as_u64).and_then(|version| u32::try_from(version).ok());
+    Ok((version.ok_or_else(|| unreadable(&"no version"))?, Value::Object(file)))
 }
 
 #[derive(Serialize, Deserialize)]
@@ -147,8 +149,7 @@ impl LayoutStore for JsonStore {
             Err(e) if e.kind() == ErrorKind::NotFound => return Ok(vec![]),
             Err(e) => return Err(unreadable(&e)),
         };
-        let FileVersion { version } = serde_json::from_str(&text).map_err(|e| unreadable(&e))?;
-        let mut file: Value = serde_json::from_str(&text).map_err(|e| unreadable(&e))?;
+        let (version, mut file) = versioned(&text)?;
         if convert(self.steps, &mut file, version)? {
             keep(&self.path, version)?;
         }
@@ -210,11 +211,10 @@ impl SettingsStore for JsonStore {
             Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
             Err(e) => return Err(unreadable(&e)),
         };
-        let FileVersion { version } = serde_json::from_str(&text).map_err(|e| unreadable(&e))?;
+        let (version, mut file) = versioned(&text)?;
         if version != SETTINGS_VERSION {
             return Err(Error::BadVersion(version));
         }
-        let mut file: Value = serde_json::from_str(&text).map_err(|e| unreadable(&e))?;
         if file.get("shortcuts").is_none() {
             // Up to 0.3.0 there was one shortcut, and it restored the windows.
             let restore = file.get("shortcut").filter(|shortcut| !shortcut.is_null());
@@ -286,7 +286,7 @@ mod tests {
     fn broken_or_newer_files_are_errors() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("layouts.json");
-        for text in ["{", r#"{"layouts":[]}"#, r#"{"version":2,"layouts":[]}"#] {
+        for text in ["{", "[1]", r#"{"layouts":[]}"#, r#"{"version":2,"layouts":[]}"#] {
             fs::write(&path, text).unwrap();
             assert!(JsonStore::new(path.clone()).load().is_err());
         }
@@ -432,8 +432,10 @@ mod tests {
     fn settings_that_cannot_be_read_are_kept_before_others_replace_them() {
         let dir = tempfile::tempdir().unwrap();
         let mut store = JsonStore::new(dir.path().join("layouts.json"));
-        fs::write(dir.path().join("settings.json"), "{ broken").unwrap();
-        assert!(store.load_settings().is_err());
+        for broken in ["[1]", "{ broken"] {
+            fs::write(dir.path().join("settings.json"), broken).unwrap();
+            assert!(matches!(store.load_settings(), Err(Error::Unreadable(_))));
+        }
         store.keep_unread_settings().unwrap();
         store.save_settings(&Settings::default()).unwrap();
         assert_eq!(fs::read_to_string(dir.path().join("settings.unread.json")).unwrap(), "{ broken");

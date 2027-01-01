@@ -151,8 +151,9 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     /// counting on from there the screen would think the new states are older.
     pub fn take_over(&mut self, revision: u32) {
         self.last.revision = revision;
-        // It may have ended in the middle of a scene, and its pictures would stay on top of everything.
+        // It may have ended in the middle of a scene or a drag, and what it drew would stay on top of everything.
         self.sight.end_scene();
+        self.sight.light_up(None);
     }
 
     /// The current state. The revision goes up only when something changed.

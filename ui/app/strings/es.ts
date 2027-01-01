@@ -29,8 +29,10 @@ export const es: Strings = {
   notices: "Notificaciones",
   noticesOff:
     "Las notificaciones están desactivadas, así que Lapstead no puede preguntar si restaurar un espacio de trabajo.",
+  noticesNeeded:
+    "La restauración funciona. Las notificaciones están desactivadas y solo hacen falta cuando Lapstead tiene que preguntar.",
   settingsError:
-    "No se pudieron leer tus ajustes, así que no se restaura nada automáticamente. Abre los ajustes y elige de nuevo. Se conserva una copia del archivo anterior.",
+    "No se pudieron leer tus ajustes, así que no se restaura nada automáticamente. Elige de nuevo qué ocurre cuando cambian las pantallas. Se conserva una copia del archivo anterior.",
   animate: "Mostrar el movimiento de las ventanas",
   animateHint: "Al conectar pantallas, los iconos de las apps vuelan hasta el lugar de sus ventanas.",
   placing: "Mover las ventanas al abrir una app",
@@ -229,7 +231,9 @@ export const es: Strings = {
   restoreCount: (n) => `Restaurar ${s(n, "ventana")}`,
   nothingToRestore: "Nada que restaurar",
   preferred: "Restaurar sin preguntar",
+  preferredHint: "Este espacio de trabajo se restaura al conectar estas pantallas.",
   otherPreferred: (name) => `Al conectar estas pantallas se restaura ${name}.`,
+  canFit: (name) => `Las ventanas se pueden organizar como en ${name}, adaptadas a estas pantallas.`,
   severalFit: "Varios espacios de trabajo tienen estas pantallas, así que al conectarlas se pregunta cuál restaurar.",
   layoutText(p, missing, arrival, system) {
     if (!p.monitors.length)

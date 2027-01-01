@@ -120,6 +120,8 @@ export function useSettings(desk: Desk, { state, run }: ReturnType<typeof useDes
     /** The choices are with the app, and anything from an older version was handed over. */
     ready,
     arrivals: chosen.auto,
+    /** What to show as picked: nothing while the choice can't be read, so that every answer counts as a new one. */
+    pickedArrivals: state?.settingsError ? "" : chosen.auto,
     setArrivals: (auto: string) => {
       void choose({ auto: auto as Settings["auto"] });
       // While the person is here, and not when the first question comes up, which would then go unseen.

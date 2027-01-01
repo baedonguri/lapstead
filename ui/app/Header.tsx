@@ -69,7 +69,8 @@ function Next({ screen, layout: l }: Props) {
           {t.pinOpen(loose.length)}
         </Button>
       ) : (
-        l.connected && (
+        l.connected &&
+        !l.fitting && (
           <Button
             primary
             disabled={busy || blocked || !canRestore}

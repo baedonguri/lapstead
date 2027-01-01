@@ -125,7 +125,7 @@ test("whoever wants to be asked hears that notifications are off, until they are
   vi.useFakeTimers();
   render(<App desk={fakeDesk(new URLSearchParams("no-notices"))} />);
   await act(async () => {});
-  const warnings = () => screen.queryAllByText(/^Notifications are off/).length;
+  const warnings = () => screen.queryAllByText(/Notifications are off/).length;
   expect(warnings()).toBe(0);
   await act(async () => void fireEvent.click(screen.getByRole("button", { name: /^Settings/ })));
   await pick("Restore windows");
@@ -152,11 +152,15 @@ test("choosing to be asked asks for permission at once", async () => {
 test("settings that can't be read are said, and a new choice ends that", async () => {
   render(<App desk={fakeDesk(new URLSearchParams("settings-error"))} />);
   await act(async () => {});
-  const warning = () => screen.queryByText(/^Your settings couldn't be read/);
-  expect(warning()).toBeTruthy();
+  const warnings = () => screen.queryAllByText(/^Your settings couldn't be read/).length;
+  expect(warnings()).toBe(1);
   await act(async () => void fireEvent.click(screen.getAllByRole("button", { name: /^Settings/ }).at(-1)!));
-  await pick("Restore windows");
-  expect(screen.getByRole("radio", { name: "Off" }).getAttribute("aria-checked")).toBe("true");
-  await act(async () => void fireEvent.click(screen.getByRole("radio", { name: "Restore" })));
-  expect(warning()).toBeNull();
+  expect(document.querySelector(".settings-groups h2")!.textContent).toBe("Restore windows");
+  expect(screen.getAllByRole("radio").filter((r) => r.getAttribute("aria-checked") === "true")).toEqual([]);
+  // Another choice leaves that one open.
+  await act(async () => void fireEvent.click(screen.getByRole("switch", { name: "Move windows when an app opens" })));
+  expect(warnings()).toBe(2);
+  // What holds meanwhile has to be a choice as well.
+  await act(async () => void fireEvent.click(screen.getByRole("radio", { name: "Off" })));
+  expect(warnings()).toBe(0);
 });

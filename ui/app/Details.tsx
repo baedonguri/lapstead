@@ -159,7 +159,7 @@ export function LayoutDetails({ screen, layout: l }: { screen: Basics & Shown & 
         />
       </Setting>
       {settings.arrivals === "on" && l.shared && (
-        <Setting label={t.preferred} hint={rivalOf(screen, l)}>
+        <Setting label={t.preferred} hint={rivalOf(screen, l) ?? t.preferredHint}>
           <Toggle
             label={t.preferred}
             on={l.shared.preferred === l.id}

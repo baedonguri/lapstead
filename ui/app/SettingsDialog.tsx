@@ -25,10 +25,10 @@ export function SettingsDialog({ screen, open, onClose, onWelcome }: SettingsDia
   const [group, setGroup] = useState<SettingsGroup>("general");
   const [wasOpen, setWasOpen] = useState(false);
   // Chosen on opening, not on closing: the dialog still shows its group while it fades away. The button that opens
-  // the settings announces a newer version, so they start there.
+  // the settings announces a newer version, so they start there. A choice that has to be made again comes first.
   if (open !== wasOpen) {
     setWasOpen(open);
-    if (open) setGroup(state.update ? "updates" : "general");
+    if (open) setGroup(state.settingsError ? "restoring" : state.update ? "updates" : "general");
   }
   return (
     <SettingsWindow
@@ -105,13 +105,13 @@ function GeneralSettings({ screen, login, onWelcome }: GeneralSettingsProps) {
 
 /** When windows go back to their places. */
 function RestoringSettings({ screen }: { screen: Basics }) {
-  const { t, desk, settings } = screen;
+  const { t, desk, state, settings } = screen;
   return (
     <>
-      <Setting long label={t.arrivals} hint={t.arrivalsHint[settings.arrivals]}>
+      <Setting long label={t.arrivals} hint={state.settingsError ? t.settingsError : t.arrivalsHint[settings.arrivals]}>
         <Choice
           label={t.arrivals}
-          value={settings.arrivals}
+          value={settings.pickedArrivals}
           onPick={settings.setArrivals}
           options={[
             ["on", t.arrivalsOn],

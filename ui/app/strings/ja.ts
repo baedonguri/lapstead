@@ -26,8 +26,9 @@ export const ja: Strings = {
   },
   notices: "通知",
   noticesOff: "通知がオフのため、ワークスペースを復元するかどうかを確認できません。",
+  noticesNeeded: "復元は機能します。通知はオフですが、確認が必要なときにだけ使います。",
   settingsError:
-    "設定を読み込めなかったため、自動では何も復元されません。設定を開いて選び直してください。以前のファイルのコピーは残ります。",
+    "設定を読み込めなかったため、自動では何も復元されません。ディスプレイが変わったときの動作を選び直してください。以前のファイルのコピーは残ります。",
   animate: "ウインドウの移動を見せる",
   animateHint: "ディスプレイを接続すると、アプリのアイコンがウインドウの位置まで飛んでいきます。",
   placing: "アプリを開いたときにウインドウを移動",
@@ -221,7 +222,9 @@ export const ja: Strings = {
   restoreCount: (n) => `${n}個のウインドウを復元`,
   nothingToRestore: "復元するものなし",
   preferred: "確認せずに復元",
+  preferredHint: "このディスプレイを接続すると、このワークスペースを復元します。",
   otherPreferred: (name) => `このディスプレイを接続すると、${name}を復元します。`,
+  canFit: (name) => `${name}のウインドウの配置を、このディスプレイに合わせることができます。`,
   severalFit: "同じディスプレイのワークスペースが複数あるため、接続するとどれを復元するか確認します。",
   layoutText(p, missing, arrival, system) {
     if (!p.monitors.length) return "今接続中のディスプレイです。追加すると、ウインドウの位置を保存できます。";

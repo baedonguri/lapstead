@@ -72,8 +72,9 @@ export const en = {
   notices: "Notifications",
   /** While the system shows none of this app, in the settings and above the map. */
   noticesOff: "Notifications are off, so Lapstead can't ask whether to restore a workspace.",
+  noticesNeeded: "Restoring works. Notifications are off, and Lapstead only needs them when it has to ask.",
   settingsError:
-    "Your settings couldn't be read, so nothing is restored automatically. Open the settings and choose again. A copy of the old file is kept.",
+    "Your settings couldn't be read, so nothing is restored automatically. Choose again what happens when displays change. A copy of the old file is kept.",
   animate: "Animate windows",
   animateHint: "When you connect displays, app icons fly to where their windows go.",
   placing: "Move windows when an app opens",
@@ -277,8 +278,11 @@ export const en = {
   nothingToRestore: "Nothing to restore",
   /** One of several workspaces for the same displays. */
   preferred: "Restore without asking",
+  preferredHint: "This workspace is restored when you connect these displays.",
   /** Said of another one, whose name this is. */
   otherPreferred: (name: string) => `${name} is restored when these displays are connected.`,
+  /** Next to the button `fit`. */
+  canFit: (name: string) => `The windows can be arranged like in ${name}, fitted to these displays.`,
   severalFit: "Several workspaces have these displays, so connecting them asks which one to restore.",
   /** Only what the screen can't show. Most of the time that is nothing. */
   layoutText(p: LayoutView, missing: string[], arrival: Arrival, system: string): string {

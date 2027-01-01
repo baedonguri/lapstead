@@ -5,7 +5,7 @@ import type { Basics } from "./useScreen";
 export function NoticesOff({ screen: { t, desk, settings } }: { screen: Basics }) {
   return (
     settings.isMute && (
-      <Setting label={t.notices} hint={t.noticesOff}>
+      <Setting label={t.notices} hint={settings.arrivals === "ask" ? t.noticesOff : t.noticesNeeded}>
         <Button onClick={() => void desk.openNoticeSettings()}>{t.openSettings}</Button>
       </Setting>
     )

@@ -1,6 +1,6 @@
 //! What is saved, the layouts and the settings, and the one way to change either.
 
-use crate::{Error, Layout, LayoutStore, PinId, Settings, SettingsStore, WindowMark};
+use crate::{Error, Layout, LayoutStore, PinId, Settings, SettingsChange, SettingsStore, WindowMark};
 use std::collections::{BTreeSet, HashMap};
 
 /// Memory and the store never disagree: a change is written first, and memory follows only if that worked.
@@ -13,6 +13,8 @@ pub(crate) struct Library<S> {
     settings: Option<Settings>,
     /// Why the settings could not be read.
     settings_error: Option<Error>,
+    /// What the person changed since, which holds but is not saved yet.
+    unsaved: Vec<SettingsChange>,
     /// The window each pin stood for when it was last seen, so it is found again after a restart.
     marks: HashMap<PinId, WindowMark>,
     muted_outputs: BTreeSet<String>,
@@ -24,8 +26,16 @@ impl<S: LayoutStore + SettingsStore> Library<S> {
         let marks = store.load_marks().unwrap_or_default();
         // Without these the sound stays off until the person turns it on.
         let muted_outputs = store.load_muted_outputs().unwrap_or_default();
-        let mut library =
-            Self { store, layouts: vec![], error: None, settings: None, settings_error: None, marks, muted_outputs };
+        let mut library = Self {
+            store,
+            layouts: vec![],
+            error: None,
+            settings: None,
+            settings_error: None,
+            unsaved: vec![],
+            marks,
+            muted_outputs,
+        };
         library.load_settings();
         library.load();
         library
@@ -33,7 +43,10 @@ impl<S: LayoutStore + SettingsStore> Library<S> {
 
     fn load_settings(&mut self) {
         match self.store.load_settings() {
-            Ok(settings) => (self.settings, self.settings_error) = (settings, None),
+            Ok(settings) => {
+                (self.settings, self.settings_error) = (settings, None);
+                self.unsaved.clear();
+            }
             Err(e) => self.settings_error = Some(e),
         }
     }
@@ -54,6 +67,7 @@ impl<S: LayoutStore + SettingsStore> Library<S> {
         }
         self.store.save_settings(&settings)?;
         (self.settings, self.settings_error) = (Some(settings), None);
+        self.unsaved.clear();
         Ok(())
     }
 }
@@ -61,9 +75,18 @@ impl<S: LayoutStore + SettingsStore> Library<S> {
 impl<S> Library<S> {
     pub fn settings(&self) -> Settings {
         if self.settings_error.is_some() {
-            return Settings::cautious();
+            return self.with_unsaved(Settings::cautious());
         }
         self.settings.clone().unwrap_or_default()
+    }
+
+    /// The changes since the settings could not be read, on top of others.
+    pub fn with_unsaved(&self, settings: Settings) -> Settings {
+        self.unsaved.iter().cloned().fold(settings, |settings, change| change.apply(settings))
+    }
+
+    pub fn change_unsaved(&mut self, change: SettingsChange) {
+        self.unsaved.push(change);
     }
 
     pub fn settings_error(&self) -> Option<&Error> {

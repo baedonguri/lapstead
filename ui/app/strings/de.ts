@@ -29,8 +29,10 @@ export const de: Strings = {
   notices: "Mitteilungen",
   noticesOff:
     "Mitteilungen sind ausgeschaltet. Lapstead kann deshalb nicht fragen, ob ein Arbeitsbereich wiederhergestellt werden soll.",
+  noticesNeeded:
+    "Das Wiederherstellen funktioniert. Mitteilungen sind ausgeschaltet und nur nötig, wenn Lapstead fragen muss.",
   settingsError:
-    "Deine Einstellungen konnten nicht gelesen werden, deshalb wird nichts automatisch wiederhergestellt. Öffne die Einstellungen und wähle neu. Eine Kopie der alten Datei bleibt erhalten.",
+    "Deine Einstellungen konnten nicht gelesen werden, deshalb wird nichts automatisch wiederhergestellt. Wähle neu, was passieren soll, wenn sich Displays ändern. Eine Kopie der alten Datei bleibt erhalten.",
   animate: "Fensterbewegung zeigen",
   animateHint: "Wenn du Displays anschließt, fliegen die App-Symbole dorthin, wo ihre Fenster hinkommen.",
   placing: "Fenster beim Öffnen einer App bewegen",
@@ -230,7 +232,9 @@ export const de: Strings = {
   restoreCount: (n) => `${n} Fenster wiederherstellen`,
   nothingToRestore: "Nichts wiederherzustellen",
   preferred: "Ohne Nachfrage wiederherstellen",
+  preferredHint: "Beim Verbinden dieser Displays wird dieser Arbeitsbereich wiederhergestellt.",
   otherPreferred: (name) => `Beim Verbinden dieser Displays wird ${name} wiederhergestellt.`,
+  canFit: (name) => `Die Fenster können wie in „${name}“ angeordnet werden, angepasst an diese Displays.`,
   severalFit:
     "Mehrere Arbeitsbereiche haben diese Displays. Beim Verbinden wird gefragt, welcher wiederhergestellt werden soll.",
   layoutText(p, missing, arrival, system) {

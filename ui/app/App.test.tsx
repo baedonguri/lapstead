@@ -75,6 +75,7 @@ test("displays without a workspace can take the positions of a saved one, and un
   await start("new-displays");
   check();
   expect(primaries()[0]!.textContent).toBe("Arrange like Home");
+  expect(status()).toBe("The windows can be arranged like in Home, fitted to these displays.");
   expect(screen.getByRole("button", { name: "Save 5 windows" })).toBeTruthy();
   await click("Arrange like Home");
   check();
@@ -82,6 +83,11 @@ test("displays without a workspace can take the positions of a saved one, and un
   expect(screen.queryByRole("button", { name: "Arrange like Home" })).toBeNull();
   await click(/Undo/);
   expect(primaries()[0]!.textContent).toBe("Arrange like Home");
+});
+
+test("without access displays that could be fitted still have one first button", async () => {
+  await start("new-displays&no-access");
+  expect(primaries().map((button) => button.textContent)).toEqual(["Arrange like Home"]);
 });
 
 test("what the screen shows by itself gets no message", async () => {

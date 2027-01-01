@@ -152,6 +152,29 @@ fn settings_that_cannot_be_read_move_nothing_and_are_kept() {
     assert_eq!((app.state().settings_error, app.settings().auto), (None, AutoRestore::On));
 }
 
+/// Only the answer to what happens by itself ends the warning. Anything else would leave it off without a word.
+#[test]
+fn another_choice_does_not_answer_what_unreadable_settings_leave_open() {
+    for (auto, others) in [(AutoRestore::Ask, true), (AutoRestore::Off, false)] {
+        let (w, _, _) = office();
+        w.borrow_mut().bad_settings = true;
+        let mut app = restart(&w);
+        let before = w.borrow().settings.clone();
+        let mut change = |change| app.handle(Request::ChangeSettings { change }).map(drop).unwrap();
+        change(SettingsChange { shake: Some(true), ..Default::default() });
+        change(SettingsChange { animate: Some(false), ..Default::default() });
+        let state = app.state();
+        assert!(state.settings_error.is_some() && state.settings.shake && !state.settings.animate);
+        assert_eq!((state.settings.auto, &w.borrow().settings), (AutoRestore::Off, &before));
+
+        app.handle(Request::ChangeSettings { change: self::auto(auto) }).unwrap();
+        assert_eq!(app.state().settings_error, None);
+        let chosen =
+            Settings { auto, shake: true, animate: false, place: others, magnet: others, ..Settings::default() };
+        assert_eq!(w.borrow().settings, Some(chosen));
+    }
+}
+
 #[test]
 fn an_app_that_takes_the_place_of_another_counts_on() {
     let (w, mut app, _) = office();

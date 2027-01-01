@@ -29,8 +29,10 @@ export const it: Strings = {
   },
   notices: "Notifiche",
   noticesOff: "Le notifiche sono disattivate, quindi Lapstead non può chiedere se ripristinare un’area di lavoro.",
+  noticesNeeded:
+    "Il ripristino funziona. Le notifiche sono disattivate e servono solo quando Lapstead deve chiedere qualcosa.",
   settingsError:
-    "Non è stato possibile leggere le impostazioni, quindi nulla viene ripristinato automaticamente. Apri le impostazioni e scegli di nuovo. Una copia del vecchio file viene conservata.",
+    "Non è stato possibile leggere le impostazioni, quindi nulla viene ripristinato automaticamente. Scegli di nuovo cosa succede quando cambiano i monitor. Una copia del vecchio file viene conservata.",
   animate: "Mostra il movimento delle finestre",
   animateHint: "Quando colleghi dei monitor, le icone delle app volano dove andranno le loro finestre.",
   placing: "Sposta le finestre quando si apre un’app",
@@ -231,7 +233,9 @@ export const it: Strings = {
   restoreCount: (n) => `Ripristina ${windows(n)}`,
   nothingToRestore: "Niente da ripristinare",
   preferred: "Ripristina senza chiedere",
+  preferredHint: "Quest’area di lavoro viene ripristinata quando colleghi questi monitor.",
   otherPreferred: (name) => `Quando colleghi questi monitor viene ripristinata ${name}.`,
+  canFit: (name) => `Le finestre possono essere disposte come in ${name}, adattate a questi monitor.`,
   severalFit: "Più aree di lavoro hanno questi monitor, quindi al collegamento viene chiesto quale ripristinare.",
   layoutText(p, missing, arrival, system) {
     if (!p.monitors.length)

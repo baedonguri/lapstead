@@ -30,8 +30,10 @@ export const fr: Strings = {
   notices: "Notifications",
   noticesOff:
     "Les notifications sont désactivées. Lapstead ne peut donc pas demander s’il faut restaurer un espace de travail.",
+  noticesNeeded:
+    "La restauration fonctionne. Les notifications sont désactivées et ne servent que si Lapstead doit vous demander quelque chose.",
   settingsError:
-    "Vos réglages n’ont pas pu être lus, rien n’est donc restauré automatiquement. Ouvrez les réglages et choisissez à nouveau. Une copie de l’ancien fichier est conservée.",
+    "Vos réglages n’ont pas pu être lus, rien n’est donc restauré automatiquement. Choisissez à nouveau ce qui se passe quand les écrans changent. Une copie de l’ancien fichier est conservée.",
   animate: "Montrer le déplacement des fenêtres",
   animateHint: "Quand vous connectez des écrans, les icônes des apps volent jusqu’à la place de leurs fenêtres.",
   placing: "Déplacer les fenêtres à l’ouverture d’une app",
@@ -236,7 +238,9 @@ export const fr: Strings = {
   restoreCount: (n) => `Restaurer ${s(n, "fenêtre")}`,
   nothingToRestore: "Rien à restaurer",
   preferred: "Restaurer sans demander",
+  preferredHint: "Cet espace de travail est restauré à la connexion de ces écrans.",
   otherPreferred: (name) => `À la connexion de ces écrans, ${name} est restauré.`,
+  canFit: (name) => `Les fenêtres peuvent être disposées comme dans ${name}, en s’adaptant à ces écrans.`,
   severalFit: "Plusieurs espaces de travail ont ces écrans. À la connexion, une notification demande lequel restaurer.",
   layoutText(p, missing, arrival, system) {
     if (!p.monitors.length)

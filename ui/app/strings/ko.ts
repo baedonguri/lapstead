@@ -25,8 +25,9 @@ export const ko: Strings = {
   },
   notices: "알림",
   noticesOff: "알림이 꺼져 있어서 작업 공간을 복원할지 물어볼 수 없습니다.",
+  noticesNeeded: "자동 복원은 됩니다. 알림이 꺼져 있으며, 물어봐야 할 때만 필요합니다.",
   settingsError:
-    "설정을 읽을 수 없어 자동 복원을 멈췄습니다. 설정을 열어 다시 선택하세요. 이전 파일은 따로 보관됩니다.",
+    "설정을 읽을 수 없어 자동 복원을 멈췄습니다. 디스플레이가 바뀔 때 할 일을 다시 선택하세요. 이전 파일은 따로 보관됩니다.",
   animate: "창이 움직이는 모습 보기",
   animateHint: "디스플레이를 연결하면 앱 아이콘이 창이 놓일 자리로 날아갑니다.",
   placing: "앱을 열 때 창 이동",
@@ -219,7 +220,9 @@ export const ko: Strings = {
   restoreCount: (n) => `창 ${n}개 복원`,
   nothingToRestore: "복원할 창 없음",
   preferred: "묻지 않고 복원",
+  preferredHint: "이 디스플레이를 연결하면 이 작업 공간을 복원합니다.",
   otherPreferred: (name) => `이 디스플레이를 연결하면 ${name} 작업 공간을 복원합니다.`,
+  canFit: (name) => `${name} 작업 공간의 창 배치를 이 디스플레이에 맞출 수 있습니다.`,
   severalFit: "같은 디스플레이를 쓰는 작업 공간이 여러 개라서, 연결하면 어느 것을 복원할지 묻습니다.",
   layoutText(p, missing, arrival, system) {
     if (!p.monitors.length) return "지금 연결된 디스플레이입니다. 추가하면 창 위치를 저장할 수 있습니다.";

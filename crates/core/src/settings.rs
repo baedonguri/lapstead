@@ -1,6 +1,7 @@
 //! What the person chose about what the app does by itself. Kept by the app, not by the screen, so
 //! the choices count from the moment the app starts.
 
+use crate::library::Library;
 use crate::{Action, App, AutoRestore, Desktop, Error, LayoutStore, Shortcut, Shortcuts};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -75,7 +76,7 @@ pub struct SettingsChange {
 }
 
 impl SettingsChange {
-    fn apply(self, now: Settings) -> Settings {
+    pub(crate) fn apply(self, now: Settings) -> Settings {
         let mut shortcuts = now.shortcuts;
         for (action, shortcut) in self.shortcuts.into_iter().flatten() {
             match shortcut {
@@ -120,12 +121,20 @@ pub trait SettingsStore {
 
 impl<D: Desktop, S: LayoutStore + SettingsStore> App<D, S> {
     pub fn set_settings(&mut self, settings: Settings) -> Result<(), Error> {
+        self.switch_to(settings.clone(), |library| library.set_settings(settings))
+    }
+
+    fn switch_to(
+        &mut self,
+        settings: Settings,
+        keep: impl FnOnce(&mut Library<S>) -> Result<(), Error>,
+    ) -> Result<(), Error> {
         let before = self.settings();
         let is_new = settings.shortcuts != before.shortcuts;
         if is_new {
             self.listen_for_new(&settings.shortcuts)?;
         }
-        let saved = self.library.set_settings(settings);
+        let saved = keep(&mut self.library);
         if saved.is_err() && is_new {
             self.listen_for_saved();
         }
@@ -138,7 +147,20 @@ impl<D: Desktop, S: LayoutStore + SettingsStore> App<D, S> {
     }
 
     pub fn change_settings(&mut self, change: SettingsChange) -> Result<(), Error> {
-        self.set_settings(change.apply(self.settings()))
+        let settings = change.clone().apply(self.settings());
+        if self.library.settings_error().is_none() {
+            return self.set_settings(settings);
+        }
+        match change.auto {
+            // The question what happens by itself is still open, so the file stays and the screen goes on asking.
+            None => self.switch_to(settings, |library| {
+                library.change_unsaved(change);
+                Ok(())
+            }),
+            Some(AutoRestore::Off) => self.set_settings(settings),
+            // Windows may move again, so what was only off out of caution is back to how it starts.
+            Some(_) => self.set_settings(change.apply(self.library.with_unsaved(Settings::default()))),
+        }
     }
 
     /// Settings that could not be read may be repaired by now. Costs nothing the rest of the time.

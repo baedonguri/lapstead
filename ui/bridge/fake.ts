@@ -312,7 +312,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
       open: hasAccess ? loose.map((w) => ({ ...open(w), rect: connected ? w.rect : placed(w.rect, l.monitors) })) : [],
     };
   };
-  const chosenSettings = () => (settingsError ? CAUTIOUS : (settings ?? DEFAULTS));
+  const chosenSettings = () => settings ?? (settingsError ? CAUTIOUS : DEFAULTS);
   const state = (): AppState => ({
     revision: ++revision,
     hasAccess,
@@ -513,10 +513,11 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
         return null;
       }),
     changeSettings: ({ change: { shortcuts = {}, ...others } }) => {
-      const before = chosenSettings();
+      const isAnswer = settingsError && others.auto && others.auto !== "off";
+      const before = { ...chosenSettings(), ...(isAnswer && { place: true, magnet: true }) };
       const kept = Object.entries({ ...before.shortcuts, ...shortcuts }).filter(([, shortcut]) => shortcut);
       settings = { ...before, ...others, shortcuts: Object.fromEntries(kept) };
-      settingsError = null;
+      if (others.auto) settingsError = null;
       return reply(null);
     },
     adoptSettings: (request) => ((settings ??= request.settings), reply(null)),

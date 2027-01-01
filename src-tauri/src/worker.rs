@@ -158,6 +158,8 @@ fn run(
     let mut kept = Kept::default();
     let is_done = keep_working(|| work(&make, at_login, &receiver, &publish, &list, &look_for_version, &mut kept));
     if !is_done {
+        // Only to clear away what the last one drew. If even that fails, there is nothing more to do.
+        let _ = catch_unwind(AssertUnwindSafe(|| make().take_over(kept.revision.unwrap_or_default())));
         if let Some(notice) = kept.arrivals.unwrap_or_default().stopped() {
             Host.show_notice(&notice);
         }
