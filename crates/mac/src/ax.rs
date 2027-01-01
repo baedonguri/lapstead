@@ -136,20 +136,31 @@ impl Element {
         let _ = self.set("AXFrontmost", &CFBoolean::from(true).as_CFType());
     }
 
-    /// Title and frame, or `None` for windows we leave alone: dialogs, minimized, full screen.
+    /// Title, frame and whether it is in full screen, or `None` for windows we leave alone: dialogs and minimized ones.
     /// Every question to another app waits for its answer, so this asks for all six values at once.
-    pub fn describe(&self) -> Result<Option<(String, Rect)>, AxError> {
+    pub fn describe(&self) -> Result<Option<(String, Rect, bool)>, AxError> {
         let names = ["AXSubrole", "AXMinimized", "AXFullScreen", "AXTitle", "AXPosition", "AXSize"];
         let [subrole, minimized, full_screen, title, position, size] = self.get_all(names)?;
-        if string(&subrole).as_deref() != Some("AXStandardWindow") || flag(&minimized) || flag(&full_screen) {
+        if string(&subrole).as_deref() != Some("AXStandardWindow") || flag(&minimized) {
             return Ok(None);
         }
-        Ok(Some((string(&title).unwrap_or_default(), rect(&position, &size)?)))
+        Ok(Some((string(&title).unwrap_or_default(), rect(&position, &size)?, flag(&full_screen))))
     }
 
     pub fn frame(&self) -> Result<Rect, AxError> {
         let [position, size] = self.get_all(["AXPosition", "AXSize"])?;
         rect(&position, &size)
+    }
+
+    /// The frame, and whether the window is in full screen. That changes as soon as it is on its way there.
+    pub fn pose(&self) -> Result<(Rect, bool), AxError> {
+        let [position, size, full_screen] = self.get_all(["AXPosition", "AXSize", "AXFullScreen"])?;
+        Ok((rect(&position, &size)?, flag(&full_screen)))
+    }
+
+    /// Returns before the window is there.
+    pub fn set_full_screen(&self, on: bool) -> Result<(), AxError> {
+        self.set("AXFullScreen", &CFBoolean::from(on).as_CFType())
     }
 
     /// Size, position, size: the first size may be limited by the monitor the window is leaving.

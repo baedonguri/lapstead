@@ -157,6 +157,7 @@ mod tests {
                 title: String::new(),
                 monitor: key.to_string(),
                 rect: Rect::new(0., 0., 1., 1.),
+                full_screen: false,
             }));
         }
         l

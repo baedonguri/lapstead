@@ -70,7 +70,7 @@ pub struct Fake(pub Rc<RefCell<World>>);
 
 impl Desktop for Fake {
     fn abilities(&self) -> Abilities {
-        Abilities { scene: true, drags: true, peek: true, desks: true }
+        Abilities { scene: true, drags: true, peek: true, desks: true, full_screen: true }
     }
     fn has_access(&self) -> bool {
         true
@@ -107,7 +107,8 @@ impl Desktop for Fake {
     }
     fn move_window(&mut self, id: WindowId, to: Rect) -> Result<Rect, Error> {
         let mut w = self.0.borrow_mut();
-        if w.stuck.contains(&id.0) {
+        // Like macOS: nothing moves a window in full screen.
+        if w.stuck.contains(&id.0) || w.windows.iter().any(|x| x.id == id && x.full_screen) {
             return Err(Error::MoveRefused);
         }
         w.moves += 1;
@@ -119,6 +120,26 @@ impl Desktop for Fake {
         let win = w.windows.iter_mut().find(|x| x.id == id).ok_or(Error::WindowClosed)?;
         win.frame = Rect { w: to.w.max(min), ..to };
         Ok(win.frame)
+    }
+    fn set_full_screen(&mut self, id: WindowId, on: bool) -> Result<(), Error> {
+        let mut w = self.0.borrow_mut();
+        if w.stuck.contains(&id.0) {
+            return Err(Error::MoveRefused);
+        }
+        let w = &mut *w;
+        let window = w.windows.iter_mut().find(|x| x.id == id).ok_or(Error::WindowClosed)?;
+        if window.full_screen != on {
+            let display =
+                w.displays.iter().find(|d| d.frame.contains(window.frame.center())).ok_or(Error::NoDisplay)?;
+            // Like macOS: it gets back the size it had.
+            let small = Rect::new(display.frame.x + 200., display.frame.y + 200., 600., 400.);
+            (window.frame, window.full_screen) = (if on { display.frame } else { small }, on);
+        }
+        if on {
+            w.stack.retain(|other| *other != id);
+            w.stack.push(id);
+        }
+        Ok(())
     }
     fn frame_of(&mut self, id: WindowId) -> Option<Rect> {
         self.0.borrow().windows.iter().find(|w| w.id == id).map(|w| w.frame)
@@ -283,6 +304,7 @@ pub fn window(id: u32, app: &str, title: &str, x: f64, y: f64) -> Window {
         app: app.into(),
         title: title.into(),
         frame: Rect::new(x, y, 600., 400.),
+        full_screen: false,
     }
 }
 

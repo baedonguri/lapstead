@@ -296,6 +296,8 @@ export const zhHant: Strings = {
   size: "大小",
   saveThis: "儲存位置",
   saveThisHint: "開啟後會儲存目前位置。",
+  fullScreen: "全螢幕",
+  fullScreenHint: "讓此視窗佔用整個顯示器，放回原位時也會回到全螢幕。",
   offPlace: "此視窗不在儲存的位置。",
   layoutSummary: (displays, windows) => `${displays} 台顯示器，${windows} 個視窗`,
   sound: "聲音輸出",

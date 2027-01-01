@@ -2,4 +2,4 @@
 import type { Rect } from "./Rect";
 import type { WindowId } from "./WindowId";
 
-export type OpenView = { id: WindowId, bundleId: string, app: string, title: string, rect: Rect, };
+export type OpenView = { id: WindowId, bundleId: string, app: string, title: string, rect: Rect, fullScreen: boolean, };

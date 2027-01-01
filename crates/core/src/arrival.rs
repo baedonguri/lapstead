@@ -4,7 +4,7 @@ use crate::monitors::{gained, same_setup};
 use crate::preferred::automatic;
 use crate::restoring::Way;
 use crate::surroundings::Replaced;
-use crate::{App, Desktop, Error, LayoutId, LayoutStore, Restored, Status};
+use crate::{App, Desktop, Error, LayoutId, LayoutStore, PinView, Restored, Status};
 use serde::{Deserialize, Serialize};
 
 /// What to do with a layout when its displays get connected.
@@ -155,12 +155,14 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     fn ask(&mut self) -> Arrival {
         let mut layouts: Vec<_> = self.ready_layouts().map(|l| (l.id.clone(), l.name.clone())).collect();
         let state = self.state();
+        // A window someone has in full screen stays there, see `restoring::is_taken`.
+        let is_taken = |p: &PinView| !p.full_screen && p.now.as_ref().is_some_and(|now| now.full_screen);
         layouts.retain(|(id, _)| {
             state.layouts.iter().filter(|l| l.id == *id).any(|l| {
                 l.open_apps && l.pins.iter().any(|p| p.status == Status::NotRunning)
                     || l.displays_moved
                     || l.surroundings_differ
-                    || l.pins.iter().any(|p| p.status == Status::Moved && !p.guessed)
+                    || l.pins.iter().any(|p| p.status == Status::Moved && !p.guessed && !is_taken(p))
             })
         });
         if layouts.is_empty() {

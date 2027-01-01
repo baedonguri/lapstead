@@ -1,7 +1,8 @@
 //! What is on the desktop right now: the displays, the windows, and which window a pin stands for.
 
+use crate::history::Pose;
 use crate::matching::{match_windows, Match};
-use crate::monitors::{carry, identify, owner, rearrange, renumber, same_setup, Display, Monitor, Origins};
+use crate::monitors::{carry, identify, land, owner, rearrange, renumber, same_setup, Display, Monitor, Origins};
 use crate::{
     Abilities, Action, Desktop, Error, Glow, Layout, Pin, PinId, Rect, Scan, Scene, Shortcuts, Sound, Streak,
     Wallpaper, Window, WindowId, WindowMark,
@@ -76,9 +77,13 @@ impl<D: Desktop> Sight<D> {
         &self.scan.windows
     }
 
-    /// Where every window is.
+    /// Where every window is that can be moved, which none in full screen can.
     pub fn frames(&self) -> Vec<(WindowId, Rect)> {
-        self.scan.windows.iter().map(|w| (w.id, w.frame)).collect()
+        self.movable().map(|w| (w.id, w.frame)).collect()
+    }
+
+    fn movable(&self) -> impl Iterator<Item = &Window> {
+        self.scan.windows.iter().filter(|w| !w.full_screen)
     }
 
     pub fn window(&self, id: WindowId) -> Option<&Window> {
@@ -110,7 +115,7 @@ impl<D: Desktop> Sight<D> {
     /// macOS takes windows along when their display moves, but not all of them, and some apps move or
     /// shrink theirs a moment later. Until [`Sight::let_go`], every look puts such windows back.
     fn hold_windows(&mut self) {
-        for w in &mut self.scan.windows {
+        for w in self.scan.windows.iter_mut().filter(|w| !w.full_screen) {
             let Some(to) = self.held.get(&w.id) else { continue };
             if !w.frame.near(to, TOLERANCE) {
                 let _ = self.desktop.move_window(w.id, *to);
@@ -153,6 +158,71 @@ impl<D: Desktop> Sight<D> {
         } else {
             self.put(id, inside)
         }
+    }
+
+    /// Takes a window out of full screen if it is in it, so that it can be moved.
+    pub fn leave_full_screen(&mut self, id: WindowId) -> Result<(), Error> {
+        let is_full = |w: &&mut Window| w.id == id && w.full_screen;
+        if let Some(w) = self.scan.windows.iter_mut().find(is_full) {
+            self.desktop.set_full_screen(id, false)?;
+            w.full_screen = false;
+        }
+        Ok(())
+    }
+
+    /// Gives a window the whole monitor. The person goes on in the window they work in.
+    pub fn enter_full_screen(&mut self, id: WindowId, on: &Monitor) -> Result<Rect, Error> {
+        let is_on = |w: &Window| self.monitor_of(&w.frame).is_some_and(|m| m.key == on.key);
+        if self.window(id).is_some_and(|w| w.full_screen && is_on(w)) {
+            return Ok(on.frame);
+        }
+        let front = self.desktop.front_window();
+        // The system picks the display the window is on, so it has to be on that one first.
+        self.leave_full_screen(id)?;
+        let now = self.desktop.frame_of(id).ok_or(Error::MoveRefused)?;
+        if !on.frame.contains(now.center()) {
+            self.put(id, now.centered_in(&on.visible))?;
+        }
+        self.held.remove(&id);
+        self.desktop.set_full_screen(id, true)?;
+        if let Some(w) = self.scan.windows.iter_mut().find(|w| w.id == id) {
+            (w.frame, w.full_screen) = (on.frame, true);
+        }
+        if let Some(front) = front.filter(|front| *front != id) {
+            self.desktop.bring_forward(&[front]);
+        }
+        Ok(on.frame)
+    }
+
+    /// Moves a window to the position of its pin, which [`Sight::targets`] has as `target`.
+    pub fn move_to(&mut self, pin: &Pin, id: WindowId, target: Rect) -> Result<Rect, Error> {
+        let on = self.monitors.iter().find(|m| m.key == pin.monitor).cloned();
+        if let Some(on) = on.as_ref().filter(|_| pin.full_screen) {
+            return self.enter_full_screen(id, on);
+        }
+        self.leave_full_screen(id)?;
+        self.move_inside(id, target, &on.map_or(target, |m| m.visible))
+    }
+
+    /// Brings a window back to how it was, or close to it when the display it was on is gone.
+    pub fn put_back(&mut self, id: WindowId, was: &Pose) -> Result<Rect, Error> {
+        if was.full_screen {
+            let (on, _) = land(was.frame, &self.monitors)?;
+            return self.enter_full_screen(id, &on);
+        }
+        let to = if self.is_on_screen(&was.frame) { was.frame } else { land(was.frame, &self.monitors)?.1 };
+        self.leave_full_screen(id)?;
+        self.put(id, to)
+    }
+
+    /// Whether a window is where its pin has it, and the same way.
+    pub fn is_in_place(&self, w: &Window, pin: &Pin, target: &Rect) -> bool {
+        let is_there = || match pin.full_screen {
+            // Next to a camera it is smaller than the display.
+            true => self.monitor_of(&w.frame).is_some_and(|m| m.key == pin.monitor),
+            false => w.frame.near(target, TOLERANCE),
+        };
+        w.full_screen == pin.full_screen && is_there()
     }
 
     /// See [`Desktop::frame_of`].
@@ -325,19 +395,11 @@ impl<D: Desktop> Sight<D> {
         l.pins
             .iter()
             .map(|pin| {
-                let area = monitors
-                    .iter()
-                    .find(|m| m.key == pin.monitor)
-                    .or(monitors.first())
-                    .map_or(Rect::default(), |m| m.visible);
-                (pin, pin.rect.from_ratio(&area))
+                let on = monitors.iter().find(|m| m.key == pin.monitor).or(monitors.first());
+                let place = |m: &Monitor| if pin.full_screen { m.frame } else { pin.rect.from_ratio(&m.visible) };
+                (pin, on.map_or(Rect::default(), place))
             })
             .collect()
-    }
-
-    /// The usable area of the connected monitor a pin is on.
-    pub fn area_of(&self, pin: &Pin) -> Option<Rect> {
-        self.monitors.iter().find(|m| m.key == pin.monitor).map(|m| m.visible)
     }
 
     /// The monitor a frame is on. `None` on a virtual display.
@@ -345,10 +407,10 @@ impl<D: Desktop> Sight<D> {
         owner(frame, &self.monitors, &self.displays)
     }
 
-    /// Every window on screen with its frame and its monitor. Those on virtual displays are left out.
+    /// Every window that can be moved with its frame and its monitor. Those on virtual displays are left out.
     pub fn windows_by_monitor(&self) -> Vec<(WindowId, Rect, Monitor)> {
         let on = |w: &Window| Some((w.id, w.frame, self.monitor_of(&w.frame)?.clone()));
-        self.scan.windows.iter().filter_map(on).collect()
+        self.movable().filter_map(on).collect()
     }
 
     /// Where a window on screen goes on `monitors`, as a share of the usable area. A monitor that is
@@ -356,7 +418,9 @@ impl<D: Desktop> Sight<D> {
     pub fn place<'a>(&self, w: &Window, monitors: &'a [Monitor]) -> Option<(&'a Monitor, Rect)> {
         let on = self.monitor_of(&w.frame)?;
         let to = monitors.iter().find(|m| m.key == on.key).or(monitors.first())?;
-        Some((to, w.frame.fit_into(&on.visible).ratio_of(&on.visible)))
+        // Once it leaves full screen it still fills the display.
+        let frame = if w.full_screen { on.visible } else { w.frame.fit_into(&on.visible) };
+        Some((to, frame.ratio_of(&on.visible)))
     }
 
     /// Windows on screen that are not pinned in a layout, by their index in [`Sight::windows`].
@@ -376,9 +440,12 @@ impl<D: Desktop> Sight<D> {
     /// A window that is only a guess stays where it is.
     pub fn hold_pins(&mut self, l: &Layout) -> Vec<WindowId> {
         let mut pulled = vec![];
-        for ((_, target), m) in self.targets(l).into_iter().zip(self.matches(l)) {
+        for ((pin, target), m) in self.targets(l).into_iter().zip(self.matches(l)) {
             let Match::On(i) = m else { continue };
             let w = &self.scan.windows[i];
+            if pin.full_screen || w.full_screen {
+                continue; // The system takes those along.
+            }
             if !w.frame.near(&target, TOLERANCE) {
                 pulled.push(w.id);
                 self.held.insert(w.id, target);
