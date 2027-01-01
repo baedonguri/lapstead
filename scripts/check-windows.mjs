@@ -272,6 +272,10 @@ try {
   say(`OK, ${done.length} steps`);
 } catch (e) {
   say(`::error::After "${done.at(-1) ?? "nothing"}": ${e.message}`);
+  // Whether the app is there, and how its parts were started.
+  const list = `Get-CimInstance Win32_Process -Filter "Name like 'msedgewebview2%' or Name like 'Lapstead%'" | % CommandLine`;
+  say("The app ended with", app?.exitCode, spawnSync("powershell.exe", ["-c", list], { encoding: "utf8" }).stdout);
+  say("Its window shows:", await windows.say(`shows ${name}`));
   const text = page?.run("document.body.innerText").catch((e) => e.message);
   say(await Promise.race([text, sleep(5000)]));
   process.exitCode = 1;
