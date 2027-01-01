@@ -359,3 +359,16 @@ fn undo_moves_the_window_of_a_shown_app_back_each_time() {
         assert_eq!(frame(&w, 3), place);
     }
 }
+
+#[test]
+fn when_no_layout_is_in_use_yet_an_app_that_would_not_come_back_stays() {
+    let Office { w, .. } = two_layouts();
+    open(&w, vec![window(9, "music", "Songs", 400., 400.)]);
+    w.borrow_mut().saved.iter_mut().for_each(|l| l.preferred = false);
+    let mut app = restart(&w);
+    let video = app.state().layouts.iter().find(|l| l.name == "Video").unwrap().id.clone();
+    app.pick_next();
+    app.pick_layout(&video).unwrap();
+    app.switch();
+    assert_eq!(w.borrow().hidden, ["slack"]);
+}
