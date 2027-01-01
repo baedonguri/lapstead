@@ -17,20 +17,50 @@ export async function codeOf(text: string): Promise<boolean[][] | null> {
   return rows.length <= MOST_PARTS ? rows : null;
 }
 
-/** The text of the code in an image. Null when there is none, or the file is no image. */
+/** How files of photos and screenshots begin, by their type. A `?` stands for any byte. */
+const PHOTOS: [type: string, start: string][] = [
+  ["image/jpeg", "\xff\xd8\xff"],
+  ["image/png", "\x89PNG\r\n\x1a\n"],
+  ["image/gif", "GIF8"],
+  ["image/webp", "RIFF????WEBP"],
+  ["image/tiff", "II*\0"],
+  ["image/tiff", "MM\0*"],
+  ["image/avif", "????ftypavif"],
+  ["image/heic", "????ftyphei"],
+  ["image/heic", "????ftypmif1"],
+];
+
+/** The same file with the type its first bytes show, whatever it says about itself. Null when it is no photo. */
+async function photoOf(file: Blob): Promise<Blob | null> {
+  const first = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  const isStart = (start: string) =>
+    Array.from(start).every((char, i) => i < first.length && (char === "?" || first[i] === char.charCodeAt(0)));
+  const type = PHOTOS.find(([, start]) => isStart(start))?.[0];
+  return type ? new Blob([file], { type }) : null;
+}
+
+/** The text of the code in an image. Null when there is none, or the file is no photo. */
 export async function readCode(file: Blob): Promise<string | null> {
-  if (file.size > LARGEST_FILE || (await pixelsOf(file)) > LARGEST_IMAGE) return null;
-  // Strangers make these images, so they are read where they can't hold up the app, and can be stopped.
-  const reader = new Worker(new URL("./qr.worker.ts", import.meta.url), { type: "module" });
-  try {
-    return await new Promise((resolve) => {
-      reader.onmessage = (e: MessageEvent<string | null>) => resolve(e.data);
-      reader.onerror = () => resolve(null);
-      setTimeout(() => resolve(null), PATIENCE);
-      reader.postMessage(file);
+  const photo = file.size <= LARGEST_FILE && (await photoOf(file));
+  if (!photo) return null;
+  let reader: Worker | undefined;
+  let isOver = false;
+  const reading = async () => {
+    if ((await pixelsOf(photo)) > LARGEST_IMAGE || isOver) return null;
+    // Strangers make these images, so they are read where they can't hold up the app, and can be stopped.
+    const worker = (reader = new Worker(new URL("./qr.worker.ts", import.meta.url), { type: "module" }));
+    return new Promise<string | null>((resolve) => {
+      worker.onmessage = (e: MessageEvent<string | null>) => resolve(e.data);
+      worker.onerror = () => resolve(null);
+      worker.postMessage(photo);
     });
+  };
+  const giveUp = new Promise<null>((resolve) => setTimeout(() => resolve(null), PATIENCE));
+  try {
+    return await Promise.race([reading(), giveUp]);
   } finally {
-    reader.terminate();
+    isOver = true;
+    reader?.terminate();
   }
 }
 
