@@ -15,5 +15,5 @@ jobs:
           ./second & sleep 6
           echo text > note.txt; echo 'display "x"' > other.applescript; open -a TextEdit note.txt; open -a "Script Editor" other.applescript; sleep 25
           target/debug/examples/trial || echo TROUBLE
-          for f in shots/*.png; do sips -Z 700 -s format jpeg -s formatOptions 45 "$f" --out "$f.jpg" > /dev/null; echo "SHOT $(basename "$f") $(base64 -i "$f.jpg" | tr -d '\n')"; done
+          target/debug/examples/trial same || echo TROUBLE
           kill %1

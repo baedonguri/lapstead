@@ -15,25 +15,32 @@ fn main() {
 }
 fn look(what: &str, app: &mut Real) {
     app.refresh();
-    println!("{what}: front {:?}", MacPlatform.desktop().scan().windows.len());
+    println!("{what}: a fresh look finds {}, in front {:?}", MacPlatform.desktop().scan().windows.len(), app_in_front());
     let state = app.state();
     for l in state.layouts.iter().filter(|l| l.saved) {
         for p in &l.pins { println!("   {} saved full {} {:?} now {:?} {:?}", p.app, p.full_screen, p.status, p.now.as_ref().map(|n| n.full_screen), p.now.as_ref().map(|n| n.rect)); }
     }
 }
+fn app_in_front() -> String {
+    std::process::Command::new("lsappinfo").args(["info", "-only", "name", &String::from_utf8_lossy(&std::process::Command::new("lsappinfo").arg("front").output().unwrap().stdout).trim().to_string()]).output().map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default()
+}
 fn shot(name: &str) { let _ = std::process::Command::new("screencapture").args(["-x", &format!("shots/{name}a.png"), &format!("shots/{name}b.png")]).status(); }
 fn timed<T: std::fmt::Debug>(what: &str, f: impl FnOnce() -> T) { let s = Instant::now(); let r = f(); println!("{what}: {r:?} in {:?}", s.elapsed()); }
 fn osa(s: &str) { println!("osa {:?}", std::process::Command::new("osascript").args(["-e", s]).output().map(|o| String::from_utf8_lossy(&o.stderr).to_string())); }
-fn full(on: bool) { osa(&format!("tell application \"System Events\" to tell process \"TextEdit\" to set value of attribute \"AXFullScreen\" of window 1 to {on}")); wait(2500); }
+fn full(on: bool) { osa("tell application \"TextEdit\" to activate"); wait(1500); osa(&format!("tell application \"System Events\" to tell process \"TextEdit\" to set value of attribute \"AXFullScreen\" of window 1 to {on}")); wait(2500); }
 fn run() {
-    let file = std::env::temp_dir().join("trial/layouts.json");
+    let file = std::env::temp_dir().join(format!("trial{}/layouts.json", std::process::id()));
     let mut app: Real = App::new(MacPlatform.desktop(), JsonStore::new(file));
     println!("access {}", MacPlatform.desktop().has_access());
     for _ in 0..30 { if MacPlatform.desktop().scan().windows.len() >= 2 { break; } wait(2000); }
     app.refresh();
     let displays = app.state().monitors;
     println!("{:?}", displays.iter().map(|m| (&m.key, m.frame, m.visible)).collect::<Vec<_>>());
-    let second = displays.iter().max_by(|a, b| a.frame.x.total_cmp(&b.frame.x)).unwrap().visible;
+    let same = std::env::args().any(|a| a == "same");
+    println!("==== the other window is on the {} display", if same { "same" } else { "other" });
+    let pick = |last: bool| if last { displays.iter().max_by(|a, b| a.frame.x.total_cmp(&b.frame.x)) } else { displays.iter().min_by(|a, b| a.frame.x.total_cmp(&b.frame.x)) };
+    let second = pick(same).unwrap().visible;
+    let _unused = displays.iter().max_by(|a, b| a.frame.x.total_cmp(&b.frame.x)).unwrap().visible;
     let first = displays.iter().min_by(|a, b| a.frame.x.total_cmp(&b.frame.x)).unwrap().visible;
     let id = app.create_layout(Look { name: "Desk".into(), ..Look::default() }).unwrap();
     app.set_monitors(&id, None).unwrap();
@@ -49,6 +56,7 @@ fn run() {
     timed("choice on", || app.set_full_screen(&id, &text, true)); wait(500);
     look("full", &mut app); shot("1");
     full(false); look("the person left it", &mut app);
+    osa("tell application \"Script Editor\" to activate"); wait(1500);
     timed("restore", || app.restore(&id)); look("restored", &mut app); shot("2");
     timed("undo", || app.undo()); look("undone", &mut app);
     timed("redo", || app.redo()); look("redone", &mut app);
