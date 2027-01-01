@@ -1,4 +1,5 @@
 /** The words of the site as HTML and as the files for search engines and AI. */
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { common, guides } from "./guides.mjs";
 import { MARK } from "./desk-code.js";
@@ -46,6 +47,13 @@ export const table = (t) => `<table>
       ([what, ...apps]) => `<tr><th scope="row">${esc(what)}</th>${each(apps, (x) => cell(t, x))}</tr>`,
     )}</tbody>
   </table>`;
+
+/** Has to be there before anything that loads. Everything comes from the site itself; `inline` are the scripts in the page. */
+export const policy = (...inline) => {
+  const hashes = inline.map((script) => ` 'sha256-${createHash("sha256").update(script).digest("base64")}'`).join("");
+  const own = ["style", "img", "font", "media"].map((kind) => `${kind}-src 'self'`).join("; ");
+  return `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'${hashes}; ${own}; base-uri 'none'; form-action 'none'">`;
+};
 
 const head = (lang, text, site) => {
   const t = text[lang];
@@ -103,16 +111,18 @@ export function page(lang, text, site) {
     desk: t.desk,
   };
   const place = (id, hue = id) => `<section class="place on-${hue}" id="${id}">`;
+  const early = `if (location.hash.startsWith("${MARK}")) document.documentElement.classList.add("shared")`;
   return `<!DOCTYPE html>
 <html lang="${lang}">
 <head>
 <meta charset="utf-8">
+${policy(early)}
 <meta name="viewport" content="width=device-width,initial-scale=1">
 ${head(lang, text, site)}
 <link rel="icon" href="${up}icon.png">
 <link rel="preload" href="${up}font/${lang === "ko" ? "korean" : "latin"}.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${up}style.css">
-<script>if (location.hash.startsWith("${MARK}")) document.documentElement.classList.add("shared")</script>
+<script>${early}</script>
 </head>
 <body>
 <a class="skip" href="#main">${esc(t.skip)}</a>
