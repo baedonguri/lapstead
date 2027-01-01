@@ -50,7 +50,7 @@ macOS scatters your windows when you connect or disconnect a display. Lapstead k
 ## Usage
 
 1. Put your windows where you want them.
-2. Click the blue **Save** button at the top.
+2. Click the **Save** button at the top.
 3. Connect the same displays again, and the windows return.
 
 The menu bar icon restores a workspace without opening the app. So does a shortcut you can set in the settings.
