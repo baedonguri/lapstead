@@ -29,19 +29,27 @@ impl Path {
         }
     }
 
-    /// Points per second to the right and down, if it was let go of like a throw.
-    fn throw(&self) -> Option<Point> {
-        let ((from, a), (to, b)) = (self.0.front()?, self.0.back()?);
+    /// Points per second to the right and down at the end.
+    fn velocity(&self) -> Point {
+        let (Some((from, a)), Some((to, b))) = (self.0.front(), self.0.back()) else { return (0., 0.) };
         let seconds = to.saturating_sub(*from).max(LAST).as_secs_f64();
-        let speed = ((b.0 - a.0) / seconds, (b.1 - a.1) / seconds);
-        (speed.0.hypot(speed.1) >= FAST).then_some(speed)
+        ((b.0 - a.0) / seconds, (b.1 - a.1) / seconds)
+    }
+
+    /// How fast the mouse was at the end, in points per second.
+    pub fn speed(&self) -> f64 {
+        let (right, down) = self.velocity();
+        right.hypot(down)
     }
 
     /// The display a window was thrown to that was dragged from `start`. It is the next one in that direction. When
     /// the mouse has already reached another one, it is that one, unless the throw goes right back to where the drag began.
     pub fn target<'a>(&self, start: &Monitor, monitors: &'a [Monitor]) -> Option<&'a Monitor> {
-        let speed = self.throw()?;
         let (_, mouse) = *self.0.back()?;
+        if self.speed() < FAST {
+            return None;
+        }
+        let speed = self.velocity();
         let others = || monitors.iter().filter(|m| m.key != start.key);
         if let Some(reached) = others().find(|m| m.frame.contains(mouse)) {
             let back = monitors.iter().find(|m| m.key == start.key && angle(mouse, speed, &m.frame) <= 0.);
