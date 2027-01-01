@@ -70,8 +70,8 @@ pub async fn set_opens_at_login(on: bool) -> Result<Option<bool>, Error> {
 }
 
 #[tauri::command]
-pub fn open_login_settings() {
-    Host.open_login_settings();
+pub async fn open_login_settings() -> Result<(), Error> {
+    open_page(|| Host.open_login_settings()).await
 }
 
 /// Whether the system shows the notifications of this app, where the app asks before it restores.
@@ -88,11 +88,7 @@ pub async fn ask_for_notices() -> Result<Notices, Error> {
 
 #[tauri::command]
 pub async fn open_notice_settings() -> Result<(), Error> {
-    in_background(|| {
-        Host.open_notice_settings();
-        Ok(())
-    })
-    .await
+    open_page(|| Host.open_notice_settings()).await
 }
 
 /// PNG bytes, empty when the app is not installed.
@@ -134,8 +130,8 @@ pub fn take_link(opened: State<'_, OpenedLink>) -> Option<String> {
 }
 
 #[tauri::command]
-pub fn open_access_settings() {
-    Host.open_access_settings();
+pub async fn open_access_settings() -> Result<(), Error> {
+    open_page(|| Host.open_access_settings()).await
 }
 
 /// The path of the picture file the person chose.
@@ -158,11 +154,7 @@ pub async fn small_picture(worker: State<'_, Worker>, file: String) -> Result<ip
 #[tauri::command]
 pub async fn show_layouts_file(file: State<'_, LayoutsPath>) -> Result<(), Error> {
     let file = file.0.clone();
-    in_background(move || {
-        Host.show_file(&file);
-        Ok(())
-    })
-    .await
+    open_page(move || Host.show_file(&file)).await
 }
 
 /// Looks for a newer version. The state names it if there is one.
@@ -193,8 +185,17 @@ async fn look(worker: &Worker) -> Result<Reply, Error> {
 }
 
 #[tauri::command]
-pub fn open_download_page() {
-    Host.open_download_page();
+pub async fn open_download_page() -> Result<(), Error> {
+    open_page(|| Host.open_download_page()).await
+}
+
+/// Opens something in another app, which can take a moment to start.
+async fn open_page(open: impl FnOnce() + Send + 'static) -> Result<(), Error> {
+    in_background(move || {
+        open();
+        Ok(())
+    })
+    .await
 }
 
 /// For work that waits for the network, the disk or the person, which would hold up other commands.
