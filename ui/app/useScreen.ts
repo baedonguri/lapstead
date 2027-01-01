@@ -76,8 +76,8 @@ function useShown({ state, settings }: Props) {
   return { ...view, map, hovered, preview };
 }
 
-/** Puts the pieces together, in the order they build on each other. */
-export function useScreen(props: Props): Screen {
+/** Puts the pieces together, in the order they build on each other. `left` says whether the list of workspaces is open. */
+export function useScreen(props: Props, left: boolean): Screen {
   const shown = useShown(props);
   const saved = props.state.layouts.flatMap((l) => l.pins);
   const basics = useBasics(
@@ -89,6 +89,8 @@ export function useScreen(props: Props): Screen {
   const placing = usePlacing(basics, shown, pins);
   const workspaces = useWorkspaces(basics, shown, props.requests.hush);
   const moment = shown.isEmpty ? "add" : workspaces.arranging.on ? "arrange" : `show ${shown.focus?.key ?? "all"}`;
-  useGlide(shown.map, shown.layout?.id ?? "", moment);
+  // The lists at the sides leave more or less room for the displays.
+  const sides = `${left} ${props.settings.panel}`;
+  useGlide(shown.map, shown.layout?.id ?? "", `${moment} ${sides}`);
   return { ...shown, ...basics, ...pins, ...placing, ...workspaces };
 }

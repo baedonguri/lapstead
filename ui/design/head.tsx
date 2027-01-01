@@ -102,7 +102,15 @@ export const NamedButton = ({ label, primary, disabled, onClick }: NamedButtonPr
 
 /** Belongs to the picture above it: how to use it, or what the screen can't show. Empty most of the time. */
 export const Caption = ({ text, failed }: { text: string; failed?: boolean }) => (
-  <Text key={text} as="p" size="2" color={failed ? "amber" : "gray"} className="status" role="status">
+  <Text
+    key={text}
+    as="p"
+    size="2"
+    color={failed ? "amber" : "gray"}
+    className="status"
+    data-under="caption"
+    role="status"
+  >
     {text}
   </Text>
 );

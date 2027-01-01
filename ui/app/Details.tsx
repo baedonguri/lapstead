@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   AppIcon,
   Button,
@@ -26,15 +27,20 @@ import { usePlace } from "./usePlacing";
 import type { Basics, Pins, Placing, Shown, Workspaces } from "./useScreen";
 import { placeOf, rivalOf } from "./words";
 
+/** From this width of the app window on, the box has two columns next to the list of workspaces. */
+const TWO_COLUMNS = 977;
+
 type WindowDetailsProps = {
   screen: Basics & Shown & Pins & Placing;
   window: Item;
+  /** In the box next to the window, which has two columns. */
+  isBox?: boolean;
   allPlaces: boolean;
   onAllPlaces: () => void;
 };
 
 /** Whether the position of a window is saved, and everything that changes it. */
-export function WindowDetails({ screen, window, allPlaces, onAllPlaces }: WindowDetailsProps) {
+export function WindowDetails({ screen, window, isBox, allPlaces, onAllPlaces }: WindowDetailsProps) {
   const { t, busy, blocked, icons, real, drawn, setRect, toggle, preview } = screen;
   const w = { ...window, rect: usePlace(screen, window) };
   const on = monitorOf(w.rect, drawn);
@@ -43,6 +49,28 @@ export function WindowDetails({ screen, window, allPlaces, onAllPlaces }: Window
     const size = { w: Math.max(MIN_WIDTH, width), h: Math.max(MIN_HEIGHT, height) };
     if (on) void setRect(w.key, keepInside({ ...w.rect, ...size }, on.visible));
   };
+  const hasDisplays = real.length > 1;
+  // With room for two columns the size fills the first one, unless the note about a moved window already does. Decided
+  // when the box opens, so that nothing in it changes places while it is used.
+  const [sizeFirst] = useState(() => isBox && !w.home && innerWidth >= TWO_COLUMNS);
+  const size = canPlace && (
+    <Section title={t.size}>
+      <SizeFields
+        key={w.key}
+        widthLabel={t.width}
+        heightLabel={t.height}
+        ratioLabel={t.ratio}
+        width={Math.round(w.rect.w)}
+        height={Math.round(w.rect.h)}
+        onSize={resize}
+        ratios={RATIOS.map(([label, ratio]) => ({
+          label,
+          hint: t.ratioHint(label),
+          onPick: () => void setRect(w.key, withRatio(w.rect, ratio, on)),
+        }))}
+      />
+    </Section>
+  );
   return (
     <>
       <DetailHead icon={<AppIcon src={icons[w.bundleId]} />} title={w.app} text={w.title} />
@@ -62,13 +90,14 @@ export function WindowDetails({ screen, window, allPlaces, onAllPlaces }: Window
           </Notice>
         )}
       </Group>
-      {canPlace && real.length > 1 && (
-        <Section title={t.putOn} value={on.name}>
+      {sizeFirst && size}
+      {canPlace && hasDisplays && (
+        <Section title={t.putOn} value={on.name} startsColumn={sizeFirst}>
           <DisplayPicker screen={screen} label={t.putOn} current={on.key} onPick={(key) => screen.putOn(w, key)} />
         </Section>
       )}
       {canPlace && (
-        <Section title={t.position}>
+        <Section title={t.position} startsColumn={!sizeFirst || !hasDisplays}>
           <Tiles
             tiles={(allPlaces ? TILES : TILES.slice(0, 1)).flat().map((tile) => ({
               name: t.tiles[tile.name],
@@ -81,24 +110,7 @@ export function WindowDetails({ screen, window, allPlaces, onAllPlaces }: Window
           <More open={allPlaces} label={allPlaces ? t.fewerPlaces : t.morePlaces} onClick={onAllPlaces} />
         </Section>
       )}
-      {canPlace && (
-        <Section title={t.size}>
-          <SizeFields
-            key={w.key}
-            widthLabel={t.width}
-            heightLabel={t.height}
-            ratioLabel={t.ratio}
-            width={Math.round(w.rect.w)}
-            height={Math.round(w.rect.h)}
-            onSize={resize}
-            ratios={RATIOS.map(([label, ratio]) => ({
-              label,
-              hint: t.ratioHint(label),
-              onPick: () => void setRect(w.key, withRatio(w.rect, ratio, on)),
-            }))}
-          />
-        </Section>
-      )}
+      {!sizeFirst && size}
     </>
   );
 }

@@ -108,7 +108,7 @@ export function WindowBeside({ screen }: { screen: Basics & Shown & Pins & Placi
 /** Starts short for every window, so the box opens where it can stay. */
 function ShortDetails(p: { screen: Basics & Shown & Pins & Placing; window: Item }) {
   const [allPlaces, setAllPlaces] = useState(false);
-  return <WindowDetails {...p} allPlaces={allPlaces} onAllPlaces={() => setAllPlaces(!allPlaces)} />;
+  return <WindowDetails {...p} isBox allPlaces={allPlaces} onAllPlaces={() => setAllPlaces(!allPlaces)} />;
 }
 
 /** How many windows are named before the rest is only counted. */

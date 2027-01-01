@@ -176,8 +176,10 @@ img {
   /* Words that lie right on a picture of the person, whatever it shows. */
   --on-picture: #fff;
   --on-picture-shadow: 0 1px 3px rgb(0 0 0 / 0.75);
+  --on-picture-ground: rgb(20 18 16 / 0.66);
   --pane: rgb(255 255 255 / 0.95);
-  --pane-loose: rgb(255 243 234 / 0.92);
+  /* Not see-through: the icon of a window behind it would show half. */
+  --pane-loose: rgb(255 243 234);
   --pane-away: rgb(255 255 255 / 0.22);
   --pane-edge: rgb(255 255 255 / 0.9);
   --pane-rim: 0 0 0 0.5px rgb(140 60 20 / 0.35);
@@ -203,7 +205,7 @@ img {
     radial-gradient(90% 110% at 100% 100%, #a3481c, transparent 70%),
     radial-gradient(80% 90% at 0% 100%, #5c2a20, transparent 70%), linear-gradient(#2b1d1a, #3b2119);
   --pane: rgb(42 40 41 / 0.95);
-  --pane-loose: rgb(58 40 35 / 0.94);
+  --pane-loose: rgb(58 40 35);
   --pane-away: rgb(255 255 255 / 0.05);
   --pane-edge: rgb(255 255 255 / 0.32);
   --pane-rim: 0 0 0 0.5px rgb(0 0 0 / 0.4);
@@ -223,6 +225,7 @@ img {
   --gray-10: var(--soft-ink);
   --line: color-mix(in srgb, var(--ink) 14%, transparent);
   --page: var(--card);
+  --pane-loose: color-mix(in srgb, var(--card) 50%, var(--wall));
   --amber-11: #a83a00;
   --amber-a11: var(--amber-11);
   --amber-a3: color-mix(in srgb, #d9651f 16%, transparent);
@@ -244,7 +247,7 @@ img {
 }
 .place.place.dark :is(.window, .overlay) {
   --pane: color-mix(in srgb, var(--card) 95%, transparent);
-  --pane-loose: color-mix(in srgb, var(--card) 84%, transparent);
+  --pane-loose: color-mix(in srgb, var(--card) 72%, var(--wall-end));
 }
 /* By day the windows in the red room are light as everywhere. */
 .place.place.at-red:not(.night) .window {
@@ -842,13 +845,31 @@ header > * {
   .beside > .details > *::before {
     inset-inline: -8px;
   }
-  /* The places for the window start the second column. */
-  .beside > .details > :has(> .tiles) {
+  /* Where the window goes is the second column. Both are about as long. */
+  .beside > .details > .second {
+    --close: 32px; /* The button that closes the box. */
+    --start: 4px;
     break-before: column;
     padding-top: 8px;
   }
-  .beside > .details > :has(> .tiles)::before {
+  .beside > .details > .second::before {
     display: none;
+  }
+  .beside .section-title {
+    padding-right: var(--close, 0);
+  }
+  /* In the line of the title, which saves a line. */
+  .beside .section:has(> .more) {
+    position: relative;
+  }
+  .beside .section > .more {
+    position: absolute;
+    top: var(--start, 10px);
+    right: var(--close, 0);
+    margin: 0 -8px 0 0;
+  }
+  .beside .section .mini {
+    padding: 10px;
   }
 }
 .beside .detail-head {
@@ -1132,7 +1153,11 @@ header > * {
 }
 @media (max-height: 600px) {
   .stage {
-    padding-bottom: 92px;
+    padding-bottom: 104px;
+  }
+  /* Lower than a line of two rows under the displays. */
+  .loose-windows {
+    bottom: 10px;
   }
 }
 
@@ -1168,8 +1193,23 @@ header > * {
 .display .rt-Text {
   color: inherit;
 }
+.display-words {
+  display: grid;
+  grid-template-columns: minmax(0, max-content);
+  justify-items: center;
+  gap: 2px;
+}
 .display .detail {
-  opacity: 0.72;
+  opacity: 0.84;
+}
+/* A wallpaper can be of any color, so the words bring their own ground. */
+.pictured .display-words {
+  padding: 5px 10px 6px;
+  border-radius: 8px;
+  background: var(--on-picture-ground);
+}
+.pictured .display-words .detail {
+  opacity: 1;
 }
 .radix-themes .display {
   cursor: grab;
@@ -1285,12 +1325,18 @@ header > * {
 }
 @container (max-height: 90px) {
   .face > .detail,
-  .display > .detail {
+  .display .detail {
     display: none;
   }
 }
-@container (max-height: 58px) {
+/* The icon alone says more than the first letters of a name. */
+@container (max-height: 58px) or (max-width: 58px) {
   .face > .name {
+    display: none;
+  }
+}
+@container (max-width: 90px) {
+  .overlay.home span {
     display: none;
   }
 }
@@ -1445,6 +1491,7 @@ header > * {
   border-radius: 5px;
 }
 .overlay.home {
+  container-type: size;
   z-index: 1;
   box-shadow:
     inset 0 0 0 1.5px var(--pane-edge),
@@ -1674,6 +1721,9 @@ header > * {
   outline: 2px solid var(--focus-8);
   outline-offset: 1px;
 }
+.radix-themes .rt-BaseButton:focus-visible {
+  outline-color: var(--focus-8);
+}
 @media (prefers-reduced-motion: reduce) {
   .window,
   .display,
@@ -1774,22 +1824,32 @@ header > * {
 .card:has([aria-current="true"]) .where-it-is > :first-child {
   font-weight: 700;
 }
-/* On the picture. One with sound stays quiet, a muted one stands out. */
+/* At the end of the name, so that they cover nothing of the picture. Only a muted workspace always shows its speaker. */
 .radix-themes .row.card > button:not(.row-main) {
-  top: 9px;
-  right: 9px;
-  width: 24px;
-  height: 24px;
+  right: 5px;
+  bottom: 6px;
+  width: 22px;
+  height: 20px;
   padding: 0;
-  border-radius: 6px;
-  background: rgb(20 18 16 / 0.62);
-  color: #fff;
+}
+.radix-themes .row.card:has(.lines > :nth-child(2)) > button:not(.row-main) {
+  bottom: 22px;
 }
 .radix-themes .row.card > .reveal {
-  translate: -28px;
+  translate: -24px;
+}
+.radix-themes .row.card > .mute.muted {
+  color: var(--gray-12);
 }
 .radix-themes .row.card:not(:hover) > .mute:not(.muted, :focus-visible) {
-  opacity: 0.4;
+  opacity: 0;
+}
+.row.card:is(:hover, :has(> .muted, > .mute:focus-visible)) .where-it-is {
+  padding-right: 24px;
+}
+.row.card:has(> .reveal):hover .where-it-is,
+.row.card:has(> .reveal:focus-visible) .where-it-is {
+  padding-right: 48px;
 }
 .where-it-is {
   display: flex;
@@ -1802,6 +1862,7 @@ header > * {
   gap: 6px;
   padding: 0;
   background: none;
+  color: color-mix(in srgb, var(--green-11) 85%, var(--ink));
 }
 .connected i {
   width: 6px;

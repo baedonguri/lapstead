@@ -1,27 +1,32 @@
 // @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/react";
 import { useRef } from "react";
-import { afterEach, beforeAll, expect, test } from "vitest";
+import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { useGlide } from "./useGlide";
 
 type Box = [x: number, y: number, w: number];
 type Part = { display?: string; on?: string; box: Box };
+const boxed = (box: Box) => ({ "data-box": box.join() });
 const moves = new Map<Element, string>();
 
-function View({ view, parts }: { view: string; parts: Part[] }) {
+function View({ view, parts, table = [0, 0, 0] }: { view: string; parts: Part[]; table?: Box }) {
   const map = useRef<HTMLDivElement>(null);
   useGlide(map, "home", view);
   return (
-    <div ref={map} key={view}>
-      {parts.map((p) => (
-        <i
-          key={p.display ?? `on ${p.on}`}
-          data-testid={p.display ?? `on ${p.on}`}
-          data-display={p.display}
-          data-on={p.on}
-          data-box={p.box.join()}
-        />
-      ))}
+    <div>
+      <i data-under="table" data-testid="table" {...boxed(table)} />
+      {/* As in the app: windows and displays have a map each, the lists at the sides change nothing but the room. */}
+      <div ref={map} key={view.split(" ")[0]}>
+        {parts.map((p) => (
+          <i
+            key={p.display ?? `on ${p.on}`}
+            data-testid={p.display ?? `on ${p.on}`}
+            data-display={p.display}
+            data-on={p.on}
+            {...boxed(p.box)}
+          />
+        ))}
+      </div>
     </div>
   );
 }
@@ -69,4 +74,25 @@ test("a window starts from its place on its display when the view changes, and b
   moves.clear();
   rerender(<View view="show all" parts={parts} />);
   expect(moves.size).toBe(0);
+});
+
+test("the table stays under the feet of the displays while they move", () => {
+  const { rerender, getByTestId } = render(
+    <View view="show closed" parts={[{ display: "a", box: [0, 100, 400] }]} table={[0, 500, 800]} />,
+  );
+  rerender(<View view="show open" parts={[{ display: "a", box: [0, 200, 200] }]} table={[0, 400, 600]} />);
+  // Both start where the display ended and the table began: at 500.
+  expect(moves.get(getByTestId("a"))).toBe("translate(0px, -100px) scale(2)");
+  expect(moves.get(getByTestId("table"))).toBe("translate(100px, 100px)");
+});
+
+test("a change in the middle of a movement ends it before the new place is measured", () => {
+  let isMoving = true;
+  const cancel = vi.fn<() => void>(() => void (isMoving = false));
+  HTMLElement.prototype.getAnimations = () => (isMoving ? [{ id: "glide", cancel } as unknown as Animation] : []);
+  const at = (w: number): Part[] => [{ display: "a", box: [0, 0, w] }];
+  const { rerender } = render(<View view="show closed" parts={at(400)} />);
+  expect(cancel).not.toHaveBeenCalled();
+  rerender(<View view="show open" parts={at(200)} />);
+  expect(cancel).toHaveBeenCalled();
 });
