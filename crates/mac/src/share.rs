@@ -1,10 +1,12 @@
-//! Hands the picture of a desk over: to the clipboard, or to a file.
+//! Hands a desk over: its picture to the clipboard or a file, and its link to the clipboard.
 
 use block2::RcBlock;
 use dispatch2::run_on_main;
 use lapstead_core::Error;
-use objc2_app_kit::{NSModalResponse, NSModalResponseOK, NSPasteboard, NSPasteboardTypePNG, NSSavePanel};
-use objc2_foundation::{ns_string, NSArray, NSData};
+use objc2_app_kit::{
+    NSModalResponse, NSModalResponseOK, NSPasteboard, NSPasteboardTypePNG, NSPasteboardTypeString, NSSavePanel,
+};
+use objc2_foundation::{ns_string, NSArray, NSData, NSString};
 use std::path::PathBuf;
 use std::sync::mpsc::channel;
 
@@ -17,6 +19,18 @@ fn put(clipboard: &NSPasteboard, png: &[u8]) -> Result<(), Error> {
     clipboard.clearContents();
     // SAFETY: the type is a constant string of the framework.
     let is_there = clipboard.setData_forType(Some(&NSData::with_bytes(png)), unsafe { NSPasteboardTypePNG });
+    is_there.then_some(()).ok_or(Error::PictureFailed)
+}
+
+pub fn copy_text(text: &str) -> Result<(), Error> {
+    let text = text.to_owned();
+    run_on_main(move |_| put_text(&NSPasteboard::generalPasteboard(), &text))
+}
+
+fn put_text(clipboard: &NSPasteboard, text: &str) -> Result<(), Error> {
+    clipboard.clearContents();
+    // SAFETY: the type is a constant string of the framework.
+    let is_there = clipboard.setString_forType(&NSString::from_str(text), unsafe { NSPasteboardTypeString });
     is_there.then_some(()).ok_or(Error::PictureFailed)
 }
 
@@ -64,5 +78,16 @@ mod tests {
         let there = clipboard.dataForType(unsafe { NSPasteboardTypePNG }).map(|data| data.to_vec());
         clipboard.clearContents();
         assert!(there.is_some_and(|there| there == png));
+    }
+
+    #[test]
+    fn a_link_gets_to_a_clipboard_as_it_is() {
+        let clipboard = NSPasteboard::pasteboardWithUniqueName();
+        let link = "https://baedonguri.github.io/lapstead/#desk=AQ";
+        put_text(&clipboard, link).unwrap();
+        // SAFETY: the type is a constant string of the framework.
+        let there = clipboard.stringForType(unsafe { NSPasteboardTypeString }).map(|text| text.to_string());
+        clipboard.clearContents();
+        assert_eq!(there.as_deref(), Some(link));
     }
 }

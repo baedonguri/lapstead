@@ -1,8 +1,7 @@
 /**
  * Films the app for the features on the page and for the README, with its sample data: nobody's windows end up on the
  * web. Needs `npm run dev` in the folder above and ffmpeg. `node tools/films.mjs setup-ko` films only one. Every film
- * ends as it began, so it repeats without a jump, and its first picture is shown until it plays. The words under it are
- * in `../src/text.mjs`.
+ * ends as it began, so it repeats without a jump, and its first picture is shown until it plays.
  *
  * The clock of the page stands still between two pictures, so a slow computer films as smoothly as a fast one.
  */
@@ -15,8 +14,8 @@ import { text } from "../src/text.mjs";
 const APP = "http://localhost:5173";
 const FPS = 30;
 const SCALE = 2;
-/** Where the pointer rests: on nothing. */
-const REST = [420, 590];
+/** Where the pointer rests: on the table, which the settings of a window leave free. */
+const REST = [690, 618];
 const folder = `${import.meta.dirname}/../public`;
 const docs = `${import.meta.dirname}/../../docs`;
 const stage = (name) => readFileSync(`${import.meta.dirname}/film/${name}`, "utf8");
@@ -31,18 +30,16 @@ const middle = async (it) => {
 const windowOf = (app, name) => app.locator(".window", { hasText: name }).first();
 const displayOf = (app, id) => app.locator(`[data-display="${id}"]`).first();
 
-/** What happens in each film. `before` is not filmed, and `say` shows the words with that number. */
+/** What happens in each film. `before` is not filmed. */
 const FILMS = {
   auto: {
-    async film({ page, say, picture }) {
-      const { LENGTH, WORDS } = await page.evaluate(async () => {
-        const { desk, ...times } = await import("/film/desk.js");
+    async film({ page, picture }) {
+      const length = await page.evaluate(async () => {
+        const { desk, LENGTH } = await import("/film/desk.js");
         globalThis.draw = desk(document.body);
-        return times;
+        return LENGTH;
       });
-      for (let n = 0; n < LENGTH * FPS; n++) {
-        const next = WORDS.findIndex((time) => Math.round(time * FPS) === n);
-        if (next >= 0) await say(next);
+      for (let n = 0; n < length * FPS; n++) {
         await page.evaluate((time) => globalThis.draw(time), n / FPS);
         await picture();
       }
@@ -65,35 +62,43 @@ const FILMS = {
       ]) {
         const { x, y, width, height } = await displayOf(app, "builtin").boundingBox();
         await carry(await middle(windowOf(app, name)), [x + 6 + side * (width - 12), y + height / 2]);
+        // The settings of a window open next to it once it is moved.
+        await page.keyboard.press("Escape");
+        await page.waitForTimeout(400);
       }
       await app.locator("header").getByText(words.arrange).first().click();
       await page.waitForTimeout(900);
       const { x, y, width, height } = await displayOf(app, "benq").boundingBox();
       await carry(await middle(displayOf(app, "builtin")), [x + width / 2, y + height + 60]);
     },
-    async film({ app, words, say, wait, go, drag, click, startAgain }) {
-      await say(0);
+    async film({ app, words, wait, go, drag, click, startAgain }) {
       await wait(1000);
       await go(await middle(displayOf(app, "builtin")), 700);
       const benq = await displayOf(app, "benq").boundingBox();
       await drag([benq.x + benq.width + 80, benq.y + benq.height - 45], 1400);
       await wait(1000);
 
-      await say(1);
       await go(await middle(app.locator("header").getByText(words.place).first()), 800);
       await click();
       await wait(1000);
 
       const { x, y, width, height } = await displayOf(app, "benq").boundingBox();
-      await say(2);
+      // Its settings say that the position is saved. A click on the table puts them away.
+      const settle = async () => {
+        await wait(900);
+        await go(REST, 600);
+        await click();
+      };
       await go(await middle(windowOf(app, "Notion")), 700);
       await drag([x + 8, y + height / 2], 1400);
-      await wait(600);
-      await say(3);
-      await go(await middle(windowOf(app, "iTerm2")), 700);
+      await settle();
+      await wait(500);
+      // Not across Zed, which would come to the front.
+      const iterm = await middle(windowOf(app, "iTerm2"));
+      await go([iterm[0] - 110, iterm[1]], 500);
+      await go(iterm, 300);
       await drag([x + width - 8, y + height / 2], 1100);
-      await say(4);
-      await go(REST, 700);
+      await settle();
       await wait(2200);
       await startAgain();
     },
@@ -137,6 +142,8 @@ async function shoot(name, lang) {
     await app.locator(".window").first().waitFor();
     // Without the list of workspaces, the displays are as large as they can be.
     await app.getByRole("button").first().click();
+    // The displays glide to their new size, and nothing can be dragged to them before they stand.
+    await page.waitForTimeout(900);
     await app.getByRole("button", { name: words.restoreCount(1) }).click();
     await scene.before({ page, app, words });
     await page.mouse.move(...at);
@@ -179,17 +186,6 @@ async function shoot(name, lang) {
     const jpeg = await page.screenshot({ type: "jpeg", quality: 95 });
     writeFileSync(`${pictures}/${String(count++).padStart(4, "0")}.jpg`, jpeg);
   };
-  // The first words are there from the start, since the first picture is shown until the film plays.
-  const say = (number) =>
-    page.evaluate(
-      ([line, isFirst]) => {
-        document.querySelector("#words")?.remove();
-        const words = Object.assign(document.createElement("div"), { id: "words", textContent: line });
-        if (isFirst) words.style.animation = "none";
-        document.body.append(words);
-      },
-      [text[lang].films[name][number], number === 0],
-    );
   const wait = async (ms) => {
     for (let n = 0; n < (ms / 1000) * FPS; n++) await picture();
   };
@@ -233,7 +229,7 @@ async function shoot(name, lang) {
       await picture();
     }
   };
-  await scene.film({ page, app, words, say, picture, wait, go, drag, click, startAgain });
+  await scene.film({ page, app, words, picture, wait, go, drag, click, startAgain });
   await page.close();
 
   // Pictures and films write colours differently. Browsers believe what the film says about its own.

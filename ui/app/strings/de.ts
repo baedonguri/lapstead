@@ -3,14 +3,22 @@ import type { Strings } from "./en";
 const s = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export const de: Strings = {
+  systemName: "macOS",
   settings: "Einstellungen",
+  settingsGroups: { general: "Allgemein", restoring: "Wiederherstellen" },
   close: "Schließen",
   language: "Sprache",
   appearance: "Erscheinungsbild",
   system: "Automatisch",
   light: "Hell",
   dark: "Dunkel",
-  snapping: "Beim Ziehen einrasten",
+  listForm: {
+    label: "Liste der Arbeitsbereiche",
+    hint: "Zeigt ein Bild jedes Schreibtischs oder nur die Namen.",
+    brief: "Namen",
+    pictures: "Bilder",
+  },
+  snapping: "In der Vorschau beim Ziehen einrasten",
   snappingHint:
     "Richtet Fenster an den Rändern der Displays und an anderen Fenstern aus. Zum kurzen Ausschalten die Wahltaste gedrückt halten.",
   showUnpinned: "Alle offenen Fenster in der Vorschau zeigen",
@@ -20,16 +28,46 @@ export const de: Strings = {
   arrivalsAsk: "Fragen",
   arrivalsOff: "Aus",
   arrivalsHint: {
-    on: "Stellt den Arbeitsbereich für die verbundenen Displays wieder her. Passen mehrere oder gibt es noch keinen, fragt eine Mitteilung. Nach dem Ruhezustand kommen Fenster dorthin zurück, wo sie vorher waren.",
+    on: "Stellt den Arbeitsbereich für die verbundenen Displays wieder her. Ist nicht klar, welcher, oder gibt es noch keinen, fragt eine Mitteilung. Nach dem Ruhezustand kommen Fenster dorthin zurück, wo sie vorher waren.",
     ask: "Eine Mitteilung fragt vor dem Wiederherstellen. Mitteilungen müssen in macOS erlaubt sein.",
     off: "Beim Verbinden oder Trennen von Displays werden keine Fenster bewegt.",
   },
+  notices: "Mitteilungen",
+  noticesOff:
+    "Mitteilungen sind ausgeschaltet. Lapstead kann deshalb nicht fragen, ob ein Arbeitsbereich wiederhergestellt werden soll.",
+  noticesNeeded:
+    "Das Wiederherstellen funktioniert. Mitteilungen sind ausgeschaltet und nur nötig, wenn Lapstead fragen muss.",
+  settingsError:
+    "Deine Einstellungen konnten nicht gelesen werden, deshalb wird nichts automatisch wiederhergestellt. Wähle neu, was passieren soll, wenn sich Displays ändern. Eine Kopie der alten Datei bleibt erhalten.",
   animate: "Fensterbewegung zeigen",
   animateHint: "Wenn du Displays anschließt, fliegen die App-Symbole dorthin, wo ihre Fenster hinkommen.",
   placing: "Fenster beim Öffnen einer App bewegen",
   placingHint: "Auch Fenster von Apps, die du später öffnest, kommen an ihre gesicherte Position.",
-  shortcut: "Kurzbefehl zum Wiederherstellen",
-  shortcutHint: "Funktioniert in jeder App. Stellt den Arbeitsbereich für die verbundenen Displays wieder her.",
+  magnet: "Gezogene Fenster einrasten lassen",
+  magnetHint:
+    "Wenn du ein Fenster ziehst, leuchtet seine gesicherte Position. Lässt du es in der Nähe los, rastet es dort ein.",
+  throwing: "Fenster auf ein anderes Display werfen",
+  throwingHint:
+    "Lass ein Fenster los, während du es schnell zu einem anderen Display ziehst, und es landet dort von selbst.",
+  shaking: "Fenster schütteln, um alle wiederherzustellen",
+  shakingHint:
+    "Halte ein beliebiges Fenster fest und schüttle es hin und her: Alle Fenster kommen an ihre gesicherten Positionen.",
+  shortcuts: {
+    restore: {
+      label: "Kurzbefehl zum Wiederherstellen",
+      hint: "Funktioniert in jeder App. Stellt den Arbeitsbereich für die verbundenen Displays wieder her.",
+    },
+    unfold: {
+      label: "Kurzbefehl, um ein Display auf dem Laptop zu sehen",
+      hint: "Zeigt die Fenster, wenn nur der Laptop da ist, so wie auf deinem externen Display. Nochmal drücken wechselt zum nächsten, am Ende ist alles wie vorher.",
+    },
+    peek: {
+      label: "Kurzbefehl zum Bewegen von Fenstern in einer kleinen Ansicht aller Displays",
+      hint: "Zeigt alle Displays verkleinert, solange du ihn gedrückt hältst. Ziehst du dort ein Fenster, bewegt sich das echte.",
+    },
+  },
+  peekText:
+    "Zieh ein Fenster, um es zu bewegen. Gesicherte Positionen bleiben, wie sie sind. Lass die Tasten los, um dies zu schließen.",
   shortcutHow: "Halte mindestens zwei der Tasten ⌃ ⌥ ⇧ ⌘ und drücke einen Buchstaben oder eine Zahl. Esc bricht ab.",
   shortcutSet: "Kurzbefehl festlegen",
   shortcutWaiting: "Tasten drücken …",
@@ -48,6 +86,9 @@ export const de: Strings = {
     askText: "Seine Displays sind verbunden.",
     askManyTitle: "Welchen Arbeitsbereich wiederherstellen?",
     askManyText: "Zu den verbundenen Displays passen mehrere Arbeitsbereiche.",
+    fitTitle: "Fenster wie in „{name}“ anordnen?",
+    fitText: "Für diese Displays gibt es noch keinen Arbeitsbereich. Die Fenstergrößen werden angepasst.",
+    fit: "Anordnen",
     doneTitle: "Arbeitsbereich „{name}“ wiederhergestellt",
     moved: "Bewegte Fenster: {n}.",
     sound: "Ton kommt jetzt aus: {name}.",
@@ -70,6 +111,8 @@ export const de: Strings = {
     askBackText: "Einige haben sich bewegt, während das Display aus war.",
     updateTitle: "Lapstead {version} ist verfügbar",
     updateText: "Du kannst es in den Einstellungen installieren.",
+    stoppedTitle: "Lapstead funktioniert nicht mehr",
+    stoppedText: "Starte die App neu, damit Fenster wiederhergestellt werden.",
     restore: "Wiederherstellen",
     undo: "Widerrufen",
   },
@@ -96,9 +139,9 @@ export const de: Strings = {
     settingsText: "Du kannst alles später in den Einstellungen ändern.",
     loginWhy: "Lapstead muss laufen, um ein neues Display zu bemerken.",
     answers: {
-      on: { title: "Fenster automatisch zurückbewegen", text: "Sie kehren sofort an ihre gesicherte Position zurück." },
-      ask: { title: "Zuerst fragen", text: "Eine Mitteilung fragt, bevor sich etwas bewegt." },
-      off: { title: "Nichts tun", text: "Fenster bewegen sich nur, wenn du in der App auf die Taste klickst." },
+      on: "Fenster kehren sofort an ihre gesicherte Position zurück.",
+      ask: "Eine Mitteilung fragt, bevor sich etwas bewegt.",
+      off: "Fenster bewegen sich nur, wenn du in der App auf die Taste klickst.",
     },
     save: "Fenster so sichern, wie sie jetzt sind?",
     saveText: "Du kannst ein Fenster später in der App ziehen, um seine Position zu ändern.",
@@ -153,20 +196,11 @@ export const de: Strings = {
     close: "Schließen",
     name: "Name",
     namePlaceholder: "Zuhause, Büro, Besprechung …",
-    icon: "Symbol",
+    room: "Wand und Tisch",
+    rooms: { wood: "Holz", white: "Weiß", red: "Rot", green: "Grün" },
     icons: {
       monitor: "Display",
       laptop: "Laptop",
-      house: "Zuhause",
-      buildings: "Büro",
-      briefcase: "Arbeit",
-      code: "Programmieren",
-      brush: "Design",
-      video: "Video",
-      present: "Präsentation",
-      book: "Lernen",
-      coffee: "Café",
-      game: "Spiele",
     },
     openApps: "Geschlossene Apps öffnen",
     openAppsHint: "Beim Wiederherstellen werden auch die Apps geöffnet, die gerade nicht laufen.",
@@ -175,6 +209,8 @@ export const de: Strings = {
   editTitle: "Arbeitsbereich bearbeiten",
   moveUp: "Nach oben",
   moveDown: "Nach unten",
+  displayCount: (n) => s(n, "Display", "Displays"),
+  moreWindows: (n) => `${n} weitere`,
   noDisplays: "Keine Displays",
   detected: (n) => `Jetzt verbunden: ${s(n, "Display", "Displays")}`,
   sameAs: (name, n) => `${s(n, "Display", "Displays")} von „${name}“`,
@@ -188,23 +224,32 @@ export const de: Strings = {
   displaysChanged: (n) =>
     n ? `${s(n, "gesicherte Position", "gesicherte Positionen")} auf ein anderes Display verschoben.` : "",
   pinOpen: (n) => `${n} Fenster sichern`,
+  fit: (name) => `Wie „${name}“ anordnen`,
   startTitle: "Erstelle deinen ersten Arbeitsbereich",
   startText: "Ein Arbeitsbereich merkt sich deine Displays und wo deine Fenster darauf liegen.",
 
   restore: "Wiederherstellen",
   restoreCount: (n) => `${n} Fenster wiederherstellen`,
   nothingToRestore: "Nichts wiederherzustellen",
-  layoutText(p, missing, arrival) {
+  preferred: "Ohne Nachfrage wiederherstellen",
+  preferredHint: "Beim Verbinden dieser Displays wird dieser Arbeitsbereich wiederhergestellt.",
+  otherPreferred: (name) => `Beim Verbinden dieser Displays wird ${name} wiederhergestellt.`,
+  canFit: (name) => `Die Fenster können wie in „${name}“ angeordnet werden, angepasst an diese Displays.`,
+  severalFit:
+    "Mehrere Arbeitsbereiche haben diese Displays. Beim Verbinden wird gefragt, welcher wiederhergestellt werden soll.",
+  severalFitUnasked:
+    "Mehrere Arbeitsbereiche haben diese Displays, und ohne Mitteilungen kann Lapstead nicht fragen. Schalte bei einem davon „Ohne Nachfrage wiederherstellen“ ein.",
+  layoutText(p, missing, arrival, system) {
     if (!p.monitors.length)
       return "Diese Displays sind gerade verbunden. Füge sie hinzu, um Fensterpositionen zu sichern.";
     if (!p.pins.length && p.isDefault && !p.connected)
       return "So liegen die Fenster, wenn nur der Laptop da ist. Ziehe sie an ihren Platz oder sichere alle, wie sie sind.";
-    if (!p.pins.length) return "Schalte die Fenster ein, deren Position du sichern möchtest, oder sichere alle.";
+    if (!p.pins.length) return "Klicke auf ein Fenster, um seine Position zu sichern, oder sichere alle.";
     if (p.borrowedFrom)
-      return `Diese Positionen stammen aus „${p.borrowedFrom}“ mit ähnlichen Displays. Änderungen hier werden getrennt gesichert.`;
+      return `Diese Positionen stammen aus „${p.borrowedFrom}“ und sind an diese Displays angepasst. Änderungen hier werden getrennt gesichert.`;
     if (p.connected)
       return p.displaysMoved
-        ? "Die Displays sind in macOS anders angeordnet. Beim Wiederherstellen ändert sich auch das."
+        ? `Die Displays sind in ${system} anders angeordnet. Beim Wiederherstellen ändert sich auch das.`
         : "";
     const when = missing.length ? `Verbinde ${missing.join(", ")}` : "Trenne die anderen Displays";
     return {
@@ -245,15 +290,20 @@ export const de: Strings = {
   savePosition: (app) => `Position von ${app} sichern`,
   dontSave: (app) => `Position von ${app} nicht sichern`,
   putBack: "Zurücksetzen",
-  pinHere: "Hier sichern",
+  pinHere: (n) => (n === 1 ? "Aktuelle Position sichern" : "Aktuelle Positionen sichern"),
   undo: "Widerrufen",
+  redo: "Wiederholen",
+  undone: (name) => (name ? `Letzte Änderung an „${name}“ widerrufen.` : "Letzte Änderung widerrufen."),
+  redone: (name) => (name ? `Änderung an „${name}“ wiederholt.` : "Änderung wiederholt."),
+  unpinned: (app) => `Die Position von ${app} ist nicht mehr gesichert.`,
   savedPlace: (app) => `${app}, gesicherte Position`,
   zoomIn: (name) => `${name} vergrößern`,
   zoomOut: "Alle Displays zeigen",
   windowList: "Fenster",
   savedWindows: "Position gesichert",
   otherWindows: "Nicht gesichert",
-  details: "Details",
+  workspaceSettings: "Arbeitsbereich",
+  openWorkspaceSettings: "Einstellungen des Arbeitsbereichs",
   noWindows: "Keine offenen Fenster.",
   putOn: "Display",
   position: "Position",
@@ -276,7 +326,7 @@ export const de: Strings = {
   wallpaperEach: "Öffne ein Display, um ihm ein eigenes Bild zu geben.",
   wallpaperOneWay:
     "Das jetzige Hintergrundbild lässt sich nicht durch Widerrufen zurückholen. Wähle es dafür in den Systemeinstellungen aus.",
-  detailsHint: "Klicke auf ein Fenster oder ein Display, um es hier einzustellen.",
+  detailsHint: "Klicke auf ein Fenster oder ein Display, um es einzeln einzustellen.",
   editLook: "Bearbeiten",
   morePlaces: "Mehr zeigen",
   fewerPlaces: "Weniger zeigen",
@@ -295,8 +345,8 @@ export const de: Strings = {
   windowsRefused: (n) => (n ? `${s(n, "Fenster konnte", "Fenster konnten")} nicht bewegt werden.` : ""),
 
   picture: {
-    share: "Als Bild teilen",
-    title: "Ein Bild deines Schreibtischs",
+    title: "Bild zum Teilen",
+    create: "Bild zum Teilen erstellen …",
     mood: "Stimmung",
     sunset: "Abendrot",
     day: "Tag",
@@ -309,13 +359,28 @@ export const de: Strings = {
     save: "Als Datei sichern",
     copy: "Bild kopieren",
     copied: "Kopiert",
+    copyLink: "Link kopieren",
+    code: "QR-Code",
+    codeHint: "Lapstead macht aus diesem Bild denselben Arbeitsbereich. Der Code enthält keine Titel oder Namen.",
+    codeTooLarge: "Dieser Arbeitsbereich hat zu viele Fenster für einen QR-Code im Bild.",
+  },
+  received: {
+    title: "Geteilter Arbeitsbereich",
+    text: "So sieht er auf deinen Displays aus. Beim Hinzufügen wird kein Fenster bewegt.",
+    leftOut: (n) => `${n === 1 ? "1 Fenster fehlt" : `${n} Fenster fehlen`}, weil du weniger Displays hast.`,
+    apps: "Apps zum Hinzufügen",
+    missing: (names) => `Nicht installiert und daher nicht dabei: ${names}`,
+    add: "Arbeitsbereich hinzufügen",
+    name: "Erhalten",
+    drop: "Lege das Bild ab, um den Arbeitsbereich zu sehen.",
+    fromImage: "Geteiltes Bild öffnen …",
   },
   place: "Fenster platzieren",
   arrange: "Displays anordnen",
-  arrangeText: (connected) =>
+  arrangeText: (connected, system) =>
     connected
-      ? "Ziehe sie so, wie sie auf deinem Tisch stehen. macOS übernimmt das sofort."
-      : "Ziehe sie so, wie sie auf deinem Tisch stehen. macOS übernimmt das beim Wiederherstellen.",
+      ? `Ziehe sie so, wie sie auf deinem Tisch stehen. ${system} übernimmt das sofort.`
+      : `Ziehe sie so, wie sie auf deinem Tisch stehen. ${system} übernimmt das beim Wiederherstellen.`,
   displays: "Displays",
   mainDisplay: "Hauptdisplay",
 
@@ -345,6 +410,10 @@ export const de: Strings = {
     "Lapstead braucht die Erlaubnis für Bedienungshilfen, um Fenster zu erkennen und zu bewegen. Erlaube es in den Systemeinstellungen und starte Lapstead dann neu.",
   openSettings: "Systemeinstellungen öffnen",
   restart: "Neu starten",
+  showFile: "Datei zeigen",
+  readAgain: "Erneut versuchen",
+  stillUnreadable:
+    "Die Datei kann noch immer nicht gelesen werden. Repariere oder verschiebe sie und versuche es dann erneut.",
   storeError: (e) => `${e.replace(/\.?$/, ".")} Änderungen können erst wieder gesichert werden, wenn das behoben ist.`,
   errors: {
     noAccess: "Lapstead braucht die Erlaubnis für Bedienungshilfen.",
@@ -363,12 +432,15 @@ export const de: Strings = {
     moveRefused: "Die App lässt nicht zu, dass das Fenster bewegt wird.",
     notInstalled: "Diese App ist nicht installiert.",
     pictureFailed: "Das Bild konnte nicht kopiert oder gesichert werden. Versuche es erneut.",
+    notADesk: "Darin ist kein Arbeitsbereich von Lapstead. Nimm nach Möglichkeit das Originalbild.",
+    deskTooNew: "Das wurde mit einer neueren Version von Lapstead erstellt. Aktualisiere die App, um es zu öffnen.",
+    deskTooLarge: "Dieser Arbeitsbereich hat zu viele Fenster zum Teilen.",
     soundRefused: "macOS hat nicht zu dieser Tonausgabe gewechselt.",
     muteRefused: "Diese Tonausgabe lässt sich nicht stummschalten.",
     wallpaperRefused: "Dieses Bild kann nicht als Hintergrundbild verwendet werden. Vielleicht fehlt die Datei.",
     loginRefused: "macOS hat die Einstellung für die Anmeldung nicht geändert.",
     shortcutRefused:
-      "Dieser Kurzbefehl ist nicht möglich. Er braucht mindestens zwei der Tasten ⌃ ⌥ ⇧ ⌘, und keine andere App darf ihn verwenden.",
+      "Dieser Kurzbefehl ist nicht möglich. Er braucht mindestens zwei der Tasten ⌃ ⌥ ⇧ ⌘, und er darf noch nicht vergeben sein.",
     updateUnreachable:
       "Das Update konnte nicht von GitHub geladen werden. Prüfe die Internetverbindung und versuche es erneut.",
     updateRefused:
@@ -378,7 +450,7 @@ export const de: Strings = {
     unreadable: "Die gesicherten Daten (layouts.json) können nicht gelesen werden.",
     badVersion: (version) =>
       `Die gesicherten Daten (layouts.json) haben eine Version, die nicht unterstützt wird (${version}).`,
-    saveFailed: (why) => `Arbeitsbereiche konnten nicht gesichert werden: ${why}`,
-    stopped: "Lapstead reagiert nicht mehr. Starte die App neu.",
+    saveFailed: (why) => `Sichern nicht möglich: ${why}`,
+    stopped: "Etwas ist schiefgelaufen. Versuche es noch einmal und starte Lapstead neu, wenn es wieder passiert.",
   },
 };

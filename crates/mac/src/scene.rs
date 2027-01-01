@@ -1,21 +1,18 @@
 //! Draws the scene of the core over everything on screen. Each display gets a clear window that lets every click
 //! through, and Core Animation moves the icons, so other apps can't make it stutter.
 
-use crate::{icons, screens};
+use crate::icons;
+use crate::overlay::{board, keyframes, number, upwards, value};
 use block2::StackBlock;
 use dispatch2::{run_on_main, DispatchQueue, DispatchTime};
 use lapstead_core::{Flight, Scene};
 use objc2::rc::{autoreleasepool, Retained};
 use objc2::runtime::AnyObject;
-use objc2::MainThreadOnly;
-use objc2_app_kit::{
-    NSApplication, NSBackingStoreType, NSColor, NSScreen, NSStatusWindowLevel, NSWindow, NSWindowCollectionBehavior,
-    NSWindowStyleMask, NSWorkspace,
-};
+use objc2_app_kit::{NSApplication, NSColor, NSScreen, NSStatusWindowLevel, NSWindow, NSWorkspace};
 use objc2_core_graphics::CGImage;
-use objc2_foundation::{ns_string, MainThreadMarker, NSArray, NSNumber, NSPoint, NSRect, NSSize, NSString, NSValue};
-use objc2_quartz_core::{kCAFillModeBoth, CACurrentMediaTime, CAKeyframeAnimation, CALayer, CAMediaTiming};
-use std::cell::RefCell;
+use objc2_foundation::{ns_string, MainThreadMarker, NSPoint, NSRect, NSSize};
+use objc2_quartz_core::{CACurrentMediaTime, CALayer};
+use std::cell::{Cell, RefCell};
 use std::sync::mpsc;
 use std::time::Duration;
 
@@ -28,6 +25,9 @@ const START: f64 = 0.1;
 const PATIENCE: Duration = Duration::from_secs(2);
 /// How long the sheets take to uncover the windows, in seconds.
 const FADE: f64 = 0.24;
+/// How long the sheets may cover the windows while these move, in seconds. An app that hangs can hold up the others, and
+/// nobody should have to look at empty sheets until it answers.
+const LONGEST: f64 = 3.;
 /// The icons that follow each icon: how much later, in seconds, and how visible.
 const TRAIL: [(f64, f32); 3] = [(0.09, 0.12), (0.045, 0.28), (0., 1.)];
 /// The corners of the sheets, about like those of windows.
@@ -36,6 +36,8 @@ const CORNER: f64 = 10.;
 thread_local! {
     /// The windows of the scene on screen, one for each display. Only the main thread has any.
     static STAGE: RefCell<Vec<Retained<NSWindow>>> = const { RefCell::new(vec![]) };
+    /// Counts the scenes, so the time limit of one can't end the next.
+    static SCENES: Cell<u64> = const { Cell::new(0) };
     /// Those of the scene before, until they have faded.
     static FADING: RefCell<Vec<Retained<NSWindow>>> = const { RefCell::new(vec![]) };
 }
@@ -54,6 +56,15 @@ pub fn play(scene: &Scene) {
         let stage: Vec<_> = NSScreen::screens(mtm).iter().filter_map(|s| show.put_on(mtm, &s, begin)).collect();
         let is_shown = !stage.is_empty();
         close(&STAGE.replace(stage));
+        let number = SCENES.get() + 1;
+        SCENES.set(number);
+        if is_shown {
+            after(START + covers + LONGEST, move || {
+                if SCENES.get() == number {
+                    uncover();
+                }
+            });
+        }
         is_shown
     });
     if is_shown {
@@ -76,54 +87,34 @@ fn images_for(scene: &Scene) -> Option<Vec<Option<Retained<CGImage>>>> {
 
 /// Uncovers the windows and returns at once.
 pub fn end() {
-    run_on_main(|_| {
-        let stage = STAGE.take();
-        for window in &stage {
-            let Some(layer) = window.contentView().and_then(|view| view.layer()) else { continue };
-            let fade = keyframes(ns_string!("opacity"), &[1., 0.].map(number), FADE, 0.);
-            layer.addAnimation_forKey(&fade, None);
-        }
-        close(&FADING.replace(stage));
-    });
-    let faded = DispatchTime::try_from(Duration::from_secs_f64(FADE)).unwrap_or(DispatchTime::NOW);
-    let _ = DispatchQueue::main().after(faded, || close(&FADING.take()));
+    run_on_main(|_| uncover());
+}
+
+/// Call it on the main thread. Does nothing without a scene, or when its time was up already.
+fn uncover() {
+    let stage = STAGE.take();
+    if stage.is_empty() {
+        return;
+    }
+    for window in &stage {
+        let Some(layer) = window.contentView().and_then(|view| view.layer()) else { continue };
+        let fade = keyframes(ns_string!("opacity"), &[1., 0.].map(number), FADE, 0.);
+        layer.addAnimation_forKey(&fade, None);
+    }
+    close(&FADING.replace(stage));
+    after(FADE, || close(&FADING.take()));
+}
+
+/// Does something on the main thread, this many seconds later.
+fn after(seconds: f64, work: impl FnOnce() + Send + 'static) {
+    let time = DispatchTime::try_from(Duration::from_secs_f64(seconds)).unwrap_or(DispatchTime::NOW);
+    let _ = DispatchQueue::main().after(time, work);
 }
 
 fn close(windows: &[Retained<NSWindow>]) {
     for window in windows {
         window.close();
     }
-}
-
-fn clear_window(mtm: MainThreadMarker, frame: NSRect) -> Retained<NSWindow> {
-    // SAFETY: the window is never released by closing it, see below, so `Retained` stays its owner.
-    let window = unsafe {
-        let window = NSWindow::initWithContentRect_styleMask_backing_defer(
-            NSWindow::alloc(mtm),
-            frame,
-            NSWindowStyleMask::Borderless,
-            NSBackingStoreType::Buffered,
-            false,
-        );
-        window.setReleasedWhenClosed(false);
-        window
-    };
-    window.setOpaque(false);
-    window.setBackgroundColor(Some(&NSColor::clearColor()));
-    window.setHasShadow(false);
-    window.setIgnoresMouseEvents(true);
-    // Above the Dock and the menu bar.
-    window.setLevel(NSStatusWindowLevel);
-    window.setCollectionBehavior(
-        NSWindowCollectionBehavior::CanJoinAllSpaces
-            | NSWindowCollectionBehavior::Stationary
-            | NSWindowCollectionBehavior::IgnoresCycle
-            | NSWindowCollectionBehavior::FullScreenAuxiliary,
-    );
-    if let Some(view) = window.contentView() {
-        view.setWantsLayer(true);
-    }
-    window
 }
 
 /// The color of an empty window, light or dark like the app.
@@ -185,11 +176,8 @@ impl Show {
     /// Every display draws everything, and what lies beyond its edges is cut off. `begin` is in the time of Core
     /// Animation.
     fn put_on(&self, mtm: MainThreadMarker, screen: &NSScreen, begin: f64) -> Option<Retained<NSWindow>> {
-        let window = clear_window(mtm, screen.frame());
-        let board = CALayer::new();
-        let area = screens::frame_of(mtm, screen);
-        board.setPosition(NSPoint::new(-area.x, area.y + area.h));
-        window.contentView()?.layer()?.addSublayer(&board);
+        let (window, board) = board(mtm, screen)?;
+        window.setLevel(NSStatusWindowLevel); // Above the Dock and the menu bar.
         for track in &self.tracks {
             board.addSublayer(&self.sheet(track, begin));
         }
@@ -233,36 +221,6 @@ fn moments(scene: &Scene) -> impl Iterator<Item = f64> {
     (0..=steps as u32).map(move |i| end * f64::from(i) / steps)
 }
 
-/// Goes through the values at an even pace and stays at the last one. `begin` 0 is now.
-fn keyframes(
-    key: &NSString,
-    values: &[Retained<AnyObject>],
-    seconds: f64,
-    begin: f64,
-) -> Retained<CAKeyframeAnimation> {
-    let animation = CAKeyframeAnimation::animationWithKeyPath(Some(key));
-    // SAFETY: every caller gives values of the type that the property has.
-    unsafe { animation.setValues(Some(&NSArray::from_retained_slice(values))) };
-    animation.setDuration(seconds);
-    animation.setBeginTime(begin);
-    animation.setRemovedOnCompletion(false);
-    // SAFETY: a constant of the framework.
-    animation.setFillMode(unsafe { kCAFillModeBoth });
-    animation
-}
-
-fn upwards((x, y): (f64, f64)) -> NSPoint {
-    NSPoint::new(x, -y)
-}
-
 fn sized((w, h): (f64, f64)) -> NSRect {
     NSRect::new(NSPoint::ZERO, NSSize::new(w, h))
-}
-
-fn number(n: f64) -> Retained<AnyObject> {
-    NSNumber::new_f64(n).into()
-}
-
-fn value<T: objc2::Encode + Copy + 'static>(of: T) -> Retained<AnyObject> {
-    NSValue::new(of).into()
 }

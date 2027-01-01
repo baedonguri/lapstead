@@ -1,3 +1,4 @@
+import { CheckIcon } from "@phosphor-icons/react";
 import { Text } from "@radix-ui/themes";
 import { useCallback, useEffect, useImperativeHandle, useRef, type ReactNode, type Ref } from "react";
 import { AppIcon } from "./basics";
@@ -25,19 +26,22 @@ export type Exporter = {
 };
 
 type DeskPictureProps = {
-  ref: Ref<Exporter>;
+  ref?: Ref<Exporter>;
   scene: Scene;
   mood: Mood;
   shape: Shape;
   /** By the `app` of a window. */
   icons: Record<string, string>;
-  name: string;
-  link: string;
+  /** The app and where to find it, for a picture that leaves the app. */
+  name?: string;
+  link?: string;
+  /** The dark parts of a QR code, by row. */
+  code?: boolean[][];
   label: string;
 };
 
 /** The picture of a desk, as it will be shared. */
-export function DeskPicture({ ref, scene, mood, shape, icons, name, link, label }: DeskPictureProps) {
+export function DeskPicture({ ref, scene, mood, shape, icons, name, link, code, label }: DeskPictureProps) {
   const shown = useRef<HTMLCanvasElement>(null);
   /** By address, so that nothing is read twice. */
   const images = useRef(new Map<string, ReturnType<typeof load>>());
@@ -54,9 +58,10 @@ export function DeskPicture({ ref, scene, mood, shape, icons, name, link, label 
       const { [LOGO]: mark, ...found } = Object.fromEntries(
         (await Promise.all(Object.entries({ ...icons, [LOGO]: logo }).map(read))).flat(),
       );
-      return prepareDesk(canvas, scene, { mood, shape, icons: found, logo: mark, name, link });
+      const signature = name && link ? { logo: mark, name, link } : undefined;
+      return prepareDesk(canvas, scene, { mood, shape, icons: found, signature, code });
     },
-    [scene, mood, shape, icons, name, link],
+    [scene, mood, shape, icons, name, link, code],
   );
 
   useImperativeHandle(ref, () => ({
@@ -117,6 +122,11 @@ export const AppPicks = ({
         onClick={() => onPick(a.id)}
       >
         <AppIcon src={a.icon} />
+        {a.on && (
+          <span className="tick">
+            <CheckIcon size={8} weight="bold" />
+          </span>
+        )}
       </button>
     ))}
   </div>

@@ -1,13 +1,15 @@
-//! The icon in the menu bar. It shows that the app is running and restores layouts without its window.
+//! The icon in the menu bar, or next to the clock on Windows. It shows that the app is running and restores layouts
+//! without its window.
 
 use crate::arrivals::{press_from, press_id};
+use crate::system::with_icon;
 use crate::worker::Worker;
 use lapstead_core::{LayoutId, Press};
 use serde::Deserialize;
 use std::sync::Mutex;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
-use tauri::{include_image, AppHandle, Manager, Result, Wry};
+use tauri::{AppHandle, Manager, Result, Wry};
 
 const ID: &str = "menu";
 const OPEN: &str = "open";
@@ -19,6 +21,8 @@ pub struct Words {
     /// The name of the default layout.
     laptop: String,
     restore: String,
+    /// Around the `{name}` of a layout whose displays are not there, which is why it can't be chosen.
+    not_connected: String,
     no_layouts: String,
     open: String,
     quit: String,
@@ -27,10 +31,16 @@ pub struct Words {
 /// Until the screen sends the words of its language.
 impl Default for Words {
     fn default() -> Self {
-        let [laptop, restore, no_layouts, open, quit] =
-            ["Laptop only", "Restore workspace", "No saved workspaces", "Open Lapstead", "Quit Lapstead"]
-                .map(String::from);
-        Self { laptop, restore, no_layouts, open, quit }
+        let [laptop, restore, not_connected, no_layouts, open, quit] = [
+            "Laptop only",
+            "Restore workspace",
+            "{name} (not connected)",
+            "No saved workspaces",
+            "Open Lapstead",
+            "Quit Lapstead",
+        ]
+        .map(String::from);
+        Self { laptop, restore, not_connected, no_layouts, open, quit }
     }
 }
 
@@ -42,8 +52,7 @@ pub struct Tray(Mutex<(Words, Vec<Entry>)>);
 
 pub fn create(app: &AppHandle) -> Result<()> {
     app.manage(Tray::default());
-    TrayIconBuilder::with_id(ID)
-        .icon_templated(include_image!("icons/menu.png"))
+    with_icon(TrayIconBuilder::with_id(ID))
         .tooltip("Lapstead")
         .menu(&menu(app)?)
         .on_menu_event(|app, event| match event.id().as_ref() {
@@ -85,7 +94,12 @@ fn menu(app: &AppHandle) -> Result<Menu<Wry>> {
     let menu = Menu::new(app)?;
     menu.append(&line("title", if layouts.is_empty() { &words.no_layouts } else { &words.restore }, false)?)?;
     for (id, name, connected) in layouts {
-        let name = if name.is_empty() { &words.laptop } else { &name };
+        let name = match (name.as_str(), connected) {
+            // It can't be chosen because of a display that is there. Its name says so.
+            ("", _) => words.laptop.clone(),
+            (_, true) => name,
+            (_, false) => words.not_connected.replace("{name}", &name),
+        };
         // An & would mark a keyboard shortcut.
         menu.append(&line(&press_id(&Press::Restore(id)), &name.replace('&', "&&"), connected)?)?;
     }

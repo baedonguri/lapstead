@@ -1,12 +1,14 @@
 import { useEffect } from "react";
 import { ARROWS } from "./geometry";
+import { isCommand } from "./shortcut";
 import type { Basics, Placing, Shown, Workspaces } from "./useScreen";
 
 /** The keys that work anywhere in the window. */
 export function useKeys(screen: Basics & Shown & Placing & Workspaces, inDialog: boolean, openSettings: () => void) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey && (e.key === "," || e.key === "n")) {
+      const isHeld = isCommand(e, screen.desk.system);
+      if (isHeld && (e.key === "," || e.key === "n")) {
         e.preventDefault();
         if (inDialog) return;
         if (e.key === ",") openSettings();
@@ -20,9 +22,12 @@ export function useKeys(screen: Basics & Shown & Placing & Workspaces, inDialog:
         else screen.zoom(null);
         return;
       }
-      if (e.metaKey && !e.shiftKey && e.key === "z") {
+      // With Shift the key is a capital letter. Windows has a second way to do it again.
+      const key = e.key.toLowerCase();
+      if (isHeld && (key === "z" || (key === "y" && screen.desk.system === "windows"))) {
         e.preventDefault();
-        screen.undo?.();
+        if (key === "y" || e.shiftKey) screen.redo?.();
+        else screen.undo?.();
         return;
       }
       // A click on a window doesn't give it the keyboard on macOS, so its keys are also heard here.

@@ -31,6 +31,7 @@ extern "C" {
         out: *mut CFArrayRef,
     ) -> i32;
     fn AXUIElementSetAttributeValue(el: CFTypeRef, name: CFStringRef, value: CFTypeRef) -> i32;
+    fn AXUIElementPerformAction(el: CFTypeRef, name: CFStringRef) -> i32;
     fn AXUIElementSetMessagingTimeout(el: CFTypeRef, seconds: f32) -> i32;
     fn AXValueCreate(kind: u32, value: *const c_void) -> CFTypeRef;
     fn AXValueGetValue(value: CFTypeRef, kind: u32, out: *mut c_void) -> u8;
@@ -118,6 +119,23 @@ impl Element {
         Ok(list.iter().map(|p| Element(unsafe { CFType::wrap_under_get_rule(*p) })).collect())
     }
 
+    /// The window of an app that gets what the person types.
+    pub fn focused_window(&self) -> Option<Element> {
+        self.get("AXFocusedWindow").ok().map(Element)
+    }
+
+    /// Puts a window in front of the others of its app.
+    pub fn raise(&self) {
+        let name = CFString::new("AXRaise");
+        // SAFETY: element and name are valid until the call returns.
+        unsafe { AXUIElementPerformAction(self.0.as_CFTypeRef(), name.as_concrete_TypeRef()) };
+    }
+
+    /// Brings an app to the front.
+    pub fn set_frontmost(&self) {
+        let _ = self.set("AXFrontmost", &CFBoolean::from(true).as_CFType());
+    }
+
     /// Title and frame, or `None` for windows we leave alone: dialogs, minimized, full screen.
     /// Every question to another app waits for its answer, so this asks for all six values at once.
     pub fn describe(&self) -> Result<Option<(String, Rect)>, AxError> {
@@ -144,8 +162,13 @@ impl Element {
         self.frame()
     }
 
-    pub fn enhanced_ui(&self) -> bool {
-        self.get("AXEnhancedUserInterface").is_ok_and(|v| flag(&v))
+    /// Fails only when the app does not answer. Most don't know the attribute, which means that it is off.
+    pub fn enhanced_ui(&self) -> Result<bool, AxError> {
+        match self.get("AXEnhancedUserInterface") {
+            Ok(value) => Ok(flag(&value)),
+            Err(e) if e.is_timeout() => Err(e),
+            Err(_) => Ok(false),
+        }
     }
 
     pub fn set_enhanced_ui(&self, on: bool) {

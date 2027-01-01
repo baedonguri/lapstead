@@ -1,4 +1,4 @@
-import type { Shortcut } from "../bridge";
+import type { Shortcut, System } from "../bridge";
 
 /** What a key types without modifier keys, as long as that is a letter or a number. */
 function labelOf(e: KeyboardEvent): string | undefined {
@@ -18,6 +18,17 @@ export function shortcutOf(e: KeyboardEvent): Shortcut | null {
   return { key: e.code, label, ctrl: e.ctrlKey, alt: e.altKey, shift: e.shiftKey, meta: e.metaKey };
 }
 
-/** The signs and the order macOS uses in its menus. */
-export const signsOf = ({ ctrl, alt, shift, meta, label }: Shortcut) =>
-  [ctrl && "⌃", alt && "⌥", shift && "⇧", meta && "⌘", label].filter(Boolean).join("");
+/** The signs, or on Windows the names, and the order that the menus of the system use. */
+export const signsOf = ({ ctrl, alt, shift, meta, label }: Shortcut, system: System) =>
+  system === "windows"
+    ? [meta && "Win", ctrl && "Ctrl", alt && "Alt", shift && "Shift", label].filter(Boolean).join("+")
+    : [ctrl && "⌃", alt && "⌥", shift && "⇧", meta && "⌘", label].filter(Boolean).join("");
+
+/** Whether the key is held that makes a command out of a letter. */
+export const isCommand = (e: KeyboardEvent, system: System) => (system === "windows" ? e.ctrlKey : e.metaKey);
+
+/** What does the last change again after an undo. */
+export const redoSigns = (system: System) => (system === "windows" ? "Ctrl+Y" : "⇧⌘Z");
+
+/** The command that `isCommand` and a letter make. */
+export const commandSigns = (letter: string, system: System) => (system === "windows" ? "Ctrl+" : "⌘") + letter;

@@ -2,13 +2,16 @@
 //! Pinning is in `pinning.rs`, restoring in `restoring.rs`, what happens unasked in `arrival.rs` and after.
 
 use crate::drafts::DEFAULT;
-use crate::history::{History, Spot};
+use crate::history::{History, Step};
 use crate::library::Library;
-use crate::monitors::{land, successor};
+use crate::monitors::{land, successor, Origins};
 use crate::session::Session;
 use crate::sight::Sight;
 use crate::view::AppState;
-use crate::{Desktop, Error, Layout, LayoutId, LayoutStore, Look, PinId, Rect, SettingsStore, Version, WindowId};
+use crate::{
+    preferred, Desktop, Error, Layout, LayoutId, LayoutStore, Look, PinId, Rect, SettingsStore, Version, WindowId,
+};
+use serde::Serialize;
 use std::collections::BTreeMap;
 
 /// The single owner of the data. Every change goes through here.
@@ -20,7 +23,7 @@ pub struct App<D, S> {
     pub(crate) library: Library<S>,
     /// See [`App::update_drafts`].
     pub(crate) drafts: Vec<Layout>,
-    /// The name of the saved layout whose positions one of the drafts has.
+    /// The name of the saved layout whose positions one of the drafts has, by itself or because the person had it fitted.
     pub(crate) borrowed_from: Option<String>,
     pub(crate) history: History,
     pub(crate) session: Session,
@@ -39,6 +42,7 @@ impl<D: Desktop, S: LayoutStore + SettingsStore> App<D, S> {
             last: AppState::default(),
         };
         app.listen_for_saved();
+        app.sight.watch_drags(app.library.settings().watches_drags());
         app.sight.read_sound();
         app.forget_unmuted();
         app
@@ -58,12 +62,21 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         self.update_drafts();
     }
 
+    /// Reads the layouts once more if they could not be read.
+    fn read_again(&mut self) {
+        if self.library.retry() {
+            // The steps know only that there was nothing to read, and taking one back would empty the file.
+            self.history.forget();
+        }
+    }
+
     /// Brings everything that depends on a look at the desktop up to date.
     pub(crate) fn follow(&mut self) {
-        self.library.retry();
+        self.read_again();
         self.update_drafts();
         self.sight.learn(self.library.layouts().iter().chain(&self.drafts), self.library.marks());
         self.library.remember(&self.sight.marks());
+        self.remember_desk();
     }
 
     /// From now on these pins stand for these windows, whatever their titles become.
@@ -96,6 +109,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             sound: None,
             muted: false,
             wallpapers: BTreeMap::new(),
+            preferred: false,
             monitors: vec![],
             pins: vec![],
         });
@@ -226,8 +240,10 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     }
 
     /// Saves the layouts as one undo step, together with the windows that moved along the way.
-    pub(crate) fn commit(&mut self, layouts: Vec<Layout>, windows: Vec<(WindowId, Rect)>) -> Result<(), Error> {
+    pub(crate) fn commit(&mut self, mut layouts: Vec<Layout>, windows: Vec<(WindowId, Rect)>) -> Result<(), Error> {
         let before = self.library.layouts().to_vec();
+        let known: Vec<Layout> = before.iter().chain(&self.drafts).cloned().collect();
+        preferred::welcome(&known, &mut layouts);
         self.save(layouts)?;
         self.history.push(before, windows, None);
         Ok(())
@@ -262,61 +278,128 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     /// Takes back one certain change, as long as nothing else changed since.
     pub fn undo_change(&mut self, id: u64) -> Result<(), Error> {
         if self.last_change() == Some(id) {
-            self.undo()
-        } else {
-            Ok(())
+            self.undo()?;
         }
+        Ok(())
     }
 
     /// Takes back the last change. Saved layouts always come back; windows only as far as possible,
     /// since one may be closed by now.
-    pub fn undo(&mut self) -> Result<(), Error> {
-        let Some(step) = self.history.pop() else { return Ok(()) };
-        let edited = step.layouts != self.library.layouts();
-        if edited {
-            if let Err(e) = self.save(step.layouts.clone()) {
-                self.history.put_back(step);
-                return Err(e);
+    pub fn undo(&mut self) -> Result<Option<Touched>, Error> {
+        self.read_again();
+        let Some(step) = self.history.pop() else { return Ok(None) };
+        let before = self.library.layouts().to_vec();
+        match self.go_back(&step) {
+            Ok(way_back) => {
+                self.history.keep_undone(way_back);
+                Ok(touched(&before, self.library.layouts()))
             }
+            Err(Failed::Saving(e)) => {
+                self.history.put_back(step);
+                Err(e)
+            }
+            Err(Failed::Moving(e)) => Err(e),
         }
-        let before = self.last_change();
-        match &mut self.session.late {
-            // Its windows would undo a part of this.
-            Some(late) if late.undo == Spot::In(step.id) => self.session.late = None,
-            Some(late) if late.undo == Spot::After(Some(step.id)) => late.undo = Spot::After(before),
-            _ => {}
+    }
+
+    /// Does the change again that was taken back last, as far as possible, like [`App::undo`].
+    pub fn redo(&mut self) -> Result<Option<Touched>, Error> {
+        self.read_again();
+        let Some(step) = self.history.pop_undone() else { return Ok(None) };
+        let before = self.library.layouts().to_vec();
+        match self.go_back(&step) {
+            Ok(way_back) => {
+                self.history.push_redone(way_back);
+                Ok(touched(&before, self.library.layouts()))
+            }
+            Err(Failed::Saving(e)) => {
+                self.history.keep_undone(step);
+                Err(e)
+            }
+            Err(Failed::Moving(e)) => Err(e),
         }
+    }
+
+    /// Brings everything a step touched to what the step says. Answers with a step that leads here again.
+    fn go_back(&mut self, step: &Step) -> Result<Step, Failed> {
+        let layouts = self.library.layouts().to_vec();
+        let edited = step.layouts != layouts;
+        if edited {
+            self.save(step.layouts.clone()).map_err(Failed::Saving)?;
+        }
+        self.leave(step);
         if step.displays.is_some() {
             self.refresh(); // Windows go with their display, so it matters where they are.
         } else {
             self.read_monitors();
         }
+        let now = |(id, _): &(WindowId, Rect)| Some((*id, self.sight.window(*id)?.frame));
+        let windows = step.windows.iter().filter_map(now).collect();
+        let mut displays = None;
         let mut result = Ok(());
         let mut moved = false;
-        let all_there = |origins: &crate::Origins| self.sight.monitors().iter().all(|m| origins.contains_key(&m.key));
-        if let Some(origins) = step.displays.filter(all_there) {
-            match self.arrange_desktop(&origins) {
-                Ok(_) => moved = true,
+        let all_there = |origins: &&Origins| self.sight.monitors().iter().all(|m| origins.contains_key(&m.key));
+        if let Some(origins) = step.displays.as_ref().filter(all_there) {
+            match self.arrange_desktop(origins) {
+                Ok(back) => (moved, displays) = (true, back),
                 Err(e) => result = Err(e),
             }
         }
-        for (id, frame) in step.windows {
+        for (id, frame) in &step.windows {
             // The display it was on may be gone.
-            let to = if self.sight.is_on_screen(&frame) {
-                Ok(frame)
+            let to = if self.sight.is_on_screen(frame) {
+                Ok(*frame)
             } else {
-                land(frame, self.sight.monitors()).map(|(_, to)| to)
+                land(*frame, self.sight.monitors()).map(|(_, to)| to)
             };
-            match to.and_then(|to| self.sight.put(id, to)) {
+            match to.and_then(|to| self.sight.put(*id, to)) {
                 Ok(_) => moved = true,
                 Err(e) => result = Err(e),
             }
         }
-        moved |= self.put_surroundings_back(&step.replaced);
-        if edited || moved {
-            Ok(())
-        } else {
-            result
+        let replaced = self.put_surroundings_back(&step.replaced);
+        if !edited && !moved && replaced.is_empty() {
+            result.map_err(Failed::Moving)?;
+        }
+        let active = step.active.clone().map(|(before, after)| (after, before));
+        Ok(Step { id: step.id, layouts, windows, displays, replaced, active })
+    }
+
+    /// Call it once the step is out of the history. What goes on after sleep follows, too.
+    fn leave(&mut self, step: &Step) {
+        let last = self.last_change();
+        self.session.here.leave(step, last);
+        if let Some(slept) = &mut self.session.slept {
+            slept.here.leave(step, last);
         }
     }
+}
+
+/// Why a step could not be taken back.
+enum Failed {
+    /// Nothing happened, so it can be tried again.
+    Saving(Error),
+    /// Nothing of it can be reached any more.
+    Moving(Error),
+}
+
+/// The layout that an undo or a redo changed, which may not be the one on screen.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export))]
+pub struct Touched {
+    pub layout: LayoutId,
+    /// It may be gone since then, so its name comes along.
+    pub name: String,
+}
+
+/// The one layout that differs. `None` if there are several, or none because only windows moved.
+fn touched(before: &[Layout], after: &[Layout]) -> Option<Touched> {
+    // Which one is preferred may change with any other layout for the same displays.
+    let same = |a: &Layout, b: &Layout| *a == Layout { preferred: a.preferred, ..b.clone() };
+    let is_in = |l: &Layout, all: &[Layout]| all.iter().any(|other| same(l, other));
+    let changed = after.iter().filter(|l| !is_in(l, before));
+    let gone = before.iter().filter(|l| !after.iter().any(|other| other.id == l.id));
+    let mut all = changed.chain(gone);
+    let only = all.next().filter(|_| all.next().is_none())?;
+    Some(Touched { layout: only.id.clone(), name: only.name.clone() })
 }

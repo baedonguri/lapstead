@@ -27,6 +27,9 @@ pub struct Layout {
     /// The picture file on a monitor, by its key. Missing ones keep what they have.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub wallpapers: BTreeMap<String, String>,
+    /// Of several layouts for the same monitors, this is the one that is restored without asking.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub preferred: bool,
     pub monitors: Vec<SavedMonitor>,
     pub pins: Vec<Pin>,
 }

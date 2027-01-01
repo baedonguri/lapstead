@@ -1,4 +1,4 @@
-import { CaretDownIcon, PlusIcon, ProhibitIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, CaretLeftIcon, PlusIcon, ProhibitIcon } from "@phosphor-icons/react";
 import { Button as RadixButton, Text, TextField, Tooltip } from "@radix-ui/themes";
 import { useState, type ReactNode } from "react";
 import type { Rect } from "./map";
@@ -22,9 +22,28 @@ export function DetailHead({ icon, title, text, action }: DetailHeadProps) {
 }
 type DetailHeadProps = { icon: ReactNode; title: string; text: string; action?: ReactNode };
 
+/** From the details of one thing back to the list it was picked from. */
+export const BackButton = ({ label, onClick }: { label: string; onClick: () => void }) => (
+  <button type="button" className="back" onClick={onClick}>
+    <CaretLeftIcon size={12} aria-hidden />
+    {label}
+  </button>
+);
+
 /** One thing to set, with its name above it and what it is set to at the end of that line. */
-export const Section = ({ title, value, children }: { title: string; value?: string; children: ReactNode }) => (
-  <section className="section" aria-label={title}>
+export const Section = ({
+  title,
+  value,
+  startsColumn,
+  children,
+}: {
+  title: string;
+  value?: string;
+  /** Where there are two columns, the second one starts with it. */
+  startsColumn?: boolean;
+  children: ReactNode;
+}) => (
+  <section className={startsColumn ? "section second" : "section"} aria-label={title}>
     <Text as="div" size="1" color="gray" className="section-title">
       <Text weight="medium">{title}</Text>
       {value && <Text truncate>{value}</Text>}

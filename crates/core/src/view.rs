@@ -5,11 +5,11 @@ use crate::matching::Match;
 use crate::monitors::misplaced;
 use crate::sight::TOLERANCE;
 use crate::{
-    App, Desktop, Error, Layout, LayoutId, LayoutStore, Monitor, PinId, Rect, Settings, SoundOutput, Version, Window,
-    WindowId,
+    Abilities, Action, App, Desktop, Error, Layout, LayoutId, LayoutStore, Monitor, PinId, Rect, Settings, Shared,
+    SoundOutput, Version, Window, WindowId,
 };
 use serde::Serialize;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Everything the screen needs, sent as a whole. A higher `revision` is newer.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
@@ -18,17 +18,22 @@ use std::collections::BTreeMap;
 pub struct AppState {
     pub revision: u32,
     pub has_access: bool,
+    /// What works on this system.
+    pub can: Abilities,
     pub store_error: Option<Error>,
+    /// Why the saved settings can't be read. Until then or until the next choice nothing happens by itself.
+    pub settings_error: Option<Error>,
     pub monitors: Vec<MonitorView>,
     /// While displays are connected, at least one of these is for them.
     pub layouts: Vec<LayoutView>,
     pub can_undo: bool,
+    pub can_redo: bool,
     pub settings: Settings,
     /// Every connected device that can play the sound of the system.
     pub sound_outputs: Vec<SoundOutput>,
-    /// The saved shortcut could not be used when the app started, mostly because another app had it.
+    /// The actions whose saved shortcut can't be used, mostly because another app had it when this one started.
     /// Pressing it does nothing here.
-    pub shortcut_refused: bool,
+    pub refused_shortcuts: BTreeSet<Action>,
     /// The version that runs.
     pub version: Version,
     /// A newer version that can be installed.
@@ -60,6 +65,8 @@ pub struct LayoutView {
     pub saved: bool,
     /// The name of the saved layout whose positions this one shows, as long as it is not saved itself.
     pub borrowed_from: Option<String>,
+    /// The saved layout to offer for the connected displays, while this one is for them and still empty.
+    pub fitting: Option<Fitting>,
     /// The monitors of this layout are the ones connected now.
     pub connected: bool,
     pub monitors: Vec<MonitorView>,
@@ -79,9 +86,20 @@ pub struct LayoutView {
     /// The sound output or a wallpaper is another one now. Restoring changes that too.
     pub surroundings_differ: bool,
     pub pins: Vec<PinView>,
+    /// Set when several layouts are for these displays.
+    pub shared: Option<Shared>,
     /// Windows on screen that are not pinned here. While not connected, `rect` is where
     /// pinning would put them, not where they are.
     pub open: Vec<OpenView>,
+}
+
+/// A layout that can be fitted to displays it was not saved for.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct Fitting {
+    pub layout: LayoutId,
+    pub name: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -127,18 +145,35 @@ pub enum Status {
 }
 
 impl<D: Desktop, S: LayoutStore> App<D, S> {
+    /// The number of the last state.
+    pub fn revision(&self) -> u32 {
+        self.last.revision
+    }
+
+    /// Takes the place of an app that an error in the program ended, and whose last state had this number. Without
+    /// counting on from there the screen would think the new states are older.
+    pub fn take_over(&mut self, revision: u32) {
+        self.last.revision = revision;
+        // It may have ended in the middle of a scene or a drag, and what it drew would stay on top of everything.
+        self.sight.end_scene();
+        self.sight.light_up(None);
+    }
+
     /// The current state. The revision goes up only when something changed.
     pub fn state(&mut self) -> AppState {
         let mut next = AppState {
             revision: self.last.revision,
             has_access: self.sight.has_access(),
+            can: self.sight.abilities(),
             store_error: self.library.error().cloned(),
+            settings_error: self.library.settings_error().cloned(),
             monitors: self.sight.monitors().iter().map(monitor_view).collect(),
             layouts: self.library.layouts().iter().chain(&self.drafts).map(|l| self.layout_view(l)).collect(),
             can_undo: !self.history.is_empty(),
+            can_redo: self.history.can_redo(),
             settings: self.settings(),
             sound_outputs: self.sight.sound().outputs.clone(),
-            shortcut_refused: self.session.shortcut_refused,
+            refused_shortcuts: self.session.refused_shortcuts.clone(),
             version: Version::running(),
             update: self.update(),
         };
@@ -189,6 +224,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         let monitors = self.sight.monitors_of(l);
         let open = self.open_windows(l);
         let saved = self.library.layouts().iter().any(|saved| saved.id == l.id);
+        let is_draft = !saved && !l.is_default();
         LayoutView {
             id: l.id.clone(),
             name: l.name.clone(),
@@ -196,7 +232,8 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             open_apps: l.open_apps,
             is_default: l.is_default(),
             saved,
-            borrowed_from: self.borrowed_from.clone().filter(|_| !saved && !l.is_default()),
+            fitting: is_draft.then(|| self.fitting()).flatten().map(|(layout, name)| Fitting { layout, name }),
+            borrowed_from: self.borrowed_from.clone().filter(|_| is_draft),
             connected,
             monitors: monitors.iter().map(monitor_view).collect(),
             displays_moved: misplaced(&l.monitors, self.sight.monitors()).is_some(),
@@ -206,6 +243,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             one_way_wallpapers: self.one_way_wallpapers(l),
             wallpapers: l.wallpapers.clone(),
             surroundings_differ: self.surroundings_differ(l),
+            shared: self.shared(l),
             pins,
             open,
         }
@@ -232,7 +270,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     }
 }
 
-fn monitor_view(m: &Monitor) -> MonitorView {
+pub(crate) fn monitor_view(m: &Monitor) -> MonitorView {
     MonitorView { key: m.key.clone(), name: m.name.clone(), frame: m.frame, visible: m.visible }
 }
 

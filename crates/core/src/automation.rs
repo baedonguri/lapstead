@@ -2,7 +2,7 @@
 //! person comes out, so every rule about waiting is tested with a clock that is only a number.
 
 use crate::unknown::{Patience, Wait};
-use crate::{App, Arrival, AutoRestore, Desktop, LayoutId, LayoutStore, Power, PutBack, Version};
+use crate::{Action, App, Arrival, AutoRestore, Desktop, Hold, LayoutId, LayoutStore, Power, PutBack, Version};
 use std::time::{Duration, Instant};
 
 /// How often to look at the windows while the person can see them.
@@ -42,8 +42,10 @@ const LOOK_FOR_VERSION_EVERY: Duration = Duration::from_secs(24 * 60 * 60);
 /// Something that happened outside.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Event {
-    /// A request from the screen was carried out. It may have moved displays.
+    /// A request of the person from the screen was carried out. It may have moved displays.
     Requested,
+    /// The screen asked for something by itself, which does not mean that someone is there. See [`Request::event`].
+    Fetched,
     /// The person can see the window of the app, or no longer.
     Watching(bool),
     /// The system reported a display that came, went or changed.
@@ -61,8 +63,14 @@ pub enum Event {
     ScreenReady,
     /// A button of a notification or an entry of the menu.
     Pressed(Press),
-    /// The shortcut in [`Settings`](crate::Settings) was pressed, in whichever app.
-    ShortcutPressed,
+    /// The shortcut for this action was pressed, in whichever app.
+    ShortcutPressed(Action),
+    /// The mouse moved a window of another app.
+    Dragged(Hold),
+    /// The mouse let go of that window.
+    Dropped(Hold),
+    /// The mouse let go of that window unnoticed.
+    DragLost,
     /// The answer to [`Effect::LookForVersion`]. None comes when there is no network.
     VersionFound(Version),
     /// The time [`Automation::next`] asked to wait has passed.
@@ -73,6 +81,8 @@ pub enum Event {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Press {
     Restore(LayoutId),
+    /// Fit a layout to the connected displays, see [`App::fit_arrived`].
+    Fit(LayoutId),
     /// Take back the change with this number, see [`App::undo_change`].
     Undo(u64),
     /// Start the closed apps of a layout.
@@ -212,6 +222,7 @@ impl Automation {
                 self.person_is_here(app);
                 false
             }
+            Event::Fetched => false,
             Event::Watching(on) => {
                 self.watching = on;
                 if on {
@@ -258,18 +269,45 @@ impl Automation {
                 effects.extend(press_effect(app, press));
                 true
             }
-            Event::ShortcutPressed => {
+            Event::ShortcutPressed(Action::Restore) => {
                 self.person_is_here(app);
                 app.forget_sleep();
-                effects.extend(match app.restore_in_use() {
-                    // Pressing it says that these displays matter, so no waiting for the windows to rest.
-                    Arrival::Unknown => {
-                        app.asked_to_save();
-                        Some(Effect::OfferToSave)
-                    }
-                    arrival => news(arrival),
-                });
+                let arrival = app.restore_in_use();
+                effects.extend(asked_for(app, arrival));
                 true
+            }
+            Event::ShortcutPressed(Action::Unfold) => {
+                self.person_is_here(app);
+                app.forget_sleep();
+                app.unfold();
+                true
+            }
+            // Showing the displays is up to the outside. They should show the windows where they are at this moment.
+            Event::ShortcutPressed(Action::Peek) => {
+                self.person_is_here(app);
+                true
+            }
+            Event::Dragged(hold) => {
+                let is_shaken = app.dragged(&hold);
+                if is_shaken {
+                    self.person_is_here(app);
+                    app.forget_sleep();
+                    let arrival = app.gather();
+                    effects.extend(asked_for(app, arrival));
+                }
+                is_shaken
+            }
+            Event::Dropped(hold) => {
+                let is_placed = app.dropped(&hold);
+                if is_placed {
+                    self.person_is_here(app);
+                    app.forget_sleep();
+                }
+                is_placed
+            }
+            Event::DragLost => {
+                app.abandon_drag();
+                false
             }
             Event::VersionFound(version) => {
                 self.version_at = Some(now + LOOK_FOR_VERSION_EVERY);
@@ -298,6 +336,9 @@ impl Automation {
     }
 
     fn on_power<D: Desktop, S: LayoutStore>(&mut self, app: &mut App<D, S>, power: Power, now: Instant) {
+        if matches!(power, Power::Sleeping | Power::Locked) {
+            app.abandon_drag(); // The system does not report the drop behind the lock screen.
+        }
         match power {
             // Only the first report comes before macOS moves windows.
             Power::Sleeping if self.rest != Rest::Asleep => {
@@ -445,7 +486,7 @@ impl Automation {
             Wait::Longer => self.unknown = Some((now + LOOK, patience)),
             Wait::GiveUp => {}
             Wait::Ask => {
-                app.asked_to_save();
+                app.remember_asking();
                 return Some(Effect::OfferToSave);
             }
         }
@@ -456,6 +497,7 @@ impl Automation {
 fn press_effect<D: Desktop, S: LayoutStore>(app: &mut App<D, S>, press: Press) -> Option<Effect> {
     match press {
         Press::Restore(layout) => news(app.restore_arrived(&layout)),
+        Press::Fit(layout) => news(app.fit_arrived(&layout)),
         Press::Undo(change) => {
             let _ = app.undo_change(change);
             None
@@ -472,7 +514,18 @@ fn press_effect<D: Desktop, S: LayoutStore>(app: &mut App<D, S>, press: Press) -
     }
 }
 
+/// What to tell after a restore that the person asked for without the window of the app.
+fn asked_for<D: Desktop, S: LayoutStore>(app: &mut App<D, S>, arrival: Arrival) -> Option<Effect> {
+    if arrival == Arrival::Unknown {
+        // Asking says that these displays matter, so no waiting for the windows to rest.
+        app.remember_asking();
+        return Some(Effect::OfferToSave);
+    }
+    news(arrival)
+}
+
 /// Only what the person should hear about.
 fn news(arrival: Arrival) -> Option<Effect> {
-    matches!(arrival, Arrival::Ask(_) | Arrival::Restored { .. }).then_some(Effect::Arrived(arrival))
+    matches!(arrival, Arrival::Ask(_) | Arrival::Fit { .. } | Arrival::Restored { .. })
+        .then_some(Effect::Arrived(arrival))
 }

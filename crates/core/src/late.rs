@@ -10,6 +10,7 @@ use crate::{App, Desktop, LayoutId, LayoutStore, PinId, Rect, Window, WindowId};
 use std::collections::HashSet;
 
 /// What a restore could not reach.
+#[derive(Clone)]
 pub(crate) struct Late {
     layout: LayoutId,
     pins: Vec<Missing>,
@@ -23,6 +24,7 @@ pub(crate) struct Late {
 }
 
 /// A pin whose window is not in its place yet.
+#[derive(Clone)]
 pub(crate) struct Missing {
     pub pin: PinId,
     /// Its window, if that is known to exist. Without one, the window may only be opened later.
@@ -37,7 +39,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     pub(crate) fn wait_for_late(&mut self, layout: LayoutId, pins: Vec<Missing>, undo: Spot) {
         let mut late = Late { layout, pins: vec![], seen: HashSet::new(), undo, is_new: true };
         self.keep_waiting(&mut late, pins);
-        self.session.late = Some(late).filter(|late| !late.pins.is_empty());
+        self.session.here.late = Some(late).filter(|late| !late.pins.is_empty());
     }
 
     /// Everything in view counts as seen, except windows that still have to move.
@@ -49,12 +51,12 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
 
     /// Whether windows are missing that may still show up.
     pub(crate) fn waits_for_late(&self) -> bool {
-        self.session.late.is_some()
+        self.session.here.late.is_some()
     }
 
     /// Whether a restore since the last call left windows to wait for.
     pub(crate) fn started_waiting(&mut self) -> bool {
-        self.session.late.as_mut().is_some_and(|late| std::mem::take(&mut late.is_new))
+        self.session.here.late.as_mut().is_some_and(|late| std::mem::take(&mut late.is_new))
     }
 
     /// Moves the windows that showed up since the last look to their saved positions. Each one only once, so
@@ -67,8 +69,8 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         if self.session.settled.as_ref().is_some_and(is_changing) {
             return; // They may come back. If others settle instead, that ends the wait.
         }
-        let Some(mut late) = self.session.late.take() else { return };
-        if self.session.active.as_ref() != Some(&late.layout) {
+        let Some(mut late) = self.session.here.late.take() else { return };
+        if self.session.here.active.as_ref() != Some(&late.layout) {
             return; // Another layout is in use on these displays.
         }
         let Ok(l) = self.connected(&late.layout).cloned() else { return };
@@ -108,6 +110,6 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             late.undo = self.history.add_windows_at(late.undo, self.library.layouts(), before);
         }
         self.keep_waiting(&mut late, waiting);
-        self.session.late = Some(late).filter(|late| !late.pins.is_empty());
+        self.session.here.late = Some(late).filter(|late| !late.pins.is_empty());
     }
 }

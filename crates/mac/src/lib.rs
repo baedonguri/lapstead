@@ -1,11 +1,16 @@
 //! The only code that touches other apps' windows, the monitors and the sound.
 #![cfg(target_os = "macos")]
 
+mod above;
 mod apps;
 mod ax;
+mod clicks;
+mod drag;
+mod glow;
 mod icons;
 mod login;
 mod notify;
+mod overlay;
 mod pictures;
 mod platform;
 mod scene;
@@ -15,24 +20,28 @@ mod shortcut;
 mod signature;
 mod sleep;
 mod sound;
+mod streak;
 mod update;
 mod wallpaper;
 
 pub use platform::MacPlatform;
 
-use ax::Element;
+use ax::{AxError, Element};
 use dispatch2::run_on_main;
 use lapstead_core::{
-    Desktop, Display, Error, Rect, Scan, Scene, Shortcut, Sound, Wallpaper, Window, WindowId, WindowMark,
+    Abilities, Action, Desktop, Display, Error, Glow, Rect, Scan, Scene, Shortcuts, Sound, Streak, Wallpaper, Window,
+    WindowId, WindowMark,
 };
-use objc2_app_kit::{NSApplicationActivationPolicy, NSWorkspace};
+use objc2_app_kit::{NSApplicationActivationPolicy, NSRunningApplication, NSWorkspace};
 use objc2_foundation::MainThreadMarker;
-use shortcut::Registered;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::time::{Duration, Instant};
 
-/// How long to leave an app alone after it failed to answer.
+/// How long to leave an app alone after it failed to tell its windows.
 const COOL_DOWN: Duration = Duration::from_secs(30);
+/// The same after it failed to move one. That is enough for the other windows of a restore, and short enough for an
+/// undo right after it.
+const COOL_DOWN_MOVE: Duration = Duration::from_secs(5);
 /// How long AppKit may take to report displays at their new places.
 const DISPLAYS_SETTLE: Duration = Duration::from_secs(2);
 
@@ -41,6 +50,22 @@ struct Known {
     pid: i32,
     element: Element,
     mark: Option<WindowMark>,
+}
+
+impl Known {
+    fn put(&self, to: &Rect) -> Result<Rect, AxError> {
+        // Some apps animate or misplace windows while this is on (known from Rectangle).
+        let app = Element::app(self.pid);
+        let enhanced = app.enhanced_ui()?;
+        if enhanced {
+            app.set_enhanced_ui(false);
+        }
+        let result = self.element.set_frame(to);
+        if enhanced {
+            app.set_enhanced_ui(true);
+        }
+        result
+    }
 }
 
 struct RunningApp {
@@ -56,14 +81,19 @@ struct RunningApp {
 pub struct Mac {
     known: Vec<Known>,
     next_id: u32,
+    /// Apps that did not answer, and until when to leave them alone.
     unresponsive: HashMap<i32, Instant>,
-    shortcut: Option<Registered>,
 }
 
 impl Mac {
     pub fn new() -> Self {
         ax::limit_waiting(1.0);
-        Self { known: vec![], next_id: 1, unresponsive: HashMap::new(), shortcut: None }
+        Self { known: vec![], next_id: 1, unresponsive: HashMap::new() }
+    }
+
+    /// Whether an app did not answer a moment ago, so that asking again would only mean waiting again.
+    fn is_cooling_down(&self, pid: i32) -> bool {
+        self.unresponsive.get(&pid).is_some_and(|until| Instant::now() < *until)
     }
 
     /// The same window keeps its id, so the rest of the app never sees an accessibility element.
@@ -90,6 +120,10 @@ impl Default for Mac {
 }
 
 impl Desktop for Mac {
+    fn abilities(&self) -> Abilities {
+        Abilities { scene: true, drags: true, peek: true, desks: true }
+    }
+
     fn has_access(&self) -> bool {
         ax::has_access()
     }
@@ -120,7 +154,7 @@ impl Desktop for Mac {
         let apps = running_apps();
         let pids: HashSet<i32> = apps.iter().map(|a| a.pid).collect();
         self.known.retain(|k| pids.contains(&k.pid));
-        self.unresponsive.retain(|pid, since| pids.contains(pid) && since.elapsed() < COOL_DOWN);
+        self.unresponsive.retain(|pid, until| pids.contains(pid) && Instant::now() < *until);
 
         let mut windows = vec![];
         for app in apps.iter().filter(|a| !a.hidden) {
@@ -130,7 +164,7 @@ impl Desktop for Mac {
             let elements = match Element::app(app.pid).windows() {
                 Ok(e) => e,
                 Err(e) if e.is_timeout() => {
-                    self.unresponsive.insert(app.pid, Instant::now());
+                    self.unresponsive.insert(app.pid, Instant::now() + COOL_DOWN);
                     continue;
                 }
                 Err(_) => continue,
@@ -150,7 +184,7 @@ impl Desktop for Mac {
                     }
                     Ok(None) => {}
                     Err(e) if e.is_timeout() => {
-                        self.unresponsive.insert(app.pid, Instant::now());
+                        self.unresponsive.insert(app.pid, Instant::now() + COOL_DOWN);
                         break;
                     }
                     Err(_) => {}
@@ -167,17 +201,45 @@ impl Desktop for Mac {
 
     fn move_window(&mut self, id: WindowId, to: Rect) -> Result<Rect, Error> {
         let known = self.known.iter().find(|k| k.id == id).ok_or(Error::WindowClosed)?;
-        // Some apps animate or misplace windows while this is on (known from Rectangle).
-        let app = Element::app(known.pid);
-        let enhanced = app.enhanced_ui();
-        if enhanced {
-            app.set_enhanced_ui(false);
+        // One wait for an app that hangs is enough, however many windows it has.
+        if self.is_cooling_down(known.pid) {
+            return Err(Error::MoveRefused);
         }
-        let result = known.element.set_frame(&to);
-        if enhanced {
-            app.set_enhanced_ui(true);
+        known.put(&to).map_err(|e| {
+            if e.is_timeout() {
+                self.unresponsive.insert(known.pid, Instant::now() + COOL_DOWN_MOVE);
+            }
+            Error::MoveRefused
+        })
+    }
+
+    fn frame_of(&mut self, id: WindowId) -> Option<Rect> {
+        let known = self.known.iter().find(|k| k.id == id)?;
+        if self.is_cooling_down(known.pid) {
+            return None;
         }
-        result.map_err(|_| Error::MoveRefused)
+        let frame = known.element.frame();
+        if frame.is_err_and(AxError::is_timeout) {
+            self.unresponsive.insert(known.pid, Instant::now() + COOL_DOWN_MOVE);
+        }
+        frame.ok()
+    }
+
+    fn front_window(&mut self) -> Option<WindowId> {
+        let window = Element::app(apps::front()?).focused_window()?;
+        self.known.iter().find(|k| k.element.same_as(&window)).map(|k| k.id)
+    }
+
+    fn bring_forward(&mut self, windows: &[WindowId]) {
+        for id in windows {
+            let Some(known) = self.known.iter().find(|k| k.id == *id) else { continue };
+            if self.is_cooling_down(known.pid) {
+                continue;
+            }
+            // First the window among those of its app. An app that comes to the front only takes along that one.
+            known.element.raise();
+            Element::app(known.pid).set_frontmost();
+        }
     }
 
     fn play_scene(&mut self, scene: &Scene) {
@@ -192,9 +254,22 @@ impl Desktop for Mac {
         apps::open(bundle_id)
     }
 
-    fn listen_for(&mut self, shortcut: Option<&Shortcut>) -> Result<(), Error> {
-        self.shortcut = shortcut.map(Registered::new).transpose()?;
-        Ok(())
+    fn listen_for(&mut self, shortcuts: &Shortcuts) -> BTreeSet<Action> {
+        shortcut::listen_for(shortcuts)
+    }
+
+    fn watch_drags(&mut self, on: bool) {
+        run_on_main(move |_| drag::watch(on));
+    }
+
+    fn light_up(&mut self, glow: Option<&Glow>) {
+        let glow = glow.copied();
+        run_on_main(move |mtm| glow::show(mtm, glow));
+    }
+
+    fn show_streak(&mut self, streak: &Streak) {
+        let streak = *streak;
+        run_on_main(move |mtm| streak::show(mtm, &streak));
     }
 
     fn sound(&mut self) -> Sound {
@@ -218,10 +293,19 @@ impl Desktop for Mac {
     }
 }
 
+fn mark_of(app: &RunningApp, window: &Element) -> Option<WindowMark> {
+    Some(mark(app.started?, app.pid, window.number()?))
+}
+
 /// macOS uses the number of a window again after a login, and the one of a process sooner than that. Together
 /// with the time the app started they are unique.
-fn mark_of(app: &RunningApp, window: &Element) -> Option<WindowMark> {
-    Some(format!("{}-{}-{}", app.started?, app.pid, window.number()?).into())
+fn mark(app_started: i64, pid: i32, window: u32) -> WindowMark {
+    format!("{app_started}-{pid}-{window}").into()
+}
+
+/// When an app started, in seconds since 1970.
+fn started(app: &NSRunningApplication) -> Option<i64> {
+    app.launchDate().map(|date| date.timeIntervalSince1970() as i64)
 }
 
 /// AppKit tells these things only to the main thread.
@@ -240,7 +324,7 @@ fn running_apps() -> Vec<RunningApp> {
             .filter_map(|a| {
                 Some(RunningApp {
                     pid: a.processIdentifier(),
-                    started: a.launchDate().map(|date| date.timeIntervalSince1970() as i64),
+                    started: started(&a),
                     bundle_id: a.bundleIdentifier()?.to_string(),
                     name: a.localizedName()?.to_string(),
                     hidden: a.isHidden(),

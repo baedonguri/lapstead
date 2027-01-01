@@ -1,49 +1,84 @@
-import { ArrowUUpLeftIcon, SidebarSimpleIcon } from "@phosphor-icons/react";
+import { ArrowUUpLeftIcon, ArrowUUpRightIcon, SidebarSimpleIcon } from "@phosphor-icons/react";
 import { Heading, Text, Theme } from "@radix-ui/themes";
 import { useRef, type ReactNode } from "react";
 import { IconButton } from "./basics";
+import { Place, type Room } from "./rooms";
 import { useSlide } from "./slide";
+import { bareTheme } from "./theme";
 
-type ShellProps = { dark: boolean; top: ReactNode; left: ReactNode; right: ReactNode; children: ReactNode };
+type ShellProps = {
+  dark: boolean;
+  /** The system draws a title bar above, so its window buttons are not in the corner. */
+  hasTitleBar: boolean;
+  /** A file that can be dropped is held over the window. */
+  receiving: boolean;
+  /** Where the open workspace is. */
+  room: Room;
+  top: ReactNode;
+  left: ReactNode;
+  /** The header and what has to be said before anything else, over the whole width. */
+  head: ReactNode;
+  right: ReactNode;
+  /** What opens over the window. It is as light or dark as the app, whatever the room is. */
+  dialogs: ReactNode;
+  children: ReactNode;
+};
 
-export function Shell({ dark, top, left, right, children }: ShellProps) {
+export function Shell({ dark, hasTitleBar, receiving, room, top, left, head, right, dialogs, children }: ShellProps) {
   return (
     <Theme
+      {...bareTheme}
       appearance={dark ? "dark" : "light"}
-      accentColor="blue"
-      grayColor="gray"
-      radius="medium"
-      scaling="95%"
-      className="shell"
+      className={["shell", hasTitleBar && "has-title-bar", receiving && "receiving"].filter(Boolean).join(" ")}
     >
       {top}
       <div className="body">
         {left}
-        <main>{children}</main>
-        {right}
+        <Place room={room} dark={dark}>
+          {head}
+          <div className="work">
+            {children}
+            {right}
+          </div>
+        </Place>
       </div>
+      {dialogs}
     </Theme>
   );
 }
 
+/**
+ * The small displays over other apps. macOS takes a click while Control is held for one with the right button, and
+ * Control may be a part of the shortcut, so there is no context menu.
+ */
+export const PeekShell = ({ dark, children }: { dark: boolean; children: ReactNode }) => (
+  <Theme
+    {...bareTheme}
+    appearance={dark ? "dark" : "light"}
+    className="shell peek"
+    onContextMenu={(e) => e.preventDefault()}
+  >
+    <div className="stage">{children}</div>
+  </Theme>
+);
+
 type TopBarProps = {
   leftLabel: string;
-  rightLabel: string;
   left: boolean;
-  right: boolean;
   undo: string;
   /** Missing when there is nothing to take back. */
   onUndo?: () => void;
+  redo: string;
+  /** Missing unless something was just taken back, and then the button is, too. */
+  onRedo?: () => void;
   onLeft: () => void;
-  onRight: () => void;
 };
 
 /**
- * The buttons of the app window itself, next to those of macOS and in the opposite corner. They never
- * move. There is no bar around them: panels and header reach up to the edge, and their empty parts
- * drag the window.
+ * The buttons of the app window itself, next to those of macOS if they are there. They never move. There is no bar around them: panels
+ * and header reach up to the edge, and their empty parts drag the window.
  */
-export function TopBar({ leftLabel, rightLabel, left, right, undo, onUndo, onLeft, onRight }: TopBarProps) {
+export function TopBar({ leftLabel, left, undo, onUndo, redo, onRedo, onLeft }: TopBarProps) {
   return (
     <nav className="top">
       <div>
@@ -53,11 +88,11 @@ export function TopBar({ leftLabel, rightLabel, left, right, undo, onUndo, onLef
         <IconButton label={undo} disabled={!onUndo} onClick={() => onUndo?.()}>
           <ArrowUUpLeftIcon size={16} />
         </IconButton>
-      </div>
-      <div>
-        <IconButton label={rightLabel} expanded={right} onClick={onRight}>
-          <SidebarSimpleIcon size={16} />
-        </IconButton>
+        {onRedo && (
+          <IconButton label={redo} onClick={onRedo}>
+            <ArrowUUpRightIcon size={16} />
+          </IconButton>
+        )}
       </div>
     </nav>
   );
@@ -119,7 +154,7 @@ export function PanelTitle({ children, detail, action }: { children: ReactNode; 
 
 /** Everything between the header and the bottom of the window. Nothing floats over it. */
 export const Stage = ({ onClear, children }: { onClear: () => void; children: ReactNode }) => (
-  <div className="stage" onPointerDown={(e) => !(e.target as Element).closest(".window, button") && onClear()}>
+  <div className="stage" onPointerDown={(e) => !(e.target as Element).closest(".window, .beside, button") && onClear()}>
     {children}
   </div>
 );

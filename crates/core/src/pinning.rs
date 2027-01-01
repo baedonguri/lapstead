@@ -54,6 +54,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         if is_new {
             if moved.is_err() {
                 let _ = self.undo();
+                self.history.forget_undone();
             } else if let Some(step) = self.history.pop() {
                 let pinned = self.history.last_mut().expect("pinning added a step");
                 pinned.windows = step.windows;
@@ -117,14 +118,23 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         saved.map(|()| refused.len() as u32)
     }
 
-    /// Moves an open window that is not pinned. Nothing is saved. Only `scripts/measure.sh` needs this.
-    pub fn move_open(&mut self, window: WindowId, rect: Rect) -> Result<(), Error> {
-        self.read_monitors();
+    /// Moves an open window, pinned or not, and saves nothing. While `goes_on` is set, the next move belongs to the
+    /// same drag: all of it is one undo step, and only the last move makes the window fit its display.
+    pub fn move_open(&mut self, window: WindowId, rect: Rect, goes_on: bool) -> Result<(), Error> {
         let before = self.sight.window(window).ok_or(Error::WindowGone)?.frame;
-        let (monitor, target) = land(rect, self.sight.monitors())?;
-        self.sight.move_inside(window, target, &monitor.visible)?;
-        let layouts = self.library.layouts().to_vec();
-        self.history.push(layouts, vec![(window, before)], None);
+        if goes_on {
+            if !rect.is_usable() {
+                return Err(Error::BadSize);
+            }
+            self.sight.put(window, rect)?;
+        } else {
+            self.read_monitors();
+            let (monitor, target) = land(rect, self.sight.monitors())?;
+            self.sight.move_inside(window, target, &monitor.visible)?;
+        }
+        let drag = self.session.dragged.filter(|(dragged, _)| *dragged == window).map(|(_, step)| step);
+        let step = self.history.add_windows(drag, self.library.layouts(), vec![(window, before)]).id;
+        self.session.dragged = goes_on.then_some((window, step));
         Ok(())
     }
 }

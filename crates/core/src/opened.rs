@@ -1,6 +1,7 @@
 //! Apps that start while a layout is in use: their windows go to their saved positions.
 
 use crate::matching::Match;
+use crate::preferred::automatic;
 use crate::sight::TOLERANCE;
 use crate::{App, Desktop, Error, Layout, LayoutId, LayoutStore};
 use std::collections::HashSet;
@@ -10,7 +11,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     pub fn open_apps(&mut self, layout: &LayoutId) -> Result<u32, Error> {
         self.refresh();
         let l = self.layout(layout)?.clone();
-        self.session.active = Some(l.id.clone());
+        self.session.here.active = Some(l.id.clone());
         Ok(self.closed_apps(&l).iter().filter(|app| self.request(app)).count() as u32)
     }
 
@@ -77,12 +78,10 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         self.session.starting.clear();
     }
 
-    /// The layout for the connected displays. Of several, the one restored last.
+    /// The layout for the connected displays. Of several, the one restored last, or else the preferred one.
     pub(crate) fn layout_in_use(&self) -> Option<&Layout> {
         let connected: Vec<&Layout> = self.ready_layouts().collect();
-        match connected.as_slice() {
-            [only] => Some(only),
-            several => several.iter().find(|l| self.session.active.as_ref() == Some(&l.id)).copied(),
-        }
+        let last = connected.iter().find(|l| self.session.here.active.as_ref() == Some(&l.id)).copied();
+        last.or_else(|| automatic(&connected))
     }
 }

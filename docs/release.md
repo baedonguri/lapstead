@@ -8,14 +8,28 @@ https://github.com/baedonguri/lapstead/releases/latest/download/Lapstead.dmg
 
 ## A new version
 
-1. Start `release/0.2.0` from `develop`. Change `version` in `Cargo.toml`, the only place that has it. Run `cargo check` so `Cargo.lock` follows, then commit both.
+1. Start `release/0.2.0` from `develop`. Change `version` in `Cargo.toml`, the only place that has it. Run `cargo check` so `Cargo.lock` follows, then commit both. The release is built from exactly the packages in that file, and fails when it doesn't fit.
 2. Merge the branch into `main` and into `develop`.
 3. Tag the merge on `main` and push the tag: `git tag v0.2.0 && git push origin v0.2.0`.
 4. The Release workflow builds the app and then waits. Open the run and check that its tag is the one you pushed, and that its commit is the merge on `main` from step 2. Then choose **Review deployments** and approve `release`. Reject a run you did not start. The built app is kept for seven days. After that, choose **Re-run all jobs** first.
-5. The workflow signs the app and adds both files to a **draft** release. Nobody else sees the draft. The packages the app uses run only in the first job, which has neither the certificate nor the right to publish.
-6. Download both files from the draft and check that `codesign -dvv` names the same certificate as before. Install the app on a Mac.
+5. The workflow signs the app, [attests](#where-a-file-was-made) both files and adds them to a **draft** release. Nobody else sees the draft. The packages the app uses run only in the first job, which has neither the certificate nor the right to publish.
+6. Download both files from the draft and [check where they were made](#where-a-file-was-made), with `--source-digest` and the commit of the merge on `main` from step 2 as well. Check also that `codesign -dvv` names the same certificate as before. Install the app on a Mac.
 7. Rehearse the update when the code for it, the signing or this workflow changed. A version that can't update itself can't be repaired by an update.
 8. Correct the notes and publish. From then on the settings of older versions offer it.
+
+## Where a file was made
+
+Every file of a release after 0.3.1 has an [attestation](https://docs.github.com/en/actions/security-guides/using-artifact-attestations-to-establish-provenance-for-builds): a signed public record that the Release workflow of this repository made exactly this file, and from which commit. It is checked with the [command line tool of GitHub](https://cli.github.com), after signing in with `gh auth login`. Put in the version you downloaded:
+
+```sh
+gh attestation verify ~/Downloads/Lapstead.dmg --repo baedonguri/lapstead \
+  --signer-workflow baedonguri/lapstead/.github/workflows/release.yml \
+  --source-ref refs/tags/v0.4.0 --deny-self-hosted-runners
+```
+
+It fails for a file that was changed, came from elsewhere or belongs to another version. The record tells where a file was made. It is no proof that the maintainer approved that version, and no approval by Apple, so macOS still blocks the first start.
+
+The release page also shows the SHA-256 of each file, to compare with `shasum -a 256 ~/Downloads/Lapstead.dmg`. That finds a broken download or a changed copy from another site, but not a file that was replaced on the release page itself.
 
 ## Rehearse an update
 

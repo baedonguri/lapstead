@@ -17,7 +17,7 @@ test("a shortcut is called what is printed on the key, whatever the keyboard", (
   ];
   for (const [code, keyCode, key, signs] of cases) {
     const shortcut = press(code, keyCode, key)!;
-    expect([shortcut.key, signsOf(shortcut)]).toEqual([code, signs]);
+    expect([shortcut.key, signsOf(shortcut, "macos")]).toEqual([code, signs]);
   }
 });
 
@@ -28,7 +28,8 @@ test("modifier keys alone and keys without a letter or number are not a shortcut
   expect(press("Numpad1", 97, "1")).toBeNull();
 });
 
-test("the signs stand in the order of macOS", () => {
+test("the signs stand in the order of the system", () => {
   const shortcut = { key: "KeyR", label: "R", ctrl: true, alt: true, shift: true, meta: true };
-  expect(signsOf(shortcut)).toBe("⌃⌥⇧⌘R");
+  expect(signsOf(shortcut, "macos")).toBe("⌃⌥⇧⌘R");
+  expect(signsOf(shortcut, "windows")).toBe("Win+Ctrl+Alt+Shift+R");
 });

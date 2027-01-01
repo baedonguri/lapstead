@@ -27,16 +27,31 @@ type Options = {
   area: Rect;
   monitors: Monitor[];
   snapping: boolean;
+  /** Holding Option means nothing here, because it may belong to the shortcut that is held. */
+  ignoresOption?: boolean;
   /** Whether a window is still on the map. */
   exists: (key: string) => boolean;
   others: (key: string) => Rect[];
   commit: (key: string, rect: Rect) => Promise<unknown>;
-  onClick: (key: string) => void;
+  /** Each step of a drag, while the window is on the map. */
+  onMove?: (key: string, rect: Rect) => void;
+  onClick?: (key: string) => void;
 };
 type From = { id: number; x: number; y: number; key: string; rect: Rect; edge?: Edge; fromList?: boolean; last?: Live };
 
 /** All rects are in map coordinates. While dragging only the screen changes; the result is sent once, on release. */
-export function useMapDrag({ map, area, monitors, snapping, exists, others, commit, onClick }: Options) {
+export function useMapDrag({
+  map,
+  area,
+  monitors,
+  snapping,
+  ignoresOption,
+  exists,
+  others,
+  commit,
+  onMove,
+  onClick,
+}: Options) {
   const live = useStore<Live | null>(null);
   const from = useRef<From | null>(null);
 
@@ -78,7 +93,7 @@ export function useMapDrag({ map, area, monitors, snapping, exists, others, comm
     let guides: Guide[] = [];
     let name: TileName | undefined;
     // Holding Option puts the window anywhere.
-    if (snapping && !e.altKey) {
+    if (snapping && (ignoresOption || !e.altKey)) {
       const tile = !f.edge && under && tileAt(x, y, under, ZONE * k);
       if (tile) {
         zone = tileRect(tile, under);
@@ -93,21 +108,33 @@ export function useMapDrag({ map, area, monitors, snapping, exists, others, comm
     name ??= target && tileOf(lands, target)?.name;
     f.last = { key: f.key, rect, zone, guides, target: target?.key, tile: name, size: `${lands.w} × ${lands.h}` };
     live.set(f.last);
+    onMove?.(f.key, rect);
+  };
+
+  const land = async ({ key, last }: From) => {
+    if (!last || last.outside) return;
+    const on = monitors.find((m) => m.key === last.target);
+    const rect = last.zone ?? (on ? keepInside(last.rect, on.visible) : last.rect);
+    // Keep showing the dropped position until the answer arrives, so it does not jump back.
+    live.set({ key, rect, guides: [] });
+    await commit(key, rect);
   };
 
   const drop = async (e: PointerEvent) => {
     const f = from.current;
     if (!f || e.pointerId !== f.id) return;
     from.current = null;
-    if (e.type === "pointerup" && !f.last && !f.fromList) onClick(f.key);
-    if (e.type === "pointerup" && f.last && !f.last.outside) {
-      const on = monitors.find((m) => m.key === f.last!.target);
-      const rect = f.last.zone ?? (on ? keepInside(f.last.rect, on.visible) : f.last.rect);
-      // Keep showing the dropped position until the answer arrives, so it does not jump back.
-      live.set({ key: f.key, rect, guides: [] });
-      await commit(f.key, rect);
-    }
+    if (e.type === "pointerup" && !f.last && !f.fromList) onClick?.(f.key);
+    if (e.type === "pointerup") await land(f);
     if (!from.current) live.set(null);
   };
-  return { live, start, move, end: (e: PointerEvent) => void drop(e) };
+  /** Ends a drag where it is, as if the mouse button was let go. */
+  const letGo = async () => {
+    const f = from.current;
+    if (!f) return;
+    from.current = null;
+    await land(f);
+    if (!from.current) live.set(null);
+  };
+  return { live, start, move, end: (e: PointerEvent) => void drop(e), letGo };
 }

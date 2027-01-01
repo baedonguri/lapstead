@@ -10,6 +10,7 @@ import {
   type Ref,
 } from "react";
 import { AppIcon } from "./basics";
+import { dropOf, Table } from "./rooms";
 
 export type Rect = { x: number; y: number; w: number; h: number };
 type Edge = "n" | "s" | "e" | "w" | "sw" | "se";
@@ -36,18 +37,28 @@ type MapMonitor = {
   /** The wallpaper. Without one it is drawn with the colors of the app. */
   picture?: string;
   target: boolean;
-  hint: string;
+  /** What a click does, see `onPick`. */
+  hint?: string;
   /** Not part of the layout yet: only an outline that waits to be added. */
   ghost?: boolean;
   onPick?: () => void;
 };
 
-/** What stands under a display, unless another display is there. */
-const footOf = (m: MapMonitor, all: MapMonitor[]) => {
+/**
+ * What a display stands on. Monitors have a stand, and one above another display is held from behind. The laptop lies on
+ * a riser, unless something is in its way.
+ */
+const footOf = (m: MapMonitor, all: MapMonitor[], area: Rect) => {
   const { x, y, w, h } = m.rect;
   const isTaken = all.some(({ rect: o }) => o.y >= y + h && o.x < x + w && o.x + o.w > x);
-  return isTaken || m.ghost ? false : m.laptop ? "laptop" : "stand";
+  if (m.ghost || (m.laptop && isTaken)) return false;
+  if (!m.laptop) return "stand";
+  return dropOf(m.rect, area) > 0.3 ? "laptop high" : "laptop";
 };
+
+/** Another display is above it. */
+const isUnder = ({ rect: { x, y, w } }: MapMonitor, all: MapMonitor[]) =>
+  all.some(({ rect: o }) => o.y + o.h <= y && o.x < x + w && o.x + o.w > x);
 
 /** A display with its own wallpaper instead of the colors of the app. */
 const hung = (src?: string) => src && ({ "--wallpaper": `center / cover url("${src}")` } as CSSProperties);
@@ -73,6 +84,7 @@ export function MonitorMap({
 }) {
   return (
     <div className="map-fit" ref={fitRef} style={{ "--ratio": area.w / area.h } as CSSProperties}>
+      <Table />
       {caption}
       <div className="map" ref={ref}>
         {monitors.map((m) => (
@@ -85,11 +97,12 @@ export function MonitorMap({
               m.target && "target",
               m.ghost ? "ghost" : "screen",
               m.picture && "pictured",
-              !back && footOf(m, monitors),
+              footOf(m, monitors, area),
+              isUnder(m, monitors) && "under",
             ]
               .filter(Boolean)
               .join(" ")}
-            style={{ ...at(m.rect, area), ...hung(m.picture) }}
+            style={{ ...at(m.rect, area), ...hung(m.picture), "--drop": dropOf(m.rect, area) } as CSSProperties}
             onClick={m.ghost ? m.onPick : undefined}
             onDoubleClick={m.ghost ? undefined : m.onPick}
           >
@@ -201,6 +214,7 @@ export function ArrangeMap({
   const free = (area.y + area.h - lowest) / area.h;
   return (
     <div className="map-fit" ref={fitRef} style={{ "--ratio": area.w / area.h, "--free": free } as CSSProperties}>
+      <Table />
       {caption}
       <div className="map" ref={ref}>
         {displays.map((d) => (
@@ -217,17 +231,19 @@ export function ArrangeMap({
             onKeyDown={(e) => onKey(e, d.key)}
           >
             {d.main && <i className="menu-bar" title={mainLabel} />}
-            <Text size="2" weight="bold" className="display-name">
-              {d.name}
-            </Text>
-            <Text size="1" color="gray" truncate className="detail">
-              {d.size}
-            </Text>
-            {d.main && (
-              <Text size="1" color="gray" truncate className="detail">
-                {mainLabel}
+            <span className="display-words">
+              <Text size="2" weight="bold" className="display-name">
+                {d.name}
               </Text>
-            )}
+              <Text size="1" color="gray" truncate className="detail">
+                {d.size}
+              </Text>
+              {d.main && (
+                <Text size="1" color="gray" truncate className="detail">
+                  {mainLabel}
+                </Text>
+              )}
+            </span>
           </button>
         ))}
         {children}
@@ -269,26 +285,26 @@ type MapWindowProps = {
   title: string;
   /** A second line, when there is room for it. */
   detail?: string;
-  pinLabel: string;
   pinned: boolean;
-  away: boolean;
+  away?: boolean;
   /** Not where it belongs right now. */
-  moved: boolean;
-  selected: boolean;
-  lit: boolean;
+  moved?: boolean;
+  selected?: boolean;
+  lit?: boolean;
   dragging: boolean;
   onStart: (e: PointerEvent<HTMLElement>, edge?: Edge) => void;
   onMove: (e: PointerEvent) => void;
   onEnd: (e: PointerEvent) => void;
-  onKey: (e: KeyboardEvent) => void;
-  onHover: (on: boolean) => void;
-  onPin: () => void;
+  onKey?: (e: KeyboardEvent) => void;
+  onHover?: (on: boolean) => void;
+  /** For more than moving: edges to drag, and a button in the corner that saves the position or no longer. */
+  edit?: { pinLabel: string; onPin: () => void };
 };
 
 /** A ring goes out from a window that is back where it belongs. */
 const LANDED: Keyframe[] = [
-  { boxShadow: "0 0 0 0 var(--accent-9)" },
-  { boxShadow: "0 0 0 2px var(--accent-9)", offset: 0.25 },
+  { boxShadow: "0 0 0 0 var(--mark)" },
+  { boxShadow: "0 0 0 2px var(--mark)", offset: 0.25 },
   { boxShadow: "0 0 0 10px transparent" },
 ];
 
@@ -300,10 +316,9 @@ export function MapWindow({
   icon,
   title,
   detail,
-  pinLabel,
   pinned,
   away,
-  moved,
+  moved = false,
   selected,
   lit,
   dragging,
@@ -312,7 +327,7 @@ export function MapWindow({
   onEnd,
   onKey,
   onHover,
-  onPin,
+  edit,
 }: MapWindowProps) {
   const ring = useRef<HTMLElement>(null);
   const wasMoved = useRef(moved);
@@ -334,8 +349,8 @@ export function MapWindow({
       className={names.filter(Boolean).join(" ")}
       data-on={on}
       style={{ ...at(rect, area), ...layer(rect, area) }}
-      onPointerEnter={() => onHover(true)}
-      onPointerLeave={() => onHover(false)}
+      onPointerEnter={() => onHover?.(true)}
+      onPointerLeave={() => onHover?.(false)}
       onPointerMove={onMove}
       onPointerUp={onEnd}
       onPointerCancel={onEnd}
@@ -350,18 +365,18 @@ export function MapWindow({
         {detail && <span className="name detail">{detail}</span>}
       </button>
       <i className="ring" ref={ring} />
-      {EDGES.map((edge) => (
-        <i key={edge} className="handle" data-edge={edge} />
-      ))}
-      <button
-        type="button"
-        className="corner"
-        aria-label={pinLabel}
-        title={pinned ? `${pinLabel} (⌫)` : pinLabel}
-        onClick={onPin}
-      >
-        {pinned ? <XIcon size={14} weight="bold" /> : <PlusIcon size={14} weight="bold" />}
-      </button>
+      {edit && EDGES.map((edge) => <i key={edge} className="handle" data-edge={edge} />)}
+      {edit && (
+        <button
+          type="button"
+          className="corner"
+          aria-label={edit.pinLabel}
+          title={pinned ? `${edit.pinLabel} (⌫)` : edit.pinLabel}
+          onClick={edit.onPin}
+        >
+          {pinned ? <XIcon size={14} weight="bold" /> : <PlusIcon size={14} weight="bold" />}
+        </button>
+      )}
     </div>
   );
 }

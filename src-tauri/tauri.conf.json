@@ -19,7 +19,9 @@
         "minHeight": 480,
         "titleBarStyle": "Overlay",
         "hiddenTitle": true,
-        "trafficLightPosition": { "x": 18, "y": 26 }
+        "dragDropEnabled": false,
+        "trafficLightPosition": { "x": 18, "y": 26 },
+        "scrollBarStyle": "fluentOverlay"
       }
     ],
     "security": {

@@ -46,7 +46,7 @@ export function Welcome(p: WelcomeProps) {
       >
         {/* The dialog covers the title bar, so its picture moves the window instead. */}
         {p.picture && (
-          <div className="welcome-picture" data-tauri-drag-region>
+          <div className="welcome-picture at-wood" data-tauri-drag-region>
             {p.picture}
           </div>
         )}
@@ -202,8 +202,8 @@ export const Scenes = ({
 }) => (
   <div className="scenes">
     {scenes.map((text, i) => (
-      <button key={i} type="button" className="scene" aria-current={i === current} onClick={() => onPick(i)}>
-        <span className={running ? "scene-bar running" : "scene-bar"} />
+      <button key={i} type="button" className="step" aria-current={i === current} onClick={() => onPick(i)}>
+        <span className={running ? "step-bar running" : "step-bar"} />
         <Text size="2">{text}</Text>
       </button>
     ))}

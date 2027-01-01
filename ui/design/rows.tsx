@@ -1,6 +1,7 @@
 import {
   ArrowDownIcon,
   ArrowUpIcon,
+  ImageIcon,
   MonitorIcon,
   PencilSimpleIcon,
   SlidersHorizontalIcon,
@@ -9,9 +10,9 @@ import {
   TrashIcon,
 } from "@phosphor-icons/react";
 import { Badge, ContextMenu, Switch, Text, TextField } from "@radix-ui/themes";
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { AppIcon, IconButton } from "./basics";
-import { LayoutMark } from "./layouts";
+import { DeskScene, RoomMark, type Room, type SceneDisplay } from "./rooms";
 
 const row = (active: boolean, ...names: (string | false)[]) =>
   ["row", active && "active", ...names].filter(Boolean).join(" ");
@@ -31,46 +32,100 @@ function Lines({ top, bottom }: { top: string; bottom?: ReactNode }) {
   );
 }
 
-/** An app with a saved window. */
-type SavedApp = { id: string; name: string; icon?: string };
+/** What gets selected elsewhere, such as on the map, comes into view here. It scrolls its list and nothing else. */
+function useInView(selected: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const [el, list] = [ref.current, ref.current?.closest(".panel-scroll")];
+    if (!selected || !el || !list) return;
+    const [r, l] = [el.getBoundingClientRect(), list.getBoundingClientRect()];
+    const above = r.top - l.top - 12;
+    const below = r.bottom - l.bottom + 12;
+    if (r.top < l.top) list.scrollBy({ top: above, behavior: "smooth" });
+    else if (r.bottom > l.bottom) list.scrollBy({ top: Math.min(below, above), behavior: "smooth" });
+  }, [selected]);
+  return ref;
+}
 
-/** More would not fit next to each other in a narrow panel. */
-const APPS_SHOWN = 5;
+type LayoutText = {
+  name: string;
+  /** Its displays in a few words, or that nothing in it is saved. */
+  detail: string;
+  /** Every display by its name, for whoever points at it. */
+  hint?: string;
+  /** Set while its displays are connected. */
+  connectedText?: string;
+  /** The apps with a saved window. */
+  apps: string[];
+  room: Room;
+  /** With it the row is a card: the desk in small above the name. */
+  scene?: SceneDisplay[];
+};
 
 /**
- * What a layout is, from top to bottom: its name, its displays, and the apps that belong there. `field` takes the
- * place of the name while that is changed, and nothing else moves.
+ * What a layout is: its desk, its name, its displays. `field` takes the place of the name while that is changed, and
+ * nothing else moves.
  */
-function LayoutLines({ name, detail, connectedText, apps, field }: LayoutText & { field?: ReactNode }) {
-  const shown = apps.length > APPS_SHOWN ? apps.slice(0, APPS_SHOWN - 1) : apps;
-  return (
-    <span className="lines">
-      {field ?? (
-        <Text as="span" size="2" weight="medium" truncate>
-          {name}
-        </Text>
-      )}
-      <span className="where-it-is">
-        <Text as="span" size="1" color="gray" truncate>
-          {detail}
-        </Text>
-        {connectedText && <Connected>{connectedText}</Connected>}
-      </span>
-      {apps.length > 0 && (
-        <span className="apps" role="img" aria-label={apps.map((a) => a.name).join(", ")}>
-          {shown.map((a) => (
-            <AppIcon key={a.id} src={a.icon} />
-          ))}
-          {apps.length > shown.length && (
-            <Text as="span" size="1" color="gray">
-              +{apps.length - shown.length}
-            </Text>
-          )}
+function LayoutFace({
+  name,
+  detail,
+  hint,
+  connectedText,
+  apps,
+  room,
+  scene,
+  unsaved,
+  field,
+}: LayoutText & { unsaved?: boolean; field?: ReactNode }) {
+  // The name too, because a long one is cut.
+  const title = [name, hint].filter(Boolean).join("\n");
+  const heading = field ?? (
+    <Text as="span" size="2" weight="medium" truncate>
+      {name}
+    </Text>
+  );
+  const connected = connectedText && <Connected>{connectedText}</Connected>;
+  const where = (
+    <Text as="span" size="1" color="gray" truncate>
+      {detail}
+    </Text>
+  );
+  if (!scene)
+    return (
+      <>
+        <RoomMark room={room} />
+        <span className="lines" title={title}>
+          {heading}
+          <span className="where-it-is">
+            {where}
+            {connected}
+          </span>
         </span>
-      )}
-    </span>
+      </>
+    );
+  return (
+    <>
+      <span className="lines" title={title}>
+        <span className="where-it-is">
+          {heading}
+          {connected}
+        </span>
+        {/* The picture shows the displays. That nothing is saved yet can't be seen in it. */}
+        {(unsaved || !scene.length) && where}
+      </span>
+      {/* Above the name on screen, but after it for those who hear it. */}
+      <span
+        className="scene-box"
+        {...(apps.length ? { role: "img", "aria-label": apps.join(", ") } : { "aria-hidden": true })}
+      >
+        <DeskScene room={room} displays={scene} />
+      </span>
+    </>
   );
 }
+
+const layoutRow = (selected: boolean, scene?: SceneDisplay[], unsaved?: boolean) =>
+  row(selected, "layout", !!scene && "card", !!unsaved && "unsaved");
 
 /** The displays that are connected right now. Green says only this, everywhere. */
 const Connected = ({ children }: { children: string }) => (
@@ -94,17 +149,23 @@ const MuteButton = ({ muted, muteText, muteDisabled, onMute }: Mute) => (
   </IconButton>
 );
 
-type LayoutText = {
-  name: string;
-  detail: string;
-  /** Set while its displays are connected. */
-  connectedText?: string;
-  apps: SavedApp[];
+type Picture = {
+  pictureText: string;
+  /** Missing while there is nothing to show in it. */
+  onPicture?: () => void;
 };
 
+/** Only in the menu of a row: nobody needs it for the daily work. */
+const PictureItem = ({ pictureText, onPicture }: Picture) => (
+  <ContextMenu.Item disabled={!onPicture} onSelect={onPicture}>
+    <ImageIcon size={16} />
+    {pictureText}
+  </ContextMenu.Item>
+);
+
 type FixedRowProps = Mute &
+  Picture &
   LayoutText & {
-    icon: string | null;
     selected: boolean;
     /** Nothing in it is stored yet. */
     unsaved?: boolean;
@@ -112,35 +173,35 @@ type FixedRowProps = Mute &
   };
 
 /** A layout that is there on its own: nothing to rename, sort or delete, but it opens like every other. */
-export const FixedRow = ({
-  name,
-  detail,
-  icon,
-  connectedText,
-  apps,
-  selected,
-  unsaved,
-  onSelect,
-  ...mute
-}: FixedRowProps) => (
-  <div className={row(selected, "layout", !!connectedText && "in-use", !!unsaved && "unsaved")}>
-    <button type="button" className="row-main" aria-current={selected} onClick={onSelect}>
-      <LayoutMark icon={icon} />
-      <LayoutLines {...{ name, detail, connectedText, apps }} />
-    </button>
-    <MuteButton {...mute} />
-    {selected && <i className="slide" />}
-  </div>
-);
+export const FixedRow = ({ selected, unsaved, onSelect, pictureText, onPicture, ...rest }: FixedRowProps) => {
+  const { muted, muteText, muteDisabled, onMute, ...text } = rest;
+  const ref = useInView(selected);
+  return (
+    <ContextMenu.Root>
+      <ContextMenu.Trigger>
+        <div ref={ref} className={layoutRow(selected, text.scene, unsaved)}>
+          <button type="button" className="row-main" aria-current={selected} onClick={onSelect}>
+            <LayoutFace {...text} unsaved={unsaved} />
+          </button>
+          <MuteButton {...{ muted, muteText, muteDisabled, onMute }} />
+          {selected && <i className="slide" />}
+        </div>
+      </ContextMenu.Trigger>
+      <ContextMenu.Content size="1" variant="soft">
+        <PictureItem {...{ pictureText, onPicture }} />
+      </ContextMenu.Content>
+    </ContextMenu.Root>
+  );
+};
 
 type LayoutRowProps = Mute &
+  Picture &
   LayoutText & {
     renameText: string;
     nameLabel: string;
     deleteText: string;
     deleteLabel: string;
     selected: boolean;
-    icon: string | null;
     editText: string;
     upText: string;
     downText: string;
@@ -153,6 +214,8 @@ type LayoutRowProps = Mute &
     onSelect: () => void;
     /** Until this settles the row shows the new name, so the old one never flashes back. */
     onRename: (name: string) => Promise<unknown>;
+    /** Why a name can't be used, if it can't. */
+    nameProblem: (name: string) => string | undefined;
     onDelete: () => void;
   };
 
@@ -160,14 +223,16 @@ type LayoutRowProps = Mute &
 export function LayoutRow({
   name: saved,
   detail,
+  hint,
   renameText,
   nameLabel,
   deleteText,
   deleteLabel,
   connectedText,
   apps,
+  room,
+  scene,
   selected,
-  icon,
   editText,
   upText,
   downText,
@@ -178,9 +243,13 @@ export function LayoutRow({
   onDisplays,
   onSelect,
   onRename,
+  nameProblem,
   onDelete,
+  pictureText,
+  onPicture,
   ...mute
 }: LayoutRowProps) {
+  const ref = useInView(selected);
   const [renaming, setRenaming] = useState(false);
   const [typed, setTyped] = useState<string | null>(null);
   const name = typed ?? saved;
@@ -192,18 +261,18 @@ export function LayoutRow({
       setTyped(null);
     }
   };
-  const mini = <LayoutMark icon={icon} />;
+  const text = { name, detail, hint, connectedText, apps, room, scene };
   if (renaming) {
     return (
-      <div className={row(selected, "layout", !!connectedText && "in-use")}>
+      <div className={layoutRow(selected, scene)}>
         <div className="row-main">
-          {mini}
-          <LayoutLines
-            {...{ name, detail, connectedText, apps }}
+          <LayoutFace
+            {...text}
             field={
               <NameField
                 label={nameLabel}
                 name={name}
+                problemOf={nameProblem}
                 onRename={(to) => void rename(to)}
                 onClose={() => setRenaming(false)}
               />
@@ -217,10 +286,9 @@ export function LayoutRow({
   return (
     <ContextMenu.Root>
       <ContextMenu.Trigger>
-        <div className={row(selected, "layout", !!connectedText && "in-use")}>
+        <div ref={ref} className={layoutRow(selected, scene)}>
           <button type="button" className="row-main" aria-current={selected} onClick={onSelect}>
-            {mini}
-            <LayoutLines {...{ name, detail, connectedText, apps }} />
+            <LayoutFace {...text} />
           </button>
           <IconButton label={deleteLabel} className="reveal" onClick={onDelete}>
             <TrashIcon size={16} />
@@ -252,6 +320,8 @@ export function LayoutRow({
           {downText}
         </ContextMenu.Item>
         <ContextMenu.Separator />
+        <PictureItem {...{ pictureText, onPicture }} />
+        <ContextMenu.Separator />
         <ContextMenu.Item color="red" onSelect={onDelete}>
           <TrashIcon size={16} />
           {deleteText}
@@ -261,45 +331,61 @@ export function LayoutRow({
   );
 }
 
-/** Enter or leaving the field saves, Escape cancels. */
+/** Enter or leaving the field saves, Escape cancels. A name that can't be used stays in the field until it is left. */
 function NameField({
   label,
   name,
+  problemOf,
   onRename,
   onClose,
 }: {
   label: string;
   name: string;
+  problemOf: (name: string) => string | undefined;
   onRename: (name: string) => void;
   onClose: () => void;
 }) {
   const [draft, setDraft] = useState(name);
   const closed = useRef(false);
+  const problem = problemOf(draft.trim());
+  const problemId = useId();
+  const all = useRef<HTMLSpanElement>(null);
+  // The list may end right below the field.
+  useEffect(() => {
+    if (problem) all.current!.scrollIntoView({ block: "nearest" });
+  }, [problem]);
   const close = (save: boolean) => {
     if (closed.current) return;
     closed.current = true;
-    if (save && draft.trim() && draft.trim() !== name) onRename(draft.trim());
+    if (save && !problem && draft.trim() && draft.trim() !== name) onRename(draft.trim());
     onClose();
   };
   return (
-    <TextField.Root
-      className="name-field"
-      size="1"
-      autoFocus
-      autoComplete="off"
-      maxLength={30}
-      aria-label={label}
-      value={draft}
-      onChange={(e) => setDraft(e.target.value)}
-      onFocus={(e) => e.target.select()}
-      onBlur={() => close(true)}
-      onKeyDown={(e) => {
-        // 229: the key belongs to the input method, such as Enter finishing a Korean syllable.
-        if (e.nativeEvent.isComposing || e.keyCode === 229) return;
-        if (e.key === "Enter") close(true);
-        else if (e.key === "Escape") close(false);
-      }}
-    />
+    <span className="renaming" ref={all}>
+      <TextField.Root
+        className="name-field"
+        size="1"
+        autoFocus
+        autoComplete="off"
+        maxLength={30}
+        aria-label={label}
+        aria-invalid={!!problem}
+        aria-describedby={problemId}
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onFocus={(e) => e.target.select()}
+        onBlur={() => close(true)}
+        onKeyDown={(e) => {
+          // 229: the key belongs to the input method, such as Enter finishing a Korean syllable.
+          if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+          if (e.key === "Escape") close(false);
+          else if (e.key === "Enter" && !problem) close(true);
+        }}
+      />
+      <Text as="span" id={problemId} size="1" color="red" className="name-problem" role="alert">
+        {problem}
+      </Text>
+    </span>
   );
 }
 
@@ -366,17 +452,7 @@ export function WindowRow({
   onMove,
   onEnd,
 }: WindowRowProps) {
-  const ref = useRef<HTMLDivElement>(null);
-  // Selecting a window on the map brings its row into view, scrolling the list and nothing else.
-  useEffect(() => {
-    const [el, list] = [ref.current, ref.current?.closest(".panel-scroll")];
-    if (!selected || !el || !list) return;
-    const [r, l] = [el.getBoundingClientRect(), list.getBoundingClientRect()];
-    const above = r.top - l.top - 12;
-    const below = r.bottom - l.bottom + 12;
-    if (r.top < l.top) list.scrollBy({ top: above, behavior: "smooth" });
-    else if (r.bottom > l.bottom) list.scrollBy({ top: Math.min(below, above), behavior: "smooth" });
-  }, [selected]);
+  const ref = useInView(selected);
   return (
     <div
       ref={ref}

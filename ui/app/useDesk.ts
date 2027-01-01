@@ -2,9 +2,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { AppState, Desk, Reply } from "../bridge";
 
 /** The result of a request in words, or why it failed. */
-export type Message = { text: string; undo: boolean } | { error: unknown };
+export type Message = { text: string; undo: boolean; lasts: boolean } | { error: unknown };
 /** `say` is only for results the screen doesn't show by itself. */
-type Done<T> = { say?: string | ((value: T) => string); undo?: boolean };
+type Done<T> = {
+  say?: string | ((value: T) => string);
+  undo?: boolean;
+  /** Something did not go as asked, which takes longer to read and matters more. */
+  fellShort?: (value: T) => boolean;
+};
 
 /** How long a message stays, in milliseconds. */
 const SHORT = 3000;
@@ -14,6 +19,8 @@ const LONG = 6000;
 export function useDesk(desk: Desk) {
   const [state, setState] = useState<AppState | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
+  /** Someone points at the message, and may still be reading. */
+  const [held, setHeld] = useState(false);
   const [busy, setBusy] = useState(false);
   const pending = useRef(0);
 
@@ -32,7 +39,7 @@ export function useDesk(desk: Desk) {
         accept(state);
         const text = typeof done.say === "function" ? done.say(value) : done.say;
         // Without a text of its own a change still clears the message, whose Undo would now take back something else.
-        setMessage(text ? { text, undo: done.undo ?? false } : null);
+        setMessage(text ? { text, undo: done.undo ?? false, lasts: done.fellShort?.(value) ?? false } : null);
         return value;
       } catch (e) {
         setMessage({ error: e });
@@ -56,10 +63,11 @@ export function useDesk(desk: Desk) {
   }, [desk, accept, run]);
 
   useEffect(() => {
-    if (!message) return;
-    const timer = setTimeout(() => setMessage(null), "error" in message || message.undo ? LONG : SHORT);
+    if (!message || held) return;
+    const isShort = "text" in message && !message.undo && !message.lasts;
+    const timer = setTimeout(() => setMessage(null), isShort ? SHORT : LONG);
     return () => clearTimeout(timer);
-  }, [message]);
+  }, [message, held]);
 
   /** Takes over the state from a request that goes on beside everything else: nothing waits for it. */
   const takeState = useCallback(async (request: Promise<Reply>) => accept((await request).state), [accept]);
@@ -68,5 +76,5 @@ export function useDesk(desk: Desk) {
   /** Drops the message once it is about something no longer on screen. */
   const hush = useCallback(() => setMessage(null), []);
 
-  return { state, message, busy, run, takeState, fail, hush };
+  return { state, message, busy, run, takeState, fail, hush, hold: setHeld };
 }

@@ -86,9 +86,9 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         let mut replaced = Replaced::default();
         if self.sight.is_connected(self.layout(layout)?) {
             self.sight.read_sound();
-            let awaited = self.session.awaited_sound.clone();
+            let awaited = self.session.here.awaited_sound.clone();
             if let Err(e) = self.play_on(layout, sound.as_ref(), &mut replaced) {
-                self.session.awaited_sound = awaited;
+                self.session.here.awaited_sound = awaited;
                 return Err(e);
             }
             let l = self.layout(layout)?;
@@ -157,7 +157,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         wanted: Option<&SoundOutput>,
         replaced: &mut Replaced,
     ) -> Result<Option<SoundOutput>, Error> {
-        self.session.awaited_sound = None;
+        self.session.here.awaited_sound = None;
         let Some(wanted) = wanted else { return Ok(None) };
         let found = self.sight.sound().find(wanted).cloned();
         let before = self.sight.sound().current.clone();
@@ -170,7 +170,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         };
         if result.is_err() || found.as_ref().is_none_or(|output| output.id != wanted.id) {
             let instead = found.and(self.sight.sound().current.clone());
-            self.session.awaited_sound = Some(Awaited { layout: layout.clone(), instead });
+            self.session.here.awaited_sound = Some(Awaited { layout: layout.clone(), instead });
             replaced.awaits_sound = true;
         }
         result
@@ -181,9 +181,9 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     pub fn sound_changed(&mut self) {
         self.sight.read_sound();
         self.forget_unmuted();
-        let Some(Awaited { layout, instead }) = self.session.awaited_sound.clone() else { return };
+        let Some(Awaited { layout, instead }) = self.session.here.awaited_sound.clone() else { return };
         if instead.is_some() && instead != self.sight.sound().current {
-            self.session.awaited_sound = None;
+            self.session.here.awaited_sound = None;
             return;
         }
         let Ok(l) = self.layout(&layout) else { return };
@@ -227,15 +227,24 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         (changed, result)
     }
 
-    /// Answers whether anything changed. An output or a monitor may be gone by now.
-    pub(crate) fn put_surroundings_back(&mut self, replaced: &Replaced) -> bool {
+    /// Answers with the way back from this, which is empty if nothing changed. An output or a monitor may be gone by now.
+    pub(crate) fn put_surroundings_back(&mut self, replaced: &Replaced) -> Replaced {
         if replaced.awaits_sound || replaced.sound.is_some() {
-            self.session.awaited_sound = None;
+            self.session.here.awaited_sound = None;
         }
-        let sound = replaced.sound.as_ref().is_some_and(|id| self.sight.play_on(id).is_ok());
-        let muted = self.put_mute_back(&replaced.muted);
-        let hung = replaced.wallpapers.iter().filter(|(key, before)| self.sight.hang(key, before).is_ok()).count();
-        sound || muted || hung > 0
+        let mut back = Replaced::default();
+        if let Some(id) = &replaced.sound {
+            let current = self.sight.sound().current.clone();
+            back.sound = current.filter(|_| self.sight.play_on(id).is_ok());
+        }
+        back.muted = self.put_mute_back(&replaced.muted);
+        for (key, before) in &replaced.wallpapers {
+            let now = self.sight.wallpaper(key).cloned();
+            if self.sight.hang(key, before).is_ok() {
+                back.wallpapers.extend(now.map(|now| (key.clone(), now)));
+            }
+        }
+        back
     }
 
     /// The keys of connected monitors whose wallpaper can't be put back, because the system did not say what it is.

@@ -31,6 +31,23 @@ export const text = {
       unplug: "Disconnect",
       restore: (n) => (n === 1 ? "Restore 1 window" : `Restore ${n} windows`),
     },
+    // For whoever opens the link to a desk. The script fills in the numbers.
+    desk: {
+      h: "Shared workspace",
+      displays: "# displays",
+      displays1: "1 display",
+      windows: "# windows",
+      windows1: "1 window",
+      what: "Layout with {displays} and {windows}. Lapstead shows it on your own displays before you add it.",
+      open: "Open in Lapstead",
+      send: "Send link to your Mac",
+      copied: "Link copied",
+      needs:
+        "Opens on a Mac with the latest version of Lapstead. The layout is part of the link and is not sent to a server.",
+      label: "3D desk with the shared window layout",
+      broken: "Unreadable link",
+      why: "The link is incomplete or was made with a newer version. Ask for it to be sent again.",
+    },
     places: {
       office: {
         h: "A workspace for each display setup",
@@ -68,7 +85,7 @@ export const text = {
         ],
       ],
     },
-    // What happens in the films, under them and for whoever can't see them.
+    // What happens in the films, for whoever can't see them.
     films: {
       setup: [
         "1. Place the displays as on your desk",
@@ -170,6 +187,19 @@ export const text = {
       plug: "모니터 연결",
       unplug: "연결 해제",
       restore: (n) => `창 ${n}개 복원`,
+    },
+    desk: {
+      h: "공유받은 작업 공간",
+      displays: "디스플레이 #개",
+      windows: "창 #개",
+      what: "{displays}, {windows}의 배치입니다. Lapstead에서 열면 내 디스플레이에 맞춘 모습을 먼저 확인하고 추가할 수 있습니다.",
+      open: "Lapstead로 열기",
+      send: "Mac으로 링크 보내기",
+      copied: "링크 복사됨",
+      needs: "최신 버전의 Lapstead가 설치된 Mac에서 열립니다. 배치 정보는 링크 안에만 있으며 서버로 전송되지 않습니다.",
+      label: "공유받은 창 배치를 보여 주는 3D 책상",
+      broken: "읽을 수 없는 링크",
+      why: "링크가 잘렸거나 더 새로운 버전에서 만든 링크입니다. 링크를 다시 받아 주세요.",
     },
     places: {
       office: {

@@ -47,7 +47,8 @@ impl Rect {
     /// Shrinks to fit `area` if needed, then pushes the origin inside it.
     pub fn fit_into(&self, area: &Rect) -> Rect {
         let (w, h) = (self.w.min(area.w), self.h.min(area.h));
-        Rect { x: self.x.clamp(area.x, area.x + area.w - w), y: self.y.clamp(area.y, area.y + area.h - h), w, h }
+        // Not `clamp`: that ends the app when a fraction is rounded to just outside the area.
+        Rect { w, h, ..*self }.push_into(area)
     }
 
     /// Moves without shrinking. A rect larger than `area` is aligned to its top left.

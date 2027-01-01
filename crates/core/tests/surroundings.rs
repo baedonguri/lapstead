@@ -439,6 +439,26 @@ fn undo_remembers_who_muted_an_output() {
 }
 
 #[test]
+fn a_redo_brings_back_the_sound_the_mute_and_the_wallpaper() {
+    let (w, mut app, id) = empty_office();
+    w.borrow_mut().sound.muted.insert("mac".into(), false);
+    app.set_sound(&id, Some(monitor())).unwrap();
+    app.set_wallpaper(&id, &[DESK.into()], Some("/sea.jpg")).unwrap();
+    app.set_sound(&id, Some(speakers())).unwrap();
+    app.set_muted(&id, true).unwrap();
+    let now = |w: &Rc<RefCell<World>>| (sound(w), is_muted(w), wallpapers(w), w.borrow().muted_outputs.clone());
+    let after = now(&w);
+    for _ in 0..4 {
+        app.undo().unwrap();
+    }
+    assert_eq!((sound(&w), is_muted(&w), w.borrow().wallpapers.clone()), ("mac".into(), false, old_wallpapers()));
+    for _ in 0..4 {
+        app.redo().unwrap();
+    }
+    assert_eq!(now(&w), after);
+}
+
+#[test]
 fn the_sound_that_would_come_back_is_a_reason_to_ask() {
     let (w, mut app, office) = office_with_sound();
     let desk = w.borrow_mut().displays.pop().unwrap();
@@ -499,4 +519,16 @@ fn what_the_person_turned_on_while_the_app_was_closed_is_theirs_again() {
     w.borrow_mut().sound.muted.insert("mac".into(), false);
     restart(&w);
     assert!(w.borrow().muted_outputs.is_empty());
+}
+
+#[test]
+fn the_speaker_follows_the_preferred_layout_once_the_last_one_is_gone() {
+    let (w, mut app, _) = office_with_sound();
+    let first = make(&mut app, "First", &[1]).unwrap();
+    app.set_preferred(&first, true).unwrap();
+    let second = make(&mut app, "Second", &[1]).unwrap();
+    app.restore(&second).unwrap();
+    app.delete_layout(&second).unwrap();
+    app.set_muted(&first, true).unwrap();
+    assert!(is_muted(&w) && view(&mut app, &first).silent);
 }

@@ -1,9 +1,16 @@
 import { Confirm, LayoutDialog, Modal, SetupList } from "../design";
 import { setups } from "./setups";
+import { errorText } from "./strings/errors";
 import type { Basics, Shown, Workspaces } from "./useScreen";
 
-/** What is asked about a layout: its name and icon, other displays for it, and whether to delete it. */
-export function LayoutDialogs({ screen }: { screen: Basics & Shown & Workspaces }) {
+type Props = {
+  screen: Basics & Shown & Workspaces;
+  /** Reads a desk from an image. */
+  onImage: (file: File) => void;
+};
+
+/** What is asked about a layout: its name and desk, other displays for it, and whether to delete it. */
+export function LayoutDialogs({ screen, onImage }: Props) {
   const { t, desk, state, run, busy, locked, own, dialog } = screen;
   const { toChange, setChanging, setDisplays, toDelete, setDeleting } = screen;
   const options = toChange ? setups(t, toChange.monitors, state.monitors, own) : [];
@@ -14,12 +21,25 @@ export function LayoutDialogs({ screen }: { screen: Basics & Shown & Workspaces 
         title={dialog.editing ? t.editTitle : t.newLayout}
         words={t.dialog}
         look={dialog.look}
-        problem={dialog.taken ? t.nameTaken : undefined}
+        room={dialog.room}
+        problem={state.storeError ? errorText(t.errors, state.storeError) : dialog.taken ? t.nameTaken : undefined}
         save={t.save}
         disabled={busy || locked || !dialog.ready}
         onLook={dialog.setLook}
+        onRoom={dialog.setRoom}
         onSave={() => void dialog.save()}
         onClose={dialog.close}
+        fromImage={
+          dialog.editing || !state.can.desks
+            ? undefined
+            : {
+                text: t.received.fromImage,
+                onPick: (file) => {
+                  dialog.close();
+                  onImage(file);
+                },
+              }
+        }
       />
       {toChange && (
         <Modal

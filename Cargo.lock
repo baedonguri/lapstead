@@ -1539,11 +1539,12 @@ dependencies = [
 
 [[package]]
 name = "lapstead"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "lapstead-core",
  "lapstead-mac",
  "lapstead-store",
+ "lapstead-windows",
  "serde",
  "serde_json",
  "tauri",
@@ -1552,7 +1553,7 @@ dependencies = [
 
 [[package]]
 name = "lapstead-core"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1562,7 +1563,7 @@ dependencies = [
 
 [[package]]
 name = "lapstead-mac"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "block2",
  "core-foundation",
@@ -1582,12 +1583,20 @@ dependencies = [
 
 [[package]]
 name = "lapstead-store"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "lapstead-core",
  "serde",
  "serde_json",
  "tempfile",
+]
+
+[[package]]
+name = "lapstead-windows"
+version = "0.4.0"
+dependencies = [
+ "lapstead-core",
+ "windows",
 ]
 
 [[package]]
@@ -2008,6 +2017,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "96c1358452b371bf9f104e21ec536d37a650eb10f7ee379fff67d2e08d537f1f"
 dependencies = [
  "bitflags",
+ "block2",
  "objc2",
  "objc2-core-foundation",
  "objc2-core-graphics",

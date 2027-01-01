@@ -28,8 +28,8 @@ const ICONS = {
 
 /** Stand-ins for the real macOS icons, which only the app can read. */
 export function fakeIcon(bundleId: string): string | null {
+  if (!Object.hasOwn(ICONS, bundleId)) return null;
   const icon = ICONS[bundleId as keyof typeof ICONS];
-  if (!icon) return null;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="4" y="4" width="56" height="56" rx="13" fill="#${icon.hex}"/><path transform="translate(17 17) scale(1.25)" fill="#fff" d="${icon.path}"/></svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }

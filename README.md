@@ -17,15 +17,22 @@ macOS scatters your windows when you connect or disconnect a display. Lapstead k
 
 - **Automatic restore:** when the displays are connected, after a notification, or only on a click
 - **See where windows go:** app icons fly to their places when you connect a display
+- **Snap into place:** drag a window, and its saved position lights up and catches it
+- **Throw a window:** let go of it in a fast move toward another display, and it lands there (once turned on in the settings)
+- **Shake to restore:** shake any window from side to side, and all windows go back, once you turn it on
 - **Similar displays:** another desk with the same monitors, or a closed lid, uses the positions you already saved
+- **Any other display:** in a hotel or a meeting room, one click arranges the windows like at your own desk, fitted to the display there
 - **After sleep:** windows return to where they were before the displays went dark
 - **Visual editor:** a preview of your displays, with dragging and snapping to halves and thirds
 - **App launch:** can open the apps of a workspace, and places their windows
 - **Display arrangement:** saved and restored together with the windows
 - **Sound and wallpaper:** a workspace can have its own sound output and wallpapers, or be muted, and leaves all that alone until you choose
 - **Keyboard shortcut:** restores the windows from any app, once you set one
-- **Picture of your desk:** your setup with nothing but app icons on it, to copy or save and show around
-- **Undo:** for windows, displays and saved positions
+- **All displays in small:** hold a shortcut to see them in the middle of your screen, and drag a window there to move the real one
+- **Your displays on the laptop:** on the road, another shortcut shows the windows of each external display on the laptop, one display after the other
+- **Image to share:** right-click a workspace for an image of its displays with nothing but app icons on them. Whoever drops it on their Lapstead gets the same workspace, fitted to their displays
+- **Link to share:** the same desk as a link. It opens in 3D in the browser, and in Lapstead with one more click
+- **Undo and redo:** for windows, displays and saved positions
 - **Updates:** installed from the settings with one click
 - **Nine languages:** English, Deutsch, Español, Français, Italiano, 日本語, 한국어, 简体中文, 繁體中文
 
@@ -43,7 +50,7 @@ macOS scatters your windows when you connect or disconnect a display. Lapstead k
 ## Usage
 
 1. Put your windows where you want them.
-2. Click the blue **Save** button at the top.
+2. Click the **Save** button at the top.
 3. Connect the same displays again, and the windows return.
 
 The menu bar icon restores a workspace without opening the app. So does a shortcut you can set in the settings.
@@ -58,6 +65,9 @@ In `~/.config/lapstead` on your Mac, and it never leaves it. The app uses the ne
 
 **Does it work with several desktops (Spaces)?**\
 Not yet. Only windows on the current desktop are moved, and only its wallpaper is changed.
+
+**Can I check where the installer was made?**\
+Yes. For versions after 0.3.1, GitHub keeps a signed record that the installer was built in this repository, and from which commit. [Here is how to check it](docs/release.md#where-a-file-was-made).
 
 **How do I uninstall it?**\
 Quit it from the menu bar, then delete the app and `~/.config/lapstead`.

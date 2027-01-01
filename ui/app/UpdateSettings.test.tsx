@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import type { Desk, Reply, Version } from "../bridge";
 import { fakeDesk } from "../bridge/fake";
 import { App } from "./App";
 
+// The app loads this dialog when it opens for the first time. A test shouldn't wait for that.
+beforeAll(() => import("./SettingsDialog"));
 beforeEach(() => {
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
   vi.stubGlobal(
@@ -26,11 +28,14 @@ afterEach(() => {
 
 const button = (name: string | RegExp) => screen.queryByRole<HTMLButtonElement>("button", { name });
 const click = (name: string | RegExp) => act(async () => void fireEvent.click(button(name)!));
+/** Radix answers to the press, not to the click after it. */
+const pick = (name: string) =>
+  act(async () => void fireEvent.mouseDown(screen.getByRole("tab", { name: new RegExp(`^${name}`) })));
 const settings = () => screen.getByRole("dialog", { name: "Settings" }).textContent;
 
 /** An app with version 0.2.0 and its settings open. Each request waits until the test answers it. */
-async function openSettings() {
-  const desk = fakeDesk(new URLSearchParams());
+async function openSettings(options = "") {
+  const desk = fakeDesk(new URLSearchParams(options));
   const state = async (update: Version | null): Promise<Reply> => {
     const reply = await desk.ask({ type: "getState" });
     return { ...reply, state: { ...reply.state, update } };
@@ -41,6 +46,7 @@ async function openSettings() {
   render(<App desk={{ ...desk, lookForUpdate: request, installUpdate: request, openDownloadPage }} />);
   await act(async () => {});
   await click(/^Settings/);
+  await pick("Updates");
   return {
     desk,
     openDownloadPage,
@@ -59,6 +65,7 @@ test("without a newer version the settings say so until they are closed", async 
   await click("Close");
   expect(button("Settings")).toBeTruthy();
   await click("Settings");
+  await pick("Updates");
   expect(settings()).not.toContain("is the latest version");
 });
 
@@ -78,14 +85,14 @@ test("a newer version is installed with one click, also while the settings are c
   expect(openDownloadPage).toHaveBeenCalledOnce();
 });
 
-test("an update that fails while the settings are closed says so under the map", async () => {
+test("an update that fails while the settings are closed says so", async () => {
   const { found, fail } = await openSettings();
   await click("Check now");
   await found("0.10.0");
   await click("Install and restart");
   await click("Close");
   await fail("updateUnreachable");
-  expect(screen.getByRole("status").textContent).toContain("Check your internet connection");
+  expect(document.querySelector(".toasts")!.textContent).toContain("Check your internet connection");
 });
 
 test("the rest of the app can be used meanwhile", async () => {
@@ -115,4 +122,13 @@ test("the app only looks by itself once that is turned on", async () => {
   expect(await chosen()).toBe(false);
   await act(async () => void fireEvent.click(screen.getByRole("switch", { name: "Check for updates automatically" })));
   expect(await chosen()).toBe(true);
+});
+
+test("on Windows a newer version is downloaded from its page", async () => {
+  const { found, openDownloadPage } = await openSettings("windows");
+  await click("Check now");
+  await found("0.10.0");
+  expect(button("Install and restart")).toBeNull();
+  await click("Open download page");
+  expect(openDownloadPage).toHaveBeenCalledOnce();
 });
