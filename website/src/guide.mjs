@@ -1,6 +1,6 @@
 /** One page of guides.mjs as HTML. Its only script plays the film in view; the picture of the desk is the one shown without WebGL. */
 import { common, guides } from "./guides.mjs";
-import { INSTALLER, LOGO, each, esc, table } from "./page.mjs";
+import { INSTALLER, LOGO, each, esc, policy, table } from "./page.mjs";
 
 const section = (h, body) => `<section>\n  <h2>${esc(h)}</h2>\n  ${body}\n</section>`;
 
@@ -50,6 +50,7 @@ export function guide(g, text, site) {
 <html lang="${g.lang}">
 <head>
 <meta charset="utf-8">
+${policy()}
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(g.title)} | Lapstead</title>
 <meta name="description" content="${esc(g.description)}">
