@@ -50,6 +50,12 @@ export const table = (t) => `<table>
     )}</tbody>
   </table>`;
 
+/** The links to guides at the end of a page, under a title that says they are not about the app. */
+export const tips = (title, links, up) =>
+  links.length
+    ? `<nav class="guides" aria-labelledby="tips"><strong id="tips">${esc(title)}</strong>${each(links, (g) => `<a href="${up}${g.path}">${esc(g.h1)}</a>`)}</nav>`
+    : "";
+
 /** Has to be there before anything that loads. Everything comes from the site itself; `inline` are the scripts in the page. */
 export const policy = (...inline) => {
   const hashes = inline.map((script) => ` 'sha256-${createHash("sha256").update(script).digest("base64")}'`).join("");
@@ -221,10 +227,11 @@ ${each(
     <div class="acts">${repo("btn", t.download, INSTALLER)}${repo("btn line", t.star.button, "", STAR)}</div>
   </div>
   <p class="help">${esc(t.help.p)}<br>${repo("", t.help.issues, ISSUES)}${repo("", t.help.contribute, CONTRIBUTING)}</p>
-  <nav class="guides" aria-label="${esc(common[lang].more)}">${each(
+  ${tips(
+    common[lang].more,
     guides.filter((g) => g.lang === lang),
-    (g) => `<a href="${up}${g.path}">${esc(g.h1)}</a>`,
-  )}</nav>
+    up,
+  )}
   <p>${esc(t.foot)}</p>
 </footer>
 </div>

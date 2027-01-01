@@ -845,6 +845,10 @@ footer .help a {
 }
 footer .guides {
   flex-basis: 100%;
+  margin-top: 20px;
+}
+.guides strong {
+  flex-basis: 100%;
 }
 
 @media (max-height: 720px) and (min-aspect-ratio: 1/1) {
