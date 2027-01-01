@@ -20,7 +20,7 @@ jobs:
         with: { node-version: 22, package-manager-cache: false }
       - run: npm ci
       - run: npm test
-      - run: cargo test -p lapstead-core -p lapstead-store
+      - run: cargo test --locked -p lapstead-core -p lapstead-store
       - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
       - run: scripts/build-release.sh
       # An artifact loses which files can be run, and a zip made by ditto keeps it.
