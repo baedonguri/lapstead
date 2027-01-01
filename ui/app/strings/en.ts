@@ -35,7 +35,7 @@ const errors: ErrorWords = {
   unreadable: (why) => `layouts.json could not be read: ${why}`,
   badVersion: (version) => `layouts.json has version ${version}, which this version of Lapstead can't read.`,
   saveFailed: (why) => `Couldn't save workspaces: ${why}`,
-  stopped: "Lapstead stopped working. Restart it.",
+  stopped: "Something went wrong. Try again, and restart Lapstead if it keeps happening.",
 };
 
 /** What the app does once the displays of a layout get connected. */
@@ -65,10 +65,15 @@ export const en = {
   arrivalsAsk: "Ask",
   arrivalsOff: "Off",
   arrivalsHint: {
-    on: "Restores the workspace for the displays connected then. A notification asks if several workspaces match, or if there is none yet. After sleep, windows go back to where they were before.",
+    on: "Restores the workspace for the displays connected then. A notification asks if it isn't clear which workspace to restore, or if there is none yet. After sleep, windows go back to where they were before.",
     ask: "A notification asks before restoring the workspace. Notifications must be allowed in macOS.",
     off: "Connecting or disconnecting displays doesn't move any windows.",
   },
+  notices: "Notifications",
+  /** While the system shows none of this app, in the settings and above the map. */
+  noticesOff: "Notifications are off, so Lapstead can't ask whether to restore a workspace.",
+  settingsError:
+    "Your settings couldn't be read, so nothing is restored automatically. Open the settings and choose again. A copy of the old file is kept.",
   animate: "Animate windows",
   animateHint: "When you connect displays, app icons fly to where their windows go.",
   placing: "Move windows when an app opens",
@@ -141,6 +146,8 @@ export const en = {
     askBackText: "Some of them moved while the display was off.",
     updateTitle: "Lapstead {version} is available",
     updateText: "You can install it in the settings.",
+    stoppedTitle: "Lapstead stopped working",
+    stoppedText: "Restart it so that windows are restored again.",
     restore: "Restore",
     undo: "Undo",
   },
@@ -268,6 +275,10 @@ export const en = {
   restore: "Restore workspace",
   restoreCount: (n: number) => `Restore ${s(n, "window")}`,
   nothingToRestore: "Nothing to restore",
+  /** One of several workspaces for the same displays. */
+  preferred: "Restore without asking",
+  /** Said of another one, whose name this is. */
+  otherPreferred: (name: string) => `${name} is restored when these displays are connected.`,
   severalFit: "Several workspaces have these displays, so connecting them asks which one to restore.",
   /** Only what the screen can't show. Most of the time that is nothing. */
   layoutText(p: LayoutView, missing: string[], arrival: Arrival, system: string): string {

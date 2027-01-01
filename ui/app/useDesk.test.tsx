@@ -8,6 +8,7 @@ const at = (revision: number): AppState => ({
   revision,
   hasAccess: true,
   storeError: null,
+  settingsError: null,
   monitors: [],
   layouts: [],
   soundOutputs: [],

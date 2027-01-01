@@ -49,6 +49,9 @@ pub struct Arrivals {
     /// `{version}` stands for the newer one.
     update_title: String,
     update_text: String,
+    /// When the app can't go on by itself.
+    stopped_title: String,
+    stopped_text: String,
     restore: String,
     undo: String,
 }
@@ -178,6 +181,16 @@ impl Arrivals {
             body: self.update_text.clone(),
             buttons: vec![],
         }
+    }
+
+    /// The last thing there is to tell. Without words nothing was restored yet that could be missed.
+    pub fn stopped(&self) -> Option<Notice> {
+        (!self.stopped_title.is_empty()).then(|| Notice {
+            topic: Topic::Windows,
+            title: self.stopped_title.clone(),
+            body: self.stopped_text.clone(),
+            buttons: vec![],
+        })
     }
 
     fn put_back(&self, done: &PutBack) -> Notice {

@@ -87,7 +87,7 @@ test("a refused shortcut says why and waits for another one", async () => {
   let taken = true;
   const desk = await openSettings((desk) => ({
     ask: (request) =>
-      request.type === "setSettings" && taken ? Promise.reject({ code: "shortcutRefused" }) : desk.ask(request),
+      request.type === "changeSettings" && taken ? Promise.reject({ code: "shortcutRefused" }) : desk.ask(request),
   }));
   await click("Set shortcut");
   await press("®", R);

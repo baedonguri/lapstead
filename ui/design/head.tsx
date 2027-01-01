@@ -58,16 +58,14 @@ export const Head = ({ title, views, children }: HeadProps) => (
   </header>
 );
 
-type NamedButtonProps = { label: string; disabled?: boolean; onClick: () => void };
+type NamedButtonProps = { label: string; primary?: boolean; disabled?: boolean; onClick: () => void };
 
 /** For words with a name the person chose. That can be long, and the button is cut off rather than the tabs. */
-export const NamedButton = ({ label, disabled, onClick }: NamedButtonProps) => (
+export const NamedButton = ({ label, primary, disabled, onClick }: NamedButtonProps) => (
   <Button
     type="button"
     size="2"
-    variant="soft"
-    color="gray"
-    highContrast
+    {...(primary ? {} : ({ variant: "soft", color: "gray", highContrast: true } as const))}
     className="named"
     title={label}
     disabled={disabled}

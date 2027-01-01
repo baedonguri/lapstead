@@ -24,7 +24,7 @@ import { assign, isSplit, splits } from "./splits";
 import { RATIOS, tileOf, tileRect, TILES, withRatio } from "./tiles";
 import { usePlace } from "./usePlacing";
 import type { Basics, Pins, Placing, Shown, Workspaces } from "./useScreen";
-import { placeOf } from "./words";
+import { placeOf, rivalOf } from "./words";
 
 type WindowDetailsProps = {
   screen: Basics & Shown & Pins & Placing;
@@ -139,7 +139,7 @@ export function DisplayDetails({ screen, display: m }: { screen: Basics & Shown 
 
 /** What a layout does and which displays it is for. */
 export function LayoutDetails({ screen, layout: l }: { screen: Basics & Shown & Workspaces; layout: LayoutView }) {
-  const { t, desk, run, busy, locked, real, own, zoom } = screen;
+  const { t, desk, settings, run, busy, locked, real, own, zoom } = screen;
   return (
     <>
       <DetailHead
@@ -158,6 +158,16 @@ export function LayoutDetails({ screen, layout: l }: { screen: Basics & Shown & 
           }
         />
       </Setting>
+      {settings.arrivals === "on" && l.shared && (
+        <Setting label={t.preferred} hint={rivalOf(screen, l)}>
+          <Toggle
+            label={t.preferred}
+            on={l.shared.preferred === l.id}
+            disabled={busy || locked}
+            onChange={(preferred) => void run(desk.ask({ type: "setPreferred", layout: l.id, preferred }))}
+          />
+        </Setting>
+      )}
       <SoundSection screen={screen} layout={l} />
       <WallpaperSection screen={screen} layout={l} displays={real.map((m) => m.key)} />
       <Section title={t.displays}>

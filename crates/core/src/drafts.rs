@@ -7,6 +7,7 @@
 
 use crate::fitting::pins_on;
 use crate::monitors::{has_builtin, same_setup, stand_ins, BUILTIN};
+use crate::preferred::automatic;
 use crate::{App, Desktop, Layout, LayoutId, LayoutStore, Monitor, Pin, Rect};
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
@@ -28,6 +29,7 @@ impl Layout {
             sound: None,
             muted: false,
             wallpapers: BTreeMap::new(),
+            preferred: false,
             monitors,
             pins: vec![],
         }
@@ -63,7 +65,8 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             return;
         };
         let from = lender.name.clone();
-        let draft = Layout { id, name: self.numbered(&from), monitors, pins, wallpapers, ..lender.clone() };
+        let draft =
+            Layout { id, name: self.numbered(&from), monitors, pins, wallpapers, preferred: false, ..lender.clone() };
         self.drafts.push(draft);
         self.borrowed_from = Some(from);
     }
@@ -71,19 +74,19 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     /// The saved layout whose positions fit the connected displays, and its pins and wallpapers on these: the one
     /// with the most of the very same external displays, then one with the lid in the same position, then the first in the list.
     /// A pin whose display has no stand-in is left out.
-    /// `None` as well when several layouts are for the displays of that one: only the person knows which.
+    /// `None` as well when several layouts are for the displays of that one and none is preferred: only the person
+    /// knows which.
     fn lender(&self) -> Option<(&Layout, Vec<Pin>, BTreeMap<String, String>)> {
         let monitors = self.sight.monitors();
-        let (lender, pairs) = self
+        let (closest, pairs) = self
             .pinned_layouts()
             .filter_map(|l| Some((l, stand_ins(&l.monitors, monitors)?)))
             .min_by_key(|(l, pairs)| {
                 let very_same = pairs.iter().filter(|(old, new)| old == new && *old != BUILTIN).count();
                 Reverse((very_same, has_builtin(&l.monitors) == has_builtin(monitors)))
             })?;
-        if self.pinned_layouts().filter(|l| same_setup(&l.monitors, &lender.monitors)).count() > 1 {
-            return None;
-        }
+        let same = self.pinned_layouts().filter(|l| same_setup(&l.monitors, &closest.monitors));
+        let lender = automatic(&same.collect::<Vec<_>>())?;
         let pins = pins_on(lender, &pairs);
         let hung = |(key, file): (&String, &String)| Some((pairs.get(key)?.clone(), file.clone()));
         let wallpapers = lender.wallpapers.iter().filter_map(hung).collect();

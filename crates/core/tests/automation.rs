@@ -492,6 +492,7 @@ fn the_shortcut_restores_the_layout_of_the_connected_displays_even_when_nothing_
 fn the_shortcut_asks_once_which_of_several_layouts_it_is_for() {
     let (w, mut app, office) = office();
     let focus = make(&mut app, "Focus", &[1]).unwrap();
+    app.set_preferred(&office, false).unwrap();
     let (mut automation, now) = in_background(&mut app, AutoRestore::On);
     scatter(&w);
     let scattered = frames(&w);
@@ -1010,4 +1011,39 @@ fn a_window_that_refused_and_was_moved_by_hand_hours_later_stays_there() {
     automation.on(&mut app, Event::WindowsShown, now);
     wait_out(&mut automation, &mut app, &mut now, |_| {});
     assert_eq!(frame(&w, 3), put);
+}
+
+/// The laptop wakes up first. When the display takes longer than the displays are given to settle, others settle
+/// meanwhile, and the fitted positions have to survive that.
+#[test]
+fn a_fitted_layout_is_still_there_after_sleeping_however_late_its_display_is() {
+    for late in [1, 5, 60] {
+        let (w, mut app, office) = away_from_office();
+        w.borrow_mut().displays.push(display(5, 1512., 0., 1920., 1080.));
+        app.displays_settled(AutoRestore::On);
+        let (mut automation, mut now) = in_background(&mut app, AutoRestore::On);
+        app.fit(&office).unwrap();
+        let fitted = frames(&w);
+        automation.on(&mut app, Event::Power(Power::Sleeping), now);
+        let display = w.borrow_mut().displays.pop().unwrap();
+        automation.on(&mut app, Event::DisplaysChanged, now);
+        scatter(&w);
+        now += Duration::from_secs(600);
+        automation.on(&mut app, Event::Power(Power::Woke), now);
+        let back = now + Duration::from_secs(late);
+        while let Some(wait) = automation.next(now).filter(|wait| now + *wait < back) {
+            now += wait;
+            automation.on(&mut app, Event::Waited, now);
+        }
+        now = back;
+        w.borrow_mut().displays.push(display);
+        automation.on(&mut app, Event::DisplaysChanged, now);
+        wait_out(&mut automation, &mut app, &mut now, |_| {});
+        assert_eq!(frames(&w), fitted, "{late} seconds");
+        let here = app.state().layouts.into_iter().find(|l| l.connected).unwrap();
+        assert_eq!((here.pins.len(), here.borrowed_from.as_deref()), (3, Some("Office")), "{late} seconds");
+        scatter(&w);
+        automation.on(&mut app, Event::ShortcutPressed(Action::Restore), now);
+        assert_eq!(frames(&w), fitted, "the shortcut knows them too");
+    }
 }

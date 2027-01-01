@@ -21,6 +21,7 @@ const office: LayoutView = {
   wallpapers: {},
   oneWayWallpapers: [],
   surroundingsDiffer: false,
+  shared: null,
   monitors: [],
   pins: [],
   open: [],

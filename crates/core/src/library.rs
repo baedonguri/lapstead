@@ -11,6 +11,8 @@ pub(crate) struct Library<S> {
     error: Option<Error>,
     /// `None` while the person has not chosen anything.
     settings: Option<Settings>,
+    /// Why the settings could not be read.
+    settings_error: Option<Error>,
     /// The window each pin stood for when it was last seen, so it is found again after a restart.
     marks: HashMap<PinId, WindowMark>,
     muted_outputs: BTreeSet<String>,
@@ -18,31 +20,59 @@ pub(crate) struct Library<S> {
 
 impl<S: LayoutStore + SettingsStore> Library<S> {
     pub fn open(mut store: S) -> Self {
-        // Settings that can't be read count as not chosen. Two choices are not worth refusing to start for.
-        let settings = store.load_settings().ok().flatten();
         // Without the marks windows are recognized by their titles.
         let marks = store.load_marks().unwrap_or_default();
         // Without these the sound stays off until the person turns it on.
         let muted_outputs = store.load_muted_outputs().unwrap_or_default();
-        let mut library = Self { store, layouts: vec![], error: None, settings, marks, muted_outputs };
+        let mut library =
+            Self { store, layouts: vec![], error: None, settings: None, settings_error: None, marks, muted_outputs };
+        library.load_settings();
         library.load();
         library
     }
 
+    fn load_settings(&mut self) {
+        match self.store.load_settings() {
+            Ok(settings) => (self.settings, self.settings_error) = (settings, None),
+            Err(e) => self.settings_error = Some(e),
+        }
+    }
+
+    /// Tries again after a failure. Answers whether there are settings now that could not be read before.
+    pub fn retry_settings(&mut self) -> bool {
+        if self.settings_error.is_none() {
+            return false;
+        }
+        self.load_settings();
+        self.settings_error.is_none()
+    }
+
+    /// Settings that could not be read are only replaced once a copy of them is safe.
     pub fn set_settings(&mut self, settings: Settings) -> Result<(), Error> {
+        if self.settings_error.is_some() {
+            self.store.keep_unread_settings()?;
+        }
         self.store.save_settings(&settings)?;
-        self.settings = Some(settings);
+        (self.settings, self.settings_error) = (Some(settings), None);
         Ok(())
     }
 }
 
 impl<S> Library<S> {
     pub fn settings(&self) -> Settings {
+        if self.settings_error.is_some() {
+            return Settings::cautious();
+        }
         self.settings.clone().unwrap_or_default()
     }
 
+    pub fn settings_error(&self) -> Option<&Error> {
+        self.settings_error.as_ref()
+    }
+
+    /// Whether the person has chosen anything, even if nobody can read what.
     pub fn has_settings(&self) -> bool {
-        self.settings.is_some()
+        self.settings.is_some() || self.settings_error.is_some()
     }
 }
 

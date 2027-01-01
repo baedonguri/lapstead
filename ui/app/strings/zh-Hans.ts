@@ -19,10 +19,13 @@ export const zhHans: Strings = {
   arrivalsAsk: "先询问",
   arrivalsOff: "关闭",
   arrivalsHint: {
-    on: "恢复与已连接显示器相符的工作区。如果有多个相符或还没有工作区，会通过通知询问。从睡眠中唤醒后，窗口会回到之前的位置。",
+    on: "恢复与已连接显示器相符的工作区。如果不确定要恢复哪一个或还没有工作区，会通过通知询问。从睡眠中唤醒后，窗口会回到之前的位置。",
     ask: "恢复工作区前会通过通知询问。需要在 macOS 中允许通知。",
     off: "连接或断开显示器时，不会移动任何窗口。",
   },
+  notices: "通知",
+  noticesOff: "通知已关闭，因此 Lapstead 无法询问是否恢复工作区。",
+  settingsError: "无法读取你的设置，因此不会自动恢复任何内容。请打开设置重新选择。旧文件会保留一份副本。",
   animate: "显示窗口移动动画",
   animateHint: "连接显示器时，App 图标会飞到窗口要去的位置。",
   placing: "打开 App 时移动窗口",
@@ -91,6 +94,8 @@ export const zhHans: Strings = {
     askBackText: "显示器关闭期间，有些窗口的位置发生了变化。",
     updateTitle: "Lapstead {version} 已发布",
     updateText: "可以在设置中安装。",
+    stoppedTitle: "Lapstead 已停止工作",
+    stoppedText: "请重新启动 App，以便继续恢复窗口。",
     restore: "恢复",
     undo: "撤销",
   },
@@ -208,6 +213,8 @@ export const zhHans: Strings = {
   restore: "恢复工作区",
   restoreCount: (n) => `恢复 ${n} 个窗口`,
   nothingToRestore: "无需恢复",
+  preferred: "不询问直接恢复",
+  otherPreferred: (name) => `连接这些显示器时会恢复 ${name}。`,
   severalFit: "有多个工作区使用这些显示器，因此连接时会询问恢复哪一个。",
   layoutText(p, missing, arrival, system) {
     if (!p.monitors.length) return "这些是当前已连接的显示器。添加后即可保存窗口位置。";
@@ -399,6 +406,6 @@ export const zhHans: Strings = {
     unreadable: "无法读取保存文件（layouts.json）。",
     badVersion: (version) => `不支持此保存文件（layouts.json）的版本（${version}）。`,
     saveFailed: (why) => `无法保存工作区：${why}`,
-    stopped: "Lapstead 没有响应。请重新启动 App。",
+    stopped: "出现问题。请重试，如果仍然发生，请重新启动 App。",
   },
 };

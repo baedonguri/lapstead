@@ -16,5 +16,5 @@ A screen that still finds choices in its own storage hands them over once with t
 
 - The choices count from the first moment, and the rules about them are tested without a screen.
 - The words of notifications still come from the screen, in its language. Started at login, the app therefore still waits for the screen before it acts. Ending that wait needs the sentences in Rust.
-- A settings file that can't be read counts as nothing chosen, unlike `layouts.json`, where nothing is overwritten until it can be read again. Two choices are cheap to make again; saved positions are not.
+- No longer so, see [29](0029-unread-settings-move-nothing.md): a settings file that can't be read counts as nothing chosen, unlike `layouts.json`, where nothing is overwritten until it can be read again. Two choices are cheap to make again; saved positions are not.
 - `AdoptSettings` has to stay for as long as there are people with a version that kept the choices in the screen.

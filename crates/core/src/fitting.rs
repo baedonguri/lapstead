@@ -9,6 +9,7 @@ use std::cmp::Reverse;
 use std::collections::HashMap;
 
 /// A layout the person had fitted to the connected displays.
+#[derive(Clone)]
 pub(crate) struct Fitted {
     layout: LayoutId,
     /// The displays it was fitted to. For any others it has to be asked for again.
@@ -142,6 +143,7 @@ mod tests {
             sound: None,
             muted: false,
             wallpapers: BTreeMap::new(),
+            preferred: false,
             monitors: vec![],
             pins: vec![],
         };

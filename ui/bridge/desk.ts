@@ -1,5 +1,6 @@
 import type { AppState } from "./types/AppState";
 import type { LayoutId } from "./types/LayoutId";
+import type { Notices } from "./types/Notices";
 import type { ReceivedDesk } from "./types/ReceivedDesk";
 import type { Request } from "./types/Request";
 import type { Restored } from "./types/Restored";
@@ -60,6 +61,9 @@ export type Arrivals = {
   /** `{version}` to fill in. */
   updateTitle: string;
   updateText: string;
+  /** The app can't go on by itself. */
+  stoppedTitle: string;
+  stoppedText: string;
   restore: string;
   undo: string;
 };
@@ -83,6 +87,11 @@ export interface Desk {
   /** Answers like `opensAtLogin`. */
   setOpensAtLogin(on: boolean): Promise<boolean | null>;
   openLoginSettings(): Promise<void>;
+  /** Whether the system shows the notifications of this app. */
+  notices(): Promise<Notices>;
+  /** Has the system ask for permission, which it does only once. Answers when the person has. */
+  askForNotices(): Promise<Notices>;
+  openNoticeSettings(): Promise<void>;
   /** Something an `img` can show, at least `size` pixels wide, or null when the app is not installed. */
   appIcon(bundleId: string, size: number): Promise<string | null>;
   /** Puts a PNG on the clipboard. */

@@ -15,6 +15,9 @@ export const tauriDesk: Desk = {
   opensAtLogin: () => invoke("opens_at_login"),
   setOpensAtLogin: (on) => invoke("set_opens_at_login", { on }),
   openLoginSettings: () => invoke("open_login_settings"),
+  notices: () => invoke("notices"),
+  askForNotices: () => invoke("ask_for_notices"),
+  openNoticeSettings: () => invoke("open_notice_settings"),
   async appIcon(bundleId, size) {
     return image(await invoke("app_icon", { bundleId, size }), "image/png");
   },

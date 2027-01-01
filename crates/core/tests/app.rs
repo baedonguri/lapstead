@@ -680,6 +680,7 @@ fn two_layouts_for_the_same_displays_are_a_question() {
     plug_in(&w);
     app.refresh();
     let meeting = make(&mut app, "Meeting", &[1]).unwrap();
+    app.set_preferred(&office, false).unwrap();
     scatter(&w);
     w.borrow_mut().windows[0].frame.x += 50.;
     let before = frames(&w);
@@ -786,8 +787,9 @@ fn with_placing_off_only_apps_opened_from_here_are_placed() {
 
 #[test]
 fn of_two_layouts_the_restored_one_places_apps() {
-    let (w, mut app, _) = office();
+    let (w, mut app, office) = office();
     let focus = make(&mut app, "Focus", &[3]).unwrap();
+    app.set_preferred(&office, false).unwrap();
     close(&w, "slack");
     app.refresh();
     assert!(!app.app_started("slack", true));
@@ -1057,6 +1059,7 @@ fn the_very_same_displays_win_over_the_same_model() {
 fn nothing_is_borrowed_when_only_the_person_knows_from_where() {
     let (w, mut app, layout) = office();
     make(&mut app, "Meeting", &[1]).unwrap();
+    app.set_preferred(&layout, false).unwrap();
     app.displays_settled(AutoRestore::On);
     w.borrow_mut().displays[1] = another_desk();
     assert_eq!(app.displays_settled(AutoRestore::On), Arrival::Fit { layout, name: "Office".into() });
@@ -1179,4 +1182,33 @@ fn a_borrowed_layout_knows_its_windows_after_a_restart_too() {
     let here = drafts(&mut app).pop().unwrap();
     assert!(here.borrowed_from.is_some() && here.pins.iter().all(|p| !p.guessed));
     assert_eq!(w.borrow().marks, saved);
+}
+
+/// Later features follow the layout in use, such as the shortcut and the magnet.
+#[test]
+fn undoing_a_restore_goes_back_to_the_layout_before() {
+    let (w, mut app, office) = office();
+    let at_office = frames(&w);
+    scatter(&w);
+    app.refresh();
+    let second = make(&mut app, "Second", &[1, 2, 3]).unwrap();
+    app.restore(&office).unwrap();
+    app.restore(&second).unwrap();
+    app.undo().unwrap();
+    assert_eq!(frames(&w), at_office);
+    w.borrow_mut().windows[0].frame.x += 300.;
+    assert!(matches!(app.restore_in_use(), Arrival::Restored { name, .. } if name == "Office"));
+    assert_eq!(frames(&w), at_office);
+}
+
+#[test]
+fn a_display_at_a_fraction_of_a_point_takes_windows_too() {
+    let visible = Rect::new(187.66666666666669, 1774.6666666666667, 2756.3333333333335, 598.3333333333334);
+    let mut world = two_monitors();
+    world.displays = vec![Display { visible, ..display(0, 0., 0., 4000., 4000.) }];
+    world.windows = vec![Window { frame: Rect::new(0., 1700., 4000., 4000.), ..window(1, "chrome", "Mail", 0., 0.) }];
+    let (w, mut app) = start(world);
+    let id = make(&mut app, "Office", &[1]).unwrap();
+    app.restore(&id).unwrap();
+    assert!(frames(&w)[0].near(&visible, 1.));
 }

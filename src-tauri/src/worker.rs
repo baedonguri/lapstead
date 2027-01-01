@@ -5,8 +5,9 @@ use crate::system::{Host, HostDesktop};
 use crate::tray::Entry;
 use lapstead_core::{Action, App, AppState, Automation, Effect, Error, Event, Hold, Platform, Power, Press};
 use lapstead_store::JsonStore;
+use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 #[cfg(not(feature = "measure"))]
 pub type DeskApp = App<HostDesktop, JsonStore>;
@@ -28,7 +29,7 @@ pub struct Worker {
 impl Worker {
     pub fn start(
         at_login: bool,
-        make: impl FnOnce() -> DeskApp + Send + 'static,
+        make: impl Fn() -> DeskApp + Send + 'static,
         publish: impl Fn(AppState) + Send + 'static,
         list: impl Fn(Vec<Entry>) + Send + 'static,
         look_for_version: impl Fn() + Send + 'static,
@@ -36,7 +37,7 @@ impl Worker {
         let (sender, receiver) = channel();
         std::thread::Builder::new()
             .name("desk".into())
-            .spawn(move || run(make(), at_login, receiver, publish, list, look_for_version))?;
+            .spawn(move || run(make, at_login, receiver, publish, list, look_for_version))?;
         Ok(Self { sender })
     }
 
@@ -117,20 +118,74 @@ impl Worker {
     }
 }
 
+/// How often the app may start over in this time. An error that comes back at once would do so forever.
+const MOST: usize = 3;
+const WITHIN: Duration = Duration::from_secs(60);
+
+/// Does the work, and starts it over when an error in the program ends it: without this thread nothing would be
+/// restored any more, and nobody would notice. Answers once the work is done, or `false` when it fails again and again.
+fn keep_working(mut work: impl FnMut()) -> bool {
+    let mut failures: Vec<Instant> = vec![];
+    // What the work owned is gone afterwards, and what is saved was written as a whole or not at all.
+    while catch_unwind(AssertUnwindSafe(&mut work)).is_err() {
+        failures.retain(|at| at.elapsed() < WITHIN);
+        failures.push(Instant::now());
+        if failures.len() > MOST {
+            return false;
+        }
+    }
+    true
+}
+
+/// What outlasts an error in the program.
+#[derive(Default)]
+struct Kept {
+    /// The sentences for notifications, in the language of the screen. None before it is ready.
+    arrivals: Option<Arrivals>,
+    is_watching: Option<bool>,
+    /// Of the last state. None before there was one.
+    revision: Option<u32>,
+}
+
 fn run(
-    mut app: DeskApp,
+    make: impl Fn() -> DeskApp,
     at_login: bool,
     receiver: Receiver<Message>,
     publish: impl Fn(AppState),
     list: impl Fn(Vec<Entry>),
     look_for_version: impl Fn(),
 ) {
-    let mut automation = Automation::new(&mut app, at_login, Instant::now());
-    // The sentences for notifications, in the language of the screen.
-    let mut arrivals = Arrivals::default();
+    let mut kept = Kept::default();
+    let is_done = keep_working(|| work(&make, at_login, &receiver, &publish, &list, &look_for_version, &mut kept));
+    if !is_done {
+        if let Some(notice) = kept.arrivals.unwrap_or_default().stopped() {
+            Host.show_notice(&notice);
+        }
+    }
+}
+
+fn work(
+    make: &impl Fn() -> DeskApp,
+    at_login: bool,
+    receiver: &Receiver<Message>,
+    publish: &impl Fn(AppState),
+    list: &impl Fn(Vec<Entry>),
+    look_for_version: &impl Fn(),
+    kept: &mut Kept,
+) {
+    let mut app = make();
+    if let Some(revision) = kept.revision {
+        app.take_over(revision);
+    }
+    let waits_for_screen = at_login && kept.arrivals.is_none();
+    let mut automation = Automation::new(&mut app, waits_for_screen, Instant::now());
+    if let Some(on) = kept.is_watching {
+        automation.on(&mut app, Event::Watching(on), Instant::now());
+    }
     let mut seen = 0;
     let mut listed = vec![];
     loop {
+        kept.revision = Some(app.revision());
         let message = match automation.next(Instant::now()) {
             Some(time) => receiver.recv_timeout(time),
             None => receiver.recv().map_err(|_| RecvTimeoutError::Disconnected),
@@ -142,19 +197,22 @@ fn run(
             }
             Ok(Message::Event(event)) => event,
             Ok(Message::Arrivals(new)) => {
-                arrivals = *new;
+                kept.arrivals = Some(*new);
                 Event::ScreenReady
             }
             Err(RecvTimeoutError::Timeout) => Event::Waited,
             Err(RecvTimeoutError::Disconnected) => return,
         };
+        if let Event::Watching(on) = event {
+            kept.is_watching = Some(on);
+        }
         let reaction = automation.on(&mut app, event, Instant::now());
         for effect in reaction.effects {
             match effect {
                 Effect::ClearNotices => Host.clear_notice(),
                 Effect::LookForVersion => look_for_version(),
                 effect => {
-                    if let Some(notice) = arrivals.notice(effect) {
+                    if let Some(notice) = kept.arrivals.as_ref().and_then(|arrivals| arrivals.notice(effect)) {
                         Host.show_notice(&notice);
                     }
                 }
@@ -175,5 +233,27 @@ fn run(
             listed = layouts.clone();
             list(layouts);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_work_goes_on_after_an_error_but_not_forever() {
+        let mut runs = 0;
+        let is_done = keep_working(|| {
+            runs += 1;
+            assert!(runs > 2, "this is part of the test");
+        });
+        assert_eq!((is_done, runs), (true, 3));
+
+        runs = 0;
+        let is_done = keep_working(|| {
+            runs += 1;
+            panic!("this is part of the test");
+        });
+        assert_eq!((is_done, runs), (false, MOST + 1));
     }
 }

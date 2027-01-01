@@ -8,7 +8,9 @@ use crate::monitors::{land, successor};
 use crate::session::Session;
 use crate::sight::Sight;
 use crate::view::AppState;
-use crate::{Desktop, Error, Layout, LayoutId, LayoutStore, Look, PinId, Rect, SettingsStore, Version, WindowId};
+use crate::{
+    preferred, Desktop, Error, Layout, LayoutId, LayoutStore, Look, PinId, Rect, SettingsStore, Version, WindowId,
+};
 use std::collections::BTreeMap;
 
 /// The single owner of the data. Every change goes through here.
@@ -98,6 +100,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             sound: None,
             muted: false,
             wallpapers: BTreeMap::new(),
+            preferred: false,
             monitors: vec![],
             pins: vec![],
         });
@@ -228,8 +231,10 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     }
 
     /// Saves the layouts as one undo step, together with the windows that moved along the way.
-    pub(crate) fn commit(&mut self, layouts: Vec<Layout>, windows: Vec<(WindowId, Rect)>) -> Result<(), Error> {
+    pub(crate) fn commit(&mut self, mut layouts: Vec<Layout>, windows: Vec<(WindowId, Rect)>) -> Result<(), Error> {
         let before = self.library.layouts().to_vec();
+        let known: Vec<Layout> = before.iter().chain(&self.drafts).cloned().collect();
+        preferred::welcome(&known, &mut layouts);
         self.save(layouts)?;
         self.history.push(before, windows, None);
         Ok(())
@@ -286,6 +291,12 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         }
         if self.session.unfolded.as_ref().is_some_and(|unfolded| unfolded.change == Some(step.id)) {
             self.session.unfolded = None;
+        }
+        // Later features follow the layout in use, so it goes back along with its windows.
+        if let Some((before, after)) = step.active {
+            if self.session.active == Some(after) {
+                self.session.active = before;
+            }
         }
         let before = self.last_change();
         match &mut self.session.late {

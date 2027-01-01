@@ -4,6 +4,7 @@ import type { LayoutId } from "./LayoutId";
 import type { MonitorView } from "./MonitorView";
 import type { OpenView } from "./OpenView";
 import type { PinView } from "./PinView";
+import type { Shared } from "./Shared";
 import type { SoundOutput } from "./SoundOutput";
 
 export type LayoutView = { id: LayoutId, name: string, icon: string | null, openApps: boolean, 
@@ -56,6 +57,10 @@ oneWayWallpapers: Array<string>,
  * The sound output or a wallpaper is another one now. Restoring changes that too.
  */
 surroundingsDiffer: boolean, pins: Array<PinView>, 
+/**
+ * Set when several layouts are for these displays.
+ */
+shared: Shared | null, 
 /**
  * Windows on screen that are not pinned here. While not connected, `rect` is where
  * pinning would put them, not where they are.

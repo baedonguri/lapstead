@@ -23,10 +23,14 @@ export const it: Strings = {
   arrivalsAsk: "Chiedi",
   arrivalsOff: "Niente",
   arrivalsHint: {
-    on: "Ripristina l’area di lavoro dei monitor collegati. Se ce n’è più di una o ancora nessuna, una notifica ti chiede cosa fare. Dopo lo stop, le finestre tornano dov’erano prima.",
+    on: "Ripristina l’area di lavoro dei monitor collegati. Se non è chiaro quale o non ce n’è ancora nessuna, una notifica ti chiede cosa fare. Dopo lo stop, le finestre tornano dov’erano prima.",
     ask: "Una notifica chiede prima di ripristinare. Le notifiche devono essere consentite in macOS.",
     off: "Collegare o scollegare i monitor non sposta nessuna finestra.",
   },
+  notices: "Notifiche",
+  noticesOff: "Le notifiche sono disattivate, quindi Lapstead non può chiedere se ripristinare un’area di lavoro.",
+  settingsError:
+    "Non è stato possibile leggere le impostazioni, quindi nulla viene ripristinato automaticamente. Apri le impostazioni e scegli di nuovo. Una copia del vecchio file viene conservata.",
   animate: "Mostra il movimento delle finestre",
   animateHint: "Quando colleghi dei monitor, le icone delle app volano dove andranno le loro finestre.",
   placing: "Sposta le finestre quando si apre un’app",
@@ -97,6 +101,8 @@ export const it: Strings = {
     askBackText: "Alcune si sono spostate mentre il monitor era spento.",
     updateTitle: "Lapstead {version} è disponibile",
     updateText: "Puoi installarlo nelle impostazioni.",
+    stoppedTitle: "Lapstead ha smesso di funzionare",
+    stoppedText: "Riavvia l’app perché le finestre vengano di nuovo ripristinate.",
     restore: "Ripristina",
     undo: "Annulla",
   },
@@ -224,6 +230,8 @@ export const it: Strings = {
   restore: "Ripristina",
   restoreCount: (n) => `Ripristina ${windows(n)}`,
   nothingToRestore: "Niente da ripristinare",
+  preferred: "Ripristina senza chiedere",
+  otherPreferred: (name) => `Quando colleghi questi monitor viene ripristinata ${name}.`,
   severalFit: "Più aree di lavoro hanno questi monitor, quindi al collegamento viene chiesto quale ripristinare.",
   layoutText(p, missing, arrival, system) {
     if (!p.monitors.length)
@@ -425,6 +433,6 @@ export const it: Strings = {
     unreadable: "Impossibile leggere il file salvato (layouts.json).",
     badVersion: (version) => `Il file salvato (layouts.json) ha una versione non supportata (${version}).`,
     saveFailed: (why) => `Impossibile salvare le aree di lavoro: ${why}`,
-    stopped: "Lapstead ha smesso di funzionare. Riavvia l’app.",
+    stopped: "Qualcosa è andato storto. Riprova e riavvia Lapstead se continua a succedere.",
   },
 };

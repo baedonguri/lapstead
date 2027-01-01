@@ -2,7 +2,7 @@
 
 Someone who opens the app for the first time should be able to use it without learning words or places first.
 
-1. **One next step, one place.** What comes next is the only solid button, at the end of the header: add displays, save windows, restore. Everything else is quieter. The two things a workspace is made of, windows and displays, are two tabs next to its name.
+1. **One next step, one place.** What comes next is the only solid button, at the end of the header: add displays, save windows, arrange them like in another workspace, restore. Everything else is quieter. The two things a workspace is made of, windows and displays, are two tabs next to its name.
 2. **Nothing floats and nothing is docked.** No toasts, no title bar, no bars at the bottom, no hint boxes. Panels and header start at the top edge, next to the window buttons of macOS. Only Windows draws a title bar of its own above them. The header is a name, two tabs and a button, with quieter ones before it, never a sentence. A quieter one is another answer to what the button asks: next to restoring the windows that were moved stands saving them where they are. What is seldom needed stays out of the header. Below it there is only the map, which never jumps.
 3. **What you see needs no message.** Results that the screen shows get none. Others take the line right under the map for a few seconds. That line otherwise tells how to use the map or what the screen can't show, and is empty most of the time. Undo always waits next to the window buttons.
 4. **Changes are saved as you make them.** No Save and Cancel for something done on the map. The dialog for a workspace's name is the only form. Only deleting a workspace asks first.

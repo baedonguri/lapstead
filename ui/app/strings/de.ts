@@ -22,10 +22,15 @@ export const de: Strings = {
   arrivalsAsk: "Fragen",
   arrivalsOff: "Aus",
   arrivalsHint: {
-    on: "Stellt den Arbeitsbereich für die verbundenen Displays wieder her. Passen mehrere oder gibt es noch keinen, fragt eine Mitteilung. Nach dem Ruhezustand kommen Fenster dorthin zurück, wo sie vorher waren.",
+    on: "Stellt den Arbeitsbereich für die verbundenen Displays wieder her. Ist nicht klar, welcher, oder gibt es noch keinen, fragt eine Mitteilung. Nach dem Ruhezustand kommen Fenster dorthin zurück, wo sie vorher waren.",
     ask: "Eine Mitteilung fragt vor dem Wiederherstellen. Mitteilungen müssen in macOS erlaubt sein.",
     off: "Beim Verbinden oder Trennen von Displays werden keine Fenster bewegt.",
   },
+  notices: "Mitteilungen",
+  noticesOff:
+    "Mitteilungen sind ausgeschaltet. Lapstead kann deshalb nicht fragen, ob ein Arbeitsbereich wiederhergestellt werden soll.",
+  settingsError:
+    "Deine Einstellungen konnten nicht gelesen werden, deshalb wird nichts automatisch wiederhergestellt. Öffne die Einstellungen und wähle neu. Eine Kopie der alten Datei bleibt erhalten.",
   animate: "Fensterbewegung zeigen",
   animateHint: "Wenn du Displays anschließt, fliegen die App-Symbole dorthin, wo ihre Fenster hinkommen.",
   placing: "Fenster beim Öffnen einer App bewegen",
@@ -97,6 +102,8 @@ export const de: Strings = {
     askBackText: "Einige haben sich bewegt, während das Display aus war.",
     updateTitle: "Lapstead {version} ist verfügbar",
     updateText: "Du kannst es in den Einstellungen installieren.",
+    stoppedTitle: "Lapstead funktioniert nicht mehr",
+    stoppedText: "Starte die App neu, damit Fenster wiederhergestellt werden.",
     restore: "Wiederherstellen",
     undo: "Widerrufen",
   },
@@ -222,6 +229,8 @@ export const de: Strings = {
   restore: "Wiederherstellen",
   restoreCount: (n) => `${n} Fenster wiederherstellen`,
   nothingToRestore: "Nichts wiederherzustellen",
+  preferred: "Ohne Nachfrage wiederherstellen",
+  otherPreferred: (name) => `Beim Verbinden dieser Displays wird ${name} wiederhergestellt.`,
   severalFit:
     "Mehrere Arbeitsbereiche haben diese Displays. Beim Verbinden wird gefragt, welcher wiederhergestellt werden soll.",
   layoutText(p, missing, arrival, system) {
@@ -427,6 +436,6 @@ export const de: Strings = {
     badVersion: (version) =>
       `Die gesicherten Daten (layouts.json) haben eine Version, die nicht unterstützt wird (${version}).`,
     saveFailed: (why) => `Arbeitsbereiche konnten nicht gesichert werden: ${why}`,
-    stopped: "Lapstead reagiert nicht mehr. Starte die App neu.",
+    stopped: "Etwas ist schiefgelaufen. Versuche es noch einmal und starte Lapstead neu, wenn es wieder passiert.",
   },
 };

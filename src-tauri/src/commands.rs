@@ -7,7 +7,7 @@ use crate::peek;
 use crate::system::Host;
 use crate::tray::{self, Words};
 use crate::worker::{DeskApp, Worker};
-use lapstead_core::{Answer, AppState, Error, Platform, Request};
+use lapstead_core::{Answer, AppState, Error, Notices, Platform, Request};
 use serde::Serialize;
 use tauri::ipc::{self, InvokeBody};
 use tauri::{AppHandle, State};
@@ -66,6 +66,27 @@ pub async fn set_opens_at_login(on: bool) -> Result<Option<bool>, Error> {
 #[tauri::command]
 pub fn open_login_settings() {
     Host.open_login_settings();
+}
+
+/// Whether the system shows the notifications of this app, where the app asks before it restores.
+#[tauri::command]
+pub async fn notices() -> Result<Notices, Error> {
+    in_background(|| Ok(Host.notices())).await
+}
+
+/// Answers once the person has.
+#[tauri::command]
+pub async fn ask_for_notices() -> Result<Notices, Error> {
+    in_background(|| Ok(Host.ask_for_notices())).await
+}
+
+#[tauri::command]
+pub async fn open_notice_settings() -> Result<(), Error> {
+    in_background(|| {
+        Host.open_notice_settings();
+        Ok(())
+    })
+    .await
 }
 
 /// PNG bytes, empty when the app is not installed.

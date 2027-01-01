@@ -88,7 +88,9 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             known.push((pin.id.clone(), w.id));
         }
         let id = layout.id.clone();
-        let layouts = self.library.layouts().iter().cloned().chain([layout]).collect();
+        // Positions borrowed for these displays give way to any saved layout, so they have to become one first.
+        let borrowed = self.unsaved().filter(|l| !l.pins.is_empty()).cloned();
+        let layouts = borrowed.into_iter().chain(self.library.layouts().iter().cloned()).chain([layout]).collect();
         self.commit(layouts, vec![])?;
         self.know(known);
         Ok(id)

@@ -3,6 +3,7 @@ import { fakeIcon } from "./fakeIcons";
 import type { AppState } from "./types/AppState";
 import type { DeskError } from "./types/DeskError";
 import type { Look } from "./types/Look";
+import type { Notices } from "./types/Notices";
 import type { PinView } from "./types/PinView";
 import type { MonitorView } from "./types/MonitorView";
 import type { OpenView } from "./types/OpenView";
@@ -22,6 +23,7 @@ type Layout = Look & {
   sound?: SoundOutput | null;
   muted?: boolean;
   wallpapers?: Record<string, string>;
+  preferred?: boolean;
 };
 type Win = OpenView & { running: boolean };
 
@@ -169,6 +171,18 @@ const NOTHING_RESTORED: Restored = {
   wallpaperChanged: false,
   wallpaperFailed: false,
 };
+const DEFAULTS: Settings = {
+  auto: "on",
+  animate: true,
+  place: true,
+  magnet: true,
+  shake: false,
+  throw: false,
+  shortcuts: {},
+  updates: false,
+};
+/** What the app does while it can't read what the person chose. */
+const CAUTIOUS: Settings = { ...DEFAULTS, auto: "off", place: false, magnet: false };
 const near = (a: Rect, b: Rect) => (["x", "y", "w", "h"] as const).every((k) => Math.abs(a[k] - b[k]) <= 3);
 
 const inside = (a: Rect, b: Rect) => a.x >= b.x && a.x < b.x + b.w && a.y >= b.y && a.y < b.y + b.h;
@@ -194,6 +208,10 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
   let revision = 0;
   /** Null until something is chosen. */
   let settings: Settings | null = null;
+  let settingsError: DeskError | null = options.has("settings-error")
+    ? { code: "unreadable", detail: "expected value at line 1" }
+    : null;
+  let notices: Notices = options.has("no-notices") ? "denied" : "unasked";
   let login = false;
   let version = "0.2.0";
   let update: string | null = options.has("update") ? "0.3.0" : null;
@@ -241,6 +259,15 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
     };
     return [...(layouts.some((l) => l.id === DEFAULT) ? [] : draft(DEFAULT, "", [LAPTOP])), ...here()];
   };
+  /** Those for the same displays as this one, which are only restored without asking when one is preferred. */
+  const alike = (l: Layout) =>
+    [...layouts, ...drafts()].filter((other) => other.pins.length && keys(other.monitors) === keys(l.monitors));
+  /** Without a word of the person, a new one takes nothing away from the one that was alone. */
+  const welcome = (added: Layout) => {
+    const [only, ...others] = alike(added);
+    if (only && !others.length) at(only.id).preferred = true;
+    layouts = [...layouts, added];
+  };
   const view = (l: Layout): LayoutView => {
     const connected = isConnected(l);
     const offer = connected && !l.pins.length && !layouts.includes(l) && toFit();
@@ -278,10 +305,13 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
       wallpapers: l.wallpapers ?? {},
       oneWayWallpapers: connected ? l.monitors.map((m) => m.key).filter((key) => !hung[key]) : [],
       surroundingsDiffer: false,
+      shared:
+        l.pins.length && alike(l).length > 1 ? { preferred: alike(l).find((one) => one.preferred)?.id ?? null } : null,
       pins,
       open: hasAccess ? loose.map((w) => ({ ...open(w), rect: connected ? w.rect : placed(w.rect, l.monitors) })) : [],
     };
   };
+  const chosenSettings = () => (settingsError ? CAUTIOUS : (settings ?? DEFAULTS));
   const state = (): AppState => ({
     revision: ++revision,
     hasAccess,
@@ -290,16 +320,8 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
     layouts: [...layouts, ...drafts()].map(view),
     canUndo: past.length > 0,
     soundOutputs: OUTPUTS,
-    settings: settings ?? {
-      auto: "on",
-      animate: true,
-      place: true,
-      magnet: true,
-      shake: false,
-      throw: false,
-      shortcuts: {},
-      updates: false,
-    },
+    settings: chosenSettings(),
+    settingsError,
     refusedShortcuts: [],
     version,
     update,
@@ -469,7 +491,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
         const id = `p${next++}`;
         const kept = RECEIVED.filter(([app]) => apps.includes(app));
         const pins = kept.map(([window, , rect]) => ({ id: `f${next++}`, window, rect: onFirst(rect) }));
-        layouts = [...layouts, { id, name, icon: null, openApps: false, monitors: connectedNow, pins }];
+        welcome({ id, name, icon: null, openApps: false, monitors: connectedNow, pins });
         return id;
       }),
     undo: () => {
@@ -477,7 +499,19 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
       if (before) ({ layouts, wins, connectedNow, isFitted } = before);
       return reply(null);
     },
-    setSettings: (request) => ((settings = request.settings), reply(null)),
+    setPreferred: ({ layout: id, preferred }) =>
+      change(() => {
+        for (const l of alike(at(id)).filter((l) => l.preferred)) at(l.id).preferred = false;
+        at(id).preferred = preferred;
+        return null;
+      }),
+    changeSettings: ({ change: { shortcuts = {}, ...others } }) => {
+      const before = chosenSettings();
+      const kept = Object.entries({ ...before.shortcuts, ...shortcuts }).filter(([, shortcut]) => shortcut);
+      settings = { ...before, ...others, shortcuts: Object.fromEntries(kept) };
+      settingsError = null;
+      return reply(null);
+    },
     adoptSettings: (request) => ((settings ??= request.settings), reply(null)),
   };
 
@@ -493,6 +527,14 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
     opensAtLogin: async () => login,
     setOpensAtLogin: async (on) => (login = on),
     openLoginSettings: async () => {},
+    notices: async () => notices,
+    askForNotices: async () => (notices = notices === "unasked" ? "allowed" : notices),
+    /** As if the person allowed them there a moment later, and came back. */
+    openNoticeSettings: async () => {
+      await soon();
+      notices = "allowed";
+      dispatchEvent(new Event("focus"));
+    },
     appIcon: async (bundleId) => fakeIcon(bundleId),
     copyPicture: (png) => navigator.clipboard.write([new ClipboardItem({ "image/png": png })]),
     copyText: (text) => navigator.clipboard.writeText(text),

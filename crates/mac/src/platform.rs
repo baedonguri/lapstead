@@ -3,7 +3,7 @@
 use crate::{
     above, apps, ax, drag, icons, login, notify, pictures, screens, share, shortcut, sleep, sound, update, Mac,
 };
-use lapstead_core::{Error, Notice, Platform, Signal, Version};
+use lapstead_core::{Error, Notice, Notices, Platform, Signal, Version};
 use std::sync::Arc;
 
 pub struct MacPlatform;
@@ -47,6 +47,18 @@ impl Platform for MacPlatform {
 
     fn clear_notice(&self) {
         notify::clear();
+    }
+
+    fn notices(&self) -> Notices {
+        notify::state()
+    }
+
+    fn ask_for_notices(&self) -> Notices {
+        notify::ask()
+    }
+
+    fn open_notice_settings(&self) {
+        notify::open_settings();
     }
 
     fn started_at_login(&self) -> bool {

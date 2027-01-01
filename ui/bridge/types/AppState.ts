@@ -10,7 +10,11 @@ import type { Version } from "./Version";
 /**
  * Everything the screen needs, sent as a whole. A higher `revision` is newer.
  */
-export type AppState = { revision: number, hasAccess: boolean, storeError: DeskError | null, monitors: Array<MonitorView>, 
+export type AppState = { revision: number, hasAccess: boolean, storeError: DeskError | null, 
+/**
+ * Why the saved settings can't be read. Until then or until the next choice nothing happens by itself.
+ */
+settingsError: DeskError | null, monitors: Array<MonitorView>, 
 /**
  * While displays are connected, at least one of these is for them.
  */

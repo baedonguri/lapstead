@@ -16,6 +16,7 @@ import {
 } from "../design";
 import { bounds, spreadToFit } from "./geometry";
 import { layoutItems } from "./items";
+import { NoticesOff } from "./NoticesOff";
 import { languageNames, languagesFor } from "./strings";
 import { errorText } from "./strings/errors";
 import { ON_MAP, useIcons } from "./useIcons";
@@ -210,6 +211,7 @@ export function WelcomeSteps({ screen, welcome }: { screen: Basics & Shown; welc
         onPick={settings.setArrivals}
         answers={(["on", "ask", "off"] as const).map((key) => ({ key, ...words.answers[key] }))}
       />
+      <NoticesOff screen={screen} />
       <Setting
         label={t.login}
         hint={login.failed ? errorText(t.errors, login.failed) : login.on === null ? t.loginBlocked : words.loginWhy}

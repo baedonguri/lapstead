@@ -5,6 +5,7 @@ mod common;
 use common::*;
 use lapstead_core::*;
 use serde_json::{from_value, json, to_value};
+use std::collections::BTreeMap;
 
 fn request(value: serde_json::Value) -> Request {
     from_value(value).expect("a request the screen may send")
@@ -86,8 +87,8 @@ fn settings_are_kept_and_an_older_choice_is_adopted_only_once() {
         })
     );
 
-    let chosen = Settings { auto: AutoRestore::Off, ..Settings::default() };
-    app.handle(Request::SetSettings { settings: chosen.clone() }).unwrap();
+    let chosen = Settings { auto: AutoRestore::Off, place: false, ..Settings::default() };
+    app.handle(Request::ChangeSettings { change: auto(AutoRestore::Off) }).unwrap();
     let revision = app.state().revision;
     app.handle(Request::AdoptSettings { settings: Settings::default() }).unwrap();
     assert_eq!((app.state().settings, app.state().revision), (chosen.clone(), revision), "the later choice stays");
@@ -97,9 +98,71 @@ fn settings_are_kept_and_an_older_choice_is_adopted_only_once() {
     assert_eq!(again.settings(), chosen);
 
     w.borrow_mut().disk_full = true;
-    let refused = app.handle(Request::SetSettings { settings: Settings::default() });
+    let refused = app.handle(Request::ChangeSettings { change: auto(AutoRestore::On) });
     assert!(matches!(refused, Err(Error::SaveFailed(_))));
     assert_eq!(app.state().settings, chosen, "what could not be saved does not count");
+}
+
+/// The screen sends the second change before it has heard of the first.
+#[test]
+fn a_change_of_one_setting_leaves_the_others_alone() {
+    let (_, mut app, _) = office();
+    let mut change =
+        |change: serde_json::Value| app.handle(request(json!({ "type": "changeSettings", "change": change }))).unwrap();
+    change(json!({ "animate": false }));
+    change(json!({ "auto": "ask" }));
+    change(json!({ "shortcuts": { "restore": keys("R") } }));
+    change(json!({ "shortcuts": { "peek": keys("P") } }));
+    change(json!({ "shortcuts": { "restore": null } }));
+    let shortcuts = Shortcuts::from([(Action::Peek, keys("P"))]);
+    assert_eq!(app.settings(), Settings { auto: AutoRestore::Ask, animate: false, shortcuts, ..Settings::default() });
+}
+
+#[test]
+fn settings_that_cannot_be_read_move_nothing_and_are_kept() {
+    let (w, mut app, _) = office();
+    let off = Settings { auto: AutoRestore::Off, shortcuts: restore_with(keys("R")), ..Settings::default() };
+    app.set_settings(off.clone()).unwrap();
+    w.borrow_mut().bad_settings = true;
+    let mut app = restart(&w);
+    let state = app.state();
+    assert_eq!(state.settings_error, Some(Error::BadVersion(3)));
+    assert_eq!((state.settings.auto, state.settings.place, state.settings.magnet), (AutoRestore::Off, false, false));
+
+    // An older choice of the screen is no reason to forget what is in the file.
+    app.handle(Request::AdoptSettings { settings: Settings::default() }).unwrap();
+    assert_eq!(w.borrow().settings, Some(off.clone()));
+
+    // Repaired meanwhile, they count again.
+    w.borrow_mut().bad_settings = false;
+    app.handle(Request::GetState).unwrap();
+    assert_eq!((app.state().settings_error, app.settings()), (None, off.clone()));
+    assert_eq!(w.borrow().shortcuts, off.shortcuts);
+
+    // Without a copy of the old ones a choice is refused, and with one it counts.
+    w.borrow_mut().bad_settings = true;
+    w.borrow_mut().disk_full = true;
+    let mut app = restart(&w);
+    let on = || Request::ChangeSettings { change: auto(AutoRestore::On) };
+    assert!(matches!(app.handle(on()), Err(Error::SaveFailed(_))));
+    assert_eq!(w.borrow().settings, Some(off));
+    w.borrow_mut().disk_full = false;
+    app.handle(on()).unwrap();
+    assert!(w.borrow().kept_settings);
+    assert_eq!((app.state().settings_error, app.settings().auto), (None, AutoRestore::On));
+}
+
+#[test]
+fn an_app_that_takes_the_place_of_another_counts_on() {
+    let (w, mut app, _) = office();
+    let last = app.state().revision;
+    let mut next = restart(&w);
+    next.take_over(last);
+    assert!(next.state().revision > last);
+}
+
+fn auto(auto: AutoRestore) -> SettingsChange {
+    SettingsChange { auto: Some(auto), ..SettingsChange::default() }
 }
 
 fn keys(label: &str) -> Shortcut {
@@ -111,15 +174,20 @@ fn restore_with(shortcut: Shortcut) -> Shortcuts {
 }
 
 fn choose(app: &mut App<Fake, Fake>, shortcuts: Shortcuts) -> Result<Answer, Error> {
-    app.handle(Request::SetSettings { settings: Settings { shortcuts, ..Settings::default() } })
+    let mut change: BTreeMap<Action, Option<Shortcut>> =
+        app.settings().shortcuts.into_keys().map(|a| (a, None)).collect();
+    change.extend(shortcuts.into_iter().map(|(action, shortcut)| (action, Some(shortcut))));
+    app.handle(Request::ChangeSettings {
+        change: SettingsChange { shortcuts: Some(change), ..SettingsChange::default() },
+    })
 }
 
 #[test]
 fn the_system_reports_the_shortcuts_that_are_saved() {
     let (w, mut app, _) = office();
     let r = json!({ "key": "KeyR", "label": "R", "ctrl": true, "alt": true, "shift": false, "meta": false });
-    let settings = json!({ "auto": "on", "place": true, "shortcuts": { "restore": r } });
-    app.handle(request(json!({ "type": "setSettings", "settings": settings }))).unwrap();
+    let change = json!({ "shortcuts": { "restore": r } });
+    app.handle(request(json!({ "type": "changeSettings", "change": change }))).unwrap();
     assert_eq!(w.borrow().shortcuts, restore_with(keys("R")));
 
     // The next start listens before any screen is there.

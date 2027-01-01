@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
+import type { Desk } from "../bridge";
 import { fakeDesk } from "../bridge/fake";
 import { App } from "./App";
 
@@ -99,4 +100,63 @@ test("the settings leave out what Windows can't do yet", async () => {
   await pick("Position windows");
   expect(labels()).toEqual(["Snap while dragging", "Show all open windows in the preview"]);
   expect(screen.queryByRole("button", { name: "Set shortcut" })).toBeNull();
+});
+
+test("a choice made before the answer to the one before doesn't take that one back", async () => {
+  const desk = fakeDesk(new URLSearchParams());
+  const slow = {
+    ...desk,
+    ask: (async (r) => (await new Promise((done) => setTimeout(done, 20)), desk.ask(r))) as Desk["ask"],
+  };
+  render(<App desk={slow} />);
+  const wait = () => act(() => new Promise((done) => setTimeout(done, 60)));
+  await wait();
+  await act(async () => void fireEvent.click(screen.getByRole("button", { name: /^Settings/ })));
+  await pick("Position windows");
+  await act(async () => {
+    fireEvent.click(screen.getByRole("switch", { name: "Snap dragged windows into place" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Shake a window to restore all" }));
+  });
+  await wait();
+  expect((await desk.ask({ type: "getState" })).state.settings).toMatchObject({ magnet: false, shake: true });
+});
+
+test("whoever wants to be asked hears that notifications are off, until they are on", async () => {
+  vi.useFakeTimers();
+  render(<App desk={fakeDesk(new URLSearchParams("no-notices"))} />);
+  await act(async () => {});
+  const warnings = () => screen.queryAllByText(/^Notifications are off/).length;
+  expect(warnings()).toBe(0);
+  await act(async () => void fireEvent.click(screen.getByRole("button", { name: /^Settings/ })));
+  await pick("Restore windows");
+  expect(warnings()).toBe(1);
+  await act(async () => void fireEvent.click(screen.getByRole("radio", { name: "Ask" })));
+  expect(warnings()).toBe(2);
+  await act(async () => void fireEvent.click(screen.getAllByRole("button", { name: "Open System Settings" }).at(-1)!));
+  await act(async () => vi.advanceTimersByTimeAsync(2000));
+  expect(warnings()).toBe(0);
+  vi.useRealTimers();
+});
+
+test("choosing to be asked asks for permission at once", async () => {
+  const desk = fakeDesk(new URLSearchParams());
+  render(<App desk={desk} />);
+  await act(async () => {});
+  await act(async () => void fireEvent.click(screen.getByRole("button", { name: /^Settings/ })));
+  await pick("Restore windows");
+  expect(await desk.notices()).toBe("unasked");
+  await act(async () => void fireEvent.click(screen.getByRole("radio", { name: "Ask" })));
+  expect(await desk.notices()).toBe("allowed");
+});
+
+test("settings that can't be read are said, and a new choice ends that", async () => {
+  render(<App desk={fakeDesk(new URLSearchParams("settings-error"))} />);
+  await act(async () => {});
+  const warning = () => screen.queryByText(/^Your settings couldn't be read/);
+  expect(warning()).toBeTruthy();
+  await act(async () => void fireEvent.click(screen.getAllByRole("button", { name: /^Settings/ }).at(-1)!));
+  await pick("Restore windows");
+  expect(screen.getByRole("radio", { name: "Off" }).getAttribute("aria-checked")).toBe("true");
+  await act(async () => void fireEvent.click(screen.getByRole("radio", { name: "Restore" })));
+  expect(warning()).toBeNull();
 });

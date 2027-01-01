@@ -32,5 +32,8 @@ A decision is never rewritten. When one no longer holds, a new record says so an
 | 24  | [A desk travels in its link](0024-a-desk-travels-in-its-link.md)                   |
 | 25  | [A link only shows a desk](0025-a-link-only-shows-a-desk.md)                       |
 | 26  | [The small displays are a panel](0026-the-small-displays-are-a-panel.md)           |
+| 27  | [A new workspace takes nothing over](0027-a-new-workspace-takes-nothing-over.md)   |
+| 28  | [The app starts over after an error](0028-the-app-starts-over.md)                  |
+| 29  | [Settings that can't be read move nothing](0029-unread-settings-move-nothing.md)   |
 
 To add one, copy the three headings of any record and take the next number.

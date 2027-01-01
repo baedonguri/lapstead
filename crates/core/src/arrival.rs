@@ -2,9 +2,10 @@
 
 use crate::fitting::Fitted;
 use crate::monitors::{gained, same_setup};
+use crate::preferred::automatic;
 use crate::restoring::Way;
 use crate::surroundings::Replaced;
-use crate::{App, Desktop, Error, Layout, LayoutId, LayoutStore, Restored, Status};
+use crate::{App, Desktop, Error, LayoutId, LayoutStore, Restored, Status};
 use serde::{Deserialize, Serialize};
 
 /// What to do with a layout when its displays get connected.
@@ -85,15 +86,14 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             self.windows_moved(); // Where they are now is what later looks compare with.
             return self.offer_to_fit();
         }
-        let ready: Vec<&Layout> = self.ready_layouts().collect();
-        match ready.as_slice() {
-            [only] if auto == AutoRestore::On => {
-                let id = only.id.clone();
+        let automatic = automatic(&self.ready_layouts().collect::<Vec<_>>()).map(|l| l.id.clone());
+        match automatic {
+            Some(id) if auto == AutoRestore::On => {
                 // Someone who unplugs a display is about to leave and should not have to wait.
                 let way = if gained(&before, self.sight.monitors()) { Way::Shown } else { Way::Unasked };
                 self.restore_and_tell(&id, way)
             }
-            // Several layouts for the same displays: only the person knows which one.
+            // Several layouts for the same displays, and none is preferred: only the person knows which one.
             _ => self.ask(),
         }
     }

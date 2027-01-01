@@ -111,6 +111,17 @@ function Main(props: MainProps) {
           <Button onClick={() => void desk.restart()}>{t.restart}</Button>
         </Banner>
       )}
+      {/* Where nothing is restored without an answer. Otherwise the settings say it. */}
+      {props.settings.isMute && props.settings.arrivals === "ask" && !welcome.step && (
+        <Banner text={t.noticesOff}>
+          <Button onClick={() => void desk.openNoticeSettings()}>{t.openSettings}</Button>
+        </Banner>
+      )}
+      {state.settingsError && (
+        <Banner text={t.settingsError}>
+          <Button onClick={openSettings}>{t.settings}</Button>
+        </Banner>
+      )}
       {state.storeError && <Banner text={t.storeError(errorText(t.errors, state.storeError))} />}
       <Stage onClear={screen.clear}>
         {!layout && (

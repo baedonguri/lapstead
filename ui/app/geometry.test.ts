@@ -106,6 +106,7 @@ test("a moved window is shown where it is, with its home next to it", () => {
     wallpapers: {},
     oneWayWallpapers: [],
     surroundingsDiffer: false,
+    shared: null,
     monitors: [laptop],
     open: [],
     pins: [

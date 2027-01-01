@@ -19,10 +19,14 @@ export const ko: Strings = {
   arrivalsAsk: "먼저 묻기",
   arrivalsOff: "끔",
   arrivalsHint: {
-    on: "그때 연결된 디스플레이에 맞는 작업 공간을 복원합니다. 맞는 작업 공간이 여러 개이거나 아직 없으면 알림으로 묻습니다. 잠자기에서 깨어나면 창을 그 전 위치로 되돌립니다.",
+    on: "그때 연결된 디스플레이에 맞는 작업 공간을 복원합니다. 어느 작업 공간을 복원할지 정해지지 않았거나 맞는 작업 공간이 아직 없으면 알림으로 묻습니다. 잠자기에서 깨어나면 창을 그 전 위치로 되돌립니다.",
     ask: "작업 공간을 복원하기 전에 알림으로 묻습니다. macOS 설정에서 알림을 허용해야 합니다.",
     off: "디스플레이를 연결하거나 분리해도 창을 이동하지 않습니다.",
   },
+  notices: "알림",
+  noticesOff: "알림이 꺼져 있어서 작업 공간을 복원할지 물어볼 수 없습니다.",
+  settingsError:
+    "설정을 읽을 수 없어 자동 복원을 멈췄습니다. 설정을 열어 다시 선택하세요. 이전 파일은 따로 보관됩니다.",
   animate: "창이 움직이는 모습 보기",
   animateHint: "디스플레이를 연결하면 앱 아이콘이 창이 놓일 자리로 날아갑니다.",
   placing: "앱을 열 때 창 이동",
@@ -91,6 +95,8 @@ export const ko: Strings = {
     askBackText: "디스플레이가 꺼진 동안 위치가 바뀐 창이 있습니다.",
     updateTitle: "Lapstead {version} 버전이 나왔습니다",
     updateText: "설정에서 설치할 수 있습니다.",
+    stoppedTitle: "Lapstead가 멈췄습니다",
+    stoppedText: "창을 다시 복원하려면 앱을 다시 시작하세요.",
     restore: "복원",
     undo: "실행 취소",
   },
@@ -212,6 +218,8 @@ export const ko: Strings = {
   restore: "작업 공간 복원",
   restoreCount: (n) => `창 ${n}개 복원`,
   nothingToRestore: "복원할 창 없음",
+  preferred: "묻지 않고 복원",
+  otherPreferred: (name) => `이 디스플레이를 연결하면 ${name} 작업 공간을 복원합니다.`,
   severalFit: "같은 디스플레이를 쓰는 작업 공간이 여러 개라서, 연결하면 어느 것을 복원할지 묻습니다.",
   layoutText(p, missing, arrival, system) {
     if (!p.monitors.length) return "지금 연결된 디스플레이입니다. 추가하면 창 위치를 저장할 수 있습니다.";
@@ -406,6 +414,6 @@ export const ko: Strings = {
     unreadable: "저장 파일(layouts.json)을 읽을 수 없습니다.",
     badVersion: (version) => `저장 파일(layouts.json)이 지원하지 않는 버전(${version})입니다.`,
     saveFailed: (why) => `작업 공간을 저장하지 못했습니다: ${why}`,
-    stopped: "Lapstead가 응답하지 않습니다. 앱을 다시 시작하세요.",
+    stopped: "문제가 발생했습니다. 다시 시도하고, 계속되면 앱을 다시 시작하세요.",
   },
 };

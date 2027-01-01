@@ -3,7 +3,7 @@
 
 use crate::{
     App, Desktop, Error, LayoutId, LayoutStore, Look, Origins, PinId, ReceivedDesk, Rect, Restored, Settings,
-    SettingsStore, SoundOutput, WindowId,
+    SettingsChange, SettingsStore, SoundOutput, WindowId,
 };
 use serde::{Deserialize, Serialize};
 
@@ -37,6 +37,11 @@ pub enum Request {
     },
     DeleteLayout {
         layout: LayoutId,
+    },
+    /// Whether a layout is restored without asking, in place of others for the same displays.
+    SetPreferred {
+        layout: LayoutId,
+        preferred: bool,
     },
     Pin {
         layout: LayoutId,
@@ -111,8 +116,8 @@ pub enum Request {
         apps: Vec<String>,
     },
     Undo,
-    SetSettings {
-        settings: Settings,
+    ChangeSettings {
+        change: SettingsChange,
     },
     /// Takes over what an older version kept in the screen, unless something was chosen since.
     AdoptSettings {
@@ -153,6 +158,7 @@ impl Request {
             | Self::MoveLayout { .. }
             | Self::RenameLayout { .. }
             | Self::DeleteLayout { .. }
+            | Self::SetPreferred { .. }
             | Self::Pin { .. }
             | Self::Unpin { .. }
             | Self::SetSound { .. }
@@ -161,7 +167,7 @@ impl Request {
             | Self::ShareDesk { .. }
             | Self::ReadDesk { .. }
             | Self::AddDesk { .. }
-            | Self::SetSettings { .. }
+            | Self::ChangeSettings { .. }
             | Self::AdoptSettings { .. } => false,
         }
     }
@@ -171,6 +177,7 @@ impl<D: Desktop, S: LayoutStore + SettingsStore> App<D, S> {
     /// Carries out a request of the screen, and looks at the desktop again when it may have changed,
     /// also after a failure. [`App::state`] is the other half of the reply.
     pub fn handle(&mut self, request: Request) -> Result<Answer, Error> {
+        self.retry_settings();
         let look = request.moves_windows();
         if look && request != Request::GetState {
             self.forget_sleep(); // What the person does with windows counts more than where they were.
@@ -192,6 +199,7 @@ impl<D: Desktop, S: LayoutStore + SettingsStore> App<D, S> {
             Request::MoveLayout { layout, to } => self.move_layout(&layout, to).map(done),
             Request::RenameLayout { layout, name } => self.rename_layout(&layout, &name).map(done),
             Request::DeleteLayout { layout } => self.delete_layout(&layout).map(done),
+            Request::SetPreferred { layout, preferred } => self.set_preferred(&layout, preferred).map(done),
             Request::Pin { layout, windows } => self.pin(&layout, &windows).map(done),
             Request::PinAt { layout, window, rect } => self.pin_at(&layout, window, rect).map(done),
             Request::Unpin { layout, pin } => self.unpin(&layout, &pin).map(done),
@@ -209,7 +217,7 @@ impl<D: Desktop, S: LayoutStore + SettingsStore> App<D, S> {
             Request::ReadDesk { link } => self.read_desk(&link).map(Answer::Desk),
             Request::AddDesk { link, name, apps } => self.add_desk(&link, &name, &apps).map(Answer::Layout),
             Request::Undo => self.undo().map(done),
-            Request::SetSettings { settings } => self.set_settings(settings).map(done),
+            Request::ChangeSettings { change } => self.change_settings(change).map(done),
             Request::AdoptSettings { settings } => self.adopt_settings(settings).map(done),
         }
     }

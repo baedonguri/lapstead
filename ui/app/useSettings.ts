@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import type { Action, Desk, Settings, Shortcut, System } from "../bridge";
+import type { Action, Desk, Settings, SettingsChange, Shortcut, System } from "../bridge";
 import { languages, stringsFor, systemLanguage } from "./strings";
 import type { useDesk } from "./useDesk";
+import { useNotices } from "./useNotices";
 
 const OPTIONS = {
   language: ["system", ...languages],
@@ -106,8 +107,10 @@ export function useSettings(desk: Desk, { state, run }: ReturnType<typeof useDes
     shortcuts: {},
     updates: false,
   };
-  const choose = (next: Partial<Settings>) => {
-    const request = desk.ask({ type: "setSettings", settings: { ...chosen, ...next } });
+  const notices = useNotices(desk);
+  /** Only what is different: the state here may not know of the choice before yet. */
+  const choose = (change: SettingsChange) => {
+    const request = desk.ask({ type: "changeSettings", change });
     void run(request);
     return request;
   };
@@ -117,7 +120,13 @@ export function useSettings(desk: Desk, { state, run }: ReturnType<typeof useDes
     /** The choices are with the app, and anything from an older version was handed over. */
     ready,
     arrivals: chosen.auto,
-    setArrivals: (auto: string) => void choose({ auto: auto as Settings["auto"] }),
+    setArrivals: (auto: string) => {
+      void choose({ auto: auto as Settings["auto"] });
+      // While the person is here, and not when the first question comes up, which would then go unseen.
+      if (auto === "ask") notices.ask();
+    },
+    /** The app would ask something and can't. */
+    isMute: notices.areOff && chosen.auto !== "off",
     animate: chosen.animate,
     setAnimate: (animate: boolean) => void choose({ animate }),
     placing: chosen.place,
@@ -130,8 +139,7 @@ export function useSettings(desk: Desk, { state, run }: ReturnType<typeof useDes
     setShaking: (shake: boolean) => void choose({ shake }),
     shortcuts: chosen.shortcuts,
     /** Null removes it. Fails when the shortcut can't be used. */
-    setShortcut: (action: Action, shortcut: Shortcut | null) =>
-      choose({ shortcuts: { ...chosen.shortcuts, [action]: shortcut ?? undefined } }),
+    setShortcut: (action: Action, shortcut: Shortcut | null) => choose({ shortcuts: { [action]: shortcut } }),
     updates: chosen.updates,
     setUpdates: (updates: boolean) => void choose({ updates }),
     setUnpinned: (on: boolean) => setUnpinned(on ? "on" : "off"),

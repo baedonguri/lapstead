@@ -1,6 +1,7 @@
 //! Sleep: macOS mixes up windows when displays go dark, so they go back to where they were before.
 //! Those are not the saved positions: someone who moved a window before a break finds it there again.
 
+use crate::fitting::Fitted;
 use crate::monitors::{carry, same_setup};
 use crate::sight::{Sight, TOLERANCE};
 use crate::{App, Desktop, LayoutId, LayoutStore, Monitor, Rect, WindowId};
@@ -40,6 +41,8 @@ pub(crate) struct Slept {
     places: Vec<Place>,
     /// The layout that was in use.
     active: Option<LayoutId>,
+    /// The layout that was fitted to the displays.
+    fitted: Option<Fitted>,
     /// The windows as this app last left them after waking up. `None` until it looked.
     left: Option<Vec<(WindowId, Rect)>>,
     /// The undo step with the windows moved so far. Those that answer later join it.
@@ -78,7 +81,8 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             }
         }
         let active = self.session.active.clone();
-        self.session.slept = Some(Slept { monitors, places, active, left: None, change: None });
+        let fitted = self.session.fitted.clone();
+        self.session.slept = Some(Slept { monitors, places, active, fitted, left: None, change: None });
         true
     }
 
@@ -112,7 +116,10 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         let was_interrupted = std::mem::take(&mut self.session.was_interrupted);
         let was_away = was_interrupted || !before.is_some_and(|before| same_setup(&before, self.sight.monitors()));
         if was_away {
-            self.session.active = self.session.slept.as_ref().and_then(|slept| slept.active.clone());
+            let slept = self.session.slept.as_ref();
+            self.session.active = slept.and_then(|slept| slept.active.clone());
+            self.session.fitted = slept.and_then(|slept| slept.fitted.clone());
+            self.update_drafts();
         }
         was_away
     }

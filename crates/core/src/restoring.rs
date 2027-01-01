@@ -125,7 +125,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
                 Err(_) => out.displays_failed = true,
             }
         }
-        self.session.active = Some(l.id.clone());
+        let in_use = self.session.active.replace(l.id.clone());
         self.session.late = None;
         self.session.unfolded = None;
         let mut late = vec![];
@@ -190,7 +190,9 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         if !before.is_empty() || displays.is_some() || !replaced.is_empty() {
             let layouts = self.library.layouts().to_vec();
             undo = Spot::In(self.history.push(layouts, before, displays));
-            self.history.last_mut().expect("it was just added").replaced = replaced;
+            let step = self.history.last_mut().expect("it was just added");
+            step.replaced = replaced;
+            step.active = Some((in_use, l.id.clone()));
         }
         if !out.interrupted {
             self.wait_for_late(l.id, late, undo);

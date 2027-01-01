@@ -213,7 +213,8 @@ fn nothing_lights_up_for_a_window_without_a_saved_position_or_one_that_is_only_a
 #[test]
 fn nothing_lights_up_while_only_the_person_knows_which_layout_is_in_use() {
     let mut hand = Hand::at_office();
-    make(&mut hand.app, "Second", &[2]).unwrap();
+    let second = make(&mut hand.app, "Second", &[2]).unwrap();
+    hand.app.set_preferred(&second, false).unwrap();
     hand.drag(1, (900., 500.));
     assert_eq!(hand.glow(), None);
 }

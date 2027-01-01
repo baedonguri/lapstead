@@ -2,6 +2,7 @@
 //! opening at login, app icons, updates and what the system reports by itself.
 
 use crate::{Action, Desktop, Error, Hold, Power, Version};
+use serde::Serialize;
 
 /// What a notification is about.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -19,6 +20,18 @@ pub struct Notice {
     pub body: String,
     /// Id and label. A press reports the id. Only for windows.
     pub buttons: Vec<(String, String)>,
+}
+
+/// Whether the system shows the notifications of this app.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub enum Notices {
+    Allowed,
+    /// The person turned them off. Only the settings of the system can change that.
+    Denied,
+    /// Nobody has asked them yet.
+    Unasked,
 }
 
 /// Something the system reports by itself.
@@ -71,6 +84,12 @@ pub trait Platform: Send + Sync + 'static {
     fn show_notice(&self, notice: &Notice);
     /// Takes back a notification about windows that no longer fits.
     fn clear_notice(&self);
+    /// May wait for the system for a moment, so never call it on a thread others wait for.
+    fn notices(&self) -> Notices;
+    /// Has the system ask the person to allow notifications, unless they have answered before. Waits for them.
+    fn ask_for_notices(&self) -> Notices;
+    /// Opens the settings of the system where the person allows notifications.
+    fn open_notice_settings(&self);
 
     /// Call it on the main thread while the app starts. Whether the system started the app at login, not the person.
     fn started_at_login(&self) -> bool;

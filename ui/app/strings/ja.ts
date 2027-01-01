@@ -20,10 +20,14 @@ export const ja: Strings = {
   arrivalsAsk: "確認する",
   arrivalsOff: "オフ",
   arrivalsHint: {
-    on: "接続中のディスプレイに合うワークスペースを復元します。複数ある場合や、まだない場合は通知で確認します。スリープから復帰すると、ウインドウをその前の位置に戻します。",
+    on: "接続中のディスプレイに合うワークスペースを復元します。どれを復元するか決まっていない場合や、まだない場合は通知で確認します。スリープから復帰すると、ウインドウをその前の位置に戻します。",
     ask: "復元する前に通知で確認します。macOSで通知を許可しておく必要があります。",
     off: "ディスプレイを接続したり外したりしても、ウインドウは移動しません。",
   },
+  notices: "通知",
+  noticesOff: "通知がオフのため、ワークスペースを復元するかどうかを確認できません。",
+  settingsError:
+    "設定を読み込めなかったため、自動では何も復元されません。設定を開いて選び直してください。以前のファイルのコピーは残ります。",
   animate: "ウインドウの移動を見せる",
   animateHint: "ディスプレイを接続すると、アプリのアイコンがウインドウの位置まで飛んでいきます。",
   placing: "アプリを開いたときにウインドウを移動",
@@ -92,6 +96,8 @@ export const ja: Strings = {
     askBackText: "ディスプレイがオフの間に、位置が変わったウインドウがあります。",
     updateTitle: "Lapstead {version}が利用できます",
     updateText: "設定からインストールできます。",
+    stoppedTitle: "Lapsteadが停止しました",
+    stoppedText: "ウインドウをまた復元できるように、アプリを再起動してください。",
     restore: "復元",
     undo: "取り消す",
   },
@@ -214,6 +220,8 @@ export const ja: Strings = {
   restore: "ワークスペースを復元",
   restoreCount: (n) => `${n}個のウインドウを復元`,
   nothingToRestore: "復元するものなし",
+  preferred: "確認せずに復元",
+  otherPreferred: (name) => `このディスプレイを接続すると、${name}を復元します。`,
   severalFit: "同じディスプレイのワークスペースが複数あるため、接続するとどれを復元するか確認します。",
   layoutText(p, missing, arrival, system) {
     if (!p.monitors.length) return "今接続中のディスプレイです。追加すると、ウインドウの位置を保存できます。";
@@ -414,6 +422,6 @@ export const ja: Strings = {
     unreadable: "保存ファイル（layouts.json）を読み込めません。",
     badVersion: (version) => `保存ファイル（layouts.json）のバージョン（${version}）には対応していません。`,
     saveFailed: (why) => `ワークスペースを保存できませんでした：${why}`,
-    stopped: "Lapsteadが応答していません。アプリを再起動してください。",
+    stopped: "問題が発生しました。もう一度試し、続く場合はアプリを再起動してください。",
   },
 };

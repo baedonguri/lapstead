@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button, Choice, Picker, Setting, SettingsWindow, Toggle, type SettingsGroup } from "../design";
 import { abilitiesOf } from "./abilities";
+import { NoticesOff } from "./NoticesOff";
 import { ShortcutSetting } from "./ShortcutSetting";
 import { languageNames, languages } from "./strings";
 import { errorText } from "./strings/errors";
@@ -119,6 +120,7 @@ function RestoringSettings({ screen }: { screen: Basics }) {
           ]}
         />
       </Setting>
+      <NoticesOff screen={screen} />
       {settings.arrivals === "on" && abilitiesOf(desk.system).scene && (
         <Setting label={t.animate} hint={t.animateHint}>
           <Toggle label={t.animate} on={settings.animate} onChange={settings.setAnimate} />

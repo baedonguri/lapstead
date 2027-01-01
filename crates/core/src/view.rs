@@ -5,8 +5,8 @@ use crate::matching::Match;
 use crate::monitors::misplaced;
 use crate::sight::TOLERANCE;
 use crate::{
-    Action, App, Desktop, Error, Layout, LayoutId, LayoutStore, Monitor, PinId, Rect, Settings, SoundOutput, Version,
-    Window, WindowId,
+    Action, App, Desktop, Error, Layout, LayoutId, LayoutStore, Monitor, PinId, Rect, Settings, Shared, SoundOutput,
+    Version, Window, WindowId,
 };
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
@@ -19,6 +19,8 @@ pub struct AppState {
     pub revision: u32,
     pub has_access: bool,
     pub store_error: Option<Error>,
+    /// Why the saved settings can't be read. Until then or until the next choice nothing happens by itself.
+    pub settings_error: Option<Error>,
     pub monitors: Vec<MonitorView>,
     /// While displays are connected, at least one of these is for them.
     pub layouts: Vec<LayoutView>,
@@ -81,6 +83,8 @@ pub struct LayoutView {
     /// The sound output or a wallpaper is another one now. Restoring changes that too.
     pub surroundings_differ: bool,
     pub pins: Vec<PinView>,
+    /// Set when several layouts are for these displays.
+    pub shared: Option<Shared>,
     /// Windows on screen that are not pinned here. While not connected, `rect` is where
     /// pinning would put them, not where they are.
     pub open: Vec<OpenView>,
@@ -138,12 +142,26 @@ pub enum Status {
 }
 
 impl<D: Desktop, S: LayoutStore> App<D, S> {
+    /// The number of the last state.
+    pub fn revision(&self) -> u32 {
+        self.last.revision
+    }
+
+    /// Takes the place of an app that an error in the program ended, and whose last state had this number. Without
+    /// counting on from there the screen would think the new states are older.
+    pub fn take_over(&mut self, revision: u32) {
+        self.last.revision = revision;
+        // It may have ended in the middle of a scene, and its pictures would stay on top of everything.
+        self.sight.end_scene();
+    }
+
     /// The current state. The revision goes up only when something changed.
     pub fn state(&mut self) -> AppState {
         let mut next = AppState {
             revision: self.last.revision,
             has_access: self.sight.has_access(),
             store_error: self.library.error().cloned(),
+            settings_error: self.library.settings_error().cloned(),
             monitors: self.sight.monitors().iter().map(monitor_view).collect(),
             layouts: self.library.layouts().iter().chain(&self.drafts).map(|l| self.layout_view(l)).collect(),
             can_undo: !self.history.is_empty(),
@@ -219,6 +237,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             one_way_wallpapers: self.one_way_wallpapers(l),
             wallpapers: l.wallpapers.clone(),
             surroundings_differ: self.surroundings_differ(l),
+            shared: self.shared(l),
             pins,
             open,
         }

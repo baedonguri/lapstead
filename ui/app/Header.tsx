@@ -64,15 +64,8 @@ function Next({ screen, layout: l }: Props) {
           {t.pinHere}
         </Button>
       )}
-      {l.fitting && (
-        <NamedButton
-          label={t.fit(l.fitting.name)}
-          disabled={busy || blocked}
-          onClick={() => void run(desk.ask({ type: "fit", layout: l.fitting!.layout }), { say: t.restored })}
-        />
-      )}
       {!pinned.length && loose.length > 0 ? (
-        <Button primary disabled={busy || blocked} onClick={() => pin(loose)}>
+        <Button primary={!l.fitting} large disabled={busy || blocked} onClick={() => pin(loose)}>
           {t.pinOpen(loose.length)}
         </Button>
       ) : (
@@ -85,6 +78,15 @@ function Next({ screen, layout: l }: Props) {
             {moved.length ? t.restoreCount(moved.length) : canRestore || blocked ? t.restore : t.nothingToRestore}
           </Button>
         )
+      )}
+      {/* The windows may stand anywhere on displays that are new, so saving them is not what comes first. */}
+      {l.fitting && (
+        <NamedButton
+          primary
+          label={t.fit(l.fitting.name)}
+          disabled={busy || blocked}
+          onClick={() => void run(desk.ask({ type: "fit", layout: l.fitting!.layout }), { say: t.restored })}
+        />
       )}
     </>
   );

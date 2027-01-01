@@ -22,10 +22,15 @@ export const es: Strings = {
   arrivalsAsk: "Preguntar",
   arrivalsOff: "Nada",
   arrivalsHint: {
-    on: "Restaura el espacio de trabajo de las pantallas conectadas. Si hay varios o todavía ninguno, una notificación te pregunta. Tras el reposo, las ventanas vuelven a donde estaban.",
+    on: "Restaura el espacio de trabajo de las pantallas conectadas. Si no está claro cuál o todavía no hay ninguno, una notificación te pregunta. Tras el reposo, las ventanas vuelven a donde estaban.",
     ask: "Una notificación pregunta antes de restaurar. Las notificaciones deben estar permitidas en macOS.",
     off: "Conectar o desconectar pantallas no mueve ninguna ventana.",
   },
+  notices: "Notificaciones",
+  noticesOff:
+    "Las notificaciones están desactivadas, así que Lapstead no puede preguntar si restaurar un espacio de trabajo.",
+  settingsError:
+    "No se pudieron leer tus ajustes, así que no se restaura nada automáticamente. Abre los ajustes y elige de nuevo. Se conserva una copia del archivo anterior.",
   animate: "Mostrar el movimiento de las ventanas",
   animateHint: "Al conectar pantallas, los iconos de las apps vuelan hasta el lugar de sus ventanas.",
   placing: "Mover las ventanas al abrir una app",
@@ -94,6 +99,8 @@ export const es: Strings = {
     askBackText: "Algunas se movieron mientras la pantalla estaba apagada.",
     updateTitle: "Lapstead {version} está disponible",
     updateText: "Puedes instalarla en los ajustes.",
+    stoppedTitle: "Lapstead ha dejado de funcionar",
+    stoppedText: "Reinicia la app para que las ventanas se vuelvan a restaurar.",
     restore: "Restaurar",
     undo: "Deshacer",
   },
@@ -221,6 +228,8 @@ export const es: Strings = {
   restore: "Restaurar",
   restoreCount: (n) => `Restaurar ${s(n, "ventana")}`,
   nothingToRestore: "Nada que restaurar",
+  preferred: "Restaurar sin preguntar",
+  otherPreferred: (name) => `Al conectar estas pantallas se restaura ${name}.`,
   severalFit: "Varios espacios de trabajo tienen estas pantallas, así que al conectarlas se pregunta cuál restaurar.",
   layoutText(p, missing, arrival, system) {
     if (!p.monitors.length)
@@ -423,6 +432,6 @@ export const es: Strings = {
     unreadable: "No se puede leer el archivo guardado (layouts.json).",
     badVersion: (version) => `El archivo guardado (layouts.json) tiene una versión no compatible (${version}).`,
     saveFailed: (why) => `No se han podido guardar los espacios de trabajo: ${why}`,
-    stopped: "Lapstead ha dejado de funcionar. Reinicia la app.",
+    stopped: "Algo ha fallado. Inténtalo de nuevo y reinicia Lapstead si sigue ocurriendo.",
   },
 };

@@ -3,7 +3,7 @@
 use crate::{
     address, icons, instance, listener, login, notify, pictures, share, shortcut, sound, update, WindowsDesktop,
 };
-use lapstead_core::{Error, Notice, Platform, Signal, Version};
+use lapstead_core::{Error, Notice, Notices, Platform, Signal, Version};
 use std::sync::Arc;
 
 pub struct WindowsPlatform;
@@ -36,6 +36,19 @@ impl Platform for WindowsPlatform {
 
     fn clear_notice(&self) {
         notify::clear();
+    }
+
+    fn notices(&self) -> Notices {
+        notify::state()
+    }
+
+    /// Windows never asks: notifications are allowed until the person turns them off.
+    fn ask_for_notices(&self) -> Notices {
+        notify::state()
+    }
+
+    fn open_notice_settings(&self) {
+        address::open("ms-settings:notifications");
     }
 
     fn started_at_login(&self) -> bool {

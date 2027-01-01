@@ -23,10 +23,15 @@ export const fr: Strings = {
   arrivalsAsk: "Demander",
   arrivalsOff: "Désactivé",
   arrivalsHint: {
-    on: "Restaure l’espace de travail des écrans connectés. S’il y en a plusieurs ou aucun, une notification vous demande quoi faire. Après la veille, les fenêtres reprennent leur place d’avant.",
+    on: "Restaure l’espace de travail des écrans connectés. Si le choix n’est pas clair ou s’il n’y en a aucun, une notification vous demande quoi faire. Après la veille, les fenêtres reprennent leur place d’avant.",
     ask: "Une notification demande avant de restaurer. Les notifications doivent être autorisées dans macOS.",
     off: "Connecter ou déconnecter un écran ne déplace aucune fenêtre.",
   },
+  notices: "Notifications",
+  noticesOff:
+    "Les notifications sont désactivées. Lapstead ne peut donc pas demander s’il faut restaurer un espace de travail.",
+  settingsError:
+    "Vos réglages n’ont pas pu être lus, rien n’est donc restauré automatiquement. Ouvrez les réglages et choisissez à nouveau. Une copie de l’ancien fichier est conservée.",
   animate: "Montrer le déplacement des fenêtres",
   animateHint: "Quand vous connectez des écrans, les icônes des apps volent jusqu’à la place de leurs fenêtres.",
   placing: "Déplacer les fenêtres à l’ouverture d’une app",
@@ -98,6 +103,8 @@ export const fr: Strings = {
     askBackText: "Certaines ont bougé pendant que l’écran était éteint.",
     updateTitle: "Lapstead {version} est disponible",
     updateText: "Vous pouvez l’installer dans les réglages.",
+    stoppedTitle: "Lapstead ne fonctionne plus",
+    stoppedText: "Redémarrez l’app pour que les fenêtres soient de nouveau restaurées.",
     restore: "Restaurer",
     undo: "Annuler",
   },
@@ -228,6 +235,8 @@ export const fr: Strings = {
   restore: "Restaurer",
   restoreCount: (n) => `Restaurer ${s(n, "fenêtre")}`,
   nothingToRestore: "Rien à restaurer",
+  preferred: "Restaurer sans demander",
+  otherPreferred: (name) => `À la connexion de ces écrans, ${name} est restauré.`,
   severalFit: "Plusieurs espaces de travail ont ces écrans. À la connexion, une notification demande lequel restaurer.",
   layoutText(p, missing, arrival, system) {
     if (!p.monitors.length)
@@ -437,6 +446,6 @@ export const fr: Strings = {
     unreadable: "Le fichier enregistré (layouts.json) est illisible.",
     badVersion: (version) => `Le fichier enregistré (layouts.json) est d’une version non prise en charge (${version}).`,
     saveFailed: (why) => `Impossible d’enregistrer les espaces de travail\u00a0: ${why}`,
-    stopped: "Lapstead ne répond plus. Redémarrez l’app.",
+    stopped: "Un problème est survenu. Réessayez, et redémarrez Lapstead s’il persiste.",
   },
 };

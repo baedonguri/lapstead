@@ -2,7 +2,9 @@ import type { Desk } from "./desk";
 
 export type { Arrivals, Desk, Reply, System } from "./desk";
 export type { Request } from "./types/Request";
+export type { Notices } from "./types/Notices";
 export type { Settings } from "./types/Settings";
+export type { SettingsChange } from "./types/SettingsChange";
 export type { Action } from "./types/Action";
 export type { Shortcut } from "./types/Shortcut";
 export type { SoundOutput } from "./types/SoundOutput";

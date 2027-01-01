@@ -48,7 +48,7 @@ fn main() {
             let desktop = || measure::Timed(Host.desktop());
             let worker = Worker::start(
                 at_login,
-                move || lapstead_core::App::new(desktop(), JsonStore::new(file)),
+                move || lapstead_core::App::new(desktop(), JsonStore::new(file.clone())),
                 move |state| {
                     let _ = handle.emit("state", state);
                 },
@@ -120,6 +120,9 @@ fn main() {
             commands::opens_at_login,
             commands::set_opens_at_login,
             commands::open_login_settings,
+            commands::notices,
+            commands::ask_for_notices,
+            commands::open_notice_settings,
             commands::app_icon,
             commands::copy_picture,
             commands::copy_text,

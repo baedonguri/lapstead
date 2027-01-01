@@ -30,6 +30,9 @@ pub struct World {
     pub disk_full: bool,
     pub opened: Vec<String>,
     pub settings: Option<Settings>,
+    pub bad_settings: bool,
+    /// Settings that could not be read were put aside.
+    pub kept_settings: bool,
     pub marks: HashMap<PinId, WindowMark>,
     pub muted_outputs: BTreeSet<String>,
     /// How often the marks were written.
@@ -218,6 +221,9 @@ impl LayoutStore for Fake {
 
 impl SettingsStore for Fake {
     fn load_settings(&mut self) -> Result<Option<Settings>, Error> {
+        if self.0.borrow().bad_settings {
+            return Err(Error::BadVersion(3));
+        }
         Ok(self.0.borrow().settings.clone())
     }
     fn save_settings(&mut self, settings: &Settings) -> Result<(), Error> {
@@ -226,6 +232,15 @@ impl SettingsStore for Fake {
             return Err(Error::SaveFailed("disk full".into()));
         }
         w.settings = Some(settings.clone());
+        w.bad_settings = false;
+        Ok(())
+    }
+    fn keep_unread_settings(&mut self) -> Result<(), Error> {
+        let mut w = self.0.borrow_mut();
+        if w.disk_full {
+            return Err(Error::SaveFailed("disk full".into()));
+        }
+        w.kept_settings = true;
         Ok(())
     }
 }

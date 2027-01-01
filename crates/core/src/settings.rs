@@ -1,8 +1,9 @@
 //! What the person chose about what the app does by itself. Kept by the app, not by the screen, so
 //! the choices count from the moment the app starts.
 
-use crate::{App, AutoRestore, Desktop, Error, LayoutStore, Shortcuts};
+use crate::{Action, App, AutoRestore, Desktop, Error, LayoutStore, Shortcut, Shortcuts};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS), ts(export))]
@@ -56,7 +57,52 @@ impl Default for Settings {
     }
 }
 
+/// The settings that are different from now on. All others stay as they are, also those that changed since the screen
+/// last heard of them.
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export, optional_fields))]
+#[serde(default, rename_all = "camelCase")]
+pub struct SettingsChange {
+    pub auto: Option<AutoRestore>,
+    pub animate: Option<bool>,
+    pub place: Option<bool>,
+    pub magnet: Option<bool>,
+    pub throw: Option<bool>,
+    pub shake: Option<bool>,
+    /// Null removes the shortcut of an action.
+    pub shortcuts: Option<BTreeMap<Action, Option<Shortcut>>>,
+    pub updates: Option<bool>,
+}
+
+impl SettingsChange {
+    fn apply(self, now: Settings) -> Settings {
+        let mut shortcuts = now.shortcuts;
+        for (action, shortcut) in self.shortcuts.into_iter().flatten() {
+            match shortcut {
+                Some(shortcut) => drop(shortcuts.insert(action, shortcut)),
+                None => drop(shortcuts.remove(&action)),
+            }
+        }
+        Settings {
+            auto: self.auto.unwrap_or(now.auto),
+            animate: self.animate.unwrap_or(now.animate),
+            place: self.place.unwrap_or(now.place),
+            magnet: self.magnet.unwrap_or(now.magnet),
+            throw: self.throw.unwrap_or(now.throw),
+            shake: self.shake.unwrap_or(now.shake),
+            shortcuts,
+            updates: self.updates.unwrap_or(now.updates),
+        }
+    }
+}
+
 impl Settings {
+    /// What holds while the saved settings can't be read: nothing moves a window unless the person asks for it, because
+    /// that may be what they chose.
+    pub(crate) fn cautious() -> Self {
+        Self { auto: AutoRestore::Off, place: false, magnet: false, ..Self::default() }
+    }
+
     /// Whether anything depends on windows that the mouse moves.
     pub(crate) fn watches_drags(&self) -> bool {
         self.magnet || self.throw || self.shake
@@ -68,6 +114,8 @@ pub trait SettingsStore {
     /// `None` while the person has not chosen anything.
     fn load_settings(&mut self) -> Result<Option<Settings>, Error>;
     fn save_settings(&mut self, settings: &Settings) -> Result<(), Error>;
+    /// Puts a copy of settings aside that can't be read, before others take their place.
+    fn keep_unread_settings(&mut self) -> Result<(), Error>;
 }
 
 impl<D: Desktop, S: LayoutStore + SettingsStore> App<D, S> {
@@ -87,6 +135,18 @@ impl<D: Desktop, S: LayoutStore + SettingsStore> App<D, S> {
             self.sight.watch_drags(watches);
         }
         saved
+    }
+
+    pub fn change_settings(&mut self, change: SettingsChange) -> Result<(), Error> {
+        self.set_settings(change.apply(self.settings()))
+    }
+
+    /// Settings that could not be read may be repaired by now. Costs nothing the rest of the time.
+    pub(crate) fn retry_settings(&mut self) {
+        if self.library.retry_settings() {
+            self.listen_for_saved();
+            self.sight.watch_drags(self.settings().watches_drags());
+        }
     }
 
     /// Takes over what an older version kept in the screen. A choice made since then wins.
