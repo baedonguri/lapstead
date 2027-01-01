@@ -9,6 +9,22 @@ public static class Native {
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string type, string title);
   [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr window);
   [DllImport("user32.dll")] static extern bool PostMessage(IntPtr window, uint message, IntPtr w, IntPtr l);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int ChangeDisplaySettings(ref Mode mode, uint flags);
+  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] struct Mode {
+    [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Device;
+    public ushort Spec, Driver, Size, Extra;
+    public uint Fields;
+    public int X, Y;
+    public uint Orientation, FixedOutput;
+    public short Color, Duplex, YResolution, TrueType, Collate;
+    [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Form;
+    public ushort LogPixels;
+    public uint Bits, Width, Height, Flags, Frequency, IcmMethod, IcmIntent, Media, Dither, Reserved1, Reserved2, PanWidth, PanHeight;
+  }
+  public static int Resize(uint width, uint height) {
+    var mode = new Mode { Size = (ushort)Marshal.SizeOf(typeof(Mode)), Fields = 0x180000, Width = width, Height = height };
+    return ChangeDisplaySettings(ref mode, 0);
+  }
   public static bool Shows(string title) { return IsWindowVisible(FindWindow("Tauri Window", title)); }
   public static bool Close(string title) { return PostMessage(FindWindow("Tauri Window", title), 0x10, IntPtr.Zero, IntPtr.Zero); }
 }
@@ -35,8 +51,14 @@ function Invoke-Line($line) {
       $forms[$n].SetBounds($x, $y, $w, $h)
       return $true
     }
+    'end' { $forms[$rest].Close(); return $true }
+    'resolution' {
+      $w, $h = $rest.Split(' ')
+      $answer = [Native]::Resize($w, $h)
+      if ($answer -ne 0) { throw "Windows refused the resolution: $answer" }
+      return $true
+    }
     'maximize' { $forms[$rest].WindowState = 'Maximized'; return $true }
-    'minimize' { $forms[$rest].WindowState = 'Minimized'; return $true }
     'frame' { $b = $forms[$rest].Bounds; return @($b.X, $b.Y, $b.Width, $b.Height) }
     'state' { return "$($forms[$rest].WindowState)" }
     'screens' { return @([System.Windows.Forms.Screen]::AllScreens | ForEach-Object { "$($_.DeviceName) $($_.Bounds)" }) }

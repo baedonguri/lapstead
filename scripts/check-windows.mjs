@@ -241,6 +241,52 @@ try {
     say(await until("a notification", shown));
   });
 
+  await step("windows of an app that starts go to their places", async () => {
+    await windows.say("end A");
+    await windows.say("end B");
+    await until("the windows to be gone", async () => {
+      const { pins } = (await page.state()).layouts.find((l) => l.connected);
+      return pins.every((p) => !p.title.startsWith("Lapstead check") || !p.now);
+    });
+    await windows.say(`open A ${ELSEWHERE.join(" ")}`);
+    await windows.say(`open B ${ELSEWHERE.join(" ")}`);
+    await isAt("A", A);
+    await isAt("B", B);
+  });
+
+  await step("with another resolution the windows keep their share of the display", async () => {
+    const size = async () => (await page.state()).monitors[0].frame;
+    const { w, h } = await size();
+    await windows.say("resolution 1280 1024");
+    await until("the new size", async () => (await size()).w === 1280);
+    await sleep(4000); // The app gives displays three seconds to settle.
+    await windows.say("press 9");
+    const larger = async () => {
+      const [x, y, width, height] = await frame("B");
+      return x > B[0] + 50 && y > B[1] && width > B[2] + 50 && height > B[3] + 50;
+    };
+    await until("B to grow", larger);
+    await windows.say(`resolution ${w} ${h}`);
+    await until("the old size", async () => (await size()).w === w);
+    await sleep(4000);
+    await windows.say("press 9");
+    await isAt("B", B);
+  });
+
+  await step("the app gets icons and hangs up a wallpaper", async () => {
+    const size = `window.__TAURI_INTERNALS__.invoke("app_icon", { bundleId: "C:\\\\Windows\\\\explorer.exe", size: 64 })`;
+    check((await page.run(`${size}.then((png) => png.byteLength)`)) > 100, "There is no icon.");
+    const { layouts, monitors } = await page.state();
+    const layout = layouts.find((l) => l.connected).id;
+    const file = join(folder, "icon.png");
+    const wallpaper = () =>
+      spawnSync("reg", ["query", String.raw`HKCU\Control Panel\Desktop`, "/v", "WallPaper"], { encoding: "utf8" })
+        .stdout;
+    say("Before:", wallpaper().trim());
+    await page.ask({ type: "setWallpaper", layout, monitors: [monitors[0].key], file });
+    await until("the wallpaper", () => wallpaper().includes(file));
+  });
+
   await step("the app runs on without its window, and another start shows it", async () => {
     await windows.say(`close ${TITLE}`);
     await until("the window to go", async () => !(await windows.say(`shows ${TITLE}`)));
@@ -286,7 +332,7 @@ try {
     check(status === 0, `It ended with ${status}.`);
     await until("the program to go", () => !existsSync(program));
     say("Left:", existsSync(folder) && readdirSync(folder), existsSync(data) && readdirSync(data));
-    check(!opensAtLogin(), "It is still opened at login.");
+    await until("the app to be gone from the login items", () => !opensAtLogin());
     rmSync(data, { recursive: true, force: true });
   });
   process.exitCode = failures ? 1 : 0;
