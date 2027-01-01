@@ -1,6 +1,6 @@
 import { AddButton, EmptyText, FixedRow, LayoutRow, Panel, PanelTitle, SettingsButton, Sortable } from "../design";
 import type { LayoutView } from "../bridge";
-import { appsOf, displayNames, sceneOf } from "./setups";
+import { appsOf, displayNames, isTaken, sceneOf } from "./setups";
 import { commandSigns } from "./shortcut";
 import type { Basics, Shown, Workspaces } from "./useScreen";
 
@@ -90,6 +90,7 @@ export function LayoutList({ screen, onSettings, onPicture }: Props) {
               onDisplays={() => (p.monitors.length ? screen.setChanging(p.id) : open(p.id))}
               onSelect={() => open(p.id)}
               onRename={(to) => run(desk.ask({ type: "renameLayout", layout: p.id, name: to }))}
+              nameProblem={(name) => (isTaken(own, name, p.id) ? t.nameTaken : undefined)}
               onDelete={() => screen.setDeleting(p.id)}
               {...common(p)}
             />

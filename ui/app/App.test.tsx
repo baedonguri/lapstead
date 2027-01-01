@@ -36,6 +36,7 @@ const view = (name: string) => {
   return act(async () => void fireEvent.mouseDown(tab, { button: 0 }));
 };
 const status = () => document.querySelector(".status")?.textContent;
+const toast = () => document.querySelector(".toasts")?.textContent;
 const primaries = () => [...document.querySelectorAll("main .rt-variant-solid")];
 
 /** The rules in docs/screen-rules.md. */
@@ -118,7 +119,7 @@ test("deleting a workspace asks first, and starts on the answer that keeps it", 
   await ask();
   await click("Delete");
   expect(screen.queryByRole("button", { name: "Delete Office" })).toBeNull();
-  expect(status()).toContain("Workspace Office deleted.");
+  expect(toast()).toContain("Workspace Office deleted.");
 });
 
 test("a dropped display is saved at once, a burst of arrow keys once", async () => {
@@ -219,9 +220,9 @@ test("the workspace has a tab of its own, and what was clicked opens in place of
 test("windows that were moved are saved where they are in one step", async () => {
   await start();
   const zed = () => document.querySelector(".rows .row:has([aria-label*=Zed])")!.textContent;
-  const save = () => screen.queryByRole("button", { name: "Save here" });
+  const save = () => screen.queryByRole("button", { name: /^Save current position/ });
   expect(zed()).toContain("Moved");
-  await click("Save here");
+  await click(/^Save current position/);
   check();
   expect([zed()!.includes("Moved"), save(), primaries()[0]!.textContent]).toEqual([false, null, "Nothing to restore"]);
   await click(/Undo/);
@@ -241,13 +242,13 @@ test("windows that refuse are counted when the moved ones are saved", async () =
   }) as Desk["ask"];
   render(<App desk={{ ...desk, ask }} />);
   await act(async () => {});
-  await click("Save here");
-  expect(status()).toMatch(/1 window/);
+  await click(/^Save current position/);
+  expect(toast()).toMatch(/1 window/);
 });
 
 test("with the displays arranged differently, moved windows can only be restored", async () => {
   await start("displays-moved");
-  expect(screen.queryByRole("button", { name: "Save here" })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Save current position/ })).toBeNull();
   expect(primaries()[0]!.textContent).toBe("Restore 1 window");
 });
 
@@ -469,7 +470,7 @@ test("a failed request says why, in the language of the app", async () => {
   render(<App desk={{ ...desk, ask }} />);
   await act(async () => {});
   await click(/복원$/);
-  expect(status()).toBe("'Home' 작업 공간의 디스플레이가 연결되어 있지 않습니다.");
+  expect(toast()).toBe("'Home' 작업 공간의 디스플레이가 연결되어 있지 않습니다.");
 });
 
 test("choices an older version kept in the screen are handed to the app once, before it may act by itself", async () => {
@@ -502,4 +503,62 @@ test("on Windows commands are given with the Ctrl key", async () => {
   expect(newWorkspace()).toBeNull();
   await act(async () => void fireEvent.keyDown(document.body, { key: "n", ctrlKey: true }));
   expect(newWorkspace()).toBeTruthy();
+});
+
+const key = (key: string, more = {}) => act(async () => void fireEvent.keyDown(document.body, { key, ...more }));
+
+test("taking a window off the map says so, with a way back", async () => {
+  await start();
+  await click("Don't save position of Chrome");
+  expect(toast()).toContain("Position of Chrome is no longer saved.");
+  await click("Undo");
+  expect([toast(), screen.queryAllByRole("button", { name: "Don't save position of Chrome" }).length]).toEqual(["", 1]);
+});
+
+test("an undo in a workspace that is not on screen says where, and the same key with Shift does it again", async () => {
+  await start();
+  await click("Don't save position of Chrome");
+  await click(/^Office/);
+  await key("z", { metaKey: true });
+  expect(toast()).toBe("Undid the last change to Home.");
+  await key("Z", { metaKey: true, shiftKey: true });
+  expect(toast()).toBe("Redid the last change to Home.");
+  await click(/^Home/);
+  await key("z", { metaKey: true });
+  expect(toast()).toBe("");
+});
+
+test("redo is offered only after an undo", async () => {
+  await start();
+  const redo = () => screen.queryByRole("button", { name: /^Redo/ });
+  await click("Don't save position of Chrome");
+  expect(redo()).toBeNull();
+  await click(/^Undo \(/);
+  await click(/^Redo/);
+  expect([redo(), screen.queryByRole("button", { name: "Don't save position of Chrome" })]).toEqual([null, null]);
+});
+
+test("workspaces that can't be read come with a way to the file and another try", async () => {
+  await start("store-error");
+  expect(screen.getByRole("button", { name: "Show File" })).toBeTruthy();
+  await click("Try Again");
+  expect(toast()).toContain("still can't be read");
+  await click(/^New workspace/);
+  expect(screen.getByRole("dialog").textContent).toContain("can't be read");
+});
+
+test("without access nobody is told to click a window", async () => {
+  await start("empty&no-access");
+  expect(status()).toBe("");
+});
+
+test("a name that is taken stays in the field, which says so", async () => {
+  await start();
+  fireEvent.contextMenu(screen.getAllByRole("button", { name: /^Studio/ })[0]!);
+  await act(async () => void fireEvent.click(screen.getByRole("menuitem", { name: "Rename" })));
+  const field = screen.getByRole("textbox", { name: "Workspace name" });
+  fireEvent.change(field, { target: { value: "home" } });
+  fireEvent.keyDown(field, { key: "Enter" });
+  expect((screen.getByRole("textbox", { name: "Workspace name" }) as HTMLInputElement).value).toBe("home");
+  expect(field.closest(".row")!.textContent).toContain("Name already in use");
 });

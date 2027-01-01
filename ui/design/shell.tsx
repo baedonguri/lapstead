@@ -1,4 +1,4 @@
-import { ArrowUUpLeftIcon, SidebarSimpleIcon } from "@phosphor-icons/react";
+import { ArrowUUpLeftIcon, ArrowUUpRightIcon, SidebarSimpleIcon } from "@phosphor-icons/react";
 import { Heading, Text, Theme } from "@radix-ui/themes";
 import { useRef, type ReactNode } from "react";
 import { IconButton } from "./basics";
@@ -68,6 +68,9 @@ type TopBarProps = {
   undo: string;
   /** Missing when there is nothing to take back. */
   onUndo?: () => void;
+  redo: string;
+  /** Missing unless something was just taken back, and then the button is, too. */
+  onRedo?: () => void;
   onLeft: () => void;
 };
 
@@ -75,7 +78,7 @@ type TopBarProps = {
  * The buttons of the app window itself, next to those of macOS if they are there. They never move. There is no bar around them: panels
  * and header reach up to the edge, and their empty parts drag the window.
  */
-export function TopBar({ leftLabel, left, undo, onUndo, onLeft }: TopBarProps) {
+export function TopBar({ leftLabel, left, undo, onUndo, redo, onRedo, onLeft }: TopBarProps) {
   return (
     <nav className="top">
       <div>
@@ -85,6 +88,11 @@ export function TopBar({ leftLabel, left, undo, onUndo, onLeft }: TopBarProps) {
         <IconButton label={undo} disabled={!onUndo} onClick={() => onUndo?.()}>
           <ArrowUUpLeftIcon size={16} />
         </IconButton>
+        {onRedo && (
+          <IconButton label={redo} onClick={onRedo}>
+            <ArrowUUpRightIcon size={16} />
+          </IconButton>
+        )}
       </div>
     </nav>
   );

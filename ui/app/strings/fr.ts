@@ -295,8 +295,12 @@ export const fr: Strings = {
   savePosition: (app) => `Enregistrer la position de ${app}`,
   dontSave: (app) => `Ne pas enregistrer la position de ${app}`,
   putBack: "Restaurer",
-  pinHere: "Garder ici",
+  pinHere: (n) => (n === 1 ? "Garder la position actuelle" : "Garder les positions actuelles"),
   undo: "Annuler",
+  redo: "Rétablir",
+  undone: (name) => (name ? `Dernière modification de ${name} annulée.` : "Dernière modification annulée."),
+  redone: (name) => (name ? `Modification de ${name} rétablie.` : "Modification rétablie."),
+  unpinned: (app) => `La position de ${app} n’est plus enregistrée.`,
   savedPlace: (app) => `${app}, position enregistrée`,
   zoomIn: (name) => `Agrandir ${name}`,
   zoomOut: "Voir tous les écrans",
@@ -412,6 +416,9 @@ export const fr: Strings = {
     "Lapstead a besoin de l’autorisation Accessibilité pour détecter et déplacer les fenêtres. Accordez-la dans Réglages Système, puis redémarrez Lapstead.",
   openSettings: "Ouvrir Réglages Système",
   restart: "Redémarrer",
+  showFile: "Afficher le fichier",
+  readAgain: "Réessayer",
+  stillUnreadable: "Le fichier est toujours illisible. Réparez-le ou déplacez-le, puis réessayez.",
   storeError: (e) =>
     `${e.replace(/\.?$/, ".")} Les modifications ne pourront pas être enregistrées tant que ce n’est pas résolu.`,
   errors: {
@@ -448,7 +455,7 @@ export const fr: Strings = {
       "macOS n’a pas autorisé Lapstead à se remplacer. Téléchargez la nouvelle version et faites-la glisser dans Applications.",
     unreadable: "Le fichier enregistré (layouts.json) est illisible.",
     badVersion: (version) => `Le fichier enregistré (layouts.json) est d’une version non prise en charge (${version}).`,
-    saveFailed: (why) => `Impossible d’enregistrer les espaces de travail\u00a0: ${why}`,
+    saveFailed: (why) => `Enregistrement impossible\u00a0: ${why}`,
     stopped: "Un problème est survenu. Réessayez, et redémarrez Lapstead s’il persiste.",
   },
 };

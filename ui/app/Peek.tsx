@@ -74,11 +74,11 @@ function Displays({ desk, state, requests: { run, message } }: DisplaysProps) {
         fitRef={fitRef}
         area={area}
         caption={
-          <Caption
-            text={state.hasAccess ? t.peekText : t.needAccess}
-            undo={t.undo}
-            message={message && "error" in message ? { text: errorText(t.errors, message.error), failed: true } : null}
-          />
+          message && "error" in message ? (
+            <Caption text={errorText(t.errors, message.error)} failed />
+          ) : (
+            <Caption text={state.hasAccess ? t.peekText : t.needAccess} />
+          )
         }
         monitors={drawn.map((m) => ({
           key: m.key,

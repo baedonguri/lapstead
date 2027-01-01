@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import type { AppState, Desk, Rect } from "../bridge";
+import type { AppState, Desk, LayoutView, Rect, Touched } from "../bridge";
 import { useStore } from "./store";
 import type { useDesk } from "./useDesk";
 import { useGlide } from "./useGlide";
@@ -34,8 +34,13 @@ export type Workspaces = ReturnType<typeof useWorkspaces>;
  */
 export type Screen = Basics & Shown & Pins & Placing & Workspaces;
 
-function useBasics({ desk, state, requests, settings }: Props, apps: string[]) {
+function useBasics({ desk, state, requests, settings }: Props, apps: string[], open?: LayoutView) {
   const { run, takeState, fail, busy, message } = requests;
+  /** What an undo or a redo did, unless it can be seen in the open workspace. */
+  const tell = (words: (name?: string) => string) => ({
+    say: (touched: Touched | null) =>
+      (touched ? touched.layout === open?.id : open?.connected) ? "" : words(touched?.name),
+  });
   return {
     desk,
     state,
@@ -56,7 +61,8 @@ function useBasics({ desk, state, requests, settings }: Props, apps: string[]) {
     blocked: !state.hasAccess || state.storeError !== null,
     /** What was saved can't be read, so nothing about it can be changed. */
     locked: state.storeError !== null,
-    undo: state.canUndo ? () => void run(desk.ask({ type: "undo" })) : undefined,
+    undo: state.canUndo ? () => void run(desk.ask({ type: "undo" }), tell(settings.t.undone)) : undefined,
+    redo: state.canRedo ? () => void run(desk.ask({ type: "redo" }), tell(settings.t.redone)) : undefined,
   };
 }
 
@@ -77,6 +83,7 @@ export function useScreen(props: Props): Screen {
   const basics = useBasics(
     props,
     [...shown.items, ...saved].map((w) => w.bundleId),
+    shown.layout,
   );
   const pins = usePins(basics, shown);
   const placing = usePlacing(basics, shown, pins);

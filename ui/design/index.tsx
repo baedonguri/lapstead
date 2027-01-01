@@ -6,6 +6,7 @@ export { DisplayRow, FixedRow, LayoutRow, Rows, WindowRow } from "./rows";
 export { BackButton, DetailHead, Group, More, Notice, Pictures, Section, SizeFields, Tiles } from "./tools";
 export { DisplayMark, LayoutDialog, SetupList, Start } from "./layouts";
 export { Confirm, Modal } from "./modal";
+export { Toast } from "./toast";
 export { Sortable } from "./sortable";
 export { AccessPicture, Allowed, Answers, LanguageField, Logo, Picture, Privacy, Scenes, Welcome } from "./welcome";
 export { Beside, placeBeside, LooseWindows } from "./beside";

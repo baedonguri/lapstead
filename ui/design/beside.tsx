@@ -4,6 +4,8 @@ import { IconButton } from "./basics";
 
 /** Pixels between the window and its settings, and to the edge of the stage. */
 const GAP = 14;
+/** How much of it is in view at least, when the window of the app gets lower. */
+const LEAST = 240;
 
 type Box = { x: number; y: number; w: number; h: number };
 /** How much of `b` is under `a`, from 0 to 1. */
@@ -27,18 +29,20 @@ export function placeBeside(
   const inside = (value: number, to: number, from = GAP) => Math.max(from, Math.min(to - GAP, value));
   const [maxX, maxY] = [stage.w - size.w, stage.h - size.h];
   if (now) {
-    const stay = { x: inside(now.x, maxX), y: inside(now.y, maxY, 0) };
-    if (covered({ ...stay, ...size }, own) <= 0.5) return stay;
+    // When there is more in it, it gets longer as far as there is room, and scrolls from there on.
+    const y = inside(now.y, stage.h - Math.min(size.h, LEAST), 0);
+    const stay = { x: inside(now.x, maxX), y, h: Math.min(size.h, stage.h - GAP - y) };
+    if (covered({ ...stay, w: size.w }, own) <= 0.5) return stay;
   }
   const next = [own.x + own.w + GAP, own.x - GAP - size.w, own.x + own.w / 2 - size.w / 2];
   const ys = [own.y + own.h / 2 - size.h / 2, 0, maxY].map((y) => inside(y, maxY, 0));
-  let best = { x: 0, y: 0, cost: Infinity };
+  let best = { x: 0, y: 0, h: size.h, cost: Infinity };
   for (const [i, x] of [...next, maxX, 0].map((x) => inside(x, maxX)).entries())
     for (const [j, y] of ys.entries()) {
       const box = { x, y, ...size };
       const hidden = others.reduce((sum, o) => sum + covered(box, o) ** 2, 0);
       const cost = hidden + 6 * covered(box, own) ** 2 + (i < next.length ? i * 0.05 : 0.3) + (j ? 0.1 : 0);
-      if (cost < best.cost) best = { x, y, cost };
+      if (cost < best.cost) best = { x, y, h: size.h, cost };
     }
   return best;
 }
@@ -71,7 +75,8 @@ export function Beside({ label, close, onClose, children }: BesideProps) {
       });
       const others = [...stage.querySelectorAll<HTMLElement>(".window:not(.selected)")].map(boxOf);
       const at = placeBeside(
-        { w: el.offsetWidth, h: el.offsetHeight },
+        // All of it, also what is scrolled away now.
+        { w: el.offsetWidth, h: Math.min(el.scrollHeight, s.height - GAP) },
         { w: s.width, h: s.height },
         boxOf(picked),
         others,
@@ -80,6 +85,7 @@ export function Beside({ label, close, onClose, children }: BesideProps) {
       last.current = at;
       el.style.left = `${at.x}px`;
       el.style.top = `${at.y}px`;
+      el.style.maxHeight = `${at.h}px`;
     };
     place();
     const watch = new ResizeObserver(place);

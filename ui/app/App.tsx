@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { AppState, Desk, LayoutView } from "../bridge";
-import { Banner, Button, Caption, Carried, Shell, Stage, Start, TopBar } from "../design";
+import { Banner, Button, Caption, Carried, Shell, Stage, Start, Toast, TopBar } from "../design";
 import { DisplayMap, WindowMap } from "./DeskMap";
 import { DisplayPicker } from "./DisplayPicker";
 import { Header, type PanelView } from "./Header";
@@ -8,7 +8,7 @@ import { LayoutDialogs } from "./LayoutDialogs";
 import { LayoutList } from "./LayoutList";
 import { OnDemand, PictureDialog, ReceivedDialog, SettingsDialog, WelcomeSteps } from "./OnDemand";
 import { nameLaptop } from "./setups";
-import { commandSigns } from "./shortcut";
+import { commandSigns, redoSigns } from "./shortcut";
 import { useStored } from "./store";
 import { errorText } from "./strings/errors";
 import { useDesk } from "./useDesk";
@@ -66,6 +66,10 @@ function Main(props: MainProps) {
     else if (isWorkspace) screen.setDetailed(false);
     setPanel(panelView !== view);
   };
+  const readAgain = () => {
+    const look = desk.ask({ type: "getState" }).then(({ state }) => ({ state, value: state.storeError }));
+    void screen.run(look, { say: (error) => (error ? t.stillUnreadable : ""), fellShort: () => true });
+  };
   const openSettings = () => setSettingsOpen(true);
   const inOther = !!welcome.step || settingsOpen || !!pictured || dialog.open || !!screen.toChange || !!screen.toDelete;
   const { received, isOver, readImage, close: closeReceived } = useReceived(screen, inOther);
@@ -84,6 +88,8 @@ function Main(props: MainProps) {
           left={left}
           undo={`${t.undo} (${commandSigns("Z", desk.system)})`}
           onUndo={screen.undo}
+          redo={`${t.redo} (${redoSigns(desk.system)})`}
+          onRedo={screen.redo}
           onLeft={() => setLeft(!left)}
         />
       }
@@ -108,12 +114,18 @@ function Main(props: MainProps) {
               <Button onClick={openSettings}>{t.settings}</Button>
             </Banner>
           )}
-          {state.storeError && <Banner text={t.storeError(errorText(t.errors, state.storeError))} />}
+          {state.storeError && (
+            <Banner text={t.storeError(errorText(t.errors, state.storeError))}>
+              <Button onClick={() => void desk.showLayoutsFile()}>{t.showFile}</Button>
+              <Button onClick={readAgain}>{t.readAgain}</Button>
+            </Banner>
+          )}
         </>
       }
       right={panelOpen && <WindowPanel screen={screen} />}
       dialogs={
         <>
+          <Messages screen={screen} dark={props.settings.dark} besideList={left} onHold={props.requests.hold} />
           <OnDemand open={settingsOpen}>
             <SettingsDialog
               screen={screen}
@@ -178,21 +190,21 @@ function CarriedWindow({ screen: { drag, icons, items } }: { screen: Basics & Sh
   );
 }
 
-/** The one line for results and hints. */
+/** The one line for hints. */
 function Status({ screen, isOver }: { screen: Basics & Shown & Workspaces; isOver: boolean }) {
-  const { t, layout, arranging, message, undo } = screen;
-  return (
-    <Caption
-      text={!layout ? "" : arranging.on ? t.arrangeText(layout.connected, t.systemName) : textOf(screen, layout)}
-      message={
-        isOver
-          ? { text: t.received.drop }
-          : message &&
-            ("error" in message
-              ? { text: errorText(t.errors, message.error), failed: true }
-              : { text: message.text, onUndo: message.undo ? undo : undefined })
-      }
-      undo={t.undo}
-    />
-  );
+  const { t, layout, arranging } = screen;
+  const hint = !layout ? "" : arranging.on ? t.arrangeText(layout.connected, t.systemName) : textOf(screen, layout);
+  return <Caption text={isOver ? t.received.drop : hint} />;
+}
+
+type MessagesProps = { screen: Basics; dark: boolean; besideList: boolean; onHold: (held: boolean) => void };
+
+/** Results the screen doesn't show, and failures. */
+function Messages({ screen: { t, message, undo }, ...rest }: MessagesProps) {
+  const shown =
+    message &&
+    ("error" in message
+      ? { text: errorText(t.errors, message.error), failed: true }
+      : { text: message.text, onUndo: message.undo ? undo : undefined });
+  return <Toast message={shown} undo={t.undo} {...rest} />;
 }

@@ -58,7 +58,7 @@ export function WindowDetails({ screen, window, allPlaces, onAllPlaces }: Window
         {w.home && (
           <Notice text={t.offPlace}>
             <Button onClick={() => void setRect(w.key, w.home!)}>{t.putBack}</Button>
-            <Button onClick={() => void setRect(w.key, w.rect)}>{t.pinHere}</Button>
+            <Button onClick={() => void setRect(w.key, w.rect)}>{t.pinHere(1)}</Button>
           </Notice>
         )}
       </Group>

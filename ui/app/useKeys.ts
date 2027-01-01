@@ -22,9 +22,12 @@ export function useKeys(screen: Basics & Shown & Placing & Workspaces, inDialog:
         else screen.zoom(null);
         return;
       }
-      if (isHeld && !e.shiftKey && e.key === "z") {
+      // With Shift the key is a capital letter. Windows has a second way to do it again.
+      const key = e.key.toLowerCase();
+      if (isHeld && (key === "z" || (key === "y" && screen.desk.system === "windows"))) {
         e.preventDefault();
-        screen.undo?.();
+        if (key === "y" || e.shiftKey) screen.redo?.();
+        else screen.undo?.();
         return;
       }
       // A click on a window doesn't give it the keyboard on macOS, so its keys are also heard here.

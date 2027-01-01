@@ -1,6 +1,7 @@
 import { Confirm, LayoutDialog, Modal, SetupList } from "../design";
 import { abilitiesOf } from "./abilities";
 import { setups } from "./setups";
+import { errorText } from "./strings/errors";
 import type { Basics, Shown, Workspaces } from "./useScreen";
 
 type Props = {
@@ -22,7 +23,7 @@ export function LayoutDialogs({ screen, onImage }: Props) {
         words={t.dialog}
         look={dialog.look}
         room={dialog.room}
-        problem={dialog.taken ? t.nameTaken : undefined}
+        problem={state.storeError ? errorText(t.errors, state.storeError) : dialog.taken ? t.nameTaken : undefined}
         save={t.save}
         disabled={busy || locked || !dialog.ready}
         onLook={dialog.setLook}
