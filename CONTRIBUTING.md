@@ -58,7 +58,7 @@ cargo test -p lapstead-windows   # needs Windows, and opens and moves windows of
 - **A new text** goes into every file of `ui/app/strings`, and into `windows.ts` there too when it names macOS, its keys or its places, see [docs/languages.md](docs/languages.md).
 - **A new shape of `layouts.json`** needs a step in `STEPS` of `crates/store` that converts the version before, and a file of that version in its tests. People's files must stay readable.
 - **A new setting** belongs in `Settings` (`crates/core/src/settings.rs`) when the app acts on it while no window is open, and in `ui/app/useSettings.ts` when it only changes how the screen looks.
-- **A change on screen** follows the [screen rules](docs/screen-rules.md).
+- **A change on screen** follows the [screen rules](docs/screen-rules.md). The [usability review](.claude/skills/usability-review/SKILL.md) helps to find what is still hard to use, for people as well as for coding agents.
 - **The website** is in [website](website/README.md), with its own packages. It repeats a few facts from the README: the macOS versions, the installation and the limits. Change both.
 - **The README** is there in English and [Korean](README.ko.md). Change both.
 
