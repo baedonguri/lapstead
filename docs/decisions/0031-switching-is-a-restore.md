@@ -12,7 +12,7 @@ Someone with several workspaces for the same displays, such as one for writing a
 - Esc ends it without a change, as with ⌘Tab. It belongs to this app only while the modifier keys are held, so no other app loses it.
 - Letting go is a restore like any other, with one undo step. There is no scene and no notification, because the person is looking.
 - The apps that are not part of the new workspace are hidden, as with ⌘H. Closing them would lose work, and putting their windows aside would mix up places that belong to another workspace.
-- An app without a saved window anywhere is hidden on the way out as well. The app remembers with which workspace it was in view, and shows it there again. Otherwise it would seem to have quit.
+- An app without a saved window anywhere is hidden on the way out as well. The app remembers with which workspace it was in view, and shows it there again. Otherwise it would seem to have quit. When no workspace was in use yet, such an app stays in view.
 - Hidden apps that are part of it are shown. Their windows come back a moment later and go to their places the way [late windows](0017-late-windows-go-once-they-show.md) do, so nothing waits for them. Only here those come to the front as well, because macOS shows a hidden app behind the others.
 - Nothing else hides apps. A restore that nobody asked for must not make windows disappear.
 

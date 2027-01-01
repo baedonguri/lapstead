@@ -80,7 +80,8 @@ impl Known {
             return Ok(true);
         }
         self.element.set_full_screen(on)?;
-        let started = Instant::now();
+        let mut asked_again = false;
+        let mut started = Instant::now();
         let mut rests_since = started;
         let mut answer = Ok(());
         while started.elapsed() < FULL_SCREEN_ENDS {
@@ -96,7 +97,12 @@ impl Known {
             answer = Ok(());
             if is_full != on {
                 if started.elapsed() > FULL_SCREEN_STARTS {
-                    return Ok(false);
+                    // macOS ignores the first time while the window is still on its way out on another display.
+                    if std::mem::replace(&mut asked_again, true) {
+                        return Ok(false);
+                    }
+                    self.element.set_full_screen(on)?;
+                    started = Instant::now();
                 }
                 rests_since = Instant::now();
             } else if now != frame {
@@ -328,7 +334,7 @@ impl Desktop for Mac {
     }
 
     fn come_forward(&mut self) {
-        Element::app(std::process::id() as i32).set_frontmost();
+        apps::come_forward();
     }
 
     fn bring_forward(&mut self, windows: &[WindowId]) {
