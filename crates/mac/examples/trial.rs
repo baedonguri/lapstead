@@ -11,6 +11,7 @@ fn wait(ms: u64) { std::thread::sleep(Duration::from_millis(ms)); }
 fn main() {
     let ns = NSApplication::sharedApplication(MainThreadMarker::new().unwrap());
     std::thread::spawn(|| { run(); std::process::exit(0) });
+    ns.setActivationPolicy(objc2_app_kit::NSApplicationActivationPolicy::Regular);
     ns.run();
 }
 fn look(what: &str, app: &mut Real) {
@@ -69,6 +70,16 @@ fn run() {
     timed("undo", || app.undo()); look("full on the first again", &mut app);
     for i in 0..3 { osa("tell application \"Script Editor\" to activate"); wait(1500); app.refresh();
         timed(&format!("over again {i}"), || app.redo()); look("over", &mut app); timed("back again", || app.undo()); look("back", &mut app); }
+    // Restoring from this app itself: it has to be in front again afterwards.
+    full(false);
+    let mut me = MacPlatform.desktop();
+    me.come_forward(); wait(1500);
+    println!("SELF while TextEdit was active: {:?} is_in_front {}", app_in_front(), me.is_in_front());
+    osa("tell application \"System Events\" to set frontmost of (first process whose unix id is ".to_string().as_str().strip_suffix(" ").map(|x| format!("{x} {}) to true", std::process::id())).unwrap().as_str());
+    wait(1500); println!("SELF before the restore: is_in_front {}", me.is_in_front());
+    timed("restore from this app", || app.restore(&id)); wait(1500);
+    println!("SELF after the restore: {:?} is_in_front {}", app_in_front(), me.is_in_front());
+    look("restored from this app", &mut app);
     timed("choice off", || app.set_full_screen(&id, &text, false)); look("ordinary", &mut app);
     full(true);
     timed("unasked restore leaves it", || app.restore_certain(&id)); look("left alone", &mut app);
