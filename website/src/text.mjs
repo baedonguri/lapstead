@@ -159,6 +159,11 @@ export const text = {
       ],
     },
     star: { ask: "If Lapstead helps you, please star it on GitHub.", button: "Star on GitHub" },
+    help: {
+      p: "Please send bug reports, ideas and questions as GitHub issues. Code and translations are welcome too.",
+      issues: "Report or suggest",
+      contribute: "How to contribute",
+    },
     foot: "App logos are trademarks of their owners. Not affiliated with Apple.",
   },
   ko: {
@@ -308,6 +313,11 @@ export const text = {
       ],
     },
     star: { ask: "Lapstead가 도움이 되었다면 GitHub에서 Star를 눌러 주세요.", button: "GitHub Star" },
+    help: {
+      p: "버그 제보, 기능 제안, 문의는 GitHub 이슈로 받습니다. 코드와 번역 기여도 환영합니다.",
+      issues: "제보 및 제안",
+      contribute: "기여 방법",
+    },
     foot: "앱 로고는 각 소유자의 상표이며, Lapstead는 Apple과 관련이 없습니다.",
   },
 };
