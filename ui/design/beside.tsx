@@ -16,9 +16,20 @@ const covered = (a: Box, b: Box) =>
  * Where the box covers the least of the other windows, and as little as possible of its own. It stays next to its window
  * unless another place is clearly better.
  */
-export function placeBeside(size: { w: number; h: number }, stage: { w: number; h: number }, own: Box, others: Box[]) {
+export function placeBeside(
+  size: { w: number; h: number },
+  stage: { w: number; h: number },
+  own: Box,
+  others: Box[],
+  /** Where it is now. It stays there while its window can be seen, so its buttons don't move away from the pointer. */
+  now?: { x: number; y: number },
+) {
   const inside = (value: number, to: number, from = GAP) => Math.max(from, Math.min(to - GAP, value));
   const [maxX, maxY] = [stage.w - size.w, stage.h - size.h];
+  if (now) {
+    const stay = { x: inside(now.x, maxX), y: inside(now.y, maxY, 0) };
+    if (covered({ ...stay, ...size }, own) <= 0.5) return stay;
+  }
   const next = [own.x + own.w + GAP, own.x - GAP - size.w, own.x + own.w / 2 - size.w / 2];
   const ys = [own.y + own.h / 2 - size.h / 2, 0, maxY].map((y) => inside(y, maxY, 0));
   let best = { x: 0, y: 0, cost: Infinity };
@@ -40,6 +51,7 @@ type BesideProps = { label: string; close: string; onClose: () => void; children
  */
 export function Beside({ label, close, onClose, children }: BesideProps) {
   const ref = useRef<HTMLDivElement>(null);
+  const last = useRef<{ x: number; y: number }>(undefined);
   const pickedIn = (el: Element) => el.closest(".stage")!.querySelector<HTMLElement>(".window.selected");
   useLayoutEffect(() => {
     const el = ref.current!;
@@ -63,7 +75,9 @@ export function Beside({ label, close, onClose, children }: BesideProps) {
         { w: s.width, h: s.height },
         boxOf(picked),
         others,
+        last.current,
       );
+      last.current = at;
       el.style.left = `${at.x}px`;
       el.style.top = `${at.y}px`;
     };

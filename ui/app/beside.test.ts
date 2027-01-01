@@ -27,3 +27,9 @@ test("its own window stays in sight, even if that covers others", () => {
   const others = [300, 560].map((x) => ({ x, y: 130, w: 250, h: 300 }));
   expect(placeBeside(size, stage, own, others).x).toBeGreaterThanOrEqual(own.x + own.w);
 });
+
+test("it stays where it is while its window can be seen", () => {
+  const now = { x: 600, y: 200 };
+  expect(placeBeside(size, stage, { x: 40, y: 130, w: 300, h: 300 }, [], now)).toEqual(now);
+  expect(placeBeside(size, stage, { x: 600, y: 130, w: 300, h: 500 }, [], now)).not.toEqual(now);
+});

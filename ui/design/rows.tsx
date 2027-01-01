@@ -32,6 +32,21 @@ function Lines({ top, bottom }: { top: string; bottom?: ReactNode }) {
   );
 }
 
+/** What gets selected elsewhere, such as on the map, comes into view here. It scrolls its list and nothing else. */
+function useInView(selected: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const [el, list] = [ref.current, ref.current?.closest(".panel-scroll")];
+    if (!selected || !el || !list) return;
+    const [r, l] = [el.getBoundingClientRect(), list.getBoundingClientRect()];
+    const above = r.top - l.top - 12;
+    const below = r.bottom - l.bottom + 12;
+    if (r.top < l.top) list.scrollBy({ top: above, behavior: "smooth" });
+    else if (r.bottom > l.bottom) list.scrollBy({ top: Math.min(below, above), behavior: "smooth" });
+  }, [selected]);
+  return ref;
+}
+
 type LayoutText = {
   name: string;
   /** Its displays in a few words, or that nothing in it is saved. */
@@ -158,10 +173,11 @@ type FixedRowProps = Mute &
 /** A layout that is there on its own: nothing to rename, sort or delete, but it opens like every other. */
 export const FixedRow = ({ selected, unsaved, onSelect, pictureText, onPicture, ...rest }: FixedRowProps) => {
   const { muted, muteText, muteDisabled, onMute, ...text } = rest;
+  const ref = useInView(selected);
   return (
     <ContextMenu.Root>
       <ContextMenu.Trigger>
-        <div className={layoutRow(selected, text.scene, unsaved)}>
+        <div ref={ref} className={layoutRow(selected, text.scene, unsaved)}>
           <button type="button" className="row-main" aria-current={selected} onClick={onSelect}>
             <LayoutFace {...text} unsaved={unsaved} />
           </button>
@@ -228,6 +244,7 @@ export function LayoutRow({
   onPicture,
   ...mute
 }: LayoutRowProps) {
+  const ref = useInView(selected);
   const [renaming, setRenaming] = useState(false);
   const [typed, setTyped] = useState<string | null>(null);
   const name = typed ?? saved;
@@ -263,7 +280,7 @@ export function LayoutRow({
   return (
     <ContextMenu.Root>
       <ContextMenu.Trigger>
-        <div className={layoutRow(selected, scene)}>
+        <div ref={ref} className={layoutRow(selected, scene)}>
           <button type="button" className="row-main" aria-current={selected} onClick={onSelect}>
             <LayoutFace {...text} />
           </button>
@@ -413,17 +430,7 @@ export function WindowRow({
   onMove,
   onEnd,
 }: WindowRowProps) {
-  const ref = useRef<HTMLDivElement>(null);
-  // Selecting a window on the map brings its row into view, scrolling the list and nothing else.
-  useEffect(() => {
-    const [el, list] = [ref.current, ref.current?.closest(".panel-scroll")];
-    if (!selected || !el || !list) return;
-    const [r, l] = [el.getBoundingClientRect(), list.getBoundingClientRect()];
-    const above = r.top - l.top - 12;
-    const below = r.bottom - l.bottom + 12;
-    if (r.top < l.top) list.scrollBy({ top: above, behavior: "smooth" });
-    else if (r.bottom > l.bottom) list.scrollBy({ top: Math.min(below, above), behavior: "smooth" });
-  }, [selected]);
+  const ref = useInView(selected);
   return (
     <div
       ref={ref}

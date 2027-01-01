@@ -100,7 +100,7 @@ export function WindowBeside({ screen }: { screen: Basics & Shown & Pins & Placi
   useEffect(() => () => preview.set([]), [picked?.key, preview]);
   if (!picked || isDragging) return null;
   return (
-    <Beside label={picked.app} close={t.close} onClose={clear}>
+    <Beside key={picked.key} label={picked.app} close={t.close} onClose={clear}>
       <WindowDetails
         screen={screen}
         window={picked}
