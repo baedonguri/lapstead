@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Desk, LayoutView, Look } from "../bridge";
 import type { Room } from "../design";
 import { isTaken } from "./setups";
@@ -18,6 +18,12 @@ export function useLayoutDialog(
   const [draft, setDraft] = useState(BLANK);
   const [edit, setEdit] = useState<{ id: string; look: Look } | null>(null);
   const [open, setOpen] = useState(false);
+  /** Counts how often it was opened. The answer to saving may come when it is open for something else. */
+  const times = useRef(0);
+  const show = () => {
+    times.current += 1;
+    setOpen(true);
+  };
   /** Null until one is picked in the dialog. */
   const [picked, setPicked] = useState<Room | null>(null);
   const look = edit?.look ?? draft;
@@ -28,6 +34,8 @@ export function useLayoutDialog(
 
   /** The dialog stays until the answer is there, so nothing that was typed is lost when saving fails. */
   const save = async () => {
+    const time = times.current;
+    const isStillHere = () => times.current === time;
     if (edit) {
       const now = layouts.find((l) => l.id === edit.id);
       // The room is not in the saved file, so a change to it alone leaves nothing for Rust to do or to undo.
@@ -35,15 +43,17 @@ export function useLayoutDialog(
       const request = async () => ({ ...(await desk.ask({ type: "editLayout", layout: edit.id, look })), value: true });
       if (!isSame && !(await run(request()))) return;
       setRoom(edit.id, room);
-      setOpen(false);
+      if (isStillHere()) setOpen(false);
       return;
     }
     const id = await run(desk.ask({ type: "createLayout", look }));
     if (!id) return;
-    setOpen(false);
     setRoom(id, room);
-    setDraft(BLANK);
-    setPicked(null);
+    setDraft((now) => (now === draft ? BLANK : now));
+    if (isStillHere()) {
+      setOpen(false);
+      setPicked(null);
+    }
     onCreated(id);
   };
   return {
@@ -58,12 +68,12 @@ export function useLayoutDialog(
     startNew: () => {
       if (edit) setPicked(null);
       setEdit(null);
-      setOpen(true);
+      show();
     },
     startEdit: ({ id, name, icon, openApps }: LayoutView) => {
       setPicked(null);
       setEdit({ id, look: { name, icon, openApps } });
-      setOpen(true);
+      show();
     },
     save,
     close: () => setOpen(false),
