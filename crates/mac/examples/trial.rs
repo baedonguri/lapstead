@@ -27,7 +27,7 @@ fn app_in_front() -> String {
     std::process::Command::new("lsappinfo").args(["info", "-only", "name", &String::from_utf8_lossy(&std::process::Command::new("lsappinfo").arg("front").output().unwrap().stdout).trim().to_string()]).output().map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default()
 }
 fn shot(name: &str) { let _ = std::process::Command::new("screencapture").args(["-x", &format!("shots/{name}a.png"), &format!("shots/{name}b.png")]).status(); }
-fn timed<T: std::fmt::Debug>(what: &str, f: impl FnOnce() -> T) { let s = Instant::now(); let r = f(); println!("{what}: {r:?} in {:?}", s.elapsed()); }
+fn timed<T: std::fmt::Debug>(what: &str, f: impl FnOnce() -> T) { let before = app_in_front(); let s = Instant::now(); let r = f(); println!("  before it in front {before:?}"); println!("{what}: {r:?} in {:?}", s.elapsed()); }
 fn osa(s: &str) { println!("osa {:?}", std::process::Command::new("osascript").args(["-e", s]).output().map(|o| String::from_utf8_lossy(&o.stderr).to_string())); }
 fn full(on: bool) { osa("tell application \"TextEdit\" to activate"); wait(1500); osa(&format!("tell application \"System Events\" to tell process \"TextEdit\" to set value of attribute \"AXFullScreen\" of window 1 to {on}")); wait(2500); }
 fn run() {

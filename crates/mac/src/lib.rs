@@ -81,6 +81,7 @@ impl Known {
         while apps::front() != Some(self.pid) && started.elapsed() < FULL_SCREEN_COMES_FORWARD {
             std::thread::sleep(Duration::from_millis(50));
         }
+        println!("  WAIT came forward {} after {:?}", apps::front() == Some(self.pid), started.elapsed());
     }
 
     /// Answers `false` when the app refused without saying so.
