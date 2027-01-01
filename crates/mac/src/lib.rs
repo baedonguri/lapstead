@@ -464,3 +464,7 @@ fn running_apps() -> Vec<RunningApp> {
             .collect()
     })
 }
+
+pub fn come_forward_by_ax() {
+    apps::come_forward_by_ax();
+}

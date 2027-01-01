@@ -92,3 +92,7 @@ fn observe(name: &NSString, block: &RcBlock<dyn Fn(NonNull<NSNotification>)>) {
     let observer = unsafe { center.addObserverForName_object_queue_usingBlock(Some(name), None, None, block) };
     std::mem::forget(observer);
 }
+
+pub fn come_forward_by_ax() {
+    run_on_main(|_| crate::ax::Element::app(std::process::id() as i32).set_frontmost());
+}

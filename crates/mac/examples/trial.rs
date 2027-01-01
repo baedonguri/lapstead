@@ -12,6 +12,11 @@ fn main() {
     let ns = NSApplication::sharedApplication(MainThreadMarker::new().unwrap());
     std::thread::spawn(|| { run(); std::process::exit(0) });
     ns.setActivationPolicy(objc2_app_kit::NSApplicationActivationPolicy::Regular);
+    let mtm = MainThreadMarker::new().unwrap();
+    let area = objc2_foundation::NSRect::new(objc2_foundation::NSPoint::new(900., 200.), objc2_foundation::NSSize::new(400., 300.));
+    let window = unsafe { objc2_app_kit::NSWindow::initWithContentRect_styleMask_backing_defer(mtm.alloc(), area, objc2_app_kit::NSWindowStyleMask::Titled, objc2_app_kit::NSBackingStoreType::Buffered, false) };
+    unsafe { window.setReleasedWhenClosed(false) };
+    window.makeKeyAndOrderFront(None);
     ns.run();
 }
 fn look(what: &str, app: &mut Real) {
@@ -55,33 +60,17 @@ fn run() {
     let text = pin(&mut app, "com.apple.TextEdit");
     timed("to the second display", || app.set_pin_rects(&id, &[(text.clone(), Rect::new(second.x + 200., second.y + 100., 600., 400.))]));
     look("there", &mut app);
-    timed("choice on", || app.set_full_screen(&id, &text, true)); wait(500);
-    look("full", &mut app); shot("1");
-    full(false); look("the person left it", &mut app);
-    osa("tell application \"Script Editor\" to activate"); wait(1500);
-    timed("restore", || app.restore(&id)); look("restored", &mut app); shot("2");
-    timed("undo", || app.undo()); look("undone", &mut app);
-    timed("redo", || app.redo()); look("redone", &mut app);
-    full(false);
-    osa("tell application \"System Events\" to tell process \"TextEdit\" to set position of window 1 to {100, 100}"); let _ = first;
-    full(true); look("the person has it full on the first display", &mut app); shot("3");
-    osa("tell application \"Script Editor\" to activate"); wait(1500);
-    timed("restore", || app.restore(&id)); look("changed over", &mut app); shot("4");
-    timed("undo", || app.undo()); look("full on the first again", &mut app);
-    for i in 0..3 { osa("tell application \"Script Editor\" to activate"); wait(1500); app.refresh();
-        timed(&format!("over again {i}"), || app.redo()); look("over", &mut app); timed("back again", || app.undo()); look("back", &mut app); }
-    // Restoring from this app itself: it has to be in front again afterwards.
-    full(false);
+    let me_id = std::process::id();
     let mut me = MacPlatform.desktop();
-    me.come_forward(); wait(1500);
-    println!("SELF while TextEdit was active: {:?} is_in_front {}", app_in_front(), me.is_in_front());
-    osa("tell application \"System Events\" to set frontmost of (first process whose unix id is ".to_string().as_str().strip_suffix(" ").map(|x| format!("{x} {}) to true", std::process::id())).unwrap().as_str());
-    wait(1500); println!("SELF before the restore: is_in_front {}", me.is_in_front());
-    timed("restore from this app", || app.restore(&id)); wait(1500);
-    println!("SELF after the restore: {:?} is_in_front {}", app_in_front(), me.is_in_front());
-    look("restored from this app", &mut app);
-    timed("choice off", || app.set_full_screen(&id, &text, false)); look("ordinary", &mut app);
-    full(true);
-    timed("unasked restore leaves it", || app.restore_certain(&id)); look("left alone", &mut app);
-    timed("asked restore", || app.restore(&id)); look("ordinary again", &mut app); shot("5");
+    let other = || { osa("tell application \"Script Editor\" to activate"); wait(1500); println!("  other in front {:?}", app_in_front()); };
+    let mine = || { osa(&format!("tell application \"System Events\" to set frontmost of (first process whose unix id is {me_id}) to true")); wait(1500); println!("  mine in front {:?}", app_in_front()); };
+    for _ in 0..2 {
+        other(); me.come_forward(); wait(1000); println!("SELF appkit over another app: {}", me.is_in_front());
+        other(); lapstead_mac::come_forward_by_ax(); wait(1000); println!("SELF ax over another app: {}", me.is_in_front());
+        mine(); app.refresh(); timed("choice on", || app.set_full_screen(&id, &text, true)); wait(1500);
+        println!("SELF after entering: {} {:?}", me.is_in_front(), app_in_front());
+        if !me.is_in_front() { lapstead_mac::come_forward_by_ax(); wait(1000); println!("SELF then by ax: {}", me.is_in_front()); }
+        mine(); app.refresh(); timed("choice off", || app.set_full_screen(&id, &text, false)); wait(1500);
+        println!("SELF after leaving: {} {:?}", me.is_in_front(), app_in_front());
+    }
 }
