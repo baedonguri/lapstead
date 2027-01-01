@@ -1,7 +1,7 @@
 /**
  * What happens on the displays when a monitor is connected, drawn from the front: the app can't be filmed doing it, since
  * it moves the windows of a real Mac. The times and ways are those of `crates/core/src/scene.rs`, so a change there
- * belongs here, too.
+ * belongs here, too. The colors are those of the wooden room in `ui/design/design.css`.
  */
 import { fakeIcon } from "/ui/bridge/fakeIcons.ts";
 
@@ -87,12 +87,15 @@ const LIGHTS = ["#ff5f57", "#febc2e", "#28c840"].map(
 );
 
 const STYLE = `
+#wall, #table { position: absolute; inset: 0; }
+#wall { background: radial-gradient(60% 70% at 22% 0%, #fff3d9, transparent 75%), linear-gradient(#eed9c5, #dfc0a3); }
+#table { background: linear-gradient(#b47a4b, #a8693c); box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.16); }
+#words { color: #2d1005; }
 .display { position: absolute; transform-origin: 0 0; }
 .glass { position: absolute; inset: 0; border-radius: 22px; overflow: hidden; background: #08080a;
   box-shadow: 0 0 0 20px #1d1d20, 0 0 0 24px #4b4b51, 0 70px 110px -30px rgb(0 0 0 / 0.4); }
 .glass i { position: absolute; inset: 0; background: linear-gradient(rgb(255 255 255 / 0.55) ${MENU_BAR}px, transparent 0),
-  radial-gradient(90% 110% at 100% 100%, #ff9d66, transparent 70%), radial-gradient(80% 90% at 0% 100%, #f8bfa6, transparent 70%),
-  linear-gradient(#fdebdc, #fbd6b9); }
+  radial-gradient(90% 110% at 100% 100%, #ff8d50, transparent 70%), linear-gradient(#fde3cd, #f9c39b); }
 .monitor::before { content: ""; position: absolute; left: 43%; width: 14%; top: 101%; height: 180px; background: linear-gradient(#a9a9b1, #d2d2d8); }
 .monitor::after { content: ""; position: absolute; left: 34%; width: 32%; top: ${1440 + 190}px; height: 30px; border-radius: 15px;
   background: linear-gradient(#e4e4e8, #b0b0b8); }
@@ -117,8 +120,11 @@ const make = (into, name, html = "") => {
 };
 
 export function desk(body) {
-  body.insertAdjacentHTML("beforeend", `<style>${STYLE}</style><div id="below"></div><div id="air"></div>`);
-  const [below, air] = body.querySelectorAll("#below, #air");
+  body.insertAdjacentHTML(
+    "beforeend",
+    `<style>${STYLE}</style><div id="wall"></div><div id="table"></div><div id="below"></div><div id="air"></div>`,
+  );
+  const [table, below, air] = body.querySelectorAll("#table, #below, #air");
   const monitor = make(below, "display monitor", '<div class="glass"><i></i></div>');
   const laptop = make(below, "display laptop", '<div class="glass"><i></i></div>');
   const ids = Object.keys(WINDOWS);
@@ -146,6 +152,8 @@ export function desk(body) {
     const k = mix(NEAR, FAR, both);
     const wide = mix(LAPTOP[0], MONITOR[0] + GAP + LAPTOP[0], both);
     const at = { x: (1080 - wide * k) / 2, y: mix(...FLOOR, both) };
+    // Its edge is at the back, a little above where the displays stand.
+    table.style.top = `${at.y - 34}px`;
     for (const el of [below, air]) el.style.transform = `translate(${at.x}px, ${at.y}px) scale(${k})`;
     const on = {
       laptop: { x: wide - LAPTOP[0], y: -LAPTOP[1] - 60, w: LAPTOP[0], h: LAPTOP[1] },

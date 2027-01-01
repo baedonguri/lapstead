@@ -15,8 +15,8 @@ import { text } from "../src/text.mjs";
 const APP = "http://localhost:5173";
 const FPS = 30;
 const SCALE = 2;
-/** Where the pointer rests: on nothing. */
-const REST = [420, 590];
+/** Where the pointer rests: on the table, which the settings of a window leave free. */
+const REST = [690, 590];
 const folder = `${import.meta.dirname}/../public`;
 const docs = `${import.meta.dirname}/../../docs`;
 const stage = (name) => readFileSync(`${import.meta.dirname}/film/${name}`, "utf8");
@@ -65,6 +65,9 @@ const FILMS = {
       ]) {
         const { x, y, width, height } = await displayOf(app, "builtin").boundingBox();
         await carry(await middle(windowOf(app, name)), [x + 6 + side * (width - 12), y + height / 2]);
+        // The settings of a window open next to it once it is moved.
+        await page.keyboard.press("Escape");
+        await page.waitForTimeout(400);
       }
       await app.locator("header").getByText(words.arrange).first().click();
       await page.waitForTimeout(900);
@@ -85,15 +88,25 @@ const FILMS = {
       await wait(1000);
 
       const { x, y, width, height } = await displayOf(app, "benq").boundingBox();
+      // Its settings say that the position is saved. A click on the table puts them away.
+      const settle = async () => {
+        await wait(900);
+        await go(REST, 600);
+        await click();
+      };
       await say(2);
       await go(await middle(windowOf(app, "Notion")), 700);
       await drag([x + 8, y + height / 2], 1400);
-      await wait(600);
+      await settle();
+      await wait(500);
       await say(3);
-      await go(await middle(windowOf(app, "iTerm2")), 700);
+      // Not across Zed, which would come to the front.
+      const iterm = await middle(windowOf(app, "iTerm2"));
+      await go([iterm[0] - 110, iterm[1]], 500);
+      await go(iterm, 300);
       await drag([x + width - 8, y + height / 2], 1100);
+      await settle();
       await say(4);
-      await go(REST, 700);
       await wait(2200);
       await startAgain();
     },
