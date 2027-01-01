@@ -24,7 +24,8 @@ pub(crate) struct Step {
 pub(crate) enum Spot {
     /// In the step with this id.
     In(u64),
-    /// In a step of their own right after this one. `None`: before all others.
+    /// In a step of their own right after this one. `None`: before all others. That is also where a step was that is
+    /// forgotten by now.
     After(Option<u64>),
 }
 
@@ -61,7 +62,8 @@ impl History {
     }
 
     /// Adds windows that moved unnoticed without becoming the last change, or an undo would take them back
-    /// instead of what the person did since. `layouts` are those of now. Answers where the next ones belong.
+    /// instead of what the person did since. When all the steps there is room for came later, nothing can take them
+    /// back. `layouts` are those of now. Answers where the next ones belong.
     pub fn add_windows_at(&mut self, spot: Spot, layouts: &[Layout], windows: Vec<(WindowId, Rect)>) -> Spot {
         let position = |id| self.steps.iter().position(|step| step.id == id);
         let at = match spot {
@@ -70,11 +72,13 @@ impl History {
                     self.steps[at].windows.extend(windows);
                     return spot;
                 }
-                self.steps.len()
+                0
             }
-            Spot::After(None) => 0,
-            Spot::After(Some(id)) => position(id).map_or(self.steps.len(), |at| at + 1),
+            Spot::After(id) => id.and_then(position).map_or(0, |at| at + 1),
         };
+        if at == 0 && self.steps.len() == LIMIT {
+            return Spot::After(None);
+        }
         // The next step knows the layouts as they were at this point.
         let layouts = self.steps.get(at).map_or(layouts, |next| &next.layouts).to_vec();
         Spot::In(self.insert(at, layouts, windows, None))
@@ -162,5 +166,21 @@ mod tests {
         h.push(vec![], vec![], None);
         assert_eq!((last.id, h.last_id()), (LIMIT as u64 + 2, Some(LIMIT as u64 + 3)));
         assert_eq!(std::iter::from_fn(|| h.pop()).count(), LIMIT);
+    }
+
+    #[test]
+    fn windows_from_before_all_steps_never_become_the_last_change() {
+        let moved = |id| vec![(WindowId(id), Rect::default())];
+        for forgotten in [Spot::In(1), Spot::After(Some(1)), Spot::After(None)] {
+            let mut h = History::default();
+            for _ in 0..=LIMIT {
+                h.push(vec![], vec![], None);
+            }
+            let last = h.last_id();
+            let next = h.add_windows_at(forgotten, &[], moved(1));
+            h.add_windows_at(next, &[], moved(2));
+            assert_eq!(h.last_id(), last);
+            assert!(std::iter::from_fn(|| h.pop()).all(|step| step.windows.is_empty()));
+        }
     }
 }
