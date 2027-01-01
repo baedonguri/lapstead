@@ -29,7 +29,10 @@ export function App({ desk }: { desk: Desk }) {
     // Only then: the app starts acting by itself with these, and it has to know the choices first.
     if (ready) void desk.setArrivals({ laptop: t.laptop, ...t.arrival });
   }, [desk, ready, t]);
-  useEffect(() => void desk.setMenuWords({ laptop: t.laptop, ...t.menu }), [desk, t]);
+  useEffect(
+    () => void desk.setMenuWords({ laptop: t.laptop, notConnected: t.notConnected("{name}"), ...t.menu }),
+    [desk, t],
+  );
   const state = useMemo(
     () => requests.state && nameLaptop(requests.state, t.dialog.icons.laptop!),
     [requests.state, t],

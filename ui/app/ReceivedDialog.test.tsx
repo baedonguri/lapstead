@@ -78,7 +78,9 @@ test("an image can be pasted, or chosen for a new workspace", async () => {
   expect(dialog()).not.toBeNull();
   await click("Close");
   await click("New workspace (⌘N)");
-  await act(async () => void fireEvent.change(screen.getByLabelText("From an image…"), { target: { files: [image] } }));
+  await act(
+    async () => void fireEvent.change(screen.getByLabelText("Open a shared image…"), { target: { files: [image] } }),
+  );
   expect(dialog()).not.toBeNull();
 });
 
@@ -184,5 +186,5 @@ test("on Windows no desk of others is taken, and a dropped file doesn't replace 
   expect(event.defaultPrevented).toBe(true);
   expect(asked(ask)).toEqual([]);
   await click("New workspace (Ctrl+N)");
-  expect(screen.queryByLabelText("From an image…")).toBeNull();
+  expect(screen.queryByLabelText("Open a shared image…")).toBeNull();
 });

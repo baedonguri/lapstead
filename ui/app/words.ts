@@ -25,7 +25,8 @@ export function noteOf(screen: Basics & Shown, w: Item) {
 export function rivalOf({ t, layouts, settings }: Basics & Shown, l: LayoutView) {
   if (settings.arrivals !== "on" || !l.shared || l.shared.preferred === l.id) return undefined;
   const preferred = layouts.find((other) => other.id === l.shared!.preferred);
-  return preferred ? t.otherPreferred(preferred.name) : t.severalFit;
+  if (preferred) return t.otherPreferred(preferred.name);
+  return settings.isMute ? t.severalFitUnasked : t.severalFit;
 }
 
 /** What the screen can't show about a layout. */
@@ -37,6 +38,8 @@ export function textOf(screen: Basics & Shown, l: LayoutView) {
   const rival = rivalOf(screen, l);
   // Connecting the displays brings back another one, or a question.
   if (rival && !l.connected) return rival;
+  // The sentence below would promise a question. The banner says why there is none.
+  if (settings.isMute && settings.arrivals === "ask" && l.pins.length && !l.connected) return "";
   return t.layoutText(l, missing(l, state.monitors), settings.arrivals, t.systemName) || (rival ?? "");
 }
 

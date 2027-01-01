@@ -18,7 +18,7 @@ export const es: Strings = {
     brief: "Nombres",
     pictures: "Imágenes",
   },
-  snapping: "Alinear al arrastrar",
+  snapping: "Alinear al arrastrar en la vista previa",
   snappingHint:
     "Alinea las ventanas con los bordes de las pantallas y con otras ventanas. Mantén pulsada la tecla Opción para desactivarlo un momento.",
   showUnpinned: "Mostrar todas las ventanas abiertas en la vista previa",
@@ -59,11 +59,11 @@ export const es: Strings = {
       hint: "Con solo el portátil, muestra las ventanas como en tu pantalla externa. Pulsa otra vez para la siguiente; al final todo vuelve a estar como antes.",
     },
     peek: {
-      label: "Atajo para ver todas las pantallas",
+      label: "Atajo para mover ventanas en pantallas pequeñas",
       hint: "Muestra todas las pantallas en pequeño mientras lo mantienes pulsado. Si arrastras una ventana ahí, se mueve la real.",
     },
   },
-  peekText: "Arrastra una ventana para moverla. Suelta las teclas para cerrar.",
+  peekText: "Arrastra una ventana para moverla. Las posiciones guardadas no cambian. Suelta las teclas para cerrar.",
   shortcutHow: "Mantén pulsadas dos o más de las teclas ⌃ ⌥ ⇧ ⌘ y pulsa una letra o un número. Esc cancela.",
   shortcutSet: "Definir atajo",
   shortcutWaiting: "Pulsa las teclas…",
@@ -135,9 +135,9 @@ export const es: Strings = {
     settingsText: "Puedes cambiarlo todo más tarde en los ajustes.",
     loginWhy: "Lapstead debe estar abierto para detectar que se conecta una pantalla.",
     answers: {
-      on: { title: "Devolver las ventanas automáticamente", text: "Vuelven enseguida a su posición guardada." },
-      ask: { title: "Preguntar antes", text: "Una notificación pregunta antes de mover nada." },
-      off: { title: "No hacer nada", text: "Las ventanas solo se mueven al hacer clic en el botón de la app." },
+      on: "Vuelven enseguida a su posición guardada.",
+      ask: "Una notificación pregunta antes de mover nada.",
+      off: "Las ventanas solo se mueven al hacer clic en el botón de la app.",
     },
     save: "¿Guardar las ventanas como están ahora?",
     saveText: "Más tarde puedes arrastrar una ventana en la app para cambiar su posición.",
@@ -234,6 +234,8 @@ export const es: Strings = {
   otherPreferred: (name) => `Al conectar estas pantallas se restaura ${name}.`,
   canFit: (name) => `Las ventanas se pueden organizar como en ${name}, adaptadas a estas pantallas.`,
   severalFit: "Varios espacios de trabajo tienen estas pantallas, así que al conectarlas se pregunta cuál restaurar.",
+  severalFitUnasked:
+    "Varios espacios de trabajo tienen estas pantallas y, con las notificaciones desactivadas, Lapstead no puede preguntar cuál restaurar. Activa «Restaurar sin preguntar» en los ajustes de uno de ellos.",
   layoutText(p, missing, arrival, system) {
     if (!p.monitors.length)
       return "Estas pantallas están conectadas ahora. Añádelas para guardar dónde van tus ventanas.";
@@ -368,7 +370,7 @@ export const es: Strings = {
     add: "Añadir espacio de trabajo",
     name: "Recibido",
     drop: "Suelta la imagen para ver su espacio de trabajo.",
-    fromImage: "Desde una imagen…",
+    fromImage: "Abrir una imagen compartida…",
   },
   place: "Colocar ventanas",
   arrange: "Ordenar pantallas",

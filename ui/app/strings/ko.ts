@@ -16,7 +16,7 @@ export const ko: Strings = {
     brief: "간단히",
     pictures: "그림으로",
   },
-  snapping: "드래그할 때 스냅",
+  snapping: "미리보기에서 드래그할 때 스냅",
   snappingHint: "창을 디스플레이 가장자리와 다른 창에 맞춰 정렬합니다. Option 키를 누르는 동안에는 꺼집니다.",
   showUnpinned: "열린 창을 미리보기에 모두 표시",
   showUnpinnedHint: "위치를 저장하지 않은 창도 표시합니다. 오른쪽 목록에는 항상 나옵니다.",
@@ -54,11 +54,11 @@ export const ko: Strings = {
       hint: "노트북만 쓸 때 누르면 외부 디스플레이의 창 배치가 노트북 화면에 나옵니다. 다시 누르면 다음 디스플레이로 넘어가고, 마지막에는 원래대로 돌아갑니다.",
     },
     peek: {
-      label: "모든 디스플레이 보기 단축키",
+      label: "작은 디스플레이에서 창 옮기기 단축키",
       hint: "누르고 있는 동안 모든 디스플레이가 작게 나타납니다. 거기서 창을 끌면 실제 창이 움직입니다.",
     },
   },
-  peekText: "창을 끌어 옮기세요. 키에서 손을 떼면 닫힙니다.",
+  peekText: "창을 끌어 옮기세요. 저장된 위치는 그대로입니다. 키에서 손을 떼면 닫힙니다.",
   shortcutHow: "⌃ ⌥ ⇧ ⌘ 중 두 개 이상을 누른 채 글자나 숫자 키를 누르세요. Esc를 누르면 취소됩니다.",
   shortcutSet: "단축키 설정",
   shortcutWaiting: "키를 누르세요…",
@@ -130,9 +130,9 @@ export const ko: Strings = {
     settingsText: "나중에 설정에서 언제든지 바꿀 수 있습니다.",
     loginWhy: "Lapstead가 실행 중이어야 디스플레이 연결을 감지합니다.",
     answers: {
-      on: { title: "자동으로 창 옮기기", text: "저장한 위치로 바로 옮깁니다." },
-      ask: { title: "먼저 묻기", text: "알림으로 물어본 뒤에 옮깁니다." },
-      off: { title: "아무것도 하지 않기", text: "앱에서 버튼을 누를 때만 옮깁니다." },
+      on: "저장한 위치로 바로 옮깁니다.",
+      ask: "알림으로 물어본 뒤에 옮깁니다.",
+      off: "앱에서 버튼을 누를 때만 옮깁니다.",
     },
     save: "지금 창 위치를 저장할까요?",
     saveText: "나중에 앱에서 창을 드래그해 언제든지 위치를 바꿀 수 있습니다.",
@@ -223,6 +223,8 @@ export const ko: Strings = {
   otherPreferred: (name) => `이 디스플레이를 연결하면 ${name} 작업 공간을 복원합니다.`,
   canFit: (name) => `${name} 작업 공간의 창 배치를 이 디스플레이에 맞출 수 있습니다.`,
   severalFit: "같은 디스플레이를 쓰는 작업 공간이 여러 개라서, 연결하면 어느 것을 복원할지 묻습니다.",
+  severalFitUnasked:
+    "같은 디스플레이를 쓰는 작업 공간이 여러 개인데, 알림이 꺼져 있어서 어느 것을 복원할지 물어볼 수 없습니다. 그중 하나의 작업 공간 설정에서 '묻지 않고 복원'을 켜세요.",
   layoutText(p, missing, arrival, system) {
     if (!p.monitors.length) return "지금 연결된 디스플레이입니다. 추가하면 창 위치를 저장할 수 있습니다.";
     if (!p.pins.length && p.isDefault && !p.connected)
@@ -351,7 +353,7 @@ export const ko: Strings = {
     add: "작업 공간 추가",
     name: "받은 작업 공간",
     drop: "이미지를 놓으면 작업 공간을 미리 볼 수 있습니다.",
-    fromImage: "이미지로 만들기…",
+    fromImage: "공유받은 이미지 열기…",
   },
   place: "창 배치",
   arrange: "디스플레이 정렬",

@@ -19,7 +19,7 @@ export const it: Strings = {
     brief: "Nomi",
     pictures: "Immagini",
   },
-  snapping: "Allinea durante il trascinamento",
+  snapping: "Allinea durante il trascinamento nell’anteprima",
   snappingHint:
     "Allinea le finestre ai bordi dei monitor e alle altre finestre. Tieni premuto Opzione per disattivarlo temporaneamente.",
   showUnpinned: "Mostra tutte le finestre aperte nell’anteprima",
@@ -61,11 +61,11 @@ export const it: Strings = {
       hint: "Con il solo portatile, mostra le finestre come sul tuo monitor esterno. Premi di nuovo per il monitor successivo; alla fine torna tutto come prima.",
     },
     peek: {
-      label: "Abbreviazione per vedere tutti i monitor",
+      label: "Abbreviazione per spostare le finestre su monitor in piccolo",
       hint: "Mostra tutti i monitor in piccolo finché la tieni premuta. Trascina lì una finestra e si sposta quella vera.",
     },
   },
-  peekText: "Trascina una finestra per spostarla. Rilascia i tasti per chiudere.",
+  peekText: "Trascina una finestra per spostarla. Le posizioni salvate non cambiano. Rilascia i tasti per chiudere.",
   shortcutHow: "Tieni premuti almeno due tasti tra ⌃ ⌥ ⇧ ⌘ e premi una lettera o un numero. Esc annulla.",
   shortcutSet: "Imposta abbreviazione",
   shortcutWaiting: "Premi i tasti…",
@@ -137,9 +137,9 @@ export const it: Strings = {
     settingsText: "Puoi cambiare tutto in seguito nelle impostazioni.",
     loginWhy: "Lapstead deve essere aperto per accorgersi che colleghi un monitor.",
     answers: {
-      on: { title: "Riporta le finestre automaticamente", text: "Tornano subito alla posizione salvata." },
-      ask: { title: "Chiedi prima", text: "Una notifica chiede prima di spostare qualcosa." },
-      off: { title: "Non fare nulla", text: "Le finestre si spostano solo se fai clic sul pulsante nell’app." },
+      on: "Tornano subito alla posizione salvata.",
+      ask: "Una notifica chiede prima di spostare qualcosa.",
+      off: "Le finestre si spostano solo se fai clic sul pulsante nell’app.",
     },
     save: "Salvare le finestre come sono ora?",
     saveText: "In seguito puoi trascinare una finestra nell’app per cambiarne la posizione.",
@@ -236,6 +236,8 @@ export const it: Strings = {
   otherPreferred: (name) => `Quando colleghi questi monitor viene ripristinata ${name}.`,
   canFit: (name) => `Le finestre possono essere disposte come in ${name}, adattate a questi monitor.`,
   severalFit: "Più aree di lavoro hanno questi monitor, quindi al collegamento viene chiesto quale ripristinare.",
+  severalFitUnasked:
+    "Più aree di lavoro hanno questi monitor e, con le notifiche disattivate, Lapstead non può chiedere quale ripristinare. Attiva “Ripristina senza chiedere” nelle impostazioni di una di esse.",
   layoutText(p, missing, arrival, system) {
     if (!p.monitors.length)
       return "Questi monitor sono collegati ora. Aggiungili per salvare la posizione delle finestre.";
@@ -369,7 +371,7 @@ export const it: Strings = {
     add: "Aggiungi area di lavoro",
     name: "Ricevuta",
     drop: "Rilascia l’immagine per vedere la sua area di lavoro.",
-    fromImage: "Da un’immagine…",
+    fromImage: "Apri un’immagine condivisa…",
   },
   place: "Posiziona finestre",
   arrange: "Disponi monitor",

@@ -1,3 +1,4 @@
+import { CheckIcon } from "@phosphor-icons/react";
 import { Text } from "@radix-ui/themes";
 import { useCallback, useEffect, useImperativeHandle, useRef, type ReactNode, type Ref } from "react";
 import { AppIcon } from "./basics";
@@ -121,6 +122,11 @@ export const AppPicks = ({
         onClick={() => onPick(a.id)}
       >
         <AppIcon src={a.icon} />
+        {a.on && (
+          <span className="tick">
+            <CheckIcon size={8} weight="bold" />
+          </span>
+        )}
       </button>
     ))}
   </div>

@@ -19,7 +19,7 @@ export const fr: Strings = {
     brief: "Noms",
     pictures: "Images",
   },
-  snapping: "Aligner pendant le déplacement",
+  snapping: "Aligner pendant le déplacement dans l’aperçu",
   snappingHint:
     "Aligne les fenêtres sur les bords des écrans et sur les autres fenêtres. Maintenez la touche Option pour désactiver temporairement.",
   showUnpinned: "Afficher toutes les fenêtres ouvertes dans l’aperçu",
@@ -63,11 +63,12 @@ export const fr: Strings = {
       hint: "Avec le portable seul, montre les fenêtres comme sur votre écran externe. Appuyez encore pour l’écran suivant ; à la fin, tout est comme avant.",
     },
     peek: {
-      label: "Raccourci pour voir tous les écrans",
+      label: "Raccourci pour déplacer les fenêtres sur de petits écrans",
       hint: "Affiche tous les écrans en petit tant que vous le maintenez. Faites-y glisser une fenêtre et la vraie se déplace.",
     },
   },
-  peekText: "Faites glisser une fenêtre pour la déplacer. Relâchez les touches pour fermer.",
+  peekText:
+    "Faites glisser une fenêtre pour la déplacer. Les positions enregistrées ne changent pas. Relâchez les touches pour fermer.",
   shortcutHow: "Maintenez au moins deux des touches ⌃ ⌥ ⇧ ⌘ et appuyez sur une lettre ou un chiffre. Échap annule.",
   shortcutSet: "Définir un raccourci",
   shortcutWaiting: "Appuyez sur les touches…",
@@ -139,12 +140,9 @@ export const fr: Strings = {
     settingsText: "Vous pourrez tout modifier plus tard dans les réglages.",
     loginWhy: "Lapstead doit être ouvert pour détecter la connexion d’un écran.",
     answers: {
-      on: {
-        title: "Replacer les fenêtres automatiquement",
-        text: "Elles reprennent aussitôt leur position enregistrée.",
-      },
-      ask: { title: "Demander d’abord", text: "Une notification demande avant tout déplacement." },
-      off: { title: "Ne rien faire", text: "Les fenêtres ne bougent que si vous cliquez sur le bouton dans l’app." },
+      on: "Elles reprennent aussitôt leur position enregistrée.",
+      ask: "Une notification demande avant tout déplacement.",
+      off: "Les fenêtres ne bougent que si vous cliquez sur le bouton dans l’app.",
     },
     save: "Enregistrer les fenêtres telles quelles ?",
     saveText: "Vous pourrez faire glisser une fenêtre dans l’app pour changer sa position.",
@@ -241,6 +239,8 @@ export const fr: Strings = {
   otherPreferred: (name) => `À la connexion de ces écrans, ${name} est restauré.`,
   canFit: (name) => `Les fenêtres peuvent être disposées comme dans ${name}, en s’adaptant à ces écrans.`,
   severalFit: "Plusieurs espaces de travail ont ces écrans. À la connexion, une notification demande lequel restaurer.",
+  severalFitUnasked:
+    "Plusieurs espaces de travail ont ces écrans et, sans notifications, Lapstead ne peut pas demander lequel restaurer. Activez « Restaurer sans demander » dans les réglages de l’un d’eux.",
   layoutText(p, missing, arrival, system) {
     if (!p.monitors.length)
       return "Ces écrans sont connectés maintenant. Ajoutez-les pour enregistrer la place de vos fenêtres.";
@@ -379,7 +379,7 @@ export const fr: Strings = {
     add: "Ajouter l’espace de travail",
     name: "Reçu",
     drop: "Déposez l’image pour voir son espace de travail.",
-    fromImage: "À partir d’une image…",
+    fromImage: "Ouvrir une image partagée…",
   },
   place: "Placer les fenêtres",
   arrange: "Disposer les écrans",

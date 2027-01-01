@@ -2492,6 +2492,7 @@ header > * {
   max-width: 60%;
 }
 .app-picks button {
+  position: relative;
   padding: 4px;
   border: 0;
   border-radius: var(--radius-3);
@@ -2506,6 +2507,19 @@ header > * {
 .app-picks button[aria-pressed="false"] {
   opacity: 0.35;
   filter: grayscale(1);
+}
+.app-picks .tick {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  display: grid;
+  place-items: center;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  color: var(--accent-contrast);
+  background: var(--accent-9);
+  box-shadow: 0 0 0 1.5px var(--color-panel-solid);
 }
 .app-picks button:focus-visible {
   outline: 2px solid var(--focus-8);

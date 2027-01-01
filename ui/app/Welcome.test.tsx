@@ -78,7 +78,7 @@ test("the first start goes from the language to saved windows", async () => {
   await click("Back");
   expect(title()).toBe("Your window positions are saved");
   await click("Continue");
-  await act(async () => void fireEvent.click(screen.getByRole("radio", { name: /^Ask first/ })));
+  await act(async () => void fireEvent.click(screen.getByRole("radio", { name: /^Ask/ })));
   expect((await desk.ask({ type: "getState" })).state.settings.auto).toBe("ask");
   expect(login().getAttribute("aria-checked")).toBe("true");
   expect(await desk.opensAtLogin()).toBe(false);

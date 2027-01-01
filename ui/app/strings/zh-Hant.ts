@@ -16,7 +16,7 @@ export const zhHant: Strings = {
     brief: "僅名稱",
     pictures: "圖片",
   },
-  snapping: "拖移時自動對齊",
+  snapping: "在預覽中拖移時自動對齊",
   snappingHint: "將視窗對齊顯示器邊緣和其他視窗。按住 Option 鍵可暫時關閉。",
   showUnpinned: "在預覽中顯示所有打開的視窗",
   showUnpinnedHint: "也包括未儲存位置的視窗。右側列表一律會顯示它們。",
@@ -53,11 +53,11 @@ export const zhHant: Strings = {
       hint: "只用筆電時，按下即可在筆電螢幕上依外接顯示器的配置顯示視窗。再按一次切換到下一台顯示器，最後恢復原樣。",
     },
     peek: {
-      label: "查看所有顯示器的快速鍵",
+      label: "在小圖中移動視窗的快速鍵",
       hint: "按住時以小圖顯示所有顯示器。在其中拖移視窗，實際的視窗會隨之移動。",
     },
   },
-  peekText: "拖移視窗即可移動。放開按鍵即可關閉。",
+  peekText: "拖移視窗即可移動。已儲存的位置不會改變。放開按鍵即可關閉。",
   shortcutHow: "按住 ⌃ ⌥ ⇧ ⌘ 中的至少兩個，再按一個字母或數字鍵。按 Esc 取消。",
   shortcutSet: "設定快速鍵",
   shortcutWaiting: "請按下按鍵…",
@@ -125,9 +125,9 @@ export const zhHant: Strings = {
     settingsText: "之後可以隨時在設定中更改。",
     loginWhy: "Lapstead 需要保持執行，才能發現顯示器已連接。",
     answers: {
-      on: { title: "自動移回視窗", text: "立即移到儲存的位置。" },
-      ask: { title: "先詢問", text: "移動之前透過通知詢問。" },
-      off: { title: "什麼都不做", text: "只有在 App 中按下按鈕時才移動。" },
+      on: "立即移到儲存的位置。",
+      ask: "移動之前透過通知詢問。",
+      off: "只有在 App 中按下按鈕時才移動。",
     },
     save: "要儲存視窗現在的位置嗎？",
     saveText: "之後可以隨時在 App 中拖移視窗來更改位置。",
@@ -217,6 +217,8 @@ export const zhHant: Strings = {
   otherPreferred: (name) => `連接這些顯示器時會恢復 ${name}。`,
   canFit: (name) => `可以按照 ${name} 的視窗配置排列，並配合這些顯示器。`,
   severalFit: "有多個工作區使用這些顯示器，因此連接時會詢問恢復哪一個。",
+  severalFitUnasked:
+    "有多個工作區使用這些顯示器，而通知已關閉，因此 Lapstead 無法詢問恢復哪一個。請在其中一個的設定中打開「不詢問直接恢復」。",
   layoutText(p, missing, arrival, system) {
     if (!p.monitors.length) return "這些是目前已連接的顯示器。加入後即可儲存視窗位置。";
     if (!p.pins.length && p.isDefault && !p.connected)
@@ -344,7 +346,7 @@ export const zhHant: Strings = {
     add: "加入工作區",
     name: "收到的工作區",
     drop: "放下圖片即可查看其中的工作區。",
-    fromImage: "從圖片建立…",
+    fromImage: "打開別人分享的圖片…",
   },
   place: "擺放視窗",
   arrange: "排列顯示器",

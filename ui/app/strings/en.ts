@@ -63,7 +63,7 @@ export const en = {
     brief: "Names",
     pictures: "Pictures",
   },
-  snapping: "Snap while dragging",
+  snapping: "Snap while dragging in the preview",
   snappingHint: "Aligns windows to display edges and other windows. Hold Option to turn it off temporarily.",
   showUnpinned: "Show all open windows in the preview",
   showUnpinnedHint: "Also those whose position isn't saved. The list on the right always has them.",
@@ -104,12 +104,12 @@ export const en = {
       hint: "With only the laptop, shows the windows as they stand on your external display. Press again for the next display, and at the end everything is as before.",
     },
     peek: {
-      label: "Shortcut to see all displays",
+      label: "Shortcut for moving windows on small displays",
       hint: "Shows every display in small while you hold it. Drag a window there and the real one moves.",
     },
   },
   /** The one line under the small displays. */
-  peekText: "Drag a window to move it. Let go of the keys to close this.",
+  peekText: "Drag a window to move it. Saved positions stay as they are. Let go of the keys to close this.",
   shortcutHow: "Hold two or more of ⌃ ⌥ ⇧ ⌘ and press a letter or number. Esc cancels.",
   shortcutSet: "Set shortcut",
   shortcutWaiting: "Press the keys…",
@@ -183,10 +183,11 @@ export const en = {
     settings: "What should happen when you connect these displays again?",
     settingsText: "You can change all of this later in the settings.",
     loginWhy: "Lapstead has to be running to notice that a display was connected.",
+    /** Under the names of `arrivalsOn`, `arrivalsAsk` and `arrivalsOff`. */
     answers: {
-      on: { title: "Move windows back automatically", text: "They go to their saved positions right away." },
-      ask: { title: "Ask first", text: "A notification asks before anything moves." },
-      off: { title: "Do nothing", text: "Windows only move when you click the button in the app." },
+      on: "They go to their saved positions right away.",
+      ask: "A notification asks before anything moves.",
+      off: "Windows only move when you click the button in the app.",
     },
     save: "Save your windows as they are now?",
     saveText: "You can drag a window in the app at any time to change its position.",
@@ -284,6 +285,8 @@ export const en = {
   /** Next to the button `fit`. */
   canFit: (name: string) => `The windows can be arranged like in ${name}, fitted to these displays.`,
   severalFit: "Several workspaces have these displays, so connecting them asks which one to restore.",
+  severalFitUnasked:
+    'Several workspaces have these displays, and Lapstead can\'t ask which one to restore while notifications are off. Turn on "Restore without asking" in the settings of one of them.',
   /** Only what the screen can't show. Most of the time that is nothing. */
   layoutText(p: LayoutView, missing: string[], arrival: Arrival, system: string): string {
     if (!p.monitors.length) return "These displays are connected now. Add them to save where your windows go.";
@@ -415,7 +418,7 @@ export const en = {
     add: "Add workspace",
     name: "Received",
     drop: "Drop the image to see its workspace.",
-    fromImage: "From an image…",
+    fromImage: "Open a shared image…",
   },
   place: "Position windows",
   arrange: "Arrange displays",
