@@ -116,6 +116,7 @@ export const Caption = ({ text, message, undo }: CaptionProps) => (
     color={message?.failed ? "amber" : "gray"}
     highContrast={!!message && !message.failed}
     className="status"
+    data-under="caption"
     role="status"
   >
     {message?.text ?? text}

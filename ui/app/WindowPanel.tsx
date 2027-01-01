@@ -104,6 +104,7 @@ export function WindowBeside({ screen }: { screen: Basics & Shown & Pins & Placi
       <WindowDetails
         screen={screen}
         window={picked}
+        isBox
         allPlaces={allPlaces}
         onAllPlaces={() => setAllPlaces(!allPlaces)}
       />

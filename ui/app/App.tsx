@@ -46,10 +46,10 @@ type MainProps = {
 
 /** The window, from the moment there is something to show. */
 function Main(props: MainProps) {
-  const screen = useScreen(props);
+  const [left, setLeft] = useState(true);
+  const screen = useScreen(props, left);
   const welcome = useWelcome(props.desk.system, props.state, props.settings);
   const { t, desk, state, layout, real, focus, arranging, dialog } = screen;
-  const [left, setLeft] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
   /** The workspace whose picture is open, as it was then: the picture stays still whatever happens behind it. */
   const [pictured, setPictured] = useState<LayoutView | null>(null);
