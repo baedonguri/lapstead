@@ -209,7 +209,11 @@ export function WelcomeSteps({ screen, welcome }: { screen: Basics & Shown; welc
         label={words.settings}
         value={settings.pickedArrivals}
         onPick={settings.setArrivals}
-        answers={(["on", "ask", "off"] as const).map((key) => ({ key, ...words.answers[key] }))}
+        answers={[
+          { key: "on", title: t.arrivalsOn, text: words.answers.on },
+          { key: "ask", title: t.arrivalsAsk, text: words.answers.ask },
+          { key: "off", title: t.arrivalsOff, text: words.answers.off },
+        ]}
       />
       <NoticesOff screen={screen} />
       <Setting

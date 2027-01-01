@@ -18,7 +18,7 @@ export const de: Strings = {
     brief: "Namen",
     pictures: "Bilder",
   },
-  snapping: "Beim Ziehen einrasten",
+  snapping: "In der Vorschau beim Ziehen einrasten",
   snappingHint:
     "Richtet Fenster an den Rändern der Displays und an anderen Fenstern aus. Zum kurzen Ausschalten die Wahltaste gedrückt halten.",
   showUnpinned: "Alle offenen Fenster in der Vorschau zeigen",
@@ -62,11 +62,12 @@ export const de: Strings = {
       hint: "Zeigt die Fenster, wenn nur der Laptop da ist, so wie auf deinem externen Display. Nochmal drücken wechselt zum nächsten, am Ende ist alles wie vorher.",
     },
     peek: {
-      label: "Kurzbefehl für alle Displays",
+      label: "Kurzbefehl zum Bewegen von Fenstern in einer kleinen Ansicht aller Displays",
       hint: "Zeigt alle Displays verkleinert, solange du ihn gedrückt hältst. Ziehst du dort ein Fenster, bewegt sich das echte.",
     },
   },
-  peekText: "Zieh ein Fenster, um es zu bewegen. Lass die Tasten los, um dies zu schließen.",
+  peekText:
+    "Zieh ein Fenster, um es zu bewegen. Gesicherte Positionen bleiben, wie sie sind. Lass die Tasten los, um dies zu schließen.",
   shortcutHow: "Halte mindestens zwei der Tasten ⌃ ⌥ ⇧ ⌘ und drücke einen Buchstaben oder eine Zahl. Esc bricht ab.",
   shortcutSet: "Kurzbefehl festlegen",
   shortcutWaiting: "Tasten drücken …",
@@ -138,9 +139,9 @@ export const de: Strings = {
     settingsText: "Du kannst alles später in den Einstellungen ändern.",
     loginWhy: "Lapstead muss laufen, um ein neues Display zu bemerken.",
     answers: {
-      on: { title: "Fenster automatisch zurückbewegen", text: "Sie kehren sofort an ihre gesicherte Position zurück." },
-      ask: { title: "Zuerst fragen", text: "Eine Mitteilung fragt, bevor sich etwas bewegt." },
-      off: { title: "Nichts tun", text: "Fenster bewegen sich nur, wenn du in der App auf die Taste klickst." },
+      on: "Fenster kehren sofort an ihre gesicherte Position zurück.",
+      ask: "Eine Mitteilung fragt, bevor sich etwas bewegt.",
+      off: "Fenster bewegen sich nur, wenn du in der App auf die Taste klickst.",
     },
     save: "Fenster so sichern, wie sie jetzt sind?",
     saveText: "Du kannst ein Fenster später in der App ziehen, um seine Position zu ändern.",
@@ -236,6 +237,8 @@ export const de: Strings = {
   canFit: (name) => `Die Fenster können wie in „${name}“ angeordnet werden, angepasst an diese Displays.`,
   severalFit:
     "Mehrere Arbeitsbereiche haben diese Displays. Beim Verbinden wird gefragt, welcher wiederhergestellt werden soll.",
+  severalFitUnasked:
+    "Mehrere Arbeitsbereiche haben diese Displays, und ohne Mitteilungen kann Lapstead nicht fragen. Schalte bei einem davon „Ohne Nachfrage wiederherstellen“ ein.",
   layoutText(p, missing, arrival, system) {
     if (!p.monitors.length)
       return "Diese Displays sind gerade verbunden. Füge sie hinzu, um Fensterpositionen zu sichern.";
@@ -370,7 +373,7 @@ export const de: Strings = {
     add: "Arbeitsbereich hinzufügen",
     name: "Erhalten",
     drop: "Lege das Bild ab, um den Arbeitsbereich zu sehen.",
-    fromImage: "Aus einem Bild …",
+    fromImage: "Geteiltes Bild öffnen …",
   },
   place: "Fenster platzieren",
   arrange: "Displays anordnen",

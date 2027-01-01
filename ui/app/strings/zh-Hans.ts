@@ -16,7 +16,7 @@ export const zhHans: Strings = {
     brief: "仅名称",
     pictures: "图片",
   },
-  snapping: "拖移时自动对齐",
+  snapping: "在预览中拖移时自动对齐",
   snappingHint: "将窗口对齐到显示器边缘和其他窗口。按住 Option 键可暂时关闭。",
   showUnpinned: "在预览中显示所有打开的窗口",
   showUnpinnedHint: "也包括未保存位置的窗口。右侧列表始终会显示它们。",
@@ -53,11 +53,11 @@ export const zhHans: Strings = {
       hint: "只用笔记本时，按下即可在笔记本屏幕上按外接显示器的布局显示窗口。再按一次切换到下一台显示器，最后恢复原样。",
     },
     peek: {
-      label: "查看所有显示器的快捷键",
+      label: "在小图中移动窗口的快捷键",
       hint: "按住时以小图显示所有显示器。在其中拖动窗口，实际的窗口会随之移动。",
     },
   },
-  peekText: "拖动窗口即可移动。松开按键即可关闭。",
+  peekText: "拖动窗口即可移动。已保存的位置不会改变。松开按键即可关闭。",
   shortcutHow: "按住 ⌃ ⌥ ⇧ ⌘ 中的至少两个，再按一个字母或数字键。按 Esc 取消。",
   shortcutSet: "设置快捷键",
   shortcutWaiting: "请按下按键…",
@@ -125,9 +125,9 @@ export const zhHans: Strings = {
     settingsText: "以后可以随时在设置中更改。",
     loginWhy: "Lapstead 需要保持运行，才能发现显示器已连接。",
     answers: {
-      on: { title: "自动移回窗口", text: "立即移到保存的位置。" },
-      ask: { title: "先询问", text: "移动之前通过通知询问。" },
-      off: { title: "什么也不做", text: "只有在 App 中点按按钮时才移动。" },
+      on: "立即将窗口移到保存的位置。",
+      ask: "移动之前通过通知询问。",
+      off: "只有在 App 中点按按钮时才移动。",
     },
     save: "要保存窗口现在的位置吗？",
     saveText: "以后可以随时在 App 中拖动窗口来更改位置。",
@@ -218,6 +218,8 @@ export const zhHans: Strings = {
   otherPreferred: (name) => `连接这些显示器时会恢复 ${name}。`,
   canFit: (name) => `可以按照 ${name} 的窗口布局排列，并适应这些显示器。`,
   severalFit: "有多个工作区使用这些显示器，因此连接时会询问恢复哪一个。",
+  severalFitUnasked:
+    "有多个工作区使用这些显示器，而通知已关闭，因此 Lapstead 无法询问恢复哪一个。请在其中一个的设置中打开“不询问直接恢复”。",
   layoutText(p, missing, arrival, system) {
     if (!p.monitors.length) return "这些是当前已连接的显示器。添加后即可保存窗口位置。";
     if (!p.pins.length && p.isDefault && !p.connected)
@@ -345,7 +347,7 @@ export const zhHans: Strings = {
     add: "添加工作区",
     name: "收到的工作区",
     drop: "放下图片即可查看其中的工作区。",
-    fromImage: "从图片创建…",
+    fromImage: "打开别人分享的图片…",
   },
   place: "摆放窗口",
   arrange: "排列显示器",

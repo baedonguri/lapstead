@@ -282,6 +282,27 @@ test("a second workspace for the same displays says which one is restored, and t
   expect(status()).toMatch(/^Several workspaces have these displays/);
 });
 
+test("nothing promises a question while notifications are off", async () => {
+  const desk = fakeDesk(new URLSearchParams("no-notices"));
+  const received = await desk.ask({ type: "addDesk", link: "", name: "Received", apps: ["zed"] });
+  for (const { id } of received.state.layouts.filter((l) => l.shared))
+    await desk.ask({ type: "setPreferred", layout: id, preferred: false });
+  render(<App desk={desk} />);
+  await act(async () => {});
+  await click(/^Received/);
+  expect(status()).toMatch(/can't ask which one to restore while notifications are off/);
+  await view("Workspace");
+  const row = screen.getByRole("switch", { name: "Restore without asking" }).closest(".setting")!;
+  expect(row.textContent).toMatch(/Notifications are off, so Lapstead can't ask/);
+  cleanup();
+  await desk.ask({ type: "changeSettings", change: { auto: "ask" } });
+  render(<App desk={desk} />);
+  await act(async () => {});
+  await click(/^Office/);
+  expect(status()).toBe("");
+  expect(screen.getByText("Notifications are off, so Lapstead can't ask whether to restore a workspace.")).toBeTruthy();
+});
+
 const rows = () => [...document.querySelectorAll(".panel.left .row.layout")].map((r) => r.textContent);
 const inUse = () => [...document.querySelectorAll(".row:has(.connected)")].map((r) => r.textContent);
 const title = () => document.querySelector("h1")!.textContent;

@@ -73,7 +73,15 @@ export type Arrivals = {
 };
 
 /** The words of the menu in the menu bar, or next to the clock on Windows. */
-export type MenuWords = { laptop: string; restore: string; noLayouts: string; open: string; quit: string };
+export type MenuWords = {
+  laptop: string;
+  restore: string;
+  /** With `{name}` in it, for a workspace whose displays are not there. */
+  notConnected: string;
+  noLayouts: string;
+  open: string;
+  quit: string;
+};
 
 /** What the app runs on. Only words, keys and what the system draws itself depend on it. */
 export type System = "macos" | "windows";

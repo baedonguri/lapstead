@@ -82,10 +82,12 @@ test("what happens to dragged windows can be chosen", async () => {
   await pick("Position windows");
   await act(async () => void fireEvent.click(screen.getByRole("switch", { name: "Snap dragged windows into place" })));
   expect((await desk.ask({ type: "getState" })).state.settings).toMatchObject({ magnet: false, throw: false });
-  await act(async () => void fireEvent.click(screen.getByRole("switch", { name: "Shake a window to restore all" })));
-  expect((await desk.ask({ type: "getState" })).state.settings).toMatchObject({ shake: true });
   await act(async () => void fireEvent.click(screen.getByRole("switch", { name: "Throw windows to another display" })));
   expect((await desk.ask({ type: "getState" })).state.settings).toMatchObject({ magnet: false, throw: true });
+  // It restores, so it stands with the other ways to do that.
+  await pick("Restore windows");
+  await act(async () => void fireEvent.click(screen.getByRole("switch", { name: "Shake a window to restore all" })));
+  expect((await desk.ask({ type: "getState" })).state.settings).toMatchObject({ throw: true, shake: true });
 });
 
 test("the settings leave out what Windows can't do yet", async () => {
@@ -98,7 +100,7 @@ test("the settings leave out what Windows can't do yet", async () => {
   expect(labels()).not.toContain("Animate windows");
   expect(screen.getAllByRole("button", { name: "Set shortcut" })).toHaveLength(2);
   await pick("Position windows");
-  expect(labels()).toEqual(["Snap while dragging", "Show all open windows in the preview"]);
+  expect(labels()).toEqual(["Snap while dragging in the preview", "Show all open windows in the preview"]);
   expect(screen.queryByRole("button", { name: "Set shortcut" })).toBeNull();
 });
 
@@ -115,10 +117,10 @@ test("a choice made before the answer to the one before doesn't take that one ba
   await pick("Position windows");
   await act(async () => {
     fireEvent.click(screen.getByRole("switch", { name: "Snap dragged windows into place" }));
-    fireEvent.click(screen.getByRole("switch", { name: "Shake a window to restore all" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Throw windows to another display" }));
   });
   await wait();
-  expect((await desk.ask({ type: "getState" })).state.settings).toMatchObject({ magnet: false, shake: true });
+  expect((await desk.ask({ type: "getState" })).state.settings).toMatchObject({ magnet: false, throw: true });
 });
 
 test("whoever wants to be asked hears that notifications are off, until they are on", async () => {

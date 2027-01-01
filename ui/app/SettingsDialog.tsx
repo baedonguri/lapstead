@@ -139,6 +139,11 @@ function RestoringSettings({ screen }: { screen: Basics }) {
       <Setting label={t.placing} hint={t.placingHint}>
         <Toggle label={t.placing} on={settings.placing} onChange={settings.setPlacing} />
       </Setting>
+      {state.can.drags && (
+        <Setting label={t.shaking} hint={t.shakingHint}>
+          <Toggle label={t.shaking} on={settings.shaking} onChange={settings.setShaking} />
+        </Setting>
+      )}
       <ShortcutSetting screen={screen} action="restore" />
       <ShortcutSetting screen={screen} action="unfold" />
     </>
@@ -158,9 +163,6 @@ function PlacingSettings({ screen }: { screen: Basics }) {
           </Setting>
           <Setting label={t.throwing} hint={t.throwingHint}>
             <Toggle label={t.throwing} on={settings.throwing} onChange={settings.setThrowing} />
-          </Setting>
-          <Setting label={t.shaking} hint={t.shakingHint}>
-            <Toggle label={t.shaking} on={settings.shaking} onChange={settings.setShaking} />
           </Setting>
         </>
       )}
