@@ -6,6 +6,7 @@ import type { LayoutView } from "./LayoutView";
 import type { MonitorView } from "./MonitorView";
 import type { Settings } from "./Settings";
 import type { SoundOutput } from "./SoundOutput";
+import type { Switching } from "./Switching";
 import type { Version } from "./Version";
 
 /**
@@ -28,6 +29,10 @@ layouts: Array<LayoutView>, canUndo: boolean, canRedo: boolean, settings: Settin
  * Every connected device that can play the sound of the system.
  */
 soundOutputs: Array<SoundOutput>, 
+/**
+ * What there is to pick from while the shortcut for switching is held.
+ */
+switching: Switching | null, 
 /**
  * The actions whose saved shortcut can't be used, mostly because another app had it when this one started.
  * Pressing it does nothing here.

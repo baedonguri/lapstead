@@ -66,9 +66,21 @@ export const fr: Strings = {
       label: "Raccourci pour déplacer les fenêtres dans une vue réduite de tous les écrans",
       hint: "Affiche tous les écrans en petit tant que vous le maintenez. Faites-y glisser une fenêtre et la vraie se déplace.",
     },
+    switch: {
+      label: "Raccourci pour changer d’espace de travail",
+      hint: "Affiche les espaces de travail pour les écrans connectés tant que vous le maintenez. Appuyez encore pour le suivant, relâchez pour changer.",
+    },
   },
   peekText:
     "Faites glisser une fenêtre pour la déplacer. Les positions enregistrées ne changent pas. Relâchez les touches pour fermer.",
+  switching: {
+    how: "Appuyez encore sur la touche pour le suivant. Relâchez pour changer.",
+    alone: "Dès que vous aurez un autre espace de travail pour ces écrans, vous pourrez en changer ici.",
+    inUse: "Utilisé",
+    hide: "Masquer les autres apps en changeant",
+    hideHint:
+      "Les apps sans fenêtre dans le nouvel espace de travail sont masquées. Elles restent ouvertes et reviennent avec leur espace.",
+  },
   shortcutHow: "Maintenez au moins deux des touches ⌃ ⌥ ⇧ ⌘ et appuyez sur une lettre ou un chiffre. Échap annule.",
   shortcutSet: "Définir un raccourci",
   shortcutWaiting: "Appuyez sur les touches…",

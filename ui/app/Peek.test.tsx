@@ -16,6 +16,7 @@ beforeEach(() => {
   );
   // jsdom has no pointer capture and no layout: every element is 1000 pixels wide.
   HTMLElement.prototype.setPointerCapture = () => {};
+  HTMLElement.prototype.scrollIntoView = () => {};
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 1000, 500));
   localStorage.clear();
   localStorage.setItem("language", "en");
@@ -93,4 +94,22 @@ test("without access it says what is missing", async () => {
   await open("no-access");
   expect(document.body.textContent).toContain("Accessibility");
   expect(document.querySelector(".window")).toBeNull();
+});
+
+const choices = () => screen.getAllByRole<HTMLButtonElement>("button").map((b) => b.title);
+const picked = () => screen.getByRole("button", { pressed: true }).title;
+
+test("the workspaces for these displays show while the other shortcut is held, and a click picks one", async () => {
+  await open("more-at-home&switching");
+  expect(choices()).toEqual(["Home", "Meeting", "Review"]);
+  expect(picked()).toBe("Meeting");
+  expect(screen.getByRole("button", { name: /Home/ }).textContent).toContain("In use");
+  await act(async () => void fireEvent.click(screen.getByRole("button", { name: /Review/ })));
+  expect(picked()).toBe("Review");
+});
+
+test("with a single workspace it says what it takes to change", async () => {
+  await open("switching");
+  expect(choices()).toEqual(["Home"]);
+  expect(document.body.textContent).toContain("another workspace");
 });

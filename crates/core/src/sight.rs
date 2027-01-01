@@ -184,6 +184,16 @@ impl<D: Desktop> Sight<D> {
         self.desktop.open_app(bundle_id)
     }
 
+    /// Bundle IDs of the apps that were hidden at the last look.
+    pub fn hidden(&self) -> &[String] {
+        &self.scan.hidden
+    }
+
+    /// See [`Desktop::set_hidden`].
+    pub fn set_hidden(&mut self, bundle_id: &str, hidden: bool) -> bool {
+        self.desktop.set_hidden(bundle_id, hidden)
+    }
+
     /// See [`Desktop::listen_for`].
     pub fn listen_for(&mut self, shortcuts: &Shortcuts) -> BTreeSet<Action> {
         self.desktop.listen_for(shortcuts)

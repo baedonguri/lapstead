@@ -37,6 +37,7 @@ mod shortcut;
 mod sight;
 mod sleep;
 mod surroundings;
+mod switching;
 mod unfolding;
 mod unknown;
 mod version;
@@ -52,7 +53,7 @@ pub use geometry::Rect;
 pub use ids::{LayoutId, PinId, WindowId, WindowMark};
 pub use model::{Layout, Look, Pin, SavedMonitor};
 pub use monitors::{Display, Monitor, Origins};
-pub use peek::peek_frame;
+pub use peek::{choices_frame, peek_frame};
 pub use platform::{Notice, Notices, Platform, Signal, Topic};
 pub use preferred::Shared;
 pub use request::{Answer, Request};
@@ -63,6 +64,7 @@ pub use sharing::{ReceivedDesk, ReceivedWindow};
 pub use shortcut::{Action, Shortcut, Shortcuts};
 pub use sleep::{Power, PutBack};
 pub use surroundings::{Sound, SoundOutput, Wallpaper};
+pub use switching::Switching;
 pub use version::Version;
 pub use view::{AppState, Fitting, LayoutView, MonitorView, OpenView, PinView, Status};
 
@@ -90,6 +92,8 @@ pub struct Scan {
     pub away: Vec<WindowId>,
     /// Bundle IDs of running apps.
     pub running: Vec<String>,
+    /// Bundle IDs of running apps whose windows are all hidden. They are in `away`.
+    pub hidden: Vec<String>,
 }
 
 /// What a system can do that not every one can. The screen leaves the rest out.
@@ -101,7 +105,8 @@ pub struct Abilities {
     pub scene: bool,
     /// Hears which window the mouse drags, see [`Desktop::watch_drags`]: the magnet, throwing and shaking.
     pub drags: bool,
-    /// Shows all displays in small while a shortcut is held, see [`Platform::show_above`].
+    /// Shows something while a shortcut is held, see [`Platform::show_above`]: all displays in small, and the workspaces
+    /// to change to.
     pub peek: bool,
     /// Names apps the same on every computer, so a desk can go to others as a link or in an image.
     pub desks: bool,
@@ -135,6 +140,9 @@ pub trait Desktop {
     fn end_scene(&mut self);
     /// Starts an app without bringing it to the front.
     fn open_app(&mut self, bundle_id: &str) -> Result<(), Error>;
+    /// Hides all windows of an app, or shows them again behind those in front. They may take a moment to come back, which
+    /// [`Signal::WindowsShown`] reports. Answers whether the system does it.
+    fn set_hidden(&mut self, bundle_id: &str, hidden: bool) -> bool;
     /// Reports [`Signal::ShortcutPressed`] for these keys from now on, whichever app is in front, and no
     /// longer for those before. Answers with the actions whose keys the system refused.
     fn listen_for(&mut self, shortcuts: &Shortcuts) -> BTreeSet<Action>;

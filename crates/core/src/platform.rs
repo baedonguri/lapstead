@@ -1,7 +1,7 @@
 //! What the app asks of the system it runs on besides windows and displays: notifications,
 //! opening at login, app icons, updates and what the system reports by itself.
 
-use crate::{Action, Desktop, Error, Hold, Power, Version};
+use crate::{Action, Desktop, Error, Hold, Power, Rect, Version};
 use serde::Serialize;
 use std::path::Path;
 
@@ -52,7 +52,8 @@ pub enum Signal {
     NoticePressed(Option<String>),
     /// The keys of [`Desktop::listen_for`] for this action were pressed.
     ShortcutPressed(Action),
-    /// The keys for this action are up again.
+    /// The keys for this action are up again. For [`Action::Switch`] that means the modifier keys: the other one goes up
+    /// and down to pick the next layout.
     ShortcutReleased(Action),
     /// The mouse moved a window of another app. Comes again and again until the drop, while
     /// [`Desktop::watch_drags`] is on. A window that only changes its size is not reported.
@@ -102,9 +103,10 @@ pub trait Platform: Send + Sync + 'static {
     /// Opens the settings of the system where the person allows moving the windows of other apps.
     fn open_access_settings(&self);
 
-    /// Shows the window of this app with this title above everything else, at [`peek_frame`](crate::peek_frame) on
-    /// the display the mouse is on. It takes clicks, but the app in front stays in front and keeps the keyboard.
-    fn show_above(&self, title: &str);
+    /// Shows the window of this app with this title above everything else, on the display the mouse is on. `frame` gets
+    /// the frames of all displays and the usable area of that one, and answers where. The window takes clicks, but the
+    /// app in front stays in front and keeps the keyboard.
+    fn show_above(&self, title: &str, frame: impl Fn(&[Rect], &Rect) -> Rect + Send + 'static);
     /// Takes a window away that [`Platform::show_above`] has shown.
     fn hide_above(&self, title: &str);
 

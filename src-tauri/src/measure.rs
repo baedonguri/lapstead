@@ -101,6 +101,9 @@ impl<D: Desktop> Desktop for Timed<D> {
     fn open_app(&mut self, bundle_id: &str) -> Result<(), Error> {
         timed("open", || self.0.open_app(bundle_id))
     }
+    fn set_hidden(&mut self, bundle_id: &str, hidden: bool) -> bool {
+        timed("hide", || self.0.set_hidden(bundle_id, hidden))
+    }
     fn listen_for(&mut self, shortcuts: &Shortcuts) -> BTreeSet<Action> {
         timed("listen", || self.0.listen_for(shortcuts))
     }

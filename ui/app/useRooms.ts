@@ -14,6 +14,9 @@ function stored(): Rooms {
   }
 }
 
+/** The same rooms for another window of the app, which only looks. */
+export const roomsNow = (layouts: LayoutView[]) => roomsFor(layouts, stored());
+
 /** The room that the fewest others have, so that workspaces differ as long as they can. */
 export const freeRoom = (taken: Room[]): Room => {
   const count = (room: Room) => taken.filter((t) => t === room).length;

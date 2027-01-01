@@ -28,17 +28,18 @@ pub struct Worker {
 }
 
 impl Worker {
+    /// `act` does what has to do with more than the worker and the system, see [`Effect`].
     pub fn start(
         at_login: bool,
         make: impl Fn() -> DeskApp + Send + 'static,
         publish: impl Fn(AppState) + Send + 'static,
         list: impl Fn(Vec<Entry>) + Send + 'static,
-        look_for_version: impl Fn() + Send + 'static,
+        act: impl Fn(Effect) + Send + 'static,
     ) -> std::io::Result<Self> {
         let (sender, receiver) = channel();
         std::thread::Builder::new()
             .name("desk".into())
-            .spawn(move || run(make, at_login, receiver, publish, list, look_for_version))?;
+            .spawn(move || run(make, at_login, receiver, publish, list, act))?;
         Ok(Self { sender })
     }
 
@@ -77,6 +78,10 @@ impl Worker {
 
     pub fn shortcut_pressed(&self, action: Action) {
         self.tell(Event::ShortcutPressed(action));
+    }
+
+    pub fn shortcut_released(&self, action: Action) {
+        self.tell(Event::ShortcutReleased(action));
     }
 
     pub fn dragged(&self, hold: Hold) {
@@ -157,10 +162,10 @@ fn run(
     receiver: Receiver<Message>,
     publish: impl Fn(AppState),
     list: impl Fn(Vec<Entry>),
-    look_for_version: impl Fn(),
+    act: impl Fn(Effect),
 ) {
     let mut kept = Kept::default();
-    let is_done = keep_working(|| work(&make, at_login, &receiver, &publish, &list, &look_for_version, &mut kept));
+    let is_done = keep_working(|| work(&make, at_login, &receiver, &publish, &list, &act, &mut kept));
     if !is_done {
         // Only to clear away what the last one drew. If even that fails, there is nothing more to do.
         let _ = catch_unwind(AssertUnwindSafe(|| make().take_over(kept.revision.unwrap_or_default())));
@@ -176,7 +181,7 @@ fn work(
     receiver: &Receiver<Message>,
     publish: &impl Fn(AppState),
     list: &impl Fn(Vec<Entry>),
-    look_for_version: &impl Fn(),
+    act: &impl Fn(Effect),
     kept: &mut Kept,
 ) {
     let mut app = make();
@@ -213,17 +218,6 @@ fn work(
             kept.is_watching = Some(on);
         }
         let reaction = automation.on(&mut app, event, Instant::now());
-        for effect in reaction.effects {
-            match effect {
-                Effect::ClearNotices => Host.clear_notice(),
-                Effect::LookForVersion => look_for_version(),
-                effect => {
-                    if let Some(notice) = kept.arrivals.as_ref().and_then(|arrivals| arrivals.notice(effect)) {
-                        Host.show_notice(&notice);
-                    }
-                }
-            }
-        }
         if reaction.look {
             app.refresh();
         }
@@ -232,6 +226,18 @@ fn work(
             if state.revision != seen {
                 seen = state.revision;
                 publish(state);
+            }
+        }
+        // After the state, which has to be there before the choices show.
+        for effect in reaction.effects {
+            match effect {
+                Effect::ClearNotices => Host.clear_notice(),
+                Effect::LookForVersion | Effect::ShowChoices(_) | Effect::HideChoices => act(effect),
+                effect => {
+                    if let Some(notice) = kept.arrivals.as_ref().and_then(|arrivals| arrivals.notice(effect)) {
+                        Host.show_notice(&notice);
+                    }
+                }
             }
         }
         let layouts = app.layout_names();

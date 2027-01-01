@@ -345,6 +345,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
                 Err(e) => result = Err(e),
             }
         }
+        let shown = self.set_hidden(&step.hidden, false);
         for (id, frame) in &step.windows {
             // The display it was on may be gone.
             let to = if self.sight.is_on_screen(frame) {
@@ -358,11 +359,12 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             }
         }
         let replaced = self.put_surroundings_back(&step.replaced);
-        if !edited && !moved && replaced.is_empty() {
+        let hidden = self.set_hidden(&step.shown, true);
+        if !edited && !moved && replaced.is_empty() && shown.is_empty() && hidden.is_empty() {
             result.map_err(Failed::Moving)?;
         }
         let active = step.active.clone().map(|(before, after)| (after, before));
-        Ok(Step { id: step.id, layouts, windows, displays, replaced, active })
+        Ok(Step { id: step.id, layouts, windows, displays, replaced, hidden, shown, active })
     }
 
     /// Call it once the step is out of the history. What goes on after sleep follows, too.

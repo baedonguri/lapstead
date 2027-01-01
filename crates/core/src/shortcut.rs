@@ -15,6 +15,16 @@ pub enum Action {
     Unfold,
     /// Shows every display in small for as long as the keys are held.
     Peek,
+    /// Shows the layouts for the connected displays for as long as the keys are held, and changes to one of them, see
+    /// [`App::pick_next`].
+    Switch,
+}
+
+impl Action {
+    /// Whether something shows for as long as the keys are held, see [`Platform::show_above`](crate::Platform::show_above).
+    pub fn is_held(self) -> bool {
+        matches!(self, Self::Peek | Self::Switch)
+    }
 }
 
 /// The shortcuts a person has set. An action without one is not in here.

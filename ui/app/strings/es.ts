@@ -62,8 +62,20 @@ export const es: Strings = {
       label: "Atajo para mover ventanas en una vista pequeña de todas las pantallas",
       hint: "Muestra todas las pantallas en pequeño mientras lo mantienes pulsado. Si arrastras una ventana ahí, se mueve la real.",
     },
+    switch: {
+      label: "Atajo para cambiar de espacio de trabajo",
+      hint: "Muestra los espacios de trabajo para las pantallas conectadas mientras lo mantienes pulsado. Pulsa otra vez para el siguiente y suelta para cambiar.",
+    },
   },
   peekText: "Arrastra una ventana para moverla. Las posiciones guardadas no cambian. Suelta las teclas para cerrar.",
+  switching: {
+    how: "Pulsa la tecla otra vez para el siguiente. Suelta para cambiar.",
+    alone: "Cuando tengas otro espacio de trabajo para estas pantallas, podrás cambiar aquí.",
+    inUse: "En uso",
+    hide: "Ocultar otras apps al cambiar",
+    hideHint:
+      "Se ocultan las apps sin ventana en el nuevo espacio de trabajo. Siguen abiertas y vuelven con su espacio.",
+  },
   shortcutHow: "Mantén pulsadas dos o más de las teclas ⌃ ⌥ ⇧ ⌘ y pulsa una letra o un número. Esc cancela.",
   shortcutSet: "Definir atajo",
   shortcutWaiting: "Pulsa las teclas…",

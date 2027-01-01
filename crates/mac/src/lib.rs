@@ -27,7 +27,7 @@ mod wallpaper;
 pub use platform::MacPlatform;
 
 use ax::{AxError, Element};
-use dispatch2::run_on_main;
+use dispatch2::{run_on_main, DispatchQueue, DispatchTime};
 use lapstead_core::{
     Abilities, Action, Desktop, Display, Error, Glow, Rect, Scan, Scene, Shortcuts, Sound, Streak, Wallpaper, Window,
     WindowId, WindowMark,
@@ -196,7 +196,9 @@ impl Desktop for Mac {
         let unresponsive = &self.unresponsive;
         self.known.retain(|k| on.contains(&k.id) || unresponsive.contains_key(&k.pid) || k.element.exists());
         let away = self.known.iter().map(|k| k.id).filter(|id| !on.contains(id)).collect();
-        Scan { windows, away, running: apps.into_iter().map(|a| a.bundle_id).collect() }
+        let hidden = apps.iter().filter(|a| a.hidden).map(|a| a.bundle_id.clone()).collect();
+        let running = apps.into_iter().map(|a| a.bundle_id).collect();
+        Scan { windows, away, running, hidden }
     }
 
     fn move_window(&mut self, id: WindowId, to: Rect) -> Result<Rect, Error> {
@@ -252,6 +254,10 @@ impl Desktop for Mac {
 
     fn open_app(&mut self, bundle_id: &str) -> Result<(), Error> {
         apps::open(bundle_id)
+    }
+
+    fn set_hidden(&mut self, bundle_id: &str, hidden: bool) -> bool {
+        apps::set_hidden(bundle_id, hidden)
     }
 
     fn listen_for(&mut self, shortcuts: &Shortcuts) -> BTreeSet<Action> {
@@ -311,6 +317,12 @@ fn started(app: &NSRunningApplication) -> Option<i64> {
 /// AppKit tells these things only to the main thread.
 fn on_main() -> MainThreadMarker {
     MainThreadMarker::new().expect("called on the main thread")
+}
+
+/// Does something on the main thread, this many seconds later.
+fn after(seconds: f64, work: impl FnOnce() + Send + 'static) {
+    let time = DispatchTime::try_from(Duration::from_secs_f64(seconds)).unwrap_or(DispatchTime::NOW);
+    let _ = DispatchQueue::main().after(time, work);
 }
 
 /// Apps with a Dock icon, except this one.

@@ -3,7 +3,7 @@
 use crate::{
     above, apps, ax, drag, icons, login, notify, pictures, screens, share, shortcut, sleep, sound, update, Mac,
 };
-use lapstead_core::{Error, Notice, Notices, Platform, Signal, Version};
+use lapstead_core::{Error, Notice, Notices, Platform, Rect, Signal, Version};
 use std::path::Path;
 use std::process::Command;
 use std::sync::Arc;
@@ -83,8 +83,8 @@ impl Platform for MacPlatform {
         ax::open_access_settings();
     }
 
-    fn show_above(&self, title: &str) {
-        above::show(title);
+    fn show_above(&self, title: &str, frame: impl Fn(&[Rect], &Rect) -> Rect + Send + 'static) {
+        above::show(title, frame);
     }
 
     fn hide_above(&self, title: &str) {

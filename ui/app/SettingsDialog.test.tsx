@@ -90,6 +90,24 @@ test("what happens to dragged windows can be chosen", async () => {
   expect((await desk.ask({ type: "getState" })).state.settings).toMatchObject({ throw: true, shake: true });
 });
 
+test("hiding apps can be chosen once there is a shortcut for changing the workspace", async () => {
+  const desk = fakeDesk(new URLSearchParams());
+  const keys = { key: "KeyW", label: "W", ctrl: true, alt: true, shift: false, meta: false };
+  const open = async () => {
+    render(<App desk={desk} />);
+    await act(async () => {});
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: /^Settings/ })));
+    await pick("Restore windows");
+    return screen.queryByRole("switch", { name: "Hide other apps when changing" });
+  };
+  expect(await open()).toBeNull();
+  cleanup();
+  await desk.ask({ type: "changeSettings", change: { shortcuts: { switch: keys } } });
+  const toggle = await open();
+  await act(async () => void fireEvent.click(toggle!));
+  expect((await desk.ask({ type: "getState" })).state.settings.hide).toBe(false);
+});
+
 test("the settings leave out what Windows can't do yet", async () => {
   render(<App desk={fakeDesk(new URLSearchParams("windows"))} />);
   await act(async () => {});

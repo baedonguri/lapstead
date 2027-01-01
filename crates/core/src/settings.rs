@@ -29,6 +29,10 @@ pub struct Settings {
     /// moves every window. Files up to 0.3 don't have it.
     #[serde(default)]
     pub shake: bool,
+    /// Hide the apps that have no window in a workspace when the person changes to it with the shortcut. Files up to 0.3
+    /// don't have it.
+    #[serde(default = "yes")]
+    pub hide: bool,
     /// What works from anywhere. Empty until the person picks one, since it is taken away from every
     /// other app.
     pub shortcuts: Shortcuts,
@@ -52,6 +56,7 @@ impl Default for Settings {
             magnet: true,
             throw: false,
             shake: false,
+            hide: true,
             shortcuts: Shortcuts::new(),
             updates: false,
         }
@@ -70,6 +75,7 @@ pub struct SettingsChange {
     pub magnet: Option<bool>,
     pub throw: Option<bool>,
     pub shake: Option<bool>,
+    pub hide: Option<bool>,
     /// Null removes the shortcut of an action.
     pub shortcuts: Option<BTreeMap<Action, Option<Shortcut>>>,
     pub updates: Option<bool>,
@@ -91,6 +97,7 @@ impl SettingsChange {
             magnet: self.magnet.unwrap_or(now.magnet),
             throw: self.throw.unwrap_or(now.throw),
             shake: self.shake.unwrap_or(now.shake),
+            hide: self.hide.unwrap_or(now.hide),
             shortcuts,
             updates: self.updates.unwrap_or(now.updates),
         }

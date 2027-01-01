@@ -65,6 +65,8 @@ pub enum Event {
     Pressed(Press),
     /// The shortcut for this action was pressed, in whichever app.
     ShortcutPressed(Action),
+    /// Its keys are up again, see [`Signal::ShortcutReleased`](crate::Signal::ShortcutReleased).
+    ShortcutReleased(Action),
     /// The mouse moved a window of another app.
     Dragged(Hold),
     /// The mouse let go of that window.
@@ -113,6 +115,9 @@ pub enum Effect {
         /// Takes it back, see [`App::undo_change`].
         change: Option<u64>,
     },
+    /// Show this many layouts to pick from, which the state names.
+    ShowChoices(usize),
+    HideChoices,
     /// Ask for the newest version, and send [`Event::VersionFound`].
     LookForVersion,
     /// There is a newer version to install.
@@ -215,6 +220,11 @@ impl Automation {
     pub fn on<D: Desktop, S: LayoutStore>(&mut self, app: &mut App<D, S>, event: Event, now: Instant) -> Reaction {
         let mut effects = vec![];
         let mut show = false;
+        let ends_picking = matches!(event, Event::DisplaysChanged | Event::Power(Power::Sleeping | Power::Locked));
+        if ends_picking && app.stop_switching() {
+            effects.push(Effect::HideChoices);
+            show = true;
+        }
         let look = match event {
             // The reply to the request carries the new state.
             Event::Requested => {
@@ -287,6 +297,22 @@ impl Automation {
                 self.person_is_here(app);
                 true
             }
+            Event::ShortcutPressed(Action::Switch) => {
+                self.person_is_here(app);
+                effects.extend(app.pick_next().map(Effect::ShowChoices));
+                show = true;
+                false
+            }
+            Event::ShortcutReleased(Action::Switch) => {
+                app.forget_sleep();
+                let arrival = app.switch();
+                // The person sees the change, so only a failure is worth a word.
+                let has_failed = matches!(&arrival, Arrival::Restored { result, .. } if result.failed > 0);
+                effects.push(Effect::HideChoices);
+                effects.extend(news(arrival).filter(|_| has_failed));
+                true
+            }
+            Event::ShortcutReleased(_) => false,
             Event::Dragged(hold) => {
                 let is_shaken = app.dragged(&hold);
                 if is_shaken {

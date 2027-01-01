@@ -16,6 +16,9 @@ pub struct World {
     pub windows: Vec<Window>,
     pub away: Vec<u32>,
     pub running: Vec<String>,
+    pub hidden: Vec<String>,
+    /// An app that the system doesn't hide.
+    pub unhidable: Option<String>,
     pub min_width: f64,
     pub stuck: Vec<u32>,
     /// Unplug the last display after this many moves.
@@ -97,7 +100,10 @@ impl Desktop for Fake {
     }
     fn scan(&mut self) -> Scan {
         let w = self.0.borrow();
-        Scan { windows: w.windows.clone(), away: ids(&w.away), running: w.running.clone() }
+        let (hidden, windows): (Vec<Window>, Vec<Window>) =
+            w.windows.iter().cloned().partition(|window| w.hidden.contains(&window.bundle_id));
+        let away = ids(&w.away).into_iter().chain(hidden.iter().map(|window| window.id)).collect();
+        Scan { windows, away, running: w.running.clone(), hidden: w.hidden.clone() }
     }
     fn move_window(&mut self, id: WindowId, to: Rect) -> Result<Rect, Error> {
         let mut w = self.0.borrow_mut();
@@ -136,6 +142,13 @@ impl Desktop for Fake {
     fn open_app(&mut self, bundle_id: &str) -> Result<(), Error> {
         self.0.borrow_mut().opened.push(bundle_id.into());
         Ok(())
+    }
+    fn set_hidden(&mut self, bundle_id: &str, hidden: bool) -> bool {
+        let mut w = self.0.borrow_mut();
+        w.hidden.retain(|app| app != bundle_id);
+        let does = w.unhidable.as_deref() != Some(bundle_id);
+        w.hidden.extend((hidden && does).then(|| bundle_id.to_string()));
+        does
     }
     fn listen_for(&mut self, shortcuts: &Shortcuts) -> BTreeSet<Action> {
         let mut w = self.0.borrow_mut();

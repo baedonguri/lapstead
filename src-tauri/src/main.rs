@@ -14,7 +14,7 @@ mod tray;
 mod worker;
 
 use commands::LayoutsPath;
-use lapstead_core::{Action, Platform, Power, Signal};
+use lapstead_core::{Action, Effect, Platform, Power, Signal};
 use lapstead_store::JsonStore;
 use opened::OpenedLink;
 use system::{Host, OWN_PAGE};
@@ -42,7 +42,7 @@ fn main() {
             tray::create(app.handle())?;
             let handle = app.handle().clone();
             let menu = app.handle().clone();
-            let look = app.handle().clone();
+            let outside = app.handle().clone();
             // The desktop must stay on the thread that made it, so the worker makes it.
             #[cfg(not(feature = "measure"))]
             let desktop = || Host.desktop();
@@ -55,7 +55,12 @@ fn main() {
                     let _ = handle.emit("state", state);
                 },
                 move |layouts| tray::set_layouts(&menu, layouts),
-                move || look.state::<Worker>().look_for_version(),
+                move |effect| match effect {
+                    Effect::LookForVersion => outside.state::<Worker>().look_for_version(),
+                    Effect::ShowChoices(count) => peek::show_choices(count),
+                    Effect::HideChoices => peek::hide(&outside),
+                    _ => {}
+                },
             )?;
             app.manage(worker);
             let handle = app.handle().clone();
@@ -85,8 +90,12 @@ fn main() {
                         }
                         worker.shortcut_pressed(action);
                     }
-                    Signal::ShortcutReleased(Action::Peek) => peek::hide(&handle),
-                    Signal::ShortcutReleased(_) => {}
+                    Signal::ShortcutReleased(action) => {
+                        if action.is_held() {
+                            peek::hide(&handle);
+                        }
+                        worker.shortcut_released(action);
+                    }
                     Signal::Dragged(hold) => worker.dragged(hold),
                     Signal::Dropped(hold) => worker.dropped(hold),
                     Signal::DragLost => worker.drag_lost(),

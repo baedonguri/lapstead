@@ -64,8 +64,20 @@ export const it: Strings = {
       label: "Abbreviazione per spostare le finestre in una vista ridotta di tutti i monitor",
       hint: "Mostra tutti i monitor in piccolo finché la tieni premuta. Trascina lì una finestra e si sposta quella vera.",
     },
+    switch: {
+      label: "Abbreviazione per cambiare area di lavoro",
+      hint: "Mostra le aree di lavoro per i monitor collegati finché la tieni premuta. Premi ancora per la successiva e rilascia per cambiare.",
+    },
   },
   peekText: "Trascina una finestra per spostarla. Le posizioni salvate non cambiano. Rilascia i tasti per chiudere.",
+  switching: {
+    how: "Premi ancora il tasto per la successiva. Rilascia per cambiare.",
+    alone: "Quando avrai un’altra area di lavoro per questi monitor, potrai cambiare qui.",
+    inUse: "In uso",
+    hide: "Nascondi le altre app quando cambi",
+    hideHint:
+      "Le app senza finestre nella nuova area di lavoro vengono nascoste. Restano aperte e tornano con la loro area.",
+  },
   shortcutHow: "Tieni premuti almeno due tasti tra ⌃ ⌥ ⇧ ⌘ e premi una lettera o un numero. Esc annulla.",
   shortcutSet: "Imposta abbreviazione",
   shortcutWaiting: "Premi i tasti…",

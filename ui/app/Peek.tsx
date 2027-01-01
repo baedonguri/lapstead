@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import type { AppState, Desk, Rect } from "../bridge";
 import { Caption, MapWindow, MonitorMap, Overlay, PeekShell } from "../design";
+import { Choices } from "./Choices";
 import { createFollower } from "./follow";
 import { bounds, spreadToFit } from "./geometry";
 import { layoutItems, toReal, type Item } from "./items";
@@ -15,15 +16,31 @@ import { useLook } from "./useSettings";
 import { useSize } from "./useSize";
 import { NAME_HEIGHT } from "./useView";
 
-/** The connected displays in small, over the app in front while the shortcut is held. Dragging moves real windows. */
+/** What shows over the app in front while a shortcut is held. */
 export function Peek({ desk }: { desk: Desk }) {
   const requests = useDesk(desk);
-  return requests.state && <Displays desk={desk} state={requests.state} requests={requests} />;
+  const { state } = requests;
+  // Loaded ahead for both, so that no picture comes up without its icons.
+  const apps = state?.layouts.filter((l) => l.connected).flatMap((l) => [...l.pins, ...l.open]) ?? [];
+  const icons = useIcons(
+    desk,
+    apps.map((app) => app.bundleId),
+    ON_MAP,
+  );
+  if (!state) return null;
+  const parts = { desk, state, requests, icons };
+  return state.switching ? <Choices {...parts} switching={state.switching} /> : <Displays {...parts} />;
 }
 
-type DisplaysProps = { desk: Desk; state: AppState; requests: ReturnType<typeof useDesk> };
+export type PeekProps = {
+  desk: Desk;
+  state: AppState;
+  requests: ReturnType<typeof useDesk>;
+  icons: Record<string, string>;
+};
 
-function Displays({ desk, state, requests: { run, message } }: DisplaysProps) {
+/** The connected displays in small. Dragging moves real windows. */
+function Displays({ desk, state, requests: { run, message }, icons }: PeekProps) {
   const { t, dark, snapping } = useLook(desk.system);
   const [fitRef, box] = useSize({ w: 620, h: 300 });
   const map = useRef<HTMLDivElement>(null);
@@ -32,11 +49,6 @@ function Displays({ desk, state, requests: { run, message } }: DisplaysProps) {
   const drawn = spreadToFit(state.monitors, box, NAME_HEIGHT);
   const area = bounds(drawn.map((m) => m.frame));
   const windows = layout ? layoutItems(layout, drawn).filter((w) => w.openId !== undefined) : [];
-  const icons = useIcons(
-    desk,
-    windows.map((w) => w.bundleId),
-    ON_MAP,
-  );
   const pictures = useImages(desk.smallPicture, Object.values(layout?.wallpapers ?? {}));
 
   const follower = useMemo(

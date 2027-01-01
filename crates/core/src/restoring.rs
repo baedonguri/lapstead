@@ -45,6 +45,8 @@ pub(crate) enum Way {
     Unasked,
     /// Like `Unasked`, and a scene shows where the windows go.
     Shown,
+    /// Like `Unasked`, and the other apps make room, see [`App::switch`].
+    Switched,
 }
 
 /// What came of moving one window of a layout.
@@ -118,6 +120,8 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         self.refresh();
         let l = self.connected(layout)?.clone();
         let mut out = Restored::default();
+        // Their windows come back a moment later, and are late then.
+        let shown = self.show_apps_of(&l, way);
         let mut displays = None;
         if let Some(origins) = misplaced(&l.monitors, self.sight.monitors()) {
             match self.arrange_desktop(&origins) {
@@ -178,6 +182,12 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         if is_covered {
             self.sight.end_scene();
         }
+        let mut hidden = vec![];
+        if way == Way::Switched && !out.interrupted {
+            // In this order, or hiding the app in front would bring up whichever comes next.
+            self.bring_layout_forward(&l);
+            hidden = self.hide_other_apps(&l);
+        }
         if l.open_apps && !out.interrupted {
             for bundle_id in self.closed_apps(&l) {
                 if self.request(&bundle_id) {
@@ -187,11 +197,13 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             }
         }
         let mut undo = Spot::After(self.last_change());
-        if !before.is_empty() || displays.is_some() || !replaced.is_empty() {
+        let has_apps = !hidden.is_empty() || !shown.is_empty();
+        if !before.is_empty() || displays.is_some() || !replaced.is_empty() || has_apps {
             let layouts = self.library.layouts().to_vec();
             undo = Spot::In(self.history.push(layouts, before, displays));
             let step = self.history.last_mut().expect("it was just added");
             step.replaced = replaced;
+            (step.hidden, step.shown) = (hidden, shown);
             step.active = Some((in_use, Some(l.id.clone())));
         }
         if !out.interrupted {

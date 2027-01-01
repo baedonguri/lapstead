@@ -92,7 +92,7 @@ impl Arrivals {
     /// The notification for something the core wants to tell, in the language of the screen.
     pub fn notice(&self, effect: Effect) -> Option<Notice> {
         match effect {
-            Effect::ClearNotices | Effect::LookForVersion => None,
+            Effect::ClearNotices | Effect::LookForVersion | Effect::ShowChoices(_) | Effect::HideChoices => None,
             Effect::Arrived(arrival) => self.arrived(arrival),
             Effect::OfferToSave => Some(self.offer()),
             Effect::OfferToPutBack => Some(self.offer_to_put_back()),

@@ -1,10 +1,11 @@
 //! Draws the scene of the core over everything on screen. Each display gets a clear window that lets every click
 //! through, and Core Animation moves the icons, so other apps can't make it stutter.
 
+use crate::after;
 use crate::icons;
 use crate::overlay::{board, keyframes, number, upwards, value};
 use block2::StackBlock;
-use dispatch2::{run_on_main, DispatchQueue, DispatchTime};
+use dispatch2::run_on_main;
 use lapstead_core::{Flight, Scene};
 use objc2::rc::{autoreleasepool, Retained};
 use objc2::runtime::AnyObject;
@@ -103,12 +104,6 @@ fn uncover() {
     }
     close(&FADING.replace(stage));
     after(FADE, || close(&FADING.take()));
-}
-
-/// Does something on the main thread, this many seconds later.
-fn after(seconds: f64, work: impl FnOnce() + Send + 'static) {
-    let time = DispatchTime::try_from(Duration::from_secs_f64(seconds)).unwrap_or(DispatchTime::NOW);
-    let _ = DispatchQueue::main().after(time, work);
 }
 
 fn close(windows: &[Retained<NSWindow>]) {

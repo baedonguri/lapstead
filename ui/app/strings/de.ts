@@ -65,9 +65,21 @@ export const de: Strings = {
       label: "Kurzbefehl zum Bewegen von Fenstern in einer kleinen Ansicht aller Displays",
       hint: "Zeigt alle Displays verkleinert, solange du ihn gedrückt hältst. Ziehst du dort ein Fenster, bewegt sich das echte.",
     },
+    switch: {
+      label: "Kurzbefehl zum Wechseln des Arbeitsbereichs",
+      hint: "Zeigt die Arbeitsbereiche für die verbundenen Displays, solange du ihn gedrückt hältst. Nochmal drücken wechselt zum nächsten, Loslassen übernimmt ihn.",
+    },
   },
   peekText:
     "Zieh ein Fenster, um es zu bewegen. Gesicherte Positionen bleiben, wie sie sind. Lass die Tasten los, um dies zu schließen.",
+  switching: {
+    how: "Drück die Taste nochmal für den nächsten. Lass los, um zu wechseln.",
+    alone: "Sobald es einen weiteren Arbeitsbereich für diese Displays gibt, kannst du hier wechseln.",
+    inUse: "Aktiv",
+    hide: "Andere Apps beim Wechseln ausblenden",
+    hideHint:
+      "Apps ohne Fenster im neuen Arbeitsbereich werden ausgeblendet. Sie laufen weiter und kommen mit ihrem Arbeitsbereich zurück.",
+  },
   shortcutHow: "Halte mindestens zwei der Tasten ⌃ ⌥ ⇧ ⌘ und drücke einen Buchstaben oder eine Zahl. Esc bricht ab.",
   shortcutSet: "Kurzbefehl festlegen",
   shortcutWaiting: "Tasten drücken …",

@@ -13,7 +13,8 @@ scene: boolean,
  */
 drags: boolean, 
 /**
- * Shows all displays in small while a shortcut is held, see [`Platform::show_above`].
+ * Shows something while a shortcut is held, see [`Platform::show_above`]: all displays in small, and the workspaces
+ * to change to.
  */
 peek: boolean, 
 /**

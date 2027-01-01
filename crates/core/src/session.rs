@@ -6,6 +6,7 @@ use crate::history::{Spot, Step};
 use crate::late::Late;
 use crate::sleep::Slept;
 use crate::surroundings::Awaited;
+use crate::switching::Switching;
 use crate::unfolding::Unfolded;
 use crate::{Action, LayoutId, Monitor, Rect, Version, WindowId};
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -35,6 +36,10 @@ pub(crate) struct Session {
     pub is_locked: bool,
     /// The window that is being dragged by [`App::move_open`](crate::App::move_open), and the undo step of the drag.
     pub dragged: Option<(WindowId, u64)>,
+    /// What there is to pick from while the shortcut for switching is held.
+    pub switching: Option<Switching>,
+    /// Bundle IDs of apps this app has hidden.
+    pub hidden: BTreeSet<String>,
     /// The saved shortcuts that don't work.
     pub refused_shortcuts: BTreeSet<Action>,
     /// The newest released version, as of the last answer.

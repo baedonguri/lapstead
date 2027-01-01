@@ -3,7 +3,7 @@
 use crate::{
     address, icons, instance, listener, login, notify, pictures, share, shortcut, sound, update, WindowsDesktop,
 };
-use lapstead_core::{Error, Notice, Notices, Platform, Signal, Version};
+use lapstead_core::{Error, Notice, Notices, Platform, Rect, Signal, Version};
 use std::path::Path;
 use std::sync::Arc;
 
@@ -71,8 +71,8 @@ impl Platform for WindowsPlatform {
     /// Windows has no such settings: moving windows is allowed.
     fn open_access_settings(&self) {}
 
-    /// Nothing asks for it: [`Desktop::listen_for`](lapstead_core::Desktop::listen_for) refuses the shortcut for it.
-    fn show_above(&self, _: &str) {}
+    /// Nothing asks for it: [`Desktop::listen_for`](lapstead_core::Desktop::listen_for) refuses the shortcuts for it.
+    fn show_above(&self, _: &str, _: impl Fn(&[Rect], &Rect) -> Rect + Send + 'static) {}
 
     fn hide_above(&self, _: &str) {}
 

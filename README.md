@@ -29,6 +29,7 @@ macOS scatters your windows when you connect or disconnect a display. Lapstead k
 - **Sound and wallpaper:** a workspace can have its own sound output and wallpapers, or be muted, and leaves all that alone until you choose
 - **Keyboard shortcut:** restores the windows from any app, once you set one
 - **All displays in small:** hold a shortcut to see them in the middle of your screen, and drag a window there to move the real one
+- **Change workspaces:** with several for the same displays, hold a shortcut to see them as pictures, and let go on the one you want. The windows move, and apps it doesn’t use are hidden
 - **Your displays on the laptop:** on the road, another shortcut shows the windows of each external display on the laptop, one display after the other
 - **Image to share:** right-click a workspace for an image of its displays with nothing but app icons on them. Whoever drops it on their Lapstead gets the same workspace, fitted to their displays
 - **Link to share:** the same desk as a link. It opens in 3D in the browser, and in Lapstead with one more click

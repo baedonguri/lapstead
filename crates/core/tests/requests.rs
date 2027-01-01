@@ -85,6 +85,7 @@ fn settings_are_kept_and_an_older_choice_is_adopted_only_once() {
             magnet: true,
             throw: false,
             shake: false,
+            hide: true,
             shortcuts: Shortcuts::new(),
             updates: false
         })

@@ -137,7 +137,7 @@ impl Desktop for WindowsDesktop {
         }
         let on: HashSet<WindowId> = windows.iter().map(|w| w.id).collect();
         let away = self.known.iter().map(|k| k.id).filter(|id| !on.contains(id)).collect();
-        Scan { windows, away, running }
+        Scan { windows, away, running, hidden: vec![] }
     }
 
     fn move_window(&mut self, id: WindowId, to: Rect) -> Result<Rect, Error> {
@@ -177,13 +177,18 @@ impl Desktop for WindowsDesktop {
         apps::open(bundle_id)
     }
 
+    /// Only changing to a workspace with a shortcut asks for it, and [`Self::listen_for`] refuses that one.
+    fn set_hidden(&mut self, _: &str, _: bool) -> bool {
+        false
+    }
+
     /// Those before are given up first, or the same keys would be refused. Windows doesn't tell when keys are up again,
-    /// so there is nothing that could take the small displays away.
+    /// so there is nothing that could take away what shows while they are held.
     fn listen_for(&mut self, shortcuts: &Shortcuts) -> BTreeSet<Action> {
         self.shortcuts.clear();
         let mut refused = BTreeSet::new();
         for (&action, shortcut) in shortcuts {
-            if action == Action::Peek {
+            if action.is_held() {
                 refused.insert(action);
                 continue;
             }
@@ -240,10 +245,11 @@ mod tests {
     fn a_shortcut_that_has_to_be_held_is_refused_and_the_others_work() {
         let keys =
             |label: &str| Shortcut { label: label.into(), ctrl: true, alt: true, shift: true, ..Shortcut::default() };
-        let all = Shortcuts::from([(Action::Unfold, keys("7")), (Action::Peek, keys("8"))]);
+        let all =
+            Shortcuts::from([(Action::Unfold, keys("7")), (Action::Peek, keys("8")), (Action::Switch, keys("9"))]);
         let mut desktop = WindowsDesktop::new();
         for _ in 0..2 {
-            assert_eq!(desktop.listen_for(&all), BTreeSet::from([Action::Peek]));
+            assert_eq!(desktop.listen_for(&all), BTreeSet::from([Action::Peek, Action::Switch]));
         }
         assert_eq!(desktop.shortcuts.len(), 1);
     }
