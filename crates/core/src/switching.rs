@@ -90,13 +90,16 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
 
     /// Hides the apps in view that have no window in this layout, unless they were there when the person left it, and
     /// answers with them. `from` is the layout they come from. Without any saved window the layout is not about windows,
-    /// so every app stays.
+    /// so every app stays. Coming from nowhere, an app without a saved window anywhere stays too, because no layout would
+    /// bring it back.
     pub(crate) fn hide_other_apps(&mut self, l: &Layout, from: Option<LayoutId>) -> Vec<String> {
         if l.pins.is_empty() || !self.settings().hide {
             return vec![];
         }
         let others = self.sight.windows().iter().filter(|w| !has_app(l, &w.bundle_id) && !self.is_in_hand(w.id));
         let others = others.filter(|w| !self.was_set_aside(l, &w.bundle_id));
+        let comes_back = |app: &str| from.is_some() || self.library.layouts().iter().any(|l| has_app(l, app));
+        let others = others.filter(|w| comes_back(&w.bundle_id));
         let others: BTreeSet<String> = others.map(|w| w.bundle_id.clone()).collect();
         let hidden = self.set_hidden(&others.into_iter().collect::<Vec<_>>(), true);
         if let Some(from) = from {
