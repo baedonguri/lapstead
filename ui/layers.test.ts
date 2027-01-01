@@ -12,7 +12,9 @@ const imports = (glob: string) =>
 test("design knows nothing about the app or Rust", () => {
   const found = imports("ui/design/**/*.{ts,tsx}");
   expect(found.length).toBeGreaterThan(0);
-  expect(found.filter((i) => !/-> (react$|@radix-ui\/themes|@phosphor-icons\/react|\.\/)/.test(i))).toEqual([]);
+  expect(found.filter((i) => !/-> (react$|react-dom$|@radix-ui\/themes|@phosphor-icons\/react|\.\/)/.test(i))).toEqual(
+    [],
+  );
 });
 
 test("only the bridge talks to Tauri", () => {

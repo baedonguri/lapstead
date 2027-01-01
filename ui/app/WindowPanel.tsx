@@ -96,20 +96,19 @@ export function WindowPanel({ screen }: { screen: Basics & Shown & Pins & Placin
 export function WindowBeside({ screen }: { screen: Basics & Shown & Pins & Placing }) {
   const { t, picked, preview, drag, clear } = screen;
   const isDragging = useStored(drag.live, (live) => !!live);
-  const [allPlaces, setAllPlaces] = useState(false);
   useEffect(() => () => preview.set([]), [picked?.key, preview]);
   if (!picked || isDragging) return null;
   return (
     <Beside key={picked.key} label={picked.app} close={t.close} onClose={clear}>
-      <WindowDetails
-        screen={screen}
-        window={picked}
-        isBox
-        allPlaces={allPlaces}
-        onAllPlaces={() => setAllPlaces(!allPlaces)}
-      />
+      <ShortDetails screen={screen} window={picked} />
     </Beside>
   );
+}
+
+/** Starts short for every window, so the box opens where it can stay. */
+function ShortDetails(p: { screen: Basics & Shown & Pins & Placing; window: Item }) {
+  const [allPlaces, setAllPlaces] = useState(false);
+  return <WindowDetails {...p} isBox allPlaces={allPlaces} onAllPlaces={() => setAllPlaces(!allPlaces)} />;
 }
 
 /** How many windows are named before the rest is only counted. */

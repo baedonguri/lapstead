@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Desk, LayoutView, Look } from "../bridge";
 import type { Room } from "../design";
+import { isTaken } from "./setups";
 import type { useDesk } from "./useDesk";
 import type { useRooms } from "./useRooms";
 
@@ -23,7 +24,7 @@ export function useLayoutDialog(
   const room = picked ?? (edit ? roomOf(edit.id) : nextRoom);
 
   const name = look.name.trim();
-  const taken = layouts.some((l) => l.id !== edit?.id && l.name.toLowerCase() === name.toLowerCase());
+  const taken = isTaken(layouts, name, edit?.id);
 
   const save = async () => {
     setOpen(false);

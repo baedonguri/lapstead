@@ -13,6 +13,7 @@ mod system;
 mod tray;
 mod worker;
 
+use commands::LayoutsPath;
 use lapstead_core::{Action, Platform, Power, Signal};
 use lapstead_store::JsonStore;
 use opened::OpenedLink;
@@ -36,6 +37,7 @@ fn main() {
             let file = system::folder(app.handle())?.join("layouts.json");
             #[cfg(feature = "measure")]
             let file = measure::layouts_file();
+            app.manage(LayoutsPath(file.clone()));
             let at_login = Host.started_at_login();
             tray::create(app.handle())?;
             let handle = app.handle().clone();
@@ -131,6 +133,7 @@ fn main() {
             commands::open_access_settings,
             commands::choose_picture,
             commands::small_picture,
+            commands::show_layouts_file,
             commands::look_for_update,
             commands::install_update,
             commands::open_download_page,

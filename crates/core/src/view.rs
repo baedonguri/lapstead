@@ -25,6 +25,7 @@ pub struct AppState {
     /// While displays are connected, at least one of these is for them.
     pub layouts: Vec<LayoutView>,
     pub can_undo: bool,
+    pub can_redo: bool,
     pub settings: Settings,
     /// Every connected device that can play the sound of the system.
     pub sound_outputs: Vec<SoundOutput>,
@@ -166,6 +167,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             monitors: self.sight.monitors().iter().map(monitor_view).collect(),
             layouts: self.library.layouts().iter().chain(&self.drafts).map(|l| self.layout_view(l)).collect(),
             can_undo: !self.history.is_empty(),
+            can_redo: self.history.can_redo(),
             settings: self.settings(),
             sound_outputs: self.sight.sound().outputs.clone(),
             refused_shortcuts: self.session.refused_shortcuts.clone(),

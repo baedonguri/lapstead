@@ -1,6 +1,7 @@
 import { XIcon } from "@phosphor-icons/react";
 import { AlertDialog, Button, Dialog, IconButton, Text } from "@radix-ui/themes";
 import type { ReactNode } from "react";
+import { isOnToast } from "./toast";
 
 type ModalProps = {
   open: boolean;
@@ -25,6 +26,7 @@ export function Modal({ open, title, text, close, width = "520px", typing, class
         className={className ? `dialog ${className}` : "dialog"}
         // Escape first ends a syllable being typed in Korean.
         onEscapeKeyDown={(e) => e.isComposing && e.preventDefault()}
+        onInteractOutside={(e) => isOnToast(e.target) && e.preventDefault()}
         onOpenAutoFocus={(e) => {
           if (typing) return;
           e.preventDefault();

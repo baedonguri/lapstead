@@ -42,7 +42,7 @@ mod unknown;
 mod version;
 mod view;
 
-pub use app::App;
+pub use app::{App, Touched};
 pub use arrival::{Arrival, AutoRestore};
 pub use automation::{Automation, Effect, Event, Press, Reaction};
 pub use drag::{Glow, Hold};

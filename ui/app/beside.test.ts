@@ -30,6 +30,12 @@ test("its own window stays in sight, even if that covers others", () => {
 
 test("it stays where it is while its window can be seen", () => {
   const now = { x: 600, y: 200 };
-  expect(placeBeside(size, stage, { x: 40, y: 130, w: 300, h: 300 }, [], now)).toEqual(now);
-  expect(placeBeside(size, stage, { x: 600, y: 130, w: 300, h: 500 }, [], now)).not.toEqual(now);
+  expect(placeBeside(size, stage, { x: 40, y: 130, w: 300, h: 300 }, [], now)).toMatchObject(now);
+  expect(placeBeside(size, stage, { x: 600, y: 130, w: 300, h: 500 }, [], now)).not.toMatchObject(now);
+});
+
+test("it gets longer in place when there is more in it, and scrolls where there is no more room", () => {
+  const own = { x: 40, y: 130, w: 300, h: 300 };
+  const now = { x: 600, y: 200 };
+  expect(placeBeside({ w: 280, h: 600 }, stage, own, [], now)).toEqual({ ...now, h: 466 });
 });

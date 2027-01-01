@@ -85,14 +85,14 @@ test("a newer version is installed with one click, also while the settings are c
   expect(openDownloadPage).toHaveBeenCalledOnce();
 });
 
-test("an update that fails while the settings are closed says so under the map", async () => {
+test("an update that fails while the settings are closed says so", async () => {
   const { found, fail } = await openSettings();
   await click("Check now");
   await found("0.10.0");
   await click("Install and restart");
   await click("Close");
   await fail("updateUnreachable");
-  expect(screen.getByRole("status").textContent).toContain("Check your internet connection");
+  expect(document.querySelector(".toasts")!.textContent).toContain("Check your internet connection");
 });
 
 test("the rest of the app can be used meanwhile", async () => {

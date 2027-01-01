@@ -82,12 +82,12 @@ test("an image can be pasted, or chosen for a new workspace", async () => {
   expect(dialog()).not.toBeNull();
 });
 
-test("an image without a desk says so under the map", async () => {
+test("an image without a desk says so", async () => {
   vi.mocked(readCode).mockResolvedValue(null);
   const { ask } = await start();
   await drop();
   expect(dialog()).toBeNull();
-  expect(screen.getByRole("status").textContent).toMatch(/no Lapstead workspace/);
+  expect(document.querySelector(".toasts")!.textContent).toMatch(/no Lapstead workspace/);
   expect(asked(ask)).toEqual([]);
 });
 
@@ -95,9 +95,9 @@ test("while an image is held over the window it says what will happen, and text 
   await start();
   const over = (dataTransfer: object) => act(async () => fireEvent.dragOver(window, { dataTransfer }));
   await over({ types: ["text/plain"], files: [] });
-  expect(screen.getByRole("status").textContent).not.toMatch(/Drop the image/);
+  expect(document.querySelector(".status")!.textContent).not.toMatch(/Drop the image/);
   await over(files);
-  expect(screen.getByRole("status").textContent).toMatch(/Drop the image/);
+  expect(document.querySelector(".status")!.textContent).toMatch(/Drop the image/);
 });
 
 test("nothing is taken while another dialog is open", async () => {
