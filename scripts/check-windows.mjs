@@ -18,6 +18,8 @@ const program = join(folder, `${name}.exe`);
 const data = join(local, `io.github.baedonguri.Lapstead${name.endsWith("Dev") ? ".dev" : ""}`);
 const RUN = String.raw`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`;
 const PORT = 9333;
+/** Of the window, the same for both builds. */
+const TITLE = "Lapstead";
 
 const say = (...words) => process.stdout.write(`${format(...words)}\n`);
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -114,10 +116,18 @@ async function connect() {
   };
 }
 
-const start = () => {
-  const env = { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}` };
-  return spawn(program, [], { env, stdio: "ignore" });
+/**
+ * Has WebView2 open its debugging port. GitHub runs everything as an administrator, and then only this place in the
+ * registry counts, not the environment variable for it.
+ */
+const ARGUMENTS = String.raw`HKLM\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments`;
+const openPort = () => {
+  const value = ["/v", `${name}.exe`, "/d", `--remote-debugging-port=${PORT}`];
+  check(spawnSync("reg", ["add", ARGUMENTS, ...value, "/f"]).status === 0, "The debugging port can't be opened.");
 };
+const closePort = () => spawnSync("reg", ["delete", ARGUMENTS, "/v", `${name}.exe`, "/f"]);
+
+const start = () => spawn(program, [], { stdio: "ignore" });
 const hasEnded = (child) => child.exitCode !== null || child.signalCode !== null;
 const stop = async (child) => {
   spawnSync("taskkill", ["/F", "/T", "/PID", `${child.pid}`]);
@@ -150,6 +160,7 @@ const ELSEWHERE = [300, 300, 300, 250];
 let app, page;
 
 try {
+  openPort();
   say(await windows.say("screens"));
   await windows.say(`open A ${A.join(" ")}`);
   await windows.say(`open B ${B.join(" ")}`);
@@ -164,7 +175,7 @@ try {
     app = start();
     page = await connect();
     await until("its first data", () => page.state());
-    await until("its window", () => windows.say(`shows ${name}`));
+    await until("its window", () => windows.say(`shows ${TITLE}`));
   });
 
   await step("the first start saves the open windows and opens the app at login", async () => {
@@ -222,14 +233,14 @@ try {
   });
 
   await step("the app runs on without its window, and another start shows it", async () => {
-    await windows.say(`close ${name}`);
-    await until("the window to go", async () => !(await windows.say(`shows ${name}`)));
+    await windows.say(`close ${TITLE}`);
+    await until("the window to go", async () => !(await windows.say(`shows ${TITLE}`)));
     await windows.say(`move B ${ELSEWHERE.join(" ")}`);
     await windows.say("press 9");
     await isAt("B", B);
     const second = start();
     await until("the end of the second one", () => second.exitCode === 0);
-    await until("the window", () => windows.say(`shows ${name}`));
+    await until("the window", () => windows.say(`shows ${TITLE}`));
     check(!hasEnded(app), "The first one ended.");
   });
 
@@ -275,7 +286,7 @@ try {
   // Whether the app is there, and how its parts were started.
   const list = `Get-CimInstance Win32_Process -Filter "Name like 'msedgewebview2%' or Name like 'Lapstead%'" | % CommandLine`;
   say("The app ended with", app?.exitCode, spawnSync("powershell.exe", ["-c", list], { encoding: "utf8" }).stdout);
-  say("Its window shows:", await windows.say(`shows ${name}`));
+  say("Its window shows:", await windows.say(`shows ${TITLE}`));
   const text = page?.run("document.body.innerText").catch((e) => e.message);
   say(await Promise.race([text, sleep(5000)]));
   process.exitCode = 1;
@@ -283,4 +294,5 @@ try {
   if (app && !hasEnded(app)) spawnSync("taskkill", ["/F", "/T", "/PID", `${app.pid}`]);
   page?.close();
   windows.end();
+  closePort();
 }
