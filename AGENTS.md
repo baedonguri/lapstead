@@ -25,7 +25,7 @@ For the website, follow [website/README.md](website/README.md).
 
 ## Where things go
 
-Read [docs/architecture.md](docs/architecture.md) before a change to the structure, and [docs/screen-rules.md](docs/screen-rules.md) before a change on screen. Go through the [usability review](.claude/skills/usability-review/SKILL.md) after one.
+Read [docs/architecture.md](docs/architecture.md) before a change to the structure, and [docs/screen-rules.md](docs/screen-rules.md) before a change on screen. After one, go through the [usability review](.claude/skills/usability-review/SKILL.md), and through the [design review](.claude/skills/design-review/SKILL.md) if looks or motion changed.
 
 - `crates/core` decides, with a test for every rule. The interface shows the result and decides nothing.
 - `ui/design` only knows looks, `ui/app` the state and the words, and `ui/bridge` talks to Rust.
