@@ -49,8 +49,24 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: release, path: target/Lapstead*, if-no-files-found: error, retention-days: 1 }
 
-  draft:
+  # Lets anyone check that a file was made here, from which commit, and not put into the release by someone else.
+  attest:
     needs: sign
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: release }
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            Lapstead.dmg
+            Lapstead-update.zip
+
+  draft:
+    needs: [sign, attest]
     runs-on: ubuntu-latest
     permissions:
       contents: write

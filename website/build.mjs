@@ -2,7 +2,10 @@
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { build } from "esbuild";
 import subset from "subset-font";
+import { guide } from "./src/guide.mjs";
+import { common, guides } from "./src/guides.mjs";
 import { llms, page, sitemap } from "./src/page.mjs";
+import { HUES } from "./src/places.js";
 import { text } from "./src/text.mjs";
 
 const site = {
@@ -19,6 +22,7 @@ const write = (file, content) => {
 };
 
 for (const [lang, t] of Object.entries(text)) write(`${t.path}index.html`, page(lang, text, site));
+for (const g of guides) write(`${g.path}index.html`, guide(g, text, site));
 write("sitemap.xml", sitemap(text, site));
 write("llms.txt", llms(text, site));
 // Only read at the root of a host: it does nothing under github.io/lapstead/ and counts with a domain of its own.
@@ -39,16 +43,19 @@ const letters = (x) =>
           .map(letters)
           .join("");
 write("font/latin.woff2", part("latin"));
-write("font/korean.woff2", await subset(part("korean"), letters(text), { targetFormat: "woff2" }));
+write("font/korean.woff2", await subset(part("korean"), letters([text, guides, common]), { targetFormat: "woff2" }));
 write("font/LICENSE.txt", readFileSync(`${font}/LICENSE`));
 
 const faces = readFileSync(`${font}/index.css`, "utf8");
 const range = (name) => faces.slice(faces.indexOf(`-${name}-wght`)).match(/unicode-range: ([^;]+);/)[1];
 const style = readFileSync("src/style.css", "utf8");
-write("style.css", style.replace("LATIN", range("latin")).replace("KOREAN", range("korean")));
+const hues = Object.entries(HUES).map(
+  ([name, { bg, ink }]) => `.on-${name} { --bg: ${bg}; --on: ${ink}; --desk: url(desk-${name}.webp); }\n`,
+);
+write("style.css", hues.join("") + style.replace("LATIN", range("latin")).replace("KOREAN", range("korean")));
 
 await build({
-  entryPoints: ["src/site.js"],
+  entryPoints: ["src/site.js", "src/guide.js"],
   outdir: "dist",
   bundle: true,
   // What only the desk of a link needs is loaded for one.
