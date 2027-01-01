@@ -100,7 +100,8 @@ async function connect() {
   const press = (text) =>
     run(`(() => {
       const wanted = new RegExp(${JSON.stringify(text)});
-      const button = [...document.querySelectorAll("button")].find((b) =>
+      const dialog = document.querySelector('[role="dialog"][data-state="open"]') ?? document;
+      const button = [...dialog.querySelectorAll("button")].find((b) =>
         !b.disabled && b.offsetParent && (wanted.test(b.innerText.trim()) || wanted.test(b.ariaLabel ?? "")));
       button?.click();
       return !!button;
@@ -188,7 +189,7 @@ try {
     const { pins } = layouts.find((l) => l.connected);
     say(
       monitors,
-      pins.map((p) => [p.app, p.bundleId, p.title, p.status]),
+      pins.map((p) => [p.app, p.bundleId, p.title, p.status, p.rect, p.now?.rect]),
     );
     for (const n of ["A", "B"])
       check(
@@ -283,10 +284,12 @@ try {
   say(`OK, ${done.length} steps`);
 } catch (e) {
   say(`::error::After "${done.at(-1) ?? "nothing"}": ${e.message}`);
-  // Whether the app is there, and how its parts were started.
-  const list = `Get-CimInstance Win32_Process -Filter "Name like 'msedgewebview2%' or Name like 'Lapstead%'" | % CommandLine`;
+  // Whether the app and its parts are there.
+  const list = `Get-Process Lapstead*, msedgewebview2 | Select-Object Name, Id, StartTime, Responding | Format-Table`;
   say("The app ended with", app?.exitCode, spawnSync("powershell.exe", ["-c", list], { encoding: "utf8" }).stdout);
   say("Its window shows:", await windows.say(`shows ${TITLE}`));
+  const look = async () => page.state().then((s) => s.layouts.find((l) => l.connected).pins);
+  say(await Promise.race([look().catch((e) => e.message), sleep(5000)]));
   const text = page?.run("document.body.innerText").catch((e) => e.message);
   say(await Promise.race([text, sleep(5000)]));
   process.exitCode = 1;
