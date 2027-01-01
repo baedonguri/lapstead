@@ -69,7 +69,8 @@ export const es: Strings = {
   },
   peekText: "Arrastra una ventana para moverla. Las posiciones guardadas no cambian. Suelta las teclas para cerrar.",
   switching: {
-    how: "Pulsa otra vez para el siguiente, suelta para cambiar, Esc para cancelar.",
+    how: "Pulsa otra vez para el siguiente y suelta para cambiar.",
+    howOrCancel: "Pulsa otra vez para el siguiente, suelta para cambiar, Esc para cancelar.",
     alone: "Cuando tengas otro espacio de trabajo para estas pantallas, podrás cambiar aquí.",
     inUse: "En uso",
     hide: "Ocultar otras apps al cambiar de espacio de trabajo",

@@ -73,7 +73,8 @@ export const de: Strings = {
   peekText:
     "Zieh ein Fenster, um es zu bewegen. Gesicherte Positionen bleiben, wie sie sind. Lass die Tasten los, um dies zu schließen.",
   switching: {
-    how: "Nochmal drücken für den nächsten, loslassen zum Wechseln, Esc bricht ab.",
+    how: "Nochmal drücken für den nächsten, loslassen zum Wechseln.",
+    howOrCancel: "Nochmal drücken für den nächsten, loslassen zum Wechseln, Esc bricht ab.",
     alone: "Sobald es einen weiteren Arbeitsbereich für diese Displays gibt, kannst du hier wechseln.",
     inUse: "Aktiv",
     hide: "Andere Apps beim Wechseln des Arbeitsbereichs ausblenden",

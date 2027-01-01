@@ -71,7 +71,8 @@ export const it: Strings = {
   },
   peekText: "Trascina una finestra per spostarla. Le posizioni salvate non cambiano. Rilascia i tasti per chiudere.",
   switching: {
-    how: "Premi ancora per la successiva, rilascia per cambiare, Esc per annullare.",
+    how: "Premi ancora per la successiva, rilascia per cambiare.",
+    howOrCancel: "Premi ancora per la successiva, rilascia per cambiare, Esc per annullare.",
     alone: "Quando avrai un’altra area di lavoro per questi monitor, potrai cambiare qui.",
     inUse: "In uso",
     hide: "Nascondi le altre app quando cambi area di lavoro",

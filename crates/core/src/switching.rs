@@ -2,7 +2,7 @@
 //! show, each press picks the next one, and letting go restores it. Apps it has no window of are hidden then.
 
 use crate::restoring::Way;
-use crate::{App, Arrival, Desktop, Error, Layout, LayoutId, LayoutStore, WindowId};
+use crate::{Action, App, Arrival, Desktop, Error, Layout, LayoutId, LayoutStore, Shortcut, WindowId};
 use serde::Serialize;
 use std::collections::BTreeSet;
 
@@ -17,6 +17,8 @@ pub struct Switching {
     pub in_use: Option<LayoutId>,
     /// The one that is restored when the keys are let go. `None` without any choice.
     pub picked: Option<LayoutId>,
+    /// Esc ends it without a change, see [`Shortcut::leaves_esc`].
+    pub can_cancel: bool,
 }
 
 impl<D: Desktop, S: LayoutStore> App<D, S> {
@@ -27,7 +29,8 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             self.read_monitors(); // The pictures show saved places, so a look at the windows can wait.
             let choices = self.ready_layouts().filter(|_| self.sight.has_access()).map(|l| l.id.clone()).collect();
             let in_use = self.layout_in_use().map(|l| l.id.clone());
-            self.session.switching = Some(Switching { choices, picked: in_use.clone(), in_use });
+            let can_cancel = self.settings().shortcuts.get(&Action::Switch).is_none_or(Shortcut::leaves_esc);
+            self.session.switching = Some(Switching { choices, picked: in_use.clone(), in_use, can_cancel });
         }
         let switching = self.session.switching.as_mut().expect("it is there, from above or from before");
         let choices = &switching.choices;

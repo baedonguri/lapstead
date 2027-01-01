@@ -54,6 +54,12 @@ impl Shortcut {
         [self.ctrl, self.alt, self.shift, self.meta].into_iter().filter(|held| *held).count() >= 2
     }
 
+    /// Whether Esc with its modifier keys can cancel what it started. On a Mac ⌥⌘ and Esc quit apps, and macOS keeps
+    /// that for itself.
+    pub fn leaves_esc(&self) -> bool {
+        !(self.alt && self.meta)
+    }
+
     /// The label doesn't count: it is only how the key is shown.
     fn has_keys_of(&self, other: &Self) -> bool {
         let keys = |s: &Self| (s.ctrl, s.alt, s.shift, s.meta);

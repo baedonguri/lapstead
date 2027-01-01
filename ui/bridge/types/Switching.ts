@@ -16,4 +16,8 @@ inUse: LayoutId | null,
 /**
  * The one that is restored when the keys are let go. `None` without any choice.
  */
-picked: LayoutId | null, };
+picked: LayoutId | null, 
+/**
+ * Esc ends it without a change, see [`Shortcut::leaves_esc`].
+ */
+canCancel: boolean, };

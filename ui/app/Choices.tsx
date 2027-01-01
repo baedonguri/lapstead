@@ -12,12 +12,13 @@ export function Choices({
   state,
   requests: { run, message },
   icons,
-  switching: { choices, inUse, picked },
+  switching: { choices, inUse, picked, canCancel },
 }: PeekProps & { switching: Switching }) {
   const { t, dark } = useLook(desk.system);
   const rooms = roomsNow(state.layouts);
   const layouts = choices.flatMap((id) => state.layouts.filter((l) => l.id === id));
-  const text = !state.hasAccess ? t.needAccess : layouts.length > 1 ? t.switching.how : t.switching.alone;
+  const how = canCancel ? t.switching.howOrCancel : t.switching.how;
+  const text = !state.hasAccess ? t.needAccess : layouts.length > 1 ? how : t.switching.alone;
   return (
     <PeekShell dark={dark}>
       <LayoutChoices

@@ -102,7 +102,7 @@ impl Registered {
     fn add(&mut self, action: Action, shortcut: &Shortcut) -> Result<(), Error> {
         let keys = keys(shortcut)?;
         self.manager.register(keys).map_err(|_| Error::ShortcutRefused)?;
-        if action == Action::Switch {
+        if action == Action::Switch && shortcut.leaves_esc() {
             self.cancel = Some(HotKey::new(Some(keys.mods), Code::Escape));
         }
         self.actions.insert(keys.id(), (action, flags(shortcut)));
