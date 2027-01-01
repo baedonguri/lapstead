@@ -9,7 +9,7 @@ This page is a short start for any agent. [CONTRIBUTING.md](CONTRIBUTING.md) has
 - Start `feat/…` from `develop` and open the pull request to `develop`, whatever the type of the change is. Only `hotfix/…` starts from `main`. Never push to `main` or `develop` directly, and never rewrite what is already there.
 - Give every commit and pull request a title like `fix: keep windows on their display`. The types are `feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `build`, `ci` and `chore`, and `fix(website): …` is for the website alone.
 - One branch does one thing. Fill in the template of the pull request, and say what you did not check.
-- Merging, tagging and publishing a release are up to the maintainer. Do them only when asked to.
+- Merging, tagging and publishing a release are up to the maintainer. Do them only when asked to. Never approve the signing of a release, which only the maintainer does.
 
 ## Checks before a pull request
 
