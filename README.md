@@ -86,7 +86,7 @@ Not yet. Only windows on the current desktop are moved, and only its wallpaper i
 Yes. For versions after 0.3.1, GitHub keeps a signed record that the installer was built in this repository, and from which commit. [Here is how to check it](docs/release.md#where-a-file-was-made).
 
 **How do I uninstall it?**\
-On a Mac, quit it from the menu bar, then delete the app and `~/.config/lapstead`. On Windows, remove it in Settings > Apps.
+On a Mac, quit it from the menu bar, then delete the app and `~/.config/lapstead`. On Windows, remove it in Settings > Apps, where you can also have its data deleted.
 
 ## Support
 
