@@ -1424,12 +1424,14 @@ header > * {
   opacity: 0;
   pointer-events: none;
 }
-.window:hover,
-.window.lit {
+/* One that is pointed at in the list comes to the front. On the map it stays behind the smaller ones, or the mouse
+   could never get to those that lie on it. */
+.window.lit:not(:hover) {
   z-index: 400;
 }
+/* In front of those that are as large. */
 .window.selected {
-  z-index: 450;
+  z-index: calc(var(--layer) + 1);
 }
 .window.dragging {
   z-index: 500;
