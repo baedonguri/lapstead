@@ -37,8 +37,11 @@ use objc2_foundation::MainThreadMarker;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::time::{Duration, Instant};
 
-/// How long to leave an app alone after it failed to answer.
+/// How long to leave an app alone after it failed to tell its windows.
 const COOL_DOWN: Duration = Duration::from_secs(30);
+/// The same after it failed to move one. That is enough for the other windows of a restore, and short enough for an
+/// undo right after it.
+const COOL_DOWN_MOVE: Duration = Duration::from_secs(5);
 /// How long AppKit may take to report displays at their new places.
 const DISPLAYS_SETTLE: Duration = Duration::from_secs(2);
 
@@ -78,6 +81,7 @@ struct RunningApp {
 pub struct Mac {
     known: Vec<Known>,
     next_id: u32,
+    /// Apps that did not answer, and until when to leave them alone.
     unresponsive: HashMap<i32, Instant>,
 }
 
@@ -89,7 +93,7 @@ impl Mac {
 
     /// Whether an app did not answer a moment ago, so that asking again would only mean waiting again.
     fn is_cooling_down(&self, pid: i32) -> bool {
-        self.unresponsive.get(&pid).is_some_and(|since| since.elapsed() < COOL_DOWN)
+        self.unresponsive.get(&pid).is_some_and(|until| Instant::now() < *until)
     }
 
     /// The same window keeps its id, so the rest of the app never sees an accessibility element.
@@ -150,7 +154,7 @@ impl Desktop for Mac {
         let apps = running_apps();
         let pids: HashSet<i32> = apps.iter().map(|a| a.pid).collect();
         self.known.retain(|k| pids.contains(&k.pid));
-        self.unresponsive.retain(|pid, since| pids.contains(pid) && since.elapsed() < COOL_DOWN);
+        self.unresponsive.retain(|pid, until| pids.contains(pid) && Instant::now() < *until);
 
         let mut windows = vec![];
         for app in apps.iter().filter(|a| !a.hidden) {
@@ -160,7 +164,7 @@ impl Desktop for Mac {
             let elements = match Element::app(app.pid).windows() {
                 Ok(e) => e,
                 Err(e) if e.is_timeout() => {
-                    self.unresponsive.insert(app.pid, Instant::now());
+                    self.unresponsive.insert(app.pid, Instant::now() + COOL_DOWN);
                     continue;
                 }
                 Err(_) => continue,
@@ -180,7 +184,7 @@ impl Desktop for Mac {
                     }
                     Ok(None) => {}
                     Err(e) if e.is_timeout() => {
-                        self.unresponsive.insert(app.pid, Instant::now());
+                        self.unresponsive.insert(app.pid, Instant::now() + COOL_DOWN);
                         break;
                     }
                     Err(_) => {}
@@ -203,7 +207,7 @@ impl Desktop for Mac {
         }
         known.put(&to).map_err(|e| {
             if e.is_timeout() {
-                self.unresponsive.insert(known.pid, Instant::now());
+                self.unresponsive.insert(known.pid, Instant::now() + COOL_DOWN_MOVE);
             }
             Error::MoveRefused
         })
@@ -216,7 +220,7 @@ impl Desktop for Mac {
         }
         let frame = known.element.frame();
         if frame.is_err_and(AxError::is_timeout) {
-            self.unresponsive.insert(known.pid, Instant::now());
+            self.unresponsive.insert(known.pid, Instant::now() + COOL_DOWN_MOVE);
         }
         frame.ok()
     }
