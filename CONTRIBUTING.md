@@ -4,9 +4,9 @@ Bug reports, corrections of a translation and small fixes are welcome right away
 
 ## Set up
 
-To work on the interface, on any system, run `npm ci && npm run dev` and open http://localhost:5173. It uses sample data and never touches your windows. Add `?no-access`, `?store-error`, `?guess`, `?new-displays`, `?another-desk`, `?update` or `?empty` to see those states, and `?many` for a desk with 30 windows.
+To work on the interface, on any system, run `npm ci && npm run dev` and open http://localhost:5173. It uses sample data and never touches your windows. Add `?no-access`, `?no-notices`, `?store-error`, `?settings-error`, `?guess`, `?new-displays`, `?another-desk`, `?update` or `?empty` to see those states, `?many` for a desk with 30 windows, and `?windows` for the app on Windows.
 
-To build the app you need a Mac with [Rust](https://rustup.rs) 1.92, [Node.js](https://nodejs.org) 22 and the Xcode command line tools:
+To build the app for macOS you need a Mac with [Rust](https://rustup.rs) 1.92, [Node.js](https://nodejs.org) 22 and the Xcode command line tools:
 
 ```sh
 npm ci
@@ -14,6 +14,8 @@ scripts/build-app.sh
 ```
 
 This makes **Lapstead Dev** and prints where it is. Allow it in System Settings, Privacy & Security, Accessibility, and restart it. It keeps its own workspaces in `~/.config/lapstead-dev`. Without a certificate macOS asks for Accessibility again after every build; the script explains how to avoid that.
+
+On Windows, install the C++ build tools of Visual Studio in place of Xcode, and run `scripts/build-windows.sh --dev` in Git Bash. It prints where the installer is.
 
 CI starts the app on macOS 15, 26 and 27. GitHub has no macOS 14 any more, and the app has not been tried there yet.
 
@@ -35,7 +37,8 @@ Titles of commits and pull requests follow [Conventional Commits](https://www.co
 ```sh
 npm run check                                       # format, lint, types, build and tests of the interface
 cargo test -p lapstead-core -p lapstead-store   # the rules, on any system
-cargo clippy --workspace --all-targets -- -D warnings   # needs macOS
+cargo clippy --workspace --all-targets -- -D warnings   # needs macOS or Windows
+cargo test -p lapstead-windows   # needs Windows, and opens and moves windows of its own
 ```
 
 `npm run format` and `cargo fmt --all` fix the format. CI runs all of this too.
@@ -52,7 +55,7 @@ cargo clippy --workspace --all-targets -- -D warnings   # needs macOS
 - **`ui/design` gets values and reports clicks.** It never sees the state of the app or a word it wasn't given.
 - **A new request** about workspaces or windows is a variant of `Request` in `crates/core/src/request.rs` and its line in `carry_out` there. `cargo test` writes its type for the screen, and TypeScript then asks for it in `ui/bridge/fake.ts`. When it answers with a value, name that in `Values` in `ui/bridge/desk.ts`.
 - **A new error** is a variant of `Error` in `crates/core/src/error.rs`, never a sentence. Run `cargo test`, and TypeScript lists every language that misses it.
-- **A new text** goes into every file of `ui/app/strings`, see [docs/languages.md](docs/languages.md).
+- **A new text** goes into every file of `ui/app/strings`, and into `windows.ts` there too when it names macOS, its keys or its places, see [docs/languages.md](docs/languages.md).
 - **A new shape of `layouts.json`** needs a step in `STEPS` of `crates/store` that converts the version before, and a file of that version in its tests. People's files must stay readable.
 - **A new setting** belongs in `Settings` (`crates/core/src/settings.rs`) when the app acts on it while no window is open, and in `ui/app/useSettings.ts` when it only changes how the screen looks.
 - **A change on screen** follows the [screen rules](docs/screen-rules.md).

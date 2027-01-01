@@ -500,3 +500,15 @@ fn what_the_person_turned_on_while_the_app_was_closed_is_theirs_again() {
     restart(&w);
     assert!(w.borrow().muted_outputs.is_empty());
 }
+
+#[test]
+fn the_speaker_follows_the_preferred_layout_once_the_last_one_is_gone() {
+    let (w, mut app, _) = office_with_sound();
+    let first = make(&mut app, "First", &[1]).unwrap();
+    app.set_preferred(&first, true).unwrap();
+    let second = make(&mut app, "Second", &[1]).unwrap();
+    app.restore(&second).unwrap();
+    app.delete_layout(&second).unwrap();
+    app.set_muted(&first, true).unwrap();
+    assert!(is_muted(&w) && view(&mut app, &first).silent);
+}

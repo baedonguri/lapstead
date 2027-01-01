@@ -13,7 +13,9 @@ body {
   overflow: hidden;
 }
 .radix-themes {
-  --default-font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif;
+  --default-font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "Apple SD Gothic Neo", "Pretendard",
+    sans-serif;
   --heading-font-family: var(--default-font-family);
   cursor: default;
   user-select: none;
@@ -41,20 +43,132 @@ img {
   flex: none;
 }
 
-/* The few things Radix has no value for: two surfaces, one line, what a display is made of, and how things move. */
+/* The rooms. Each has a wall, a table, the ink of its words, and the glass of its displays. In the list a room looks the
+   same by day and by night, so workspaces stay easy to tell apart. */
+:is(.place.place, .scene, .room-mark, .list-form, .welcome-picture).at-wood {
+  --ink: #2d1d12;
+  --soft-ink: #644b39;
+  --light: #fff1d8;
+  --wall: #eed9c5;
+  --wall-end: #dfc0a3;
+  --table: #b47a4b;
+  --table-end: #a8693c;
+  --on-table: #2d1005;
+  --card: #fffaf4;
+  --riser: linear-gradient(#6b4429, #8b5c39);
+  --wallpaper: radial-gradient(90% 110% at 100% 100%, #ff8d50, transparent 70%), linear-gradient(#fde3cd, #f9c39b);
+}
+:is(.place.place, .scene, .room-mark).at-white {
+  --ink: #16252b;
+  --soft-ink: #43565e;
+  --light: #fff;
+  --wall: #dbe4e6;
+  --wall-end: #bccbd0;
+  --table: #e9e6df;
+  --table-end: #dcd8cf;
+  --on-table: #16252b;
+  --card: #f8fbfb;
+  --riser: linear-gradient(#55565b, #7c7d83);
+  --wallpaper: radial-gradient(100% 100% at 0 100%, #2f8f9d, transparent 70%), linear-gradient(#cfe7e6, #7fbcc2);
+}
+:is(.place.place, .scene, .room-mark).at-red {
+  --ink: #f6ebe4;
+  --soft-ink: #e0cdc3;
+  --light: #8f4434;
+  --wall: #5a2f2b;
+  --wall-end: #3d1e1d;
+  --table: #2a1717;
+  --table-end: #211111;
+  --on-table: #f6ebe4;
+  --card: #4a2725;
+  --riser: linear-gradient(#55565b, #7c7d83);
+  --wallpaper: radial-gradient(100% 100% at 100% 0, #ffb08a, transparent 65%), linear-gradient(#c4523d, #6e2430);
+}
+:is(.place.place, .scene, .room-mark).at-green {
+  --ink: #1f2a1c;
+  --soft-ink: #4a5744;
+  --light: #f6f8ea;
+  --wall: #e4e8d6;
+  --wall-end: #c8d0b4;
+  --table: #d9b98c;
+  --table-end: #cdaa79;
+  --on-table: #1f2a1c;
+  --card: #fcfdf6;
+  --riser: linear-gradient(#8a6a44, #a98658);
+  --wallpaper: linear-gradient(#e7edcf, #a9bd7e);
+}
+:is(.place.night, .dark .welcome-picture).at-wood {
+  --ink: #f5e9df;
+  --soft-ink: #d2bba9;
+  --light: #6a4528;
+  --wall: #3a281e;
+  --wall-end: #21160f;
+  --table: #5a3a24;
+  --table-end: #49301d;
+  --on-table: #f5e9df;
+  --card: #3a2a20;
+  --wallpaper: radial-gradient(90% 110% at 100% 100%, #a3481c, transparent 70%), linear-gradient(#3b2319, #54291a);
+}
+.place.night.at-white {
+  --ink: #e6f0f3;
+  --soft-ink: #b4c6cd;
+  --light: #3a545f;
+  --wall: #22323a;
+  --wall-end: #121c21;
+  --table: #3a474d;
+  --table-end: #2e393f;
+  --on-table: #e6f0f3;
+  --card: #22313a;
+  --wallpaper: linear-gradient(#1f4f5a, #123038);
+}
+.place.night.at-red {
+  --light: #6b3226;
+  --wall: #331a19;
+  --wall-end: #190c0c;
+  --card: #331c1a;
+  --wallpaper: radial-gradient(100% 100% at 100% 0, #9a4630, transparent 65%), linear-gradient(#5c261f, #2f1014);
+}
+.place.night.at-green {
+  --ink: #edf3e4;
+  --soft-ink: #c0cab2;
+  --light: #4a5735;
+  --wall: #2b3324;
+  --wall-end: #171c12;
+  --table: #54452f;
+  --table-end: #463926;
+  --on-table: #edf3e4;
+  --card: #2b3324;
+  --wallpaper: linear-gradient(#3a4a26, #232e17);
+}
+
+/* What Radix has no value for: surfaces, one line, what a display is made of, and how things move. There is no accent
+   color: whatever can be pressed has the ink of the words around it. */
 .radix-themes.radix-themes {
-  --side: #f1f1f3;
+  --ink: #1c1a18;
+  --on-ink: #fff;
+  --side: #f3f2f0;
   --page: #fdfdfd;
   --line: rgb(0 0 0 / 0.075);
-  --accent-9: #0a72ef;
-  --accent-10: #0565da;
-  --accent-indicator: #0a72ef;
-  --accent-track: #0a72ef;
-  --focus-8: #7db4f8;
+  --switch: var(--ink);
+  --accent-9: var(--ink);
+  --accent-10: color-mix(in srgb, var(--ink) 86%, var(--on-ink));
+  --accent-11: var(--ink);
+  --accent-contrast: var(--on-ink);
+  --accent-indicator: var(--ink);
+  --accent-track: var(--switch);
+  --focus-8: color-mix(in srgb, var(--ink) 55%, transparent);
+  /* Around what is picked or pointed at on a display. */
+  --mark: #fff;
+  --mark-rim: 0 0 0 3.5px rgb(0 0 0 / 0.45);
   --bezel: #1d1d20;
   --bezel-edge: #4b4b51;
-  --metal: linear-gradient(#e4e4e8, #b9b9c0);
-  --metal-dark: linear-gradient(#a9a9b1, #d2d2d8);
+  /* The small desks, which are the same by day and by night. */
+  --scene-window: #fffdfa;
+  --scene-bezel: #17171a;
+  --scene-foot: #8a8a91;
+  --scene-side: #f3f2f0;
+  --scene-words: #77716b;
+  --float: 0 0 0 0.5px rgb(0 0 0 / 0.28), 0 24px 50px -14px rgb(0 0 0 / 0.6);
   --wallpaper:
     radial-gradient(90% 110% at 100% 100%, #ff9d66, transparent 70%),
     radial-gradient(80% 90% at 0% 100%, #f8bfa6, transparent 70%), linear-gradient(#fdebdc, #fbd6b9);
@@ -76,18 +190,14 @@ img {
   --settle: cubic-bezier(0.3, 1.22, 0.4, 1);
 }
 .radix-themes.dark {
-  --side: #232327;
-  --page: #18181b;
+  --ink: #f3f0ec;
+  --on-ink: #1c1a18;
+  --side: #131211;
+  --page: #1e1d1c;
   --line: rgb(255 255 255 / 0.08);
-  --accent-9: #2b86fb;
-  --accent-10: #4a98ff;
-  --accent-indicator: #4a98ff;
-  --accent-track: #2b86fb;
-  --focus-8: #2b66b5;
+  --switch: #c98955;
   --bezel: #050506;
   --bezel-edge: #55555c;
-  --metal: linear-gradient(#5b5b62, #3a3a40);
-  --metal-dark: linear-gradient(#2c2c31, #46464c);
   --wallpaper:
     radial-gradient(90% 110% at 100% 100%, #a3481c, transparent 70%),
     radial-gradient(80% 90% at 0% 100%, #5c2a20, transparent 70%), linear-gradient(#2b1d1a, #3b2119);
@@ -100,7 +210,51 @@ img {
   --lift-2: 0 0 0 0.5px rgb(255 255 255 / 0.22), 0 14px 28px -8px rgb(0 0 0 / 0.8);
   --lift-3: 0 0 0 0.5px rgb(255 255 255 / 0.24), 0 28px 48px -12px rgb(0 0 0 / 0.9);
   --raised: 0 0 0 0.5px rgb(255 255 255 / 0.08), 0 1px 3px rgb(0 0 0 / 0.4);
-  --row-on: #323237;
+  --row-on: #2e2c2a;
+}
+/* Words, lines and buttons in a room take its ink. */
+.place.place.place {
+  --on-button: #fff;
+  --gray-12: var(--ink);
+  --gray-a12: var(--ink);
+  --gray-11: var(--soft-ink);
+  --gray-a11: var(--soft-ink);
+  --gray-10: var(--soft-ink);
+  --line: color-mix(in srgb, var(--ink) 14%, transparent);
+  --page: var(--card);
+  --amber-11: #a83a00;
+  --amber-a11: var(--amber-11);
+  --amber-a3: color-mix(in srgb, #d9651f 16%, transparent);
+}
+.place.place.place.dark {
+  --amber-11: #ffb27d;
+}
+.place.place.place.at-white:not(.night) {
+  --on-button: #8fa0a6;
+}
+.place.place.at-red {
+  --switch: #d08a6c;
+}
+.place.place.dark.at-white {
+  --switch: #6ba3b3;
+}
+.place.place.dark.at-green {
+  --switch: #8ba266;
+}
+.place.place.dark :is(.window, .overlay) {
+  --pane: color-mix(in srgb, var(--card) 95%, transparent);
+  --pane-loose: color-mix(in srgb, var(--card) 84%, transparent);
+}
+/* By day the windows in the red room are light as everywhere. */
+.place.place.at-red:not(.night) .window {
+  --pane: #fff6f0;
+  --pane-loose: #fbe3d8;
+  --gray-12: #2a1717;
+  --gray-11: #6e4d42;
+  --gray-10: #6e4d42;
+}
+.place.place.at-red:not(.night) .window.away {
+  --gray-12: #fff;
 }
 .shell {
   height: 100%;
@@ -109,21 +263,26 @@ img {
   flex-direction: column;
   background: var(--side);
 }
+/* Alone on the page, over the windows of other apps. */
+.peek {
+  background: var(--page);
+}
+/* `peek_frame` in Rust makes the window larger than the displays by as much. */
+.peek .stage {
+  padding: 56px 28px 92px;
+}
 /* Everything that can be pressed gives a little. */
-.radix-themes :is(.rt-Button, .rt-IconButton, .tile, .pick, .more) {
+.radix-themes :is(.rt-Button, .rt-IconButton, .tile, .more) {
   transition:
     background 0.15s,
     color 0.15s,
     scale 0.25s var(--settle);
 }
-.radix-themes :is(.rt-Button, .rt-IconButton, .tile, .pick, .more):active:enabled {
+.radix-themes :is(.rt-Button, .rt-IconButton, .tile, .more):active:enabled {
   scale: 0.96;
 }
 .radix-themes .rt-Button.rt-variant-solid:enabled {
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.22),
-    0 1px 2px rgb(0 0 0 / 0.16),
-    0 4px 10px -4px var(--accent-a9);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.16);
 }
 .body {
   flex: 1;
@@ -133,110 +292,160 @@ img {
 main {
   container-type: inline-size;
   flex: 1;
+  position: relative;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  background: var(--page);
+  color: var(--ink);
+  background:
+    radial-gradient(70% 90% at 22% 8%, var(--light), transparent 70%), linear-gradient(var(--wall), var(--wall-end));
 }
-/* The page lies on the list of workspaces. */
+/* The room lies on the list of workspaces. */
 .panel.left + main {
   z-index: 1;
-  border-radius: 12px 0 0 12px;
-  box-shadow:
-    0 0 0 0.5px var(--line),
-    -4px 0 18px -8px rgb(0 0 0 / 0.14);
+  border-radius: 14px 0 0 14px;
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.16);
 }
-/* As high as the first row of the panels. The line tells it from the map. */
+.work {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+/* Where you are, what can be set here, what comes next, and the panel. A long
+   name is cut, so that the buttons stay where they are. */
 header {
   flex: none;
-  min-height: 48px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
+  display: flex;
   align-items: center;
-  gap: 0 8px;
-  padding: 0 16px 0 20px;
-  border-bottom: 1px solid var(--line);
+  gap: 0 10px;
+  min-height: 60px;
+  padding: 0 20px 0 24px;
 }
-header:not(:has(.views)) {
-  grid-template-columns: minmax(0, 1fr) auto;
+header > * {
+  flex: none;
 }
-/* Room for the buttons in the corners while no panel is under them. */
+.radix-themes .where {
+  flex: 0 1 auto;
+  min-width: 48px;
+  line-height: 60px;
+  letter-spacing: -0.025em;
+}
+.radix-themes .where-settings {
+  margin: 0 10px 0 -2px;
+  color: var(--soft-ink);
+}
+.radix-themes .where-settings[aria-expanded="true"] {
+  background: var(--gray-a4);
+  color: var(--ink);
+}
+/* What the window buttons of macOS take up of the corner. */
+.shell {
+  --corner: 90px;
+}
+.shell.has-title-bar {
+  --corner: 20px;
+}
+/* Room for the buttons in the corner while no panel is under them. */
 .body:not(:has(> .panel.left)) .where {
-  padding-left: 140px;
-}
-.body:not(:has(> .panel.right)) .next {
-  margin-right: 34px;
-}
-/* The mark under the open one lies on the line. */
-.views {
-  align-self: stretch;
-  margin-bottom: -1px;
+  padding-left: calc(var(--corner) + 50px);
 }
 .radix-themes .views > * {
-  --tab-height: 48px;
+  --tab-height: 40px;
   box-shadow: none;
 }
-/* Level with the name next to it. */
-.views button {
-  padding-bottom: 2px;
+.radix-themes .views button {
+  --tab-padding-x: 8px;
+  color: var(--soft-ink);
+}
+.radix-themes .views button[data-state="active"] {
+  color: var(--ink);
 }
 .radix-themes .views button::before {
   display: none;
 }
-/* Inside the words, which are in the middle of the tab, but as wide as the tab and at its end. */
 .views .slide {
   position: absolute;
-  inset: auto calc(-1 * var(--tab-padding-x)) calc(50% - var(--tab-height) / 2 - 1px);
+  inset: auto 0 calc(50% - var(--tab-height) / 2 + 3px);
   height: 2px;
-  border-radius: 2px 2px 0 0;
+  border-radius: 1px;
   background: var(--accent-indicator);
 }
-.views svg {
-  flex: none;
-  margin-right: 6px;
+.panel-button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-3);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
 }
-/* Its words are shorter in Korean and Chinese. */
-@container (max-width: 600px) {
-  .views:not(:lang(ko), :lang(zh)) svg {
+.panel-button:disabled {
+  opacity: 0.45;
+}
+.panel-button:hover:enabled {
+  background: var(--gray-a3);
+}
+.panel-button[aria-expanded="true"] {
+  background: var(--gray-a4);
+}
+@container (max-width: 760px) {
+  .panel-button span {
     display: none;
   }
 }
-/* Where the name would have to give way, only the sign for sharing stays. */
-.share svg {
-  display: none;
-}
-@container (min-width: 641px) and (max-width: 800px) {
-  .share:not(:lang(ko), :lang(zh)) svg {
-    display: block;
+/* No room for everything in one line, so the tabs get their own. The name takes what it needs of the rest. */
+@container (max-width: 700px) {
+  .place header {
+    flex-wrap: wrap;
   }
-  .share:not(:lang(ko), :lang(zh)) span {
+  .place header > .views {
+    order: 1;
+    flex-basis: 100%;
+    margin: -8px 0 10px -8px;
+  }
+  .place header > .where.where {
+    flex: 1000 1 0;
+    max-width: max-content;
+  }
+}
+@container (max-width: 800px) {
+  .place header:lang(en) {
+    flex-wrap: wrap;
+  }
+  .place header:lang(en) > .views {
+    order: 1;
+    flex-basis: 100%;
+    margin: -8px 0 10px -8px;
+  }
+  .place header:lang(en) > .where.where {
+    flex: 1000 1 0;
+    max-width: max-content;
+  }
+}
+/* The same with the longer words of these languages, and with two buttons with words. */
+@container (max-width: 920px) {
+  .place header:is(:lang(de), :lang(es), :lang(fr), :lang(it), :lang(ja), :has(.named)) {
+    flex-wrap: wrap;
+  }
+  .place header:is(:lang(de), :lang(es), :lang(fr), :lang(it), :lang(ja), :has(.named)) > .views {
+    order: 1;
+    flex-basis: 100%;
+    margin: -8px 0 10px -8px;
+  }
+  .place header:is(:lang(de), :lang(es), :lang(fr), :lang(it), :lang(ja), :has(.named)) > .where.where {
+    flex: 1000 1 0;
+    max-width: max-content;
+  }
+}
+/* In the smallest window only the main button fits. Its quieter neighbour is also in the details of a window. */
+@container (max-width: 560px) {
+  header:is(:lang(de), :lang(es), :lang(fr), :lang(it), :lang(ja)) .next > :not(:last-child) {
     display: none;
-  }
-}
-/* No room for the name next to the tabs, so they get a line of their own. */
-@container (max-width: 640px) {
-  header:has(.views) {
-    grid-template: 48px 36px / minmax(0, 1fr) auto;
-  }
-  .views {
-    grid-area: 2 / 1 / 3 / 3;
-    margin-left: -8px;
-  }
-  .radix-themes .views > * {
-    --tab-height: 36px;
-  }
-}
-/* Without the left panel the name also makes room for the buttons in the corner. */
-@container (max-width: 740px) {
-  .body:not(:has(> .panel.left)) header:has(.views) {
-    grid-template: 48px 36px / minmax(0, 1fr) auto;
-  }
-  .body:not(:has(> .panel.left)) .views {
-    grid-area: 2 / 1 / 3 / 3;
-    margin-left: -8px;
-  }
-  .radix-themes .body:not(:has(> .panel.left)) .views > * {
-    --tab-height: 36px;
   }
 }
 .radix-themes .status {
@@ -254,9 +463,32 @@ header:not(:has(.views)) {
   --height: min(100cqh, 100cqw / var(--ratio));
   inset: calc(50% + var(--height) * (0.5 - var(--free, 0)) + 22px) 0 auto;
 }
-/* Below what the displays stand on. */
-.map-fit:has(.stand) > .status {
-  margin-top: 34px;
+/* Under the feet of the displays. */
+.map-fit:has(.stand, .laptop) > .status {
+  margin-top: 30px;
+}
+.place.place .map-fit > .status {
+  --gray-a11: var(--on-table);
+  --gray-12: var(--on-table);
+  --accent-a11: var(--on-table);
+  color: var(--on-table);
+}
+/* As wide as the window, and down to its end. It starts a little above the feet, which stand on it. */
+.table {
+  position: absolute;
+  z-index: -1;
+  --height: min(100cqh, 100cqw / var(--ratio));
+  inset: calc(50% + var(--height) * (0.5 - var(--free, 0)) + 6px) -2000px -2000px;
+  background: linear-gradient(var(--table), var(--table-end) 320px);
+  box-shadow:
+    0 -1.5px 0 color-mix(in srgb, var(--table) 60%, #fff),
+    0 -30px 40px -20px rgb(0 0 0 / 0.13);
+}
+.map-fit:has(.stand, .laptop) > .table {
+  margin-top: 12px;
+}
+.peek .table {
+  display: none;
 }
 @keyframes appear {
   from {
@@ -267,41 +499,46 @@ header:not(:has(.views)) {
   flex: 1;
 }
 .next {
+  flex: 1;
+  min-width: max-content;
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+.radix-themes .named {
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 220px;
+}
+.named span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .link {
   margin-left: 10px;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--blue-11);
+  color: inherit;
+  text-decoration: underline;
   font: inherit;
 }
 .link:hover {
   text-decoration: underline;
 }
-/* The first 48px of every column are the title bar. macOS draws its window buttons in the middle of it. */
+/* The first 48px of every column are the title bar. macOS draws its window buttons in the middle of it.
+   Windows has a title bar of its own above. */
 .top > div {
   position: absolute;
   z-index: 1;
   top: 0;
-  left: 90px;
+  left: var(--corner);
   height: 48px;
   display: flex;
   align-items: center;
   gap: 16px;
 }
-.top > :last-child {
-  left: auto;
-  right: 20px;
-}
-/* The panel is on the other side. Safari ignores the transform that Phosphor puts on the icon for this. */
-.top > :last-child svg {
-  transform: scaleX(-1);
-}
-
 .panel {
   flex: none;
   display: flex;
@@ -335,13 +572,18 @@ header:not(:has(.views)) {
   opacity: 0.35;
 }
 .panel.left {
-  width: 240px;
+  width: 216px;
   padding-top: 48px;
 }
+/* Beside the displays and never over them. */
 .panel.right {
-  width: 280px;
-  background: var(--page);
-  border-left: 1px solid var(--line);
+  position: relative;
+  z-index: 2;
+  width: 288px;
+  margin: 0 16px 16px 0;
+  border-radius: 14px;
+  background: var(--card);
+  overflow: hidden;
 }
 .panel-title {
   display: flex;
@@ -443,8 +685,25 @@ header:not(:has(.views)) {
   height: 48px;
   display: flex;
   align-items: center;
-  padding: 0 52px 0 4px;
+  padding: 0 8px;
   border-bottom: 1px solid var(--line);
+}
+/* Above the name of what is shown, in line with it. */
+.back {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  margin: 0 0 6px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--gray-11);
+  font: inherit;
+  font-size: 12px;
+}
+.back:hover {
+  color: var(--gray-12);
 }
 /* What is set in the details: its name, then one section for each thing to set. */
 .details {
@@ -565,6 +824,106 @@ header:not(:has(.views)) {
 .display-row:disabled {
   background: none;
 }
+/* The settings of the picked window, while the panel is closed. */
+.beside {
+  position: absolute;
+  z-index: 5;
+  width: 280px;
+  max-height: calc(100% - 14px);
+  padding: 12px 8px 0;
+  overflow-y: auto;
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: var(--float);
+  animation: appear 0.15s;
+}
+/* Low and wide, so that it covers less of the displays. */
+@container (min-width: 761px) {
+  .beside {
+    width: 540px;
+  }
+  .beside > .details {
+    display: block;
+    columns: 2;
+    column-gap: 20px;
+  }
+  .beside > .details > * {
+    break-inside: avoid;
+  }
+  .beside > .details > *::before {
+    inset-inline: -8px;
+  }
+  /* The places for the window start the second column. */
+  .beside > .details > :has(> .tiles) {
+    break-before: column;
+    padding-top: 8px;
+  }
+  .beside > .details > :has(> .tiles)::before {
+    display: none;
+  }
+}
+.beside .detail-head {
+  padding-right: 32px;
+}
+.radix-themes .beside-close {
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  right: 12px;
+  margin: 0;
+}
+@container (max-width: 760px) {
+  .stage {
+    padding-inline: 24px;
+  }
+}
+/* On the table, out of the way of the line under the displays. */
+.loose-windows {
+  position: absolute;
+  right: 20px;
+  bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 40px);
+  color: var(--on-table);
+  font-size: 13px;
+}
+.loose-windows button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 11px 0 7px;
+  border: 0;
+  border-radius: var(--radius-3);
+  background: color-mix(in srgb, var(--on-button) 24%, transparent);
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+}
+.loose-windows > :is(.loose-title, .loose-more) {
+  flex: none;
+}
+.loose-window span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.loose-windows button:hover:enabled {
+  background: color-mix(in srgb, var(--on-button) 38%, transparent);
+}
+.loose-windows .app-icon {
+  width: 20px;
+  height: 20px;
+}
+.loose-windows .loose-more {
+  padding: 0 11px;
+}
+@container (max-width: 620px) {
+  .loose-title {
+    display: none;
+  }
+}
 /* A window on its way from the list to the map. */
 .carried {
   position: fixed;
@@ -612,10 +971,11 @@ header:not(:has(.views)) {
   flex: 1;
   min-height: 0;
   position: relative;
-  padding: 52px 28px 56px;
+  padding: 44px 44px 128px;
 }
 .map-fit {
   position: relative;
+  isolation: isolate;
   container-type: size;
   width: 100%;
   height: 100%;
@@ -642,54 +1002,68 @@ header:not(:has(.views)) {
     0 34px 48px -22px rgb(0 0 0 / 0.36);
   transition: box-shadow 0.25s var(--soft);
 }
-/* What it stands on: a neck and a foot, or the laptop's own keyboard half from the front. */
+/* What it stands on. `--drop` is how far the display is above the lowest one, as a share of its height: the neck of a
+   monitor and the riser of a laptop reach down to the table from there. */
 .stand::before,
 .stand::after,
+.laptop::before,
 .laptop::after {
   content: "";
   position: absolute;
+  z-index: -1;
   left: 50%;
   translate: -50%;
 }
 .stand::before {
   top: calc(100% + 5px);
-  width: 15%;
+  width: 13%;
   max-width: 76px;
-  height: 22px;
-  background: var(--metal-dark);
-  clip-path: polygon(10% 0, 90% 0, 100% 100%, 0 100%);
+  height: calc(var(--drop) * 100% + 24px);
+  background: linear-gradient(90deg, #8f8f97, #dcdce1 40%, #a6a6ae);
 }
 .stand::after {
-  top: calc(100% + 26px);
-  width: 32%;
-  max-width: 160px;
-  height: 5px;
-  border-radius: 3px 3px 2px 2px;
-  background: var(--metal);
-  box-shadow: 0 6px 10px -3px rgb(0 0 0 / 0.3);
+  top: calc(100% + var(--drop) * 100% + 28px);
+  width: 34%;
+  max-width: 210px;
+  height: 6px;
+  border-radius: 4px 4px 2px 2px;
+  background: linear-gradient(#e2e2e7, #9a9aa2);
+  box-shadow: 0 8px 12px -2px rgb(0 0 0 / 0.34);
 }
 .laptop::after {
   top: calc(100% + 5px);
   width: calc(100% + 18px);
   height: 8px;
   border-radius: 1px 1px 9px 9px;
-  background:
-    radial-gradient(closest-side, rgb(0 0 0 / 0.22) 96%, transparent) 50% -3px / 64px 7px no-repeat,
-    var(--metal);
-  box-shadow: 0 8px 12px -4px rgb(0 0 0 / 0.3);
+  background: linear-gradient(#e6e6ea, #a5a5ad);
+}
+.laptop::before {
+  top: calc(100% + 12px);
+  width: 72%;
+  height: calc(var(--drop) * 100% + 22px);
+  border-radius: 0 0 3px 3px;
+  background: var(--riser, linear-gradient(#55565b, #7c7d83));
+  box-shadow: 0 8px 12px -2px rgb(0 0 0 / 0.34);
+}
+/* High above the table a riser as wide would be a cupboard. */
+.laptop.high::before {
+  width: 26%;
+}
+/* The neck of the display above goes down behind the name. */
+.monitor.under > .monitor-name {
+  background: var(--wall);
 }
 /* Connected, but not added yet. The outline turns solid in the same place. */
 .radix-themes .monitor.ghost {
-  background: none;
-  outline: 1.5px dashed var(--gray-8);
+  background: color-mix(in srgb, var(--mark) 26%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--ink) 34%, transparent);
 }
 .monitor.ghost:hover {
   outline-color: var(--accent-9);
-  background: var(--accent-a2);
+  background: color-mix(in srgb, var(--mark) 46%, transparent);
 }
 .monitor.target {
-  --bezel: var(--accent-9);
-  --bezel-edge: var(--accent-9);
+  --bezel-edge: var(--mark);
 }
 /* Above the windows, which can hang over the edge of their monitor. The resolution wraps out of sight when it does not fit. */
 .monitor-name {
@@ -707,13 +1081,13 @@ header:not(:has(.views)) {
   padding: 2px 5px;
   border: 0;
   border-radius: var(--radius-2);
-  background: var(--page);
+  background: none;
   color: inherit;
   font: inherit;
   white-space: nowrap;
 }
 .monitor-name:hover:enabled {
-  background: var(--gray-5);
+  background: var(--gray-a4);
 }
 
 .monitor-name.back {
@@ -730,6 +1104,7 @@ header:not(:has(.views)) {
   place-items: center;
 }
 .stage > .mini {
+  color: var(--on-table);
   position: absolute;
   inset: auto 0 14px;
 }
@@ -747,24 +1122,27 @@ header:not(:has(.views)) {
   width: min(180px, 52px * var(--ratio));
 }
 .mini button {
+  color: inherit;
   position: absolute;
   padding: 0;
-  border: 2px solid var(--page);
+  border: 2px solid transparent;
   border-radius: 6px;
-  background: var(--gray-7);
+  background: color-mix(in srgb, currentColor 30%, transparent) padding-box;
   transition: background 0.15s;
 }
 .mini button:hover {
-  background: var(--gray-9);
+  background: color-mix(in srgb, currentColor 50%, transparent) padding-box;
 }
 .mini button[aria-current="true"] {
-  background: var(--accent-9);
+  background: currentColor padding-box;
 }
 .mini button:focus-visible {
   outline: 2px solid var(--focus-8);
 }
-.stage:has(.mini) {
-  padding-bottom: 108px;
+@media (max-height: 600px) {
+  .stage {
+    padding-bottom: 92px;
+  }
 }
 
 .display {
@@ -806,7 +1184,7 @@ header:not(:has(.views)) {
   cursor: grab;
 }
 .display.screen:is(:hover, .dragging) {
-  --bezel-edge: var(--accent-9);
+  --bezel-edge: var(--mark);
 }
 .display.dragging {
   z-index: 490;
@@ -815,7 +1193,7 @@ header:not(:has(.views)) {
 }
 .display.screen.dragging {
   box-shadow:
-    inset 0 0 0 2px var(--accent-9),
+    inset 0 0 0 2px var(--mark),
     inset 0 0 0 calc(var(--frame) + 1px) var(--bezel),
     0 40px 60px -18px rgb(0 0 0 / 0.5);
 }
@@ -966,7 +1344,8 @@ header:not(:has(.views)) {
 .window.lit .face,
 .window.selected .face {
   box-shadow:
-    0 0 0 2px var(--accent-9),
+    0 0 0 2.5px var(--mark),
+    var(--mark-rim),
     var(--lift-2);
 }
 .window.dragging.dragging :is(.handle, .corner) {
@@ -974,7 +1353,8 @@ header:not(:has(.views)) {
 }
 .window.dragging .face {
   box-shadow:
-    0 0 0 2px var(--accent-9),
+    0 0 0 2.5px var(--mark),
+    var(--mark-rim),
     var(--lift-3);
 }
 
@@ -1023,7 +1403,7 @@ header:not(:has(.views)) {
   border-radius: 50%;
   background: #fff;
   box-shadow:
-    0 0 0 1.5px var(--accent-9),
+    0 0 0 1.5px var(--bezel),
     0 1px 3px rgb(0 0 0 / 0.3);
 }
 .handle[data-edge="e"],
@@ -1095,15 +1475,18 @@ header:not(:has(.views)) {
 }
 .overlay.zone {
   z-index: 480;
-  box-shadow: inset 0 0 0 2px var(--accent-9);
-  background: color-mix(in srgb, var(--accent-9) 22%, transparent);
+  box-shadow:
+    inset 0 0 0 2.5px var(--mark),
+    0 0 0 1px rgb(0 0 0 / 0.3);
+  background: color-mix(in srgb, var(--mark) 40%, transparent);
   transition: all 0.28s var(--settle);
   animation: appear 0.15s;
 }
 .overlay.guide {
   z-index: 510;
   border-radius: 0;
-  outline: 0.5px solid var(--accent-9);
+  outline: 1px solid var(--mark);
+  box-shadow: 0 0 0 1.5px rgb(0 0 0 / 0.35);
 }
 .overlay.label {
   z-index: 520;
@@ -1162,8 +1545,8 @@ header:not(:has(.views)) {
   text-overflow: ellipsis;
 }
 .tile[aria-pressed="true"] {
-  background: var(--accent-a4);
-  color: var(--accent-11);
+  background: var(--ink);
+  color: var(--on-ink);
 }
 
 .dialog:focus {
@@ -1188,13 +1571,116 @@ header:not(:has(.views)) {
 .setting > :last-child:not(.lines) {
   flex: none;
 }
+/* Two columns from edge to edge: the groups on the side, their settings on the page. */
+.radix-themes .settings {
+  --dialog-content-padding: 0px;
+  display: grid;
+  grid-template: 56px minmax(0, 1fr) / 184px minmax(0, 1fr) 56px;
+  height: min(480px, 100vh - 48px);
+  overflow: hidden;
+  background: linear-gradient(to right, var(--side) 184px, var(--page) 184px);
+}
+.settings :is(.dialog-top, .settings-groups) {
+  display: contents;
+}
+.settings .dialog-top > :first-child {
+  grid-area: 1 / 1;
+  align-self: center;
+  padding-left: 20px;
+}
+.settings .dialog-top button {
+  grid-area: 1 / 3;
+  place-self: center;
+  margin: 0;
+}
+.settings-groups h2 {
+  grid-area: 1 / 2;
+  align-self: center;
+  padding-left: 24px;
+}
+.settings-groups [role="tablist"] {
+  grid-area: 2 / 1;
+  display: grid;
+  grid-template-columns: 100%;
+  align-content: start;
+  gap: 2px;
+  padding: 0 8px;
+  overflow: visible;
+  box-shadow: none;
+}
+.settings-groups [role="tab"] {
+  width: 100%;
+  height: auto;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: var(--radius-3);
+  white-space: normal;
+  text-align: left;
+}
+/* Radix keeps a second, bolder copy of the name for the width of tabs in a row. */
+.settings-groups [role="tab"] > .rt-TabsTriggerInnerHidden,
+.settings-groups [role="tab"]::before {
+  display: none;
+}
+.radix-themes .settings-groups .rt-TabsTriggerInner {
+  background: none;
+  position: static;
+  width: 100%;
+  display: flex;
+  justify-content: start;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+}
+.settings-groups [role="tab"]:hover {
+  background: var(--gray-a3);
+}
+.settings-groups [role="tab"][data-state="active"] {
+  background: var(--row-on);
+  box-shadow: var(--raised);
+}
+.settings-groups [role="tabpanel"] {
+  grid-area: 2 / 2 / auto / -1;
+  overflow-y: auto;
+  padding: 0 24px 16px;
+}
+.news-dot {
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--accent-9);
+}
+.setting.long {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.setting.long > .lines {
+  flex-basis: 100%;
+}
 .keys {
   display: flex;
   align-items: center;
   gap: 12px;
 }
 
-:is(.face, .display, .corner, .tile, .row-main, .settings-button, .monitor-name, .setup, .back, .link):focus-visible {
+:is(
+  .face,
+  .display,
+  .corner,
+  .tile,
+  .row-main,
+  .settings-button,
+  .monitor-name,
+  .setup,
+  .back,
+  .link,
+  .panel-button,
+  .loose-window,
+  .loose-more,
+  .room-picks button,
+  .list-forms button
+):focus-visible {
   outline: 2px solid var(--focus-8);
   outline-offset: 1px;
 }
@@ -1211,14 +1697,9 @@ header:not(:has(.views)) {
   }
 }
 @media (max-width: 960px) {
-  .panel.left {
-    width: 200px;
-  }
   .panel.right {
-    width: 232px;
-  }
-  .panel .views svg {
-    display: none;
+    width: 240px;
+    margin-right: 12px;
   }
 }
 
@@ -1230,20 +1711,11 @@ header:not(:has(.views)) {
   place-items: center;
   color: var(--gray-11);
 }
-.in-use .mark {
-  color: var(--green-11);
-}
-/* The buttons stand next to the name, so what is below has the whole width. */
 .row.layout .row-main {
-  align-items: flex-start;
+  gap: 11px;
 }
-/* The mark starts where the title of the list does. */
-.row.layout .mark {
-  width: 20px;
-  height: 36px;
-}
-.row.layout .lines > :first-child {
-  padding-right: 28px;
+.row.layout:not(.card) .lines > :first-child {
+  padding-right: 26px;
 }
 /* A little higher than the name it stands for, but in the same room, and its letters stay where they were. */
 .radix-themes .row.layout .name-field {
@@ -1251,33 +1723,95 @@ header:not(:has(.views)) {
   margin: -1px 0 -2px -5px;
   padding: 0;
 }
+.room-mark {
+  flex: none;
+  width: 34px;
+  height: 26px;
+  border-radius: 6px;
+  background: linear-gradient(var(--wall) 62%, var(--table) 62%);
+  box-shadow: inset 0 0 0 1px var(--gray-a5);
+}
+.row.card {
+  padding: 4px 4px 6px;
+}
+.radix-themes .row.card:hover::before {
+  background: none;
+}
+.row.card .row-main {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+}
+.scene-box {
+  order: -1;
+  border-radius: 9px;
+  overflow: hidden;
+}
+.scene {
+  width: 100%;
+  height: auto;
+}
+.scene-wall {
+  fill: var(--wall);
+}
+.scene-table {
+  fill: var(--table);
+}
+.scene-display {
+  fill: color-mix(in srgb, var(--table) 55%, var(--scene-window));
+  stroke: var(--scene-bezel);
+  stroke-width: 2;
+}
+.scene-window {
+  fill: var(--scene-window);
+}
+.scene-foot {
+  fill: none;
+  stroke: var(--scene-foot);
+  stroke-width: 3;
+}
+.card .lines {
+  padding: 0 3px;
+}
+.row.card[class] > .slide {
+  inset: 2px 2px auto;
+  height: auto;
+  aspect-ratio: 196 / 104;
+  border-radius: 11px;
+  background: none;
+  box-shadow: 0 0 0 2.5px var(--ink);
+}
+.card:has([aria-current="true"]) .where-it-is > :first-child {
+  font-weight: 700;
+}
+/* On the picture. One with sound stays quiet, a muted one stands out. */
+.radix-themes .row.card > button:not(.row-main) {
+  top: 9px;
+  right: 9px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 6px;
+  background: rgb(20 18 16 / 0.62);
+  color: #fff;
+}
+.radix-themes .row.card > .reveal {
+  translate: -28px;
+}
+.radix-themes .row.card:not(:hover) > .mute:not(.muted, :focus-visible) {
+  opacity: 0.4;
+}
 .where-it-is {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
-.apps {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 6px;
-}
-.apps .app-icon {
-  width: 16px;
-  height: 16px;
-}
 .radix-themes .connected {
   flex: none;
   gap: 6px;
   padding: 0;
   background: none;
-}
-/* The dot alone leaves room for the name. */
-@media (max-width: 960px) {
-  .connected span {
-    display: none;
-  }
 }
 .connected i {
   width: 6px;
@@ -1286,7 +1820,7 @@ header:not(:has(.views)) {
   background: var(--green-9);
   box-shadow: 0 0 0 3px var(--green-a4);
 }
-.radix-themes .row.layout > button:not(.row-main) {
+.radix-themes .row.layout:not(.card) > button:not(.row-main) {
   position: absolute;
   top: 4px;
   height: 20px; /* As high as the name, so it covers nothing of the line below. */
@@ -1294,21 +1828,25 @@ header:not(:has(.views)) {
   right: 4px; /* The icon ends where the line below it does. */
   margin: 0;
 }
-.radix-themes .row.layout > .reveal {
+.radix-themes .row.layout > button:not(.row-main) {
+  position: absolute;
+  margin: 0;
+}
+.radix-themes .row.layout:not(.card) > .reveal {
   translate: -26px;
 }
 /* A muted workspace stands out, one with sound stays quiet. */
-.radix-themes .mute {
+.radix-themes .row:not(.card) > .mute {
   color: var(--gray-8);
 }
-.radix-themes .mute:hover,
-.radix-themes .mute:focus-visible {
+.radix-themes .row:not(.card) > .mute:hover,
+.radix-themes .row:not(.card) > .mute:focus-visible {
   color: var(--gray-11);
 }
-.radix-themes .mute.muted {
+.radix-themes .row:not(.card) > .mute.muted {
   color: var(--gray-12);
 }
-.row.layout:has(.reveal):hover .lines > :first-child,
+.row.layout:not(.card):has(.reveal):hover .lines > :first-child,
 .row.layout:has(.reveal:focus-visible) .lines > :first-child {
   padding-right: 54px;
 }
@@ -1337,35 +1875,75 @@ header:not(:has(.views)) {
   min-height: 16px;
   margin-top: -4px;
 }
-.field:has(.picks) {
-  margin-top: 12px;
-}
-.picks {
+.room-picks {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 4px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
 }
-.pick {
-  height: 36px;
+.room-picks button,
+.list-forms button {
   display: grid;
-  place-items: center;
-  padding: 0;
+  justify-items: center;
+  gap: 6px;
+  padding: 6px 6px 7px;
   border: 0;
-  border-radius: var(--radius-3);
+  border-radius: var(--radius-4);
   background: none;
   color: var(--gray-11);
+  font: inherit;
+  font-size: 12px;
+  line-height: 16px;
 }
-.pick:hover {
+:is(.room-picks, .list-forms) button:hover {
   background: var(--gray-a3);
 }
-.pick[aria-pressed="true"] {
-  background: var(--accent-a4);
-  color: var(--accent-11);
+:is(.room-picks, .list-forms) button[aria-pressed="true"] {
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.room-picks .room-mark {
+  width: 100%;
+  height: 56px;
+}
+.list-forms {
+  display: flex;
+  gap: 6px;
+}
+/* The window in small: the list on the left, the room on the right. */
+.list-form {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  width: 92px;
+  height: 56px;
+  padding: 6px;
+  border-radius: 6px;
+  background:
+    linear-gradient(var(--scene-window), var(--scene-window)) 50px 16px / 34px 20px no-repeat,
+    linear-gradient(to right, var(--scene-side) 42px, var(--wall-end) 42px);
+  box-shadow: inset 0 0 0 1px rgb(128 128 128 / 0.28);
+}
+.list-form i {
+  width: 30px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--table);
+}
+.list-form.as-brief {
+  gap: 7px;
+}
+.list-form.as-brief i {
+  height: 6px;
+  background: linear-gradient(to right, var(--table) 8px, transparent 8px 12px, var(--scene-words) 12px);
 }
 .dialog-end {
   display: flex;
   justify-content: flex-end;
   margin-top: 24px;
+}
+.dialog-end .aside {
+  margin-right: auto;
 }
 .confirm {
   display: grid;
@@ -1437,10 +2015,6 @@ header:not(:has(.views)) {
   border-color: var(--green-9);
   background: var(--green-a3);
 }
-.pick:focus-visible {
-  outline: 2px solid var(--focus-8);
-  outline-offset: 1px;
-}
 @media (prefers-reduced-motion: reduce) {
   .sortable > .aside {
     transition: none;
@@ -1468,7 +2042,7 @@ header:not(:has(.views)) {
   background: var(--gray-a4);
 }
 .radix-themes .number:focus-within {
-  outline: 2px solid var(--blue-8);
+  outline: 2px solid var(--focus-8);
   outline-offset: -1px;
   background: var(--color-panel-solid);
 }
@@ -1508,8 +2082,8 @@ header:not(:has(.views)) {
   min-height: 150px;
   display: grid;
   place-items: center;
-  background: var(--side);
-  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  background: linear-gradient(var(--wall) 76%, var(--table) 76%);
 }
 /* Everything but what can be clicked lets the window be dragged. */
 .welcome-picture > * {
@@ -1643,7 +2217,7 @@ header:not(:has(.views)) {
   gap: 14px;
   margin-top: 8px;
 }
-.scene {
+.step {
   display: grid;
   align-content: start;
   gap: 10px;
@@ -1654,24 +2228,24 @@ header:not(:has(.views)) {
   font: inherit;
   text-align: left;
 }
-.scene:hover,
-.scene[aria-current="true"] {
+.step:hover,
+.step[aria-current="true"] {
   color: var(--gray-12);
 }
-.scene-bar {
+.step-bar {
   height: 3px;
   border-radius: 2px;
   background: var(--gray-a5);
   overflow: hidden;
 }
-.scene[aria-current="true"] .scene-bar::before {
+.step[aria-current="true"] .step-bar::before {
   content: "";
   display: block;
   height: 100%;
   background: var(--accent-9);
 }
 /* As long as SCENE in WelcomeSteps.tsx. */
-.scene[aria-current="true"] .running::before {
+.step[aria-current="true"] .running::before {
   transform-origin: left;
   animation: fill 3.2s linear;
 }
@@ -1805,7 +2379,7 @@ header:not(:has(.views)) {
     transform: none;
   }
 }
-.scene:focus-visible {
+.step:focus-visible {
   outline: 2px solid var(--focus-8);
   outline-offset: 3px;
 }
@@ -1847,7 +2421,7 @@ header:not(:has(.views)) {
   border-top: 0;
   min-height: 48px;
 }
-.picture-settings .setting:last-child {
+.picture-settings .setting:is(:nth-child(n + 3), :only-child) {
   grid-column: 1 / -1;
   border-top: 1px solid var(--gray-a4);
 }
@@ -1884,4 +2458,9 @@ header:not(:has(.views)) {
 }
 .app-picks button:focus-visible {
   outline: 2px solid var(--focus-8);
+}
+
+/* A file is held over the window and can be dropped. */
+.shell.receiving main {
+  box-shadow: inset 0 0 0 3px var(--accent-8);
 }

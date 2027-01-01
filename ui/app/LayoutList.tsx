@@ -1,15 +1,29 @@
 import { AddButton, EmptyText, FixedRow, LayoutRow, Panel, PanelTitle, SettingsButton, Sortable } from "../design";
 import type { LayoutView } from "../bridge";
-import { appsOf, detailOf } from "./setups";
+import { appsOf, displayNames, sceneOf } from "./setups";
+import { commandSigns } from "./shortcut";
 import type { Basics, Shown, Workspaces } from "./useScreen";
 
+type Props = {
+  screen: Basics & Shown & Workspaces;
+  onSettings: () => void;
+  /** Opens the picture of a layout. */
+  onPicture: (layout: LayoutView) => void;
+};
+
 /** The left panel: the default layout, and below it the others in the order the person gave them. */
-export function LayoutList({ screen, onSettings }: { screen: Basics & Shown & Workspaces; onSettings: () => void }) {
-  const { t, desk, state, icons, run, layout, standard, own, unsaved, dialog, open, busy, locked } = screen;
+export function LayoutList({ screen, onSettings, onPicture }: Props) {
+  const { t, desk, state, settings, icons, run, layout, standard, own, unsaved, dialog, open, busy, locked } = screen;
   const moveLayout = (from: number, to: number) => run(desk.ask({ type: "moveLayout", layout: own[from]!.id, to }));
-  /** What every row shows the same way: the apps with a saved window, and the speaker. */
+  /** What every row has in the same way: its room, the picture of its desk, and the speaker. */
   const common = (l: LayoutView) => ({
-    apps: appsOf(l).map((app) => ({ ...app, icon: icons[app.id] })),
+    apps: appsOf(l).map((app) => app.name),
+    hint: displayNames(l),
+    room: screen.roomOf(l.id),
+    scene: settings.workspaces === "pictures" ? sceneOf(l, icons) : undefined,
+    connectedText: l.connected ? t.connected : undefined,
+    pictureText: t.picture.create,
+    onPicture: l.pins.length ? () => onPicture(l) : undefined,
     muted: l.silent,
     muteText: l.silent ? t.unmuteLayout(l.name) : t.muteLayout(l.name),
     muteDisabled: busy || locked,
@@ -30,23 +44,23 @@ export function LayoutList({ screen, onSettings }: { screen: Basics & Shown & Wo
           <FixedRow
             name={standard.name}
             detail={t.laptopText}
-            icon={standard.icon}
-            connectedText={standard.connected ? t.connected : undefined}
             selected={standard === layout}
             onSelect={() => open(standard.id)}
             {...common(standard)}
           />
         </>
       )}
-      <PanelTitle action={<AddButton label={`${t.newLayout} (⌘N)`} onClick={() => dialog.startNew()} />}>
+      <PanelTitle
+        action={
+          <AddButton label={`${t.newLayout} (${commandSigns("N", desk.system)})`} onClick={() => dialog.startNew()} />
+        }
+      >
         {t.layouts}
       </PanelTitle>
       {unsaved && (
         <FixedRow
           name={unsaved.name}
           detail={t.notSaved}
-          icon={unsaved.icon}
-          connectedText={t.connected}
           selected={unsaved === layout}
           unsaved
           onSelect={() => open(unsaved.id)}
@@ -60,8 +74,7 @@ export function LayoutList({ screen, onSettings }: { screen: Basics & Shown & Wo
           return (
             <LayoutRow
               name={p.name}
-              detail={p.monitors.length ? detailOf(p) : t.noDisplays}
-              icon={p.icon}
+              detail={p.monitors.length ? t.displayCount(p.monitors.length) : t.noDisplays}
               renameText={t.rename}
               nameLabel={t.layoutName}
               editText={t.edit}
@@ -69,7 +82,6 @@ export function LayoutList({ screen, onSettings }: { screen: Basics & Shown & Wo
               downText={t.moveDown}
               deleteText={t.delete}
               deleteLabel={t.deleteLayout(p.name)}
-              connectedText={p.connected ? t.connected : undefined}
               selected={p === layout}
               onUp={i > 0 ? () => void moveLayout(i, i - 1) : undefined}
               onDown={i < own.length - 1 ? () => void moveLayout(i, i + 1) : undefined}

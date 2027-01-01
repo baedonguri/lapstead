@@ -3,6 +3,7 @@ import { fakeIcon } from "./fakeIcons";
 import type { AppState } from "./types/AppState";
 import type { DeskError } from "./types/DeskError";
 import type { Look } from "./types/Look";
+import type { Notices } from "./types/Notices";
 import type { PinView } from "./types/PinView";
 import type { MonitorView } from "./types/MonitorView";
 import type { OpenView } from "./types/OpenView";
@@ -10,6 +11,7 @@ import type { LayoutView } from "./types/LayoutView";
 import type { Rect } from "./types/Rect";
 import type { Request } from "./types/Request";
 import { fakePicture, PICTURES } from "./fakePictures";
+import type { Restored } from "./types/Restored";
 import type { Settings } from "./types/Settings";
 import type { SoundOutput } from "./types/SoundOutput";
 
@@ -21,6 +23,7 @@ type Layout = Look & {
   sound?: SoundOutput | null;
   muted?: boolean;
   wallpapers?: Record<string, string>;
+  preferred?: boolean;
 };
 type Win = OpenView & { running: boolean };
 
@@ -141,6 +144,45 @@ const OUTPUTS: SoundOutput[] = [
 ];
 const HEADPHONES: SoundOutput = { id: "pods", name: "AirPods Pro" };
 const DEFAULT = "laptop";
+/** What `shareDesk` answers with, a link the website understands. */
+const LINK =
+  "https://baedonguri.github.io/lapstead/#desk=AQMB-hgBygXoA9YAAAAAAAoABaAACgD-cAWgCgAFJi8-NQATY29tLmV4YW1wbGUub3duLWFwcAYgAAB48CF4APDwQgAA8FBDAFDw8AQeKNLIAAAA7wE";
+/** The desk of somebody else, as shares of the first display. The last app is not installed. */
+const RECEIVED: [string, string, Rect][] = [
+  ["zed", "Zed", r(0, 0, 0.6, 1)],
+  ["chrome", "Chrome", r(0.6, 0, 0.4, 0.5)],
+  ["figma", "Figma", r(0.6, 0.5, 0.4, 0.5)],
+  ["com.example.Tool", "Tool", r(0, 0, 0.5, 0.5)],
+];
+const NOTHING_RESTORED: Restored = {
+  moved: 0,
+  notVisible: 0,
+  notRunning: 0,
+  opened: 0,
+  failed: 0,
+  unsure: 0,
+  interrupted: false,
+  displaysMoved: false,
+  displaysFailed: false,
+  sound: null,
+  soundFailed: false,
+  muted: null,
+  muteFailed: false,
+  wallpaperChanged: false,
+  wallpaperFailed: false,
+};
+const DEFAULTS: Settings = {
+  auto: "on",
+  animate: true,
+  place: true,
+  magnet: true,
+  shake: false,
+  throw: false,
+  shortcuts: {},
+  updates: false,
+};
+/** What the app does while it can't read what the person chose. */
+const CAUTIOUS: Settings = { ...DEFAULTS, auto: "off", place: false, magnet: false };
 const near = (a: Rect, b: Rect) => (["x", "y", "w", "h"] as const).every((k) => Math.abs(a[k] - b[k]) <= 3);
 
 const inside = (a: Rect, b: Rect) => a.x >= b.x && a.x < b.x + b.w && a.y >= b.y && a.y < b.y + b.h;
@@ -166,6 +208,10 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
   let revision = 0;
   /** Null until something is chosen. */
   let settings: Settings | null = null;
+  let settingsError: DeskError | null = options.has("settings-error")
+    ? { code: "unreadable", detail: "expected value at line 1" }
+    : null;
+  let notices: Notices = options.has("no-notices") ? "denied" : "unasked";
   let login = false;
   let version = "0.2.0";
   let update: string | null = options.has("update") ? "0.3.0" : null;
@@ -175,7 +221,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
   let chosen = 0;
   let docked: MonitorView[] | null = null;
   let tell: (state: AppState) => void = () => {};
-  let past: { layouts: Layout[]; wins: Win[]; connectedNow: MonitorView[] }[] = [];
+  let past: { layouts: Layout[]; wins: Win[]; connectedNow: MonitorView[]; isFitted: boolean }[] = [];
 
   const open = (w: Win): OpenView => ({ id: w.id, bundleId: w.bundleId, app: w.app, title: w.title, rect: w.rect });
   /** A window goes to the first display when a layout lacks its own. Rust chooses with more care. */
@@ -183,12 +229,17 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
     const from = connectedNow.find((m) => inside(rect, m.frame))!.visible;
     return scaled(rect, from, monitors[0]?.visible ?? from);
   };
+  const onFirst = (share: Rect) => scaled(share, r(0, 0, 1, 1), connectedNow[0]!.visible);
   const keys = (list: MonitorView[]) =>
     list
       .map((m) => m.key)
       .sort()
       .join();
   const isConnected = (l: Layout) => keys(l.monitors) === keys(connectedNow);
+  /** The layout to offer for displays without one. */
+  const toFit = () => (connectedNow === UNKNOWN ? layouts.find((l) => l.name === LENDER) : undefined);
+  /** Whether the person had it fitted. */
+  let isFitted = false;
   /** The layouts that are there without being saved. */
   const drafts = (): Layout[] => {
     const draft = (id: string, name: string, monitors: MonitorView[]): Layout[] => [
@@ -200,13 +251,25 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
       if (!external || layouts.some(isConnected)) return [];
       const id = keys(connectedNow);
       const lender = connectedNow === ANOTHER_DESK && layouts.find((l) => l.name === LENDER);
-      if (!lender) return draft(id, external.name, connectedNow);
+      if (!lender) {
+        const pins = structuredClone((isFitted && toFit()?.pins) || []);
+        return draft(id, external.name, connectedNow).map((l) => ({ ...l, pins }));
+      }
       return [structuredClone({ ...lender, id, name: `${LENDER} 2`, monitors: connectedNow })];
     };
     return [...(layouts.some((l) => l.id === DEFAULT) ? [] : draft(DEFAULT, "", [LAPTOP])), ...here()];
   };
+  /** Those with something to restore on these displays. Several are only restored without asking when one is preferred. */
+  const alike = (monitors: MonitorView[]) =>
+    [...layouts, ...drafts()].filter((l) => l.pins.length && keys(l.monitors) === keys(monitors));
+  /** Without a word of the person, a new one takes nothing away from the one that was alone. */
+  const keepFirst = (monitors: MonitorView[]) => {
+    const [only, ...others] = alike(monitors);
+    if (only && !others.length) at(only.id).preferred = true;
+  };
   const view = (l: Layout): LayoutView => {
     const connected = isConnected(l);
+    const offer = connected && !l.pins.length && !layouts.includes(l) && toFit();
     const pins = l.pins.map((pin): PinView => {
       const w = wins.find((w) => w.bundleId === pin.window)!;
       const seen = connected && hasAccess;
@@ -231,6 +294,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
       isDefault: l.id === DEFAULT,
       saved: layouts.includes(l),
       borrowedFrom: !layouts.includes(l) && l.pins.length ? LENDER : null,
+      fitting: offer ? { layout: offer.id, name: offer.name } : null,
       connected,
       monitors: l.monitors,
       displaysMoved: connected && displaysMoved,
@@ -240,10 +304,15 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
       wallpapers: l.wallpapers ?? {},
       oneWayWallpapers: connected ? l.monitors.map((m) => m.key).filter((key) => !hung[key]) : [],
       surroundingsDiffer: false,
+      shared:
+        l.pins.length && alike(l.monitors).length > 1
+          ? { preferred: alike(l.monitors).find((one) => one.preferred)?.id ?? null }
+          : null,
       pins,
       open: hasAccess ? loose.map((w) => ({ ...open(w), rect: connected ? w.rect : placed(w.rect, l.monitors) })) : [],
     };
   };
+  const chosenSettings = () => settings ?? (settingsError ? CAUTIOUS : DEFAULTS);
   const state = (): AppState => ({
     revision: ++revision,
     hasAccess,
@@ -252,14 +321,15 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
     layouts: [...layouts, ...drafts()].map(view),
     canUndo: past.length > 0,
     soundOutputs: OUTPUTS,
-    settings: settings ?? { auto: "on", animate: true, place: true, shortcut: null, updates: false },
-    shortcutRefused: false,
+    settings: chosenSettings(),
+    settingsError,
+    refusedShortcuts: [],
     version,
     update,
   });
   const reply = async <T>(value: T): Promise<Reply<T>> => ({ state: state(), value });
   const change = <T>(edit: () => T): Promise<Reply<T>> => {
-    past.push(structuredClone({ layouts, wins, connectedNow }));
+    past.push({ ...structuredClone({ layouts, wins }), connectedNow, isFitted });
     return reply(edit());
   };
   /** A layout about to change, which saves it. */
@@ -277,6 +347,9 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
         window: w.bundleId,
         rect: keys(on) === keys(connectedNow) ? w.rect : placed(w.rect, on),
       }));
+
+  /** A window is on its way, so its next move is no change of its own. */
+  let dragging = false;
 
   /** What each request does, by its type. */
   const on: { [T in Request["type"]]: (request: Extract<Request, { type: T }>) => Promise<Reply<unknown>> } = {
@@ -300,7 +373,12 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
       change(() => {
         const layout = at(id);
         const before = layout.monitors;
-        layout.monitors = from ? at(from).monitors : connectedNow;
+        const after = from ? at(from).monitors : connectedNow;
+        if (keys(before) !== keys(after)) {
+          keepFirst(after);
+          layout.preferred = false;
+        }
+        layout.monitors = after;
         const gone = layout.pins.filter((pin) => {
           const on = before.find((m) => inside(pin.rect, m.frame))!;
           const to = layout.monitors.find((m) => m.key === on.key) ?? layout.monitors[0]!;
@@ -326,6 +404,13 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
       }),
     unpin: ({ layout, pin: id }) =>
       change(() => ((at(layout).pins = at(layout).pins.filter((l) => l.id !== id)), null)),
+    moveOpen: ({ window: id, rect, goesOn }) => {
+      const bundleId = wins.find((w) => w.id === id)!.bundleId;
+      if (!dragging) past.push(structuredClone({ layouts, wins, connectedNow, isFitted }));
+      dragging = goesOn;
+      move(bundleId, rect);
+      return reply(null);
+    },
     setPinRects: ({ layout, rects }) =>
       change(() => {
         for (const [id, rect] of rects) {
@@ -378,21 +463,11 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
       const out = view(at(layout)).pins.filter((p) => p.status === "moved");
       const opens = at(layout).openApps;
       const answer = {
+        ...NOTHING_RESTORED,
         moved: out.length,
-        notVisible: 0,
         notRunning: opens ? 0 : away,
         opened: opens ? away : 0,
-        failed: 0,
-        unsure: 0,
-        interrupted: false,
         displaysMoved,
-        displaysFailed: false,
-        sound: null,
-        soundFailed: false,
-        muted: null,
-        muteFailed: false,
-        wallpaperChanged: false,
-        wallpaperFailed: false,
       };
       const opened = at(layout).openApps ? at(layout).pins.map((pin) => pin.window) : [];
       if (!out.length && !displaysMoved && !answer.opened) return reply(answer);
@@ -403,26 +478,74 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
         return answer;
       });
     },
+    // The sample displays have the size of those at home, so nothing has to be worked out.
+    fit: () =>
+      change(() => {
+        isFitted = true;
+        const out = view(drafts().find(isConnected)!).pins.filter((p) => p.status === "moved");
+        out.forEach((p) => move(p.bundleId, p.rect));
+        return { ...NOTHING_RESTORED, moved: out.length };
+      }),
+    shareDesk: () => reply(LINK),
+    readDesk: async ({ link }) => {
+      if (!link.includes("#desk=")) throw { code: "notADesk" } satisfies DeskError;
+      const windows = RECEIVED.map(([bundleId, app, rect]) => ({ bundleId, app, rect: onFirst(rect) }));
+      return reply({ monitors: connectedNow, windows, leftOut: 1 });
+    },
+    addDesk: ({ name, apps }) =>
+      change(() => {
+        const id = `p${next++}`;
+        const kept = RECEIVED.filter(([app]) => apps.includes(app));
+        const pins = kept.map(([window, , rect]) => ({ id: `f${next++}`, window, rect: onFirst(rect) }));
+        keepFirst(connectedNow);
+        layouts = [...layouts, { id, name, icon: null, openApps: false, monitors: connectedNow, pins }];
+        return id;
+      }),
     undo: () => {
       const before = past.pop();
-      if (before) ({ layouts, wins, connectedNow } = before);
+      if (before) ({ layouts, wins, connectedNow, isFitted } = before);
       return reply(null);
     },
-    setSettings: (request) => ((settings = request.settings), reply(null)),
+    setPreferred: ({ layout: id, preferred }) =>
+      change(() => {
+        for (const l of alike(at(id).monitors).filter((l) => l.preferred)) at(l.id).preferred = false;
+        at(id).preferred = preferred;
+        return null;
+      }),
+    changeSettings: ({ change: { shortcuts = {}, ...others } }) => {
+      const isAnswer = settingsError && others.auto && others.auto !== "off";
+      const before = { ...chosenSettings(), ...(isAnswer && { place: true, magnet: true }) };
+      const kept = Object.entries({ ...before.shortcuts, ...shortcuts }).filter(([, shortcut]) => shortcut);
+      settings = { ...before, ...others, shortcuts: Object.fromEntries(kept) };
+      if (others.auto) settingsError = null;
+      return reply(null);
+    },
     adoptSettings: (request) => ((settings ??= request.settings), reply(null)),
   };
 
   return {
+    system: options.has("windows") ? "windows" : "macos",
     // Each entry of `on` takes the request of its own type, which the lookup can't show.
     ask: (request) => on[request.type](request as never) as never,
+    // Without a shortcut the small displays stay open.
+    onLetGo: () => () => {},
     // A browser can't see displays come and go.
     setArrivals: async () => {},
     setMenuWords: async () => {},
     opensAtLogin: async () => login,
     setOpensAtLogin: async (on) => (login = on),
     openLoginSettings: async () => {},
+    notices: async () => notices,
+    askForNotices: async () => (notices = notices === "unasked" ? "allowed" : notices),
+    /** As if the person allowed them there a moment later, and came back. */
+    openNoticeSettings: async () => {
+      await soon();
+      notices = "allowed";
+      dispatchEvent(new Event("focus"));
+    },
     appIcon: async (bundleId) => fakeIcon(bundleId),
     copyPicture: (png) => navigator.clipboard.write([new ClipboardItem({ "image/png": png })]),
+    copyText: (text) => navigator.clipboard.writeText(text),
     savePicture: async (png) => {
       const link = document.createElement("a");
       link.href = URL.createObjectURL(png);
@@ -454,6 +577,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
       tell = listener;
       return () => (tell = () => {});
     },
+    onLink: () => () => {},
     /** Leaves the laptop on its own, or connects the displays again. A layout for them is restored, as the app does. */
     unplug: () => {
       const from = connectedNow;

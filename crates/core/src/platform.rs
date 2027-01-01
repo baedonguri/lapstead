@@ -1,7 +1,8 @@
 //! What the app asks of the system it runs on besides windows and displays: notifications,
 //! opening at login, app icons, updates and what the system reports by itself.
 
-use crate::{Desktop, Error, Power, Version};
+use crate::{Action, Desktop, Error, Hold, Power, Version};
+use serde::Serialize;
 
 /// What a notification is about.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -21,6 +22,18 @@ pub struct Notice {
     pub buttons: Vec<(String, String)>,
 }
 
+/// Whether the system shows the notifications of this app.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub enum Notices {
+    Allowed,
+    /// The person turned them off. Only the settings of the system can change that.
+    Denied,
+    /// Nobody has asked them yet.
+    Unasked,
+}
+
 /// Something the system reports by itself.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Signal {
@@ -36,14 +49,29 @@ pub enum Signal {
     WindowsShown,
     /// The id of a pressed button of a notification, or `None` for a click on the notification itself.
     NoticePressed(Option<String>),
-    /// The keys of [`Desktop::listen_for`] were pressed.
-    ShortcutPressed,
+    /// The keys of [`Desktop::listen_for`] for this action were pressed.
+    ShortcutPressed(Action),
+    /// The keys for this action are up again.
+    ShortcutReleased(Action),
+    /// The mouse moved a window of another app. Comes again and again until the drop, while
+    /// [`Desktop::watch_drags`] is on. A window that only changes its size is not reported.
+    Dragged(Hold),
+    /// The mouse let go of the window reported last.
+    Dropped(Hold),
+    /// The mouse let go of that window at some time, and the system did not say when or where.
+    DragLost,
+    /// The person started the app while it was running.
+    StartedAgain,
 }
 
 /// One system Lapstead runs on. A crate next to `crates/mac` implements it for another one, and
 /// the compiler then lists everything that is missing.
 pub trait Platform: Send + Sync + 'static {
     type Desktop: Desktop;
+
+    /// Call it before anything else. When another copy of the app runs already, this one has to end, and the other
+    /// one gets [`Signal::StartedAgain`].
+    fn is_only_one(&self) -> bool;
 
     /// Call it on the thread that will use the desktop: its windows may be bound to that thread.
     fn desktop(&self) -> Self::Desktop;
@@ -56,6 +84,12 @@ pub trait Platform: Send + Sync + 'static {
     fn show_notice(&self, notice: &Notice);
     /// Takes back a notification about windows that no longer fits.
     fn clear_notice(&self);
+    /// May wait for the system for a moment, so never call it on a thread others wait for.
+    fn notices(&self) -> Notices;
+    /// Has the system ask the person to allow notifications, unless they have answered before. Waits for them.
+    fn ask_for_notices(&self) -> Notices;
+    /// Opens the settings of the system where the person allows notifications.
+    fn open_notice_settings(&self);
 
     /// Call it on the main thread while the app starts. Whether the system started the app at login, not the person.
     fn started_at_login(&self) -> bool;
@@ -67,11 +101,19 @@ pub trait Platform: Send + Sync + 'static {
     /// Opens the settings of the system where the person allows moving the windows of other apps.
     fn open_access_settings(&self);
 
+    /// Shows the window of this app with this title above everything else, at [`peek_frame`](crate::peek_frame) on
+    /// the display the mouse is on. It takes clicks, but the app in front stays in front and keeps the keyboard.
+    fn show_above(&self, title: &str);
+    /// Takes a window away that [`Platform::show_above`] has shown.
+    fn hide_above(&self, title: &str);
+
     /// The icon of an installed app as a PNG at least `size` pixels wide.
     fn app_icon(&self, bundle_id: &str, size: u32) -> Option<Vec<u8>>;
 
     /// Puts a PNG on the clipboard.
     fn copy_picture(&self, png: &[u8]) -> Result<(), Error>;
+    /// Puts a text on the clipboard.
+    fn copy_text(&self, text: &str) -> Result<(), Error>;
     /// Lets the person choose where to save a PNG. Choosing nothing is no failure. Waits for them, so never call it on
     /// a thread others wait for.
     fn save_picture(&self, png: &[u8]) -> Result<(), Error>;

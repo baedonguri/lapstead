@@ -6,7 +6,7 @@ import type { Strings } from "./strings";
 import { useSize } from "./useSize";
 
 /** Room for a monitor's name above it, in pixels. */
-const NAME_HEIGHT = 48;
+export const NAME_HEIGHT = 48;
 
 /** What is on screen: which layout is open, what is picked in it, and everything that follows from that. */
 export function useView(state: AppState, t: Strings, showLoose: boolean) {

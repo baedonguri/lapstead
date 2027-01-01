@@ -1,5 +1,6 @@
 /** The words of the site as HTML and as the files for search engines and AI. */
 import { readFileSync } from "node:fs";
+import { MARK } from "./desk-code.js";
 import { HUES } from "./places.js";
 import { drawings } from "./drawings.mjs";
 
@@ -89,8 +90,9 @@ export function page(lang, text, site) {
     moved1: scene.moved(1),
     restore: scene.restore("#"),
     restore1: scene.restore(1),
+    desk: t.desk,
   };
-  const place = (id) => `<section class="place" id="${id}" style="--bg:${HUES[id].bg};--on:${HUES[id].ink}">`;
+  const place = (id, { bg, ink } = HUES[id]) => `<section class="place" id="${id}" style="--bg:${bg};--on:${ink}">`;
   return `<!DOCTYPE html>
 <html lang="${lang}">
 <head>
@@ -100,6 +102,7 @@ ${head(lang, text, site)}
 <link rel="icon" href="${up}icon.png">
 <link rel="preload" href="${up}font/${lang === "ko" ? "korean" : "latin"}.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${up}style.css">
+<script>if (location.hash.startsWith("${MARK}")) document.documentElement.classList.add("shared")</script>
 </head>
 <body>
 <a class="skip" href="#main">${esc(t.skip)}</a>
@@ -118,6 +121,20 @@ ${head(lang, text, site)}
   </nav>
 </header>
 <main id="main">
+${place("desk", HUES.home)}
+  <div class="say">
+    <h2>${esc(t.desk.h)}</h2>
+    <p id="what"></p>
+    <p id="apps"></p>
+    <div class="acts" id="take" hidden>
+      <a class="btn" id="open" hidden>${esc(t.desk.open)}</a>
+      <button class="btn" id="send" hidden>${esc(t.desk.send)}</button>
+      ${repo("btn line", t.download, INSTALLER)}
+    </div>
+    <small id="needs" hidden>${esc(t.desk.needs)}</small>
+    <button class="btn go again" hidden></button>
+  </div>
+</section>
 ${place("home")}
   <div class="say">
     <h1>${esc(t.h1).replace("\n", "<br>")}</h1>

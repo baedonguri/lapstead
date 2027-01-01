@@ -18,6 +18,7 @@ beforeEach(() => {
   localStorage.clear();
   localStorage.setItem("language", "en");
   localStorage.setItem("welcome", "done");
+  localStorage.setItem("panel", "open");
 });
 afterEach(() => {
   cleanup();
@@ -42,9 +43,7 @@ const check = () => {
   expect(primaries().length).toBeLessThanOrEqual(1);
   for (const button of primaries()) expect(button.closest("header, .start")).toBeTruthy();
   expect(document.querySelector(".status")!.closest(".stage")).toBeTruthy();
-  expect([...document.querySelector("main")!.children].filter((e) => !e.matches("header, .banner, .stage"))).toEqual(
-    [],
-  );
+  expect([...document.querySelector("main")!.children].filter((e) => !e.matches("header, .banner, .work"))).toEqual([]);
 };
 
 test("the next step is always the one primary button in the header", async () => {
@@ -69,6 +68,25 @@ test("the next step is always the one primary button in the header", async () =>
   check();
   await click(/^Chrome/);
   check();
+});
+
+test("displays without a workspace can take the positions of a saved one, and undo gives them back", async () => {
+  await start("new-displays");
+  check();
+  expect(primaries()[0]!.textContent).toBe("Arrange like Home");
+  expect(status()).toBe("The windows can be arranged like in Home, fitted to these displays.");
+  expect(screen.getByRole("button", { name: "Save 5 windows" })).toBeTruthy();
+  await click("Arrange like Home");
+  check();
+  expect(primaries()[0]!.textContent).toBe("Nothing to restore");
+  expect(screen.queryByRole("button", { name: "Arrange like Home" })).toBeNull();
+  await click(/Undo/);
+  expect(primaries()[0]!.textContent).toBe("Arrange like Home");
+});
+
+test("without access displays that could be fitted still have one first button", async () => {
+  await start("new-displays&no-access");
+  expect(primaries().map((button) => button.textContent)).toEqual(["Arrange like Home"]);
 });
 
 test("what the screen shows by itself gets no message", async () => {
@@ -176,8 +194,90 @@ test("the right panel shows the details of what was clicked, and the list when n
   expect(panel()).toContain("Divide between windows");
   await click("Show all displays");
   expect(isList()).toBe(true);
-  await view("Details");
+  await view("Workspace");
   expect(panel()).toContain("2 displays, 5 windows");
+});
+
+const openTab = () =>
+  screen.getAllByRole("tab", { selected: true }).at(-1)!.getAttribute("aria-controls")!.split("-").at(-1);
+
+test("the workspace has a tab of its own, and what was clicked opens in place of the list", async () => {
+  await start();
+  await click(/^Chrome ?Left/);
+  expect(openTab()).toBe("list");
+  await view("Workspace");
+  expect([openTab(), panel().includes("2 displays, 5 windows")]).toEqual(["workspace", true]);
+  await click(/^BenQ/);
+  expect([openTab(), panel().includes("Divide between windows")]).toEqual(["list", true]);
+  await click("Windows");
+  expect(screen.queryAllByRole("switch").length).toBeGreaterThan(2);
+  await view("Workspace");
+  expect(screen.queryByRole("button", { name: "Show all displays" })).toBeNull();
+  expect(panel()).toContain("2 displays, 5 windows");
+});
+
+test("windows that were moved are saved where they are in one step", async () => {
+  await start();
+  const zed = () => document.querySelector(".rows .row:has([aria-label*=Zed])")!.textContent;
+  const save = () => screen.queryByRole("button", { name: "Save here" });
+  expect(zed()).toContain("Moved");
+  await click("Save here");
+  check();
+  expect([zed()!.includes("Moved"), save(), primaries()[0]!.textContent]).toEqual([false, null, "Nothing to restore"]);
+  await click(/Undo/);
+  expect(zed()).toContain("Moved");
+  await click(/^Office/);
+  expect([save(), document.querySelector("main header")!.textContent!.includes("Change displays")]).toEqual([
+    null,
+    false,
+  ]);
+});
+
+test("windows that refuse are counted when the moved ones are saved", async () => {
+  const desk = fakeDesk(new URLSearchParams());
+  const ask = (async (request: Parameters<Desk["ask"]>[0]) => {
+    const reply = await desk.ask(request);
+    return request.type === "setPinRects" ? { ...reply, value: 1 } : reply;
+  }) as Desk["ask"];
+  render(<App desk={{ ...desk, ask }} />);
+  await act(async () => {});
+  await click("Save here");
+  expect(status()).toMatch(/1 window/);
+});
+
+test("with the displays arranged differently, moved windows can only be restored", async () => {
+  await start("displays-moved");
+  expect(screen.queryByRole("button", { name: "Save here" })).toBeNull();
+  expect(primaries()[0]!.textContent).toBe("Restore 1 window");
+});
+
+test("a second workspace for the same displays leaves the first one in charge", async () => {
+  await start();
+  expect(status()).toBe("");
+  await click(/^New workspace/);
+  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Meeting" } });
+  await click("Save");
+  await click("Add 2 displays");
+  await click("Save 5 windows");
+  expect(status()).toBe("Home is restored when these displays are connected.");
+  await click(/^Home/);
+  expect(status()).toBe("");
+});
+
+test("a second workspace for the same displays says which one is restored, and that can be changed", async () => {
+  const desk = fakeDesk(new URLSearchParams());
+  await desk.ask({ type: "addDesk", link: "", name: "Received", apps: ["zed"] });
+  render(<App desk={desk} />);
+  await act(async () => {});
+  const preferred = () => screen.getByRole("switch", { name: "Restore without asking" });
+  const isOn = () => preferred().getAttribute("aria-checked");
+  await click(/^Received/);
+  await view("Workspace");
+  expect([isOn(), status()]).toEqual(["false", "Home is restored when these displays are connected."]);
+  await act(async () => void fireEvent.click(preferred()));
+  expect([isOn(), status()]).toEqual(["true", ""]);
+  await act(async () => void fireEvent.click(preferred()));
+  expect(status()).toMatch(/^Several workspaces have these displays/);
 });
 
 const rows = () => [...document.querySelectorAll(".panel.left .row.layout")].map((r) => r.textContent);
@@ -186,13 +286,7 @@ const title = () => document.querySelector("h1")!.textContent;
 
 test("the default layout is apart from the others, and every layout opens to look at", async () => {
   await start("new-displays");
-  expect(rows()).toEqual([
-    "Laptop onlyWith no other display",
-    "LS32A70Not saved yetConnected",
-    "HomeBenQ PD2705U",
-    "OfficeV32UE, LG SDQHD",
-    "StudioBenQ EL2870U",
-  ]);
+  expect(rows()).toEqual(["Laptop only", "LS32A70ConnectedNot saved yet", "Home", "Office", "Studio"]);
   const before = rows();
   for (const [row, name, windows] of [
     [/^Laptop only/, "Laptop only", 5],
@@ -209,24 +303,20 @@ test("the default layout is apart from the others, and every layout opens to loo
 test("the displays in use become a layout with the first change, and stay where they are in the list", async () => {
   await start("new-displays");
   await act(async () => void fireEvent.click(screen.getByRole("switch", { name: "Save position of Figma" })));
-  expect(rows().slice(0, 3)).toEqual([
-    "Laptop onlyWith no other display",
-    "LS32A70LS32A70, Built-inConnected",
-    "HomeBenQ PD2705U",
-  ]);
+  expect(rows().slice(0, 3)).toEqual(["Laptop only", "LS32A70Connected", "Home"]);
   expect(title()).toBe("LS32A70");
   await click(/Undo/);
-  expect(rows()[1]).toBe("LS32A70Not saved yetConnected");
+  expect(rows()[1]).toBe("LS32A70ConnectedNot saved yet");
 });
 
 test("displays like saved ones show whose positions they use, until the first change", async () => {
   await start("another-desk");
   check();
-  expect(rows()[1]).toBe("Home 2Not saved yetConnected");
+  expect(rows()[1]).toBe("Home 2ConnectedNot saved yet");
   expect([title(), primaries()[0]!.textContent]).toEqual(["Home 2", "Restore 1 window"]);
   expect(status()).toContain("These positions come from Home");
   await act(async () => void fireEvent.click(screen.getByRole("switch", { name: "Save position of Notion" })));
-  expect(rows()[1]).toBe("Home 2BenQ PD2705UConnected");
+  expect(rows()[1]).toBe("Home 2Connected");
   expect(status()).toBe("");
 });
 
@@ -234,26 +324,112 @@ test("the list always says which displays are connected", async () => {
   const desk = fakeDesk(new URLSearchParams());
   render(<App desk={desk} />);
   await act(async () => {});
-  expect(inUse()).toEqual(["HomeBenQ PD2705UConnected"]);
+  expect(inUse()).toEqual(["HomeConnected"]);
   expect(status()).toBe("");
   await click(/^Laptop only/);
   await click("Save 5 windows");
   expect(status()).toBe("Disconnect the other displays and this workspace is restored automatically.");
   await act(async () => desk.unplug());
-  expect(inUse()).toEqual(["Laptop onlyWith no other displayConnected"]);
+  expect(inUse()).toEqual(["Laptop onlyConnected"]);
   expect(title()).toBe("Laptop only");
   await act(async () => desk.unplug());
-  expect(inUse()).toEqual(["HomeBenQ PD2705UConnected"]);
+  expect(inUse()).toEqual(["HomeConnected"]);
   expect(title()).toBe("Home");
 });
 
-test("a workspace shows the apps with a saved window, each once", async () => {
+test("the picture of a workspace names the apps with a saved window, each once", async () => {
   await start();
-  const apps = () => screen.queryAllByRole("img", { name: /Chrome/ }).map((e) => [e.ariaLabel, e.textContent]);
-  const row = (name: string) => apps().find(([label]) => label === name);
-  expect(row("Chrome, Zed, Notion, iTerm2, Discord")?.[1]).toBe("");
+  const apps = () => screen.queryAllByRole("img", { name: /Chrome/ }).map((e) => e.ariaLabel);
+  expect(apps()).toContain("Chrome, Zed, Notion, iTerm2, Discord");
   await act(async () => void fireEvent.click(screen.getByRole("switch", { name: "Save position of Figma" })));
-  expect(row("Chrome, Zed, Notion, iTerm2, Discord, Figma")?.[1]).toBe("+2");
+  expect(apps()).toContain("Chrome, Zed, Notion, iTerm2, Discord, Figma");
+});
+
+test("the list of workspaces has a short form, chosen in the settings, that still says what is connected", async () => {
+  await start();
+  const pictures = () => document.querySelectorAll(".panel.left .scene").length;
+  expect(pictures()).toBe(4);
+  await click("Settings");
+  await screen.findByRole("button", { name: "Names" });
+  await click("Names");
+  expect(pictures()).toBe(0);
+  expect(rows()).toEqual([
+    "Laptop onlyWith no other display",
+    "Home2 displaysConnected",
+    "Office3 displays",
+    "Studio2 displays",
+  ]);
+  expect(localStorage.getItem("workspaces")).toBe("brief");
+});
+
+const room = () => document.querySelector("main")!.className.match(/at-(\w+)/)![1];
+
+test("every workspace has a room of its own, and the one picked for it stays", async () => {
+  await start();
+  const all = [];
+  for (const name of [/^Laptop only/, /^Home/, /^Office/, /^Studio/]) {
+    await click(name);
+    all.push(room());
+  }
+  expect(all).toEqual(["green", "wood", "white", "red"]);
+  await click(/^New workspace/);
+  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Cafe" } });
+  await click("Red");
+  await click("Save");
+  expect([title(), room()]).toEqual(["Cafe", "red"]);
+  cleanup();
+  await start();
+  await click(/^Office/);
+  expect(room()).toBe("white");
+});
+
+test("a dialog is as light as the app, also over the red room", async () => {
+  await start();
+  await click(/^Studio/);
+  expect(document.querySelector("main")!.classList).toContain("dark");
+  await click("Settings");
+  const dialog = await screen.findByRole("dialog");
+  expect(dialog.closest(".radix-themes")!.classList).toContain("light");
+});
+
+test("what is set for the workspace opens next to its name, and the box of a window can be closed", async () => {
+  localStorage.removeItem("panel");
+  await start();
+  await click("Workspace settings");
+  expect(panel()).toContain("Sound output");
+  await click("Windows panel");
+  expect(panel()).not.toContain("Sound output");
+  await click("Workspace settings");
+  await click("Workspace settings");
+  expect(document.querySelector(".panel.right")).toBeNull();
+  const chrome = document.querySelector<HTMLElement>('.window [aria-label^="Chrome"]')!;
+  for (const close of [
+    () => click("Close"),
+    async () => void fireEvent.keyDown(screen.getByRole("button", { name: "Close" }), { key: "Escape" }),
+  ]) {
+    await act(async () => void fireEvent.pointerDown(chrome, { button: 0, pointerId: 1 }));
+    await act(async () => void fireEvent.pointerUp(chrome, { pointerId: 1 }));
+    await act(close);
+    expect(screen.queryByRole("region", { name: "Chrome" })).toBeNull();
+    expect(document.activeElement).toBe(chrome);
+  }
+});
+
+test("with the list of windows closed, a window is set next to it and the others wait on the table", async () => {
+  localStorage.removeItem("panel");
+  await start();
+  check();
+  const beside = () => screen.queryByRole("region", { name: "Chrome" });
+  expect([document.querySelector(".panel.right"), beside()]).toEqual([null, null]);
+  await click("Save position of Figma");
+  expect(screen.queryByRole("button", { name: "Save position of Figma" })).toBeNull();
+  const chrome = document.querySelector('.window [aria-label^="Chrome"]')!;
+  await act(async () => void fireEvent.pointerDown(chrome, { button: 0, pointerId: 1 }));
+  await act(async () => void fireEvent.pointerUp(chrome, { pointerId: 1 }));
+  expect(beside()!.textContent).toContain("Dashboard");
+  await click("Windows panel");
+  expect([beside(), panel().includes("Dashboard")]).toEqual([null, true]);
+  expect(localStorage.getItem("panel")).toBe("open");
 });
 
 test("the delete key takes the chosen window off the map, wherever it was chosen", async () => {
@@ -309,9 +485,21 @@ test("choices an older version kept in the screen are handed to the app once, be
     auto: "ask",
     animate: true,
     place: false,
-    shortcut: null,
+    magnet: true,
+    shake: false,
+    throw: false,
+    shortcuts: {},
     updates: false,
   });
   expect(order.indexOf("adoptSettings")).toBeLessThan(order.indexOf("words"));
   expect([localStorage.getItem("arrivals"), localStorage.getItem("placing")]).toEqual([null, null]);
+});
+
+test("on Windows commands are given with the Ctrl key", async () => {
+  await start("windows");
+  const newWorkspace = () => screen.queryByRole("dialog", { name: "New workspace" });
+  await act(async () => void fireEvent.keyDown(document.body, { key: "n", metaKey: true }));
+  expect(newWorkspace()).toBeNull();
+  await act(async () => void fireEvent.keyDown(document.body, { key: "n", ctrlKey: true }));
+  expect(newWorkspace()).toBeTruthy();
 });

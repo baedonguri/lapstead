@@ -1,12 +1,18 @@
 //! macOS notifications, one at a time for each topic: a new one replaces the one before.
 
 use block2::{DynBlock, RcBlock};
-use lapstead_core::{Notice, Topic};
+use lapstead_core::{Notice, Notices, Topic};
 use objc2::rc::Retained;
 use objc2::runtime::{Bool, NSObject, NSObjectProtocol, ProtocolObject};
 use objc2::{define_class, msg_send, AllocAnyThread, DefinedClass};
 use objc2_foundation::{NSArray, NSBundle, NSError, NSSet, NSString};
 use objc2_user_notifications::*;
+use std::ptr::NonNull;
+use std::sync::mpsc;
+use std::time::Duration;
+
+/// How long macOS may take to say whether notifications are allowed.
+const PATIENCE: Duration = Duration::from_secs(2);
 
 /// Identifies both the notification about windows and its set of buttons.
 const WINDOWS: &str = "arrival";
@@ -111,6 +117,45 @@ pub fn show(notice: &Notice) {
         }
     });
     center.requestAuthorizationWithOptions_completionHandler(UNAuthorizationOptions::Alert, &add);
+}
+
+/// Whether macOS shows the notifications of this app.
+pub fn state() -> Notices {
+    let Some(center) = center() else { return Notices::Allowed };
+    let (answer, state) = mpsc::channel();
+    let read = RcBlock::new(move |settings: NonNull<UNNotificationSettings>| {
+        // SAFETY: macOS passes valid settings.
+        let status = unsafe { settings.as_ref() }.authorizationStatus();
+        let _ = answer.send(match status {
+            UNAuthorizationStatus::Denied => Notices::Denied,
+            UNAuthorizationStatus::NotDetermined => Notices::Unasked,
+            _ => Notices::Allowed,
+        });
+    });
+    center.getNotificationSettingsWithCompletionHandler(&read);
+    // Without an answer nobody is told that something is wrong.
+    state.recv_timeout(PATIENCE).unwrap_or(Notices::Allowed)
+}
+
+/// Has macOS ask for permission, which it does only once. Returns when the person has answered.
+pub fn ask() -> Notices {
+    if let Some(center) = center() {
+        let (answer, answered) = mpsc::channel();
+        let done = RcBlock::new(move |_: Bool, _: *mut NSError| {
+            let _ = answer.send(());
+        });
+        center.requestAuthorizationWithOptions_completionHandler(UNAuthorizationOptions::Alert, &done);
+        let _ = answered.recv();
+    }
+    state()
+}
+
+/// Opens the page of System Settings where the person allows the notifications of this app.
+pub fn open_settings() {
+    let id = NSBundle::mainBundle().bundleIdentifier().map(|id| id.to_string()).unwrap_or_default();
+    let page = format!("x-apple.systempreferences:com.apple.Notifications-Settings.extension?id={id}");
+    // By its full path: what this app starts can use its Accessibility access.
+    let _ = std::process::Command::new("/usr/bin/open").arg(page).status();
 }
 
 /// Takes back a notification about windows that no longer fits.

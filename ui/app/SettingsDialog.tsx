@@ -1,4 +1,7 @@
-import { Button, Choice, Modal, Picker, Setting, Toggle } from "../design";
+import { useState } from "react";
+import { Button, Choice, ListForms, Picker, Setting, SettingsWindow, Toggle, type SettingsGroup } from "../design";
+import { abilitiesOf } from "./abilities";
+import { NoticesOff } from "./NoticesOff";
 import { ShortcutSetting } from "./ShortcutSetting";
 import { languageNames, languages } from "./strings";
 import { errorText } from "./strings/errors";
@@ -16,11 +19,48 @@ type SettingsDialogProps = {
 };
 
 export function SettingsDialog({ screen, open, onClose, onWelcome }: SettingsDialogProps) {
-  const { t, desk, state, settings } = screen;
+  const { t, desk, state } = screen;
   const login = useLogin(desk, open);
   const update = useUpdate(screen, open);
+  const [group, setGroup] = useState<SettingsGroup>("general");
+  const [wasOpen, setWasOpen] = useState(false);
+  // Chosen on opening, not on closing: the dialog still shows its group while it fades away. The button that opens
+  // the settings announces a newer version, so they start there. A choice that has to be made again comes first.
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setGroup(state.settingsError ? "restoring" : state.update ? "updates" : "general");
+  }
   return (
-    <Modal open={open} title={t.settings} close={t.close} onClose={onClose}>
+    <SettingsWindow
+      open={open}
+      title={t.settings}
+      close={t.close}
+      group={group}
+      groups={[
+        ["general", t.settingsGroups.general],
+        ["restoring", t.settingsGroups.restoring],
+        ["placing", t.place],
+        ["updates", t.update.label],
+      ]}
+      news={state.update ? { group: "updates", text: t.update.news } : undefined}
+      onPick={setGroup}
+      onClose={onClose}
+    >
+      {group === "general" && <GeneralSettings screen={screen} login={login} onWelcome={onWelcome} />}
+      {group === "restoring" && <RestoringSettings screen={screen} />}
+      {group === "placing" && <PlacingSettings screen={screen} />}
+      {group === "updates" && <UpdateSettings screen={screen} update={update} />}
+    </SettingsWindow>
+  );
+}
+
+type GeneralSettingsProps = { screen: Basics; login: ReturnType<typeof useLogin>; onWelcome: () => void };
+
+/** The app itself. */
+function GeneralSettings({ screen, login, onWelcome }: GeneralSettingsProps) {
+  const { t, desk, state, settings } = screen;
+  return (
+    <>
       <Setting label={t.language}>
         <Picker
           label={t.language}
@@ -41,28 +81,17 @@ export function SettingsDialog({ screen, open, onClose, onWelcome }: SettingsDia
           ]}
         />
       </Setting>
-      <UpdateSettings screen={screen} update={update} />
-      <Setting label={t.arrivals} hint={t.arrivalsHint[settings.arrivals]}>
-        <Choice
-          label={t.arrivals}
-          value={settings.arrivals}
-          onPick={settings.setArrivals}
+      <Setting label={t.listForm.label} hint={t.listForm.hint}>
+        <ListForms
+          label={t.listForm.label}
+          value={settings.workspaces}
+          onPick={settings.setWorkspaces}
           options={[
-            ["on", t.arrivalsOn],
-            ["ask", t.arrivalsAsk],
-            ["off", t.arrivalsOff],
+            ["brief", t.listForm.brief],
+            ["pictures", t.listForm.pictures],
           ]}
         />
       </Setting>
-      {settings.arrivals === "on" && (
-        <Setting label={t.animate} hint={t.animateHint}>
-          <Toggle label={t.animate} on={settings.animate} onChange={settings.setAnimate} />
-        </Setting>
-      )}
-      <Setting label={t.placing} hint={t.placingHint}>
-        <Toggle label={t.placing} on={settings.placing} onChange={settings.setPlacing} />
-      </Setting>
-      <ShortcutSetting screen={screen} />
       <Setting
         label={t.login}
         hint={login.failed ? errorText(t.errors, login.failed) : login.on === null ? t.loginBlocked : t.loginHint}
@@ -73,18 +102,76 @@ export function SettingsDialog({ screen, open, onClose, onWelcome }: SettingsDia
           <Toggle label={t.login} on={login.on} onChange={(on) => void login.change(on)} />
         )}
       </Setting>
+      {desk.system === "macos" && (
+        <Setting label={t.access} hint={state.hasAccess ? t.accessOn : t.accessOff}>
+          <Button onClick={() => void desk.openAccessSettings()}>{t.openSettings}</Button>
+        </Setting>
+      )}
+      <Setting label={t.welcome.again} hint={t.welcome.againHint}>
+        <Button onClick={onWelcome}>{t.welcome.show}</Button>
+      </Setting>
+    </>
+  );
+}
+
+/** When windows go back to their places. */
+function RestoringSettings({ screen }: { screen: Basics }) {
+  const { t, desk, state, settings } = screen;
+  return (
+    <>
+      <Setting long label={t.arrivals} hint={state.settingsError ? t.settingsError : t.arrivalsHint[settings.arrivals]}>
+        <Choice
+          label={t.arrivals}
+          value={settings.pickedArrivals}
+          onPick={settings.setArrivals}
+          options={[
+            ["on", t.arrivalsOn],
+            ["ask", t.arrivalsAsk],
+            ["off", t.arrivalsOff],
+          ]}
+        />
+      </Setting>
+      <NoticesOff screen={screen} />
+      {settings.arrivals === "on" && abilitiesOf(desk.system).scene && (
+        <Setting label={t.animate} hint={t.animateHint}>
+          <Toggle label={t.animate} on={settings.animate} onChange={settings.setAnimate} />
+        </Setting>
+      )}
+      <Setting label={t.placing} hint={t.placingHint}>
+        <Toggle label={t.placing} on={settings.placing} onChange={settings.setPlacing} />
+      </Setting>
+      <ShortcutSetting screen={screen} action="restore" />
+      <ShortcutSetting screen={screen} action="unfold" />
+    </>
+  );
+}
+
+/** Moving windows by hand: on the desktop, on the map, and on the small displays. */
+function PlacingSettings({ screen }: { screen: Basics }) {
+  const { t, desk, settings } = screen;
+  const can = abilitiesOf(desk.system);
+  return (
+    <>
+      {can.drags && (
+        <>
+          <Setting label={t.magnet} hint={t.magnetHint}>
+            <Toggle label={t.magnet} on={settings.magnet} onChange={settings.setMagnet} />
+          </Setting>
+          <Setting label={t.throwing} hint={t.throwingHint}>
+            <Toggle label={t.throwing} on={settings.throwing} onChange={settings.setThrowing} />
+          </Setting>
+          <Setting label={t.shaking} hint={t.shakingHint}>
+            <Toggle label={t.shaking} on={settings.shaking} onChange={settings.setShaking} />
+          </Setting>
+        </>
+      )}
       <Setting label={t.snapping} hint={t.snappingHint}>
         <Toggle label={t.snapping} on={settings.snapping} onChange={settings.setSnapping} />
       </Setting>
       <Setting label={t.showUnpinned} hint={t.showUnpinnedHint}>
         <Toggle label={t.showUnpinned} on={settings.unpinned} onChange={settings.setUnpinned} />
       </Setting>
-      <Setting label={t.access} hint={state.hasAccess ? t.accessOn : t.accessOff}>
-        <Button onClick={() => void desk.openAccessSettings()}>{t.openSettings}</Button>
-      </Setting>
-      <Setting label={t.welcome.again} hint={t.welcome.againHint}>
-        <Button onClick={onWelcome}>{t.welcome.show}</Button>
-      </Setting>
-    </Modal>
+      {can.peek && <ShortcutSetting screen={screen} action="peek" />}
+    </>
   );
 }

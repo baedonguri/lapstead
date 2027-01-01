@@ -1,11 +1,16 @@
 //! The only code that touches other apps' windows, the monitors and the sound.
 #![cfg(target_os = "macos")]
 
+mod above;
 mod apps;
 mod ax;
+mod clicks;
+mod drag;
+mod glow;
 mod icons;
 mod login;
 mod notify;
+mod overlay;
 mod pictures;
 mod platform;
 mod scene;
@@ -15,6 +20,7 @@ mod shortcut;
 mod signature;
 mod sleep;
 mod sound;
+mod streak;
 mod update;
 mod wallpaper;
 
@@ -23,12 +29,12 @@ pub use platform::MacPlatform;
 use ax::Element;
 use dispatch2::run_on_main;
 use lapstead_core::{
-    Desktop, Display, Error, Rect, Scan, Scene, Shortcut, Sound, Wallpaper, Window, WindowId, WindowMark,
+    Action, Desktop, Display, Error, Glow, Rect, Scan, Scene, Shortcuts, Sound, Streak, Wallpaper, Window, WindowId,
+    WindowMark,
 };
-use objc2_app_kit::{NSApplicationActivationPolicy, NSWorkspace};
+use objc2_app_kit::{NSApplicationActivationPolicy, NSRunningApplication, NSWorkspace};
 use objc2_foundation::MainThreadMarker;
-use shortcut::Registered;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::time::{Duration, Instant};
 
 /// How long to leave an app alone after it failed to answer.
@@ -57,13 +63,12 @@ pub struct Mac {
     known: Vec<Known>,
     next_id: u32,
     unresponsive: HashMap<i32, Instant>,
-    shortcut: Option<Registered>,
 }
 
 impl Mac {
     pub fn new() -> Self {
         ax::limit_waiting(1.0);
-        Self { known: vec![], next_id: 1, unresponsive: HashMap::new(), shortcut: None }
+        Self { known: vec![], next_id: 1, unresponsive: HashMap::new() }
     }
 
     /// The same window keeps its id, so the rest of the app never sees an accessibility element.
@@ -180,6 +185,20 @@ impl Desktop for Mac {
         result.map_err(|_| Error::MoveRefused)
     }
 
+    fn front_window(&mut self) -> Option<WindowId> {
+        let window = Element::app(apps::front()?).focused_window()?;
+        self.known.iter().find(|k| k.element.same_as(&window)).map(|k| k.id)
+    }
+
+    fn bring_forward(&mut self, windows: &[WindowId]) {
+        for id in windows {
+            let Some(known) = self.known.iter().find(|k| k.id == *id) else { continue };
+            // First the window among those of its app. An app that comes to the front only takes along that one.
+            known.element.raise();
+            Element::app(known.pid).set_frontmost();
+        }
+    }
+
     fn play_scene(&mut self, scene: &Scene) {
         scene::play(scene);
     }
@@ -192,9 +211,22 @@ impl Desktop for Mac {
         apps::open(bundle_id)
     }
 
-    fn listen_for(&mut self, shortcut: Option<&Shortcut>) -> Result<(), Error> {
-        self.shortcut = shortcut.map(Registered::new).transpose()?;
-        Ok(())
+    fn listen_for(&mut self, shortcuts: &Shortcuts) -> BTreeSet<Action> {
+        shortcut::listen_for(shortcuts)
+    }
+
+    fn watch_drags(&mut self, on: bool) {
+        run_on_main(move |_| drag::watch(on));
+    }
+
+    fn light_up(&mut self, glow: Option<&Glow>) {
+        let glow = glow.copied();
+        run_on_main(move |mtm| glow::show(mtm, glow));
+    }
+
+    fn show_streak(&mut self, streak: &Streak) {
+        let streak = *streak;
+        run_on_main(move |mtm| streak::show(mtm, &streak));
     }
 
     fn sound(&mut self) -> Sound {
@@ -218,10 +250,19 @@ impl Desktop for Mac {
     }
 }
 
+fn mark_of(app: &RunningApp, window: &Element) -> Option<WindowMark> {
+    Some(mark(app.started?, app.pid, window.number()?))
+}
+
 /// macOS uses the number of a window again after a login, and the one of a process sooner than that. Together
 /// with the time the app started they are unique.
-fn mark_of(app: &RunningApp, window: &Element) -> Option<WindowMark> {
-    Some(format!("{}-{}-{}", app.started?, app.pid, window.number()?).into())
+fn mark(app_started: i64, pid: i32, window: u32) -> WindowMark {
+    format!("{app_started}-{pid}-{window}").into()
+}
+
+/// When an app started, in seconds since 1970.
+fn started(app: &NSRunningApplication) -> Option<i64> {
+    app.launchDate().map(|date| date.timeIntervalSince1970() as i64)
 }
 
 /// AppKit tells these things only to the main thread.
@@ -240,7 +281,7 @@ fn running_apps() -> Vec<RunningApp> {
             .filter_map(|a| {
                 Some(RunningApp {
                     pid: a.processIdentifier(),
-                    started: a.launchDate().map(|date| date.timeIntervalSince1970() as i64),
+                    started: started(&a),
                     bundle_id: a.bundleIdentifier()?.to_string(),
                     name: a.localizedName()?.to_string(),
                     hidden: a.isHidden(),

@@ -33,6 +33,12 @@ pub enum Error {
     NotInstalled,
     /// The system could not copy or save the picture of a desk.
     PictureFailed,
+    /// Neither a link nor an image with a desk in it, or it is damaged.
+    NotADesk,
+    /// A later version of the app made it, and this one can't read it.
+    DeskTooNew,
+    /// Too many windows for a link.
+    DeskTooLarge,
     /// The system refused to change what opens at login.
     LoginRefused,
     /// The system refused to use another sound output.

@@ -1,9 +1,11 @@
 //! What happens when displays are connected or removed.
 
+use crate::fitting::Fitted;
 use crate::monitors::{gained, same_setup};
+use crate::preferred::automatic;
 use crate::restoring::Way;
 use crate::surroundings::Replaced;
-use crate::{App, Desktop, Layout, LayoutId, LayoutStore, Restored, Status};
+use crate::{App, Desktop, Error, LayoutId, LayoutStore, Restored, Status};
 use serde::{Deserialize, Serialize};
 
 /// What to do with a layout when its displays get connected.
@@ -25,6 +27,8 @@ pub enum Arrival {
     Nothing,
     /// Displays that no layout is for. See [`App::save_desktop`].
     Unknown,
+    /// Such displays, and the layout that could be fitted to them. See [`App::fit_arrived`].
+    Fit { layout: LayoutId, name: String },
     /// The id and name of every layout that could be restored.
     Ask(Vec<(LayoutId, String)>),
     Restored {
@@ -61,6 +65,14 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         self.session.active = None;
         self.session.late = None;
         self.session.awaited_sound = None;
+        // Whoever was quicker than the displays, or whose fit was interrupted, has said yes to these already.
+        let has_left = |fitted: &mut Fitted| !same_setup(&fitted.to, self.sight.monitors());
+        if let Some(fitted) = self.session.fitted.take_if(has_left) {
+            // The answer was yes, so it is worth asking there again.
+            self.session.asked.retain(|displays| !same_setup(displays, &fitted.to));
+            self.update_drafts();
+        }
+        self.session.unfolded = None;
         self.sight.read_wallpapers(); // The system may have changed them while the displays came up.
         if !self.sight.has_access() || auto == AutoRestore::Off {
             return Arrival::Nothing;
@@ -72,17 +84,16 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         }
         if self.is_unknown() {
             self.windows_moved(); // Where they are now is what later looks compare with.
-            return Arrival::Unknown;
+            return self.offer_to_fit();
         }
-        let ready: Vec<&Layout> = self.ready_layouts().collect();
-        match ready.as_slice() {
-            [only] if auto == AutoRestore::On => {
-                let id = only.id.clone();
+        let automatic = automatic(&self.ready_layouts().collect::<Vec<_>>()).map(|l| l.id.clone());
+        match automatic {
+            Some(id) if auto == AutoRestore::On => {
                 // Someone who unplugs a display is about to leave and should not have to wait.
                 let way = if gained(&before, self.sight.monitors()) { Way::Shown } else { Way::Unasked };
                 self.restore_and_tell(&id, way)
             }
-            // Several layouts for the same displays: only the person knows which one.
+            // Several layouts for the same displays, and none is preferred: only the person knows which one.
             _ => self.ask(),
         }
     }
@@ -98,10 +109,18 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         if !self.sight.has_access() {
             Arrival::Nothing
         } else if self.unsaved().is_some() {
-            Arrival::Unknown
+            self.offer_to_fit()
         } else {
             self.ask()
         }
+    }
+
+    /// What to ask about displays without a layout. An offer to fit one takes the place of the one to save the windows,
+    /// so nobody is asked twice.
+    fn offer_to_fit(&mut self) -> Arrival {
+        let Some((layout, name)) = self.fitting() else { return Arrival::Unknown };
+        self.remember_asking();
+        Arrival::Fit { layout, name }
     }
 
     /// Restores one layout, also as the answer to [`Arrival::Ask`]. Too late an answer does nothing.
@@ -110,11 +129,20 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     }
 
     fn restore_and_tell(&mut self, id: &LayoutId, way: Way) -> Arrival {
-        let before = self.last_change();
-        let Ok(result) = self.restore_windows(id, way) else { return Arrival::Nothing };
         let name = self.layout(id).map(|l| l.name.clone()).unwrap_or_default();
+        self.telling(name, |app| Ok((id.clone(), app.restore_windows(id, way)?)))
+    }
+
+    /// Restores a layout and puts together what to tell about it. `restore` answers with the layout it was in the end.
+    pub(crate) fn telling(
+        &mut self,
+        name: String,
+        restore: impl FnOnce(&mut Self) -> Result<(LayoutId, Restored), Error>,
+    ) -> Arrival {
+        let before = self.last_change();
+        let Ok((layout, result)) = restore(self) else { return Arrival::Nothing };
         self.session.was_interrupted |= result.interrupted;
-        let closed = self.closed_count(id);
+        let closed = self.closed_count(&layout);
         let seen = result.moved + result.unsure + result.failed + result.opened + closed;
         let sound = result.sound.is_some() || result.sound_failed || result.muted.is_some() || result.mute_failed;
         let wallpaper = result.wallpaper_changed || result.wallpaper_failed;
@@ -122,7 +150,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             return Arrival::Nothing;
         }
         let change = self.last_change().filter(|change| Some(*change) != before);
-        Arrival::Restored { name, result, layout: id.clone(), closed, change }
+        Arrival::Restored { name, result, layout, closed, change }
     }
 
     /// Asks which of the ready layouts to restore. Leaves out those that would not move anything.

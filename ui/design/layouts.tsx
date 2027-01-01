@@ -1,51 +1,17 @@
-import {
-  BookOpenIcon,
-  BriefcaseIcon,
-  BuildingsIcon,
-  CaretRightIcon,
-  CodeIcon,
-  CoffeeIcon,
-  GameControllerIcon,
-  HouseIcon,
-  LaptopIcon,
-  MonitorIcon,
-  PaintBrushIcon,
-  PresentationIcon,
-  VideoCameraIcon,
-  type Icon,
-} from "@phosphor-icons/react";
+import { CaretRightIcon, MonitorIcon } from "@phosphor-icons/react";
 import { Button, Text, TextField } from "@radix-ui/themes";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { at, type Rect } from "./map";
 import { Modal } from "./modal";
+import { RoomPicks, type Room } from "./rooms";
 import { Setting, Toggle } from "./settings";
 
-const ICONS: Record<string, Icon> = {
-  monitor: MonitorIcon,
-  laptop: LaptopIcon,
-  house: HouseIcon,
-  buildings: BuildingsIcon,
-  briefcase: BriefcaseIcon,
-  code: CodeIcon,
-  brush: PaintBrushIcon,
-  video: VideoCameraIcon,
-  present: PresentationIcon,
-  book: BookOpenIcon,
-  coffee: CoffeeIcon,
-  game: GameControllerIcon,
-};
-/** The mark of a layout everywhere. */
-export function LayoutMark({ icon }: { icon: string | null }) {
-  const Mark = (icon && ICONS[icon]) || MonitorIcon;
-  return (
-    <span className="mark" aria-hidden>
-      <Mark size={20} weight="duotone" />
-    </span>
-  );
-}
-
-/** The mark of a display, in the same frame as a layout's. */
-export const DisplayMark = () => <LayoutMark icon="monitor" />;
+/** The mark of a display in its details. */
+export const DisplayMark = () => (
+  <span className="mark" aria-hidden>
+    <MonitorIcon size={20} weight="duotone" />
+  </span>
+);
 
 type Look = { name: string; icon: string | null; openApps: boolean };
 
@@ -53,8 +19,8 @@ type Words = {
   close: string;
   name: string;
   namePlaceholder: string;
-  icon: string;
-  icons: Record<string, string>;
+  room: string;
+  rooms: Record<Room, string>;
   openApps: string;
   openAppsHint: string;
 };
@@ -63,12 +29,16 @@ type LayoutDialogProps = {
   title: string;
   words: Words;
   look: Look;
+  room: Room;
   problem?: string;
   save: string;
   disabled: boolean;
   onLook: (look: Look) => void;
+  onRoom: (room: Room) => void;
   onSave: () => void;
   onClose: () => void;
+  /** Another way to a layout: from an image. */
+  fromImage?: { text: string; onPick: (file: File) => void };
 };
 
 /** Only the name is required. */
@@ -99,28 +69,15 @@ export function LayoutDialog(p: LayoutDialogProps) {
             {p.problem}
           </Text>
         </Field>
-        <Field label={w.icon} group>
-          <div className="picks">
-            {Object.entries(ICONS).map(([key, Mark]) => (
-              <button
-                key={key}
-                type="button"
-                className="pick"
-                aria-label={w.icons[key]}
-                title={w.icons[key]}
-                aria-pressed={(look.icon ?? "monitor") === key}
-                onClick={() => p.onLook({ ...look, icon: key })}
-              >
-                <Mark size={20} />
-              </button>
-            ))}
-          </div>
+        <Field label={w.room}>
+          <RoomPicks label={w.room} names={w.rooms} value={p.room} onPick={p.onRoom} />
         </Field>
         <Setting label={w.openApps} hint={w.openAppsHint}>
           <Toggle label={w.openApps} on={look.openApps} onChange={(openApps) => p.onLook({ ...look, openApps })} />
         </Setting>
       </form>
       <div className="dialog-end">
+        {p.fromImage && <FileButton {...p.fromImage} />}
         <Button type="submit" form="layout-form" disabled={p.disabled}>
           {p.save}
         </Button>
@@ -129,19 +86,40 @@ export function LayoutDialog(p: LayoutDialogProps) {
   );
 }
 
-function Field({
-  label,
-  htmlFor,
-  group,
-  children,
-}: {
-  label: string;
-  htmlFor?: string;
-  group?: boolean;
-  children: ReactNode;
-}) {
+/** Opens the file dialog of the system. */
+function FileButton({ text, onPick }: { text: string; onPick: (file: File) => void }) {
+  const input = useRef<HTMLInputElement>(null);
   return (
-    <div className="field" role={group ? "group" : undefined} aria-label={group ? label : undefined}>
+    <>
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        aria-label={text}
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = ""; // The same file can be chosen again.
+          if (file) onPick(file);
+        }}
+      />
+      <Button
+        type="button"
+        variant="soft"
+        color="gray"
+        highContrast
+        className="aside"
+        onClick={() => input.current?.click()}
+      >
+        {text}
+      </Button>
+    </>
+  );
+}
+
+function Field({ label, htmlFor, children }: { label: string; htmlFor?: string; children: ReactNode }) {
+  return (
+    <div className="field">
       <Text as={htmlFor ? "label" : "div"} size="2" weight="medium" {...(htmlFor && { htmlFor })}>
         {label}
       </Text>

@@ -31,6 +31,7 @@ extern "C" {
         out: *mut CFArrayRef,
     ) -> i32;
     fn AXUIElementSetAttributeValue(el: CFTypeRef, name: CFStringRef, value: CFTypeRef) -> i32;
+    fn AXUIElementPerformAction(el: CFTypeRef, name: CFStringRef) -> i32;
     fn AXUIElementSetMessagingTimeout(el: CFTypeRef, seconds: f32) -> i32;
     fn AXValueCreate(kind: u32, value: *const c_void) -> CFTypeRef;
     fn AXValueGetValue(value: CFTypeRef, kind: u32, out: *mut c_void) -> u8;
@@ -116,6 +117,23 @@ impl Element {
         let list = self.get("AXWindows")?.downcast_into::<CFArray>().ok_or(AxError(0))?;
         // SAFETY: the list holds valid elements and lends them, so each one is retained.
         Ok(list.iter().map(|p| Element(unsafe { CFType::wrap_under_get_rule(*p) })).collect())
+    }
+
+    /// The window of an app that gets what the person types.
+    pub fn focused_window(&self) -> Option<Element> {
+        self.get("AXFocusedWindow").ok().map(Element)
+    }
+
+    /// Puts a window in front of the others of its app.
+    pub fn raise(&self) {
+        let name = CFString::new("AXRaise");
+        // SAFETY: element and name are valid until the call returns.
+        unsafe { AXUIElementPerformAction(self.0.as_CFTypeRef(), name.as_concrete_TypeRef()) };
+    }
+
+    /// Brings an app to the front.
+    pub fn set_frontmost(&self) {
+        let _ = self.set("AXFrontmost", &CFBoolean::from(true).as_CFType());
     }
 
     /// Title and frame, or `None` for windows we leave alone: dialogs, minimized, full screen.

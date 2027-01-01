@@ -383,7 +383,7 @@ fn a_failed_save_moves_the_window_back() {
 #[test]
 fn undo_stays_on_the_displays_that_are_left() {
     let (w, mut app) = start(two_monitors());
-    app.move_open(WindowId(2), Rect::new(100., 100., 600., 400.)).unwrap();
+    app.move_open(WindowId(2), Rect::new(100., 100., 600., 400.), false).unwrap();
     w.borrow_mut().displays.pop();
     app.undo().unwrap();
     assert_eq!(frames(&w)[1], Rect::new(0., 25., 600., 400.));
@@ -424,8 +424,33 @@ fn a_window_is_pinned_only_once() {
 fn a_window_never_lands_on_a_display_that_was_just_unplugged() {
     let (w, mut app) = start(two_monitors());
     w.borrow_mut().displays.pop();
-    app.move_open(WindowId(1), Rect::new(-1000., -2000., 600., 400.)).unwrap();
+    app.move_open(WindowId(1), Rect::new(-1000., -2000., 600., 400.), false).unwrap();
     assert_eq!(frames(&w)[0], Rect::new(0., 25., 600., 400.));
+}
+
+#[test]
+fn a_drag_is_one_undo_step_and_saves_nothing() {
+    let (w, mut app, _) = office();
+    let (before, saved) = (frames(&w), w.borrow().saved.clone());
+    let drag = |app: &mut App<Fake, Fake>, id: u32, x: f64, goes_on: bool| {
+        let rect = Rect { x, ..before[0] };
+        app.handle(Request::MoveOpen { window: WindowId(id), rect, goes_on }).unwrap();
+    };
+    for (x, goes_on) in [(100., true), (200., true), (300., false)] {
+        drag(&mut app, 1, x, goes_on);
+        assert_eq!(frames(&w)[0].x, x, "the window follows");
+    }
+    let after = frames(&w);
+    drag(&mut app, 1, 400., false);
+    app.undo().unwrap();
+    assert_eq!(frames(&w), after, "the next drag is a step of its own");
+    app.undo().unwrap();
+    assert_eq!((frames(&w), &w.borrow().saved), (before.clone(), &saved));
+
+    drag(&mut app, 1, 100., true); // Whoever dragged it is gone.
+    drag(&mut app, 2, 200., false);
+    app.undo().unwrap();
+    assert_eq!((frames(&w)[0].x, frames(&w)[1]), (100., before[1]));
 }
 
 #[test]
@@ -655,6 +680,7 @@ fn two_layouts_for_the_same_displays_are_a_question() {
     plug_in(&w);
     app.refresh();
     let meeting = make(&mut app, "Meeting", &[1]).unwrap();
+    app.set_preferred(&office, false).unwrap();
     scatter(&w);
     w.borrow_mut().windows[0].frame.x += 50.;
     let before = frames(&w);
@@ -761,8 +787,9 @@ fn with_placing_off_only_apps_opened_from_here_are_placed() {
 
 #[test]
 fn of_two_layouts_the_restored_one_places_apps() {
-    let (w, mut app, _) = office();
+    let (w, mut app, office) = office();
     let focus = make(&mut app, "Focus", &[3]).unwrap();
+    app.set_preferred(&office, false).unwrap();
     close(&w, "slack");
     app.refresh();
     assert!(!app.app_started("slack", true));
@@ -816,7 +843,7 @@ fn unknown_displays_can_be_saved_in_one_step() {
     w.borrow_mut().windows.pop();
     assert!(!app.windows_moved(), "a closed window is no movement");
 
-    app.asked_to_save();
+    app.remember_asking();
     assert!(!app.is_unknown());
     assert_eq!(app.save_desktop(), Ok(Some(("M1".into(), 3))));
     assert_eq!(app.save_desktop(), Ok(None));
@@ -1030,11 +1057,12 @@ fn the_very_same_displays_win_over_the_same_model() {
 
 #[test]
 fn nothing_is_borrowed_when_only_the_person_knows_from_where() {
-    let (w, mut app, _) = office();
+    let (w, mut app, layout) = office();
     make(&mut app, "Meeting", &[1]).unwrap();
+    app.set_preferred(&layout, false).unwrap();
     app.displays_settled(AutoRestore::On);
     w.borrow_mut().displays[1] = another_desk();
-    assert_eq!(app.displays_settled(AutoRestore::On), Arrival::Unknown);
+    assert_eq!(app.displays_settled(AutoRestore::On), Arrival::Fit { layout, name: "Office".into() });
     assert!(drafts(&mut app).pop().unwrap().pins.is_empty());
 }
 
@@ -1154,4 +1182,33 @@ fn a_borrowed_layout_knows_its_windows_after_a_restart_too() {
     let here = drafts(&mut app).pop().unwrap();
     assert!(here.borrowed_from.is_some() && here.pins.iter().all(|p| !p.guessed));
     assert_eq!(w.borrow().marks, saved);
+}
+
+/// Later features follow the layout in use, such as the shortcut and the magnet.
+#[test]
+fn undoing_a_restore_goes_back_to_the_layout_before() {
+    let (w, mut app, office) = office();
+    let at_office = frames(&w);
+    scatter(&w);
+    app.refresh();
+    let second = make(&mut app, "Second", &[1, 2, 3]).unwrap();
+    app.restore(&office).unwrap();
+    app.restore(&second).unwrap();
+    app.undo().unwrap();
+    assert_eq!(frames(&w), at_office);
+    w.borrow_mut().windows[0].frame.x += 300.;
+    assert!(matches!(app.restore_in_use(), Arrival::Restored { name, .. } if name == "Office"));
+    assert_eq!(frames(&w), at_office);
+}
+
+#[test]
+fn a_display_at_a_fraction_of_a_point_takes_windows_too() {
+    let visible = Rect::new(187.66666666666669, 1774.6666666666667, 2756.3333333333335, 598.3333333333334);
+    let mut world = two_monitors();
+    world.displays = vec![Display { visible, ..display(0, 0., 0., 4000., 4000.) }];
+    world.windows = vec![Window { frame: Rect::new(0., 1700., 4000., 4000.), ..window(1, "chrome", "Mail", 0., 0.) }];
+    let (w, mut app) = start(world);
+    let id = make(&mut app, "Office", &[1]).unwrap();
+    app.restore(&id).unwrap();
+    assert!(frames(&w)[0].near(&visible, 1.));
 }

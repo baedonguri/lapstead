@@ -1,7 +1,7 @@
 import type { LayoutView } from "../bridge";
 import { monitorOf } from "./geometry";
 import type { Item } from "./items";
-import { hasContent, keys, missing } from "./setups";
+import { missing } from "./setups";
 import { tileOf } from "./tiles";
 import type { Basics, Shown } from "./useScreen";
 
@@ -21,10 +21,19 @@ export function noteOf(screen: Basics & Shown, w: Item) {
   return screen.t.status[w.status!];
 }
 
+/** Which of several layouts for the same displays is restored with them. Nothing when it is this one, or the only one. */
+export function rivalOf({ t, layouts, settings }: Basics & Shown, l: LayoutView) {
+  if (settings.arrivals !== "on" || !l.shared || l.shared.preferred === l.id) return undefined;
+  const preferred = layouts.find((other) => other.id === l.shared!.preferred);
+  return preferred ? t.otherPreferred(preferred.name) : t.severalFit;
+}
+
 /** What the screen can't show about a layout. */
-export function textOf({ t, layouts, settings, state }: Basics & Shown, l: LayoutView) {
-  // Several layouts for the same displays are never restored without asking.
-  const isOnly = !layouts.some((o) => o !== l && hasContent(o) && keys(o.monitors) === keys(l.monitors));
-  const arrival = settings.arrivals === "on" && !isOnly ? "ask" : settings.arrivals;
-  return t.layoutText(l, missing(l, state.monitors), arrival);
+export function textOf(screen: Basics & Shown, l: LayoutView) {
+  const { t, settings, state } = screen;
+  if (l.fitting) return t.canFit(l.fitting.name);
+  const rival = rivalOf(screen, l);
+  // Connecting the displays brings back another one, or a question.
+  if (rival && !l.connected) return rival;
+  return t.layoutText(l, missing(l, state.monitors), settings.arrivals, t.systemName) || (rival ?? "");
 }

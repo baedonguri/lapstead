@@ -3,9 +3,10 @@
 use crate::matching::{match_windows, Match};
 use crate::monitors::{carry, identify, owner, rearrange, renumber, same_setup, Display, Monitor, Origins};
 use crate::{
-    Desktop, Error, Layout, Pin, PinId, Rect, Scan, Scene, Shortcut, Sound, Wallpaper, Window, WindowId, WindowMark,
+    Action, Desktop, Error, Glow, Layout, Pin, PinId, Rect, Scan, Scene, Shortcuts, Sound, Streak, Wallpaper, Window,
+    WindowId, WindowMark,
 };
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 /// A window within this many points of its saved position counts as "in place".
 pub(crate) const TOLERANCE: f64 = 3.;
@@ -150,6 +151,16 @@ impl<D: Desktop> Sight<D> {
         }
     }
 
+    /// See [`Desktop::front_window`].
+    pub fn front_window(&mut self) -> Option<WindowId> {
+        self.desktop.front_window()
+    }
+
+    /// See [`Desktop::bring_forward`].
+    pub fn bring_forward(&mut self, windows: &[WindowId]) {
+        self.desktop.bring_forward(windows);
+    }
+
     /// See [`Desktop::play_scene`].
     pub fn play_scene(&mut self, scene: &Scene) {
         self.desktop.play_scene(scene);
@@ -165,8 +176,23 @@ impl<D: Desktop> Sight<D> {
     }
 
     /// See [`Desktop::listen_for`].
-    pub fn listen_for(&mut self, shortcut: Option<&Shortcut>) -> Result<(), Error> {
-        self.desktop.listen_for(shortcut)
+    pub fn listen_for(&mut self, shortcuts: &Shortcuts) -> BTreeSet<Action> {
+        self.desktop.listen_for(shortcuts)
+    }
+
+    /// See [`Desktop::watch_drags`].
+    pub fn watch_drags(&mut self, on: bool) {
+        self.desktop.watch_drags(on);
+    }
+
+    /// See [`Desktop::light_up`].
+    pub fn light_up(&mut self, glow: Option<&Glow>) {
+        self.desktop.light_up(glow);
+    }
+
+    /// See [`Desktop::show_streak`].
+    pub fn show_streak(&mut self, streak: &Streak) {
+        self.desktop.show_streak(streak);
     }
 
     pub fn read_sound(&mut self) {
@@ -268,7 +294,7 @@ impl<D: Desktop> Sight<D> {
 
     /// The window that counts as pinned for each pin of a layout, connected or not, by its index in
     /// [`Sight::windows`].
-    fn pinned(&self, l: &Layout) -> Vec<Option<usize>> {
+    pub fn pinned(&self, l: &Layout) -> Vec<Option<usize>> {
         let connected = self.is_connected(l);
         let counts = |m: &Match| connected || matches!(m, Match::On(_));
         self.match_anywhere(l).into_iter().map(|m| Some(m).filter(counts)?.window()).collect()
@@ -295,16 +321,21 @@ impl<D: Desktop> Sight<D> {
         self.monitors.iter().find(|m| m.key == pin.monitor).map(|m| m.visible)
     }
 
+    /// The monitor a frame is on. `None` on a virtual display.
+    pub fn monitor_of(&self, frame: &Rect) -> Option<&Monitor> {
+        owner(frame, &self.monitors, &self.displays)
+    }
+
     /// Every window on screen with its frame and its monitor. Those on virtual displays are left out.
     pub fn windows_by_monitor(&self) -> Vec<(WindowId, Rect, Monitor)> {
-        let on = |w: &Window| Some((w.id, w.frame, owner(&w.frame, &self.monitors, &self.displays)?.clone()));
+        let on = |w: &Window| Some((w.id, w.frame, self.monitor_of(&w.frame)?.clone()));
         self.scan.windows.iter().filter_map(on).collect()
     }
 
     /// Where a window on screen goes on `monitors`, as a share of the usable area. A monitor that is
     /// not connected now stands in for another one: the first gets the windows of all others.
     pub fn place<'a>(&self, w: &Window, monitors: &'a [Monitor]) -> Option<(&'a Monitor, Rect)> {
-        let on = owner(&w.frame, &self.monitors, &self.displays)?;
+        let on = self.monitor_of(&w.frame)?;
         let to = monitors.iter().find(|m| m.key == on.key).or(monitors.first())?;
         Some((to, w.frame.fit_into(&on.visible).ratio_of(&on.visible)))
     }

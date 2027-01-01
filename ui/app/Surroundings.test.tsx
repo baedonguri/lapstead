@@ -18,6 +18,7 @@ beforeEach(() => {
   localStorage.clear();
   localStorage.setItem("language", "en");
   localStorage.setItem("welcome", "done");
+  localStorage.setItem("panel", "open");
 });
 afterEach(() => {
   cleanup();
@@ -33,7 +34,7 @@ async function details(workspace: RegExp, desk = fakeDesk(new URLSearchParams())
   return desk;
 }
 const openDetails = () =>
-  act(async () => void fireEvent.mouseDown(screen.getByRole("tab", { name: /^Details/ }), { button: 0 }));
+  act(async () => void fireEvent.mouseDown(screen.getByRole("tab", { name: /^Workspace/ }), { button: 0 }));
 const click = (name: string | RegExp, place = within(document.body)) =>
   act(async () => void fireEvent.click(place.getAllByRole("button", { name })[0]!));
 const wallpaper = () => within(screen.getByRole("region", { name: "Wallpaper" }));

@@ -3,6 +3,7 @@ import type { LayoutView } from "../bridge";
 import { CONNECTED, keys } from "./setups";
 import { useArrange } from "./useArrange";
 import { useLayoutDialog } from "./useLayoutDialog";
+import { useRooms } from "./useRooms";
 import type { Basics, Shown } from "./useScreen";
 
 /** Workspaces as a whole: which one is open, its displays and how they are arranged, and its dialogs. */
@@ -30,7 +31,8 @@ export function useWorkspaces({ desk, state, run, t }: Basics, view: Shown, hush
       say: t.displaysChanged,
     });
   };
-  const dialog = useLayoutDialog(desk, run, own, open);
+  const rooms = useRooms(view.layouts);
+  const dialog = useLayoutDialog(desk, run, own, open, rooms);
 
   // Other displays: go to the layout that is in use now.
   const here = keys(state.monitors);
@@ -42,6 +44,7 @@ export function useWorkspaces({ desk, state, run, t }: Basics, view: Shown, hush
 
   return {
     arranging,
+    roomOf: rooms.roomOf,
     dialog,
     toChange: own.find((l) => l.id === changing),
     setChanging,

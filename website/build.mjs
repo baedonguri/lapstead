@@ -49,8 +49,11 @@ write("style.css", style.replace("LATIN", range("latin")).replace("KOREAN", rang
 
 await build({
   entryPoints: ["src/site.js"],
-  outfile: "dist/site.js",
+  outdir: "dist",
   bundle: true,
+  // What only the desk of a link needs is loaded for one.
+  splitting: true,
+  loader: { ".txt": "text" },
   minify: true,
   format: "esm",
   target: "safari17",

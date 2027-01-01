@@ -2,6 +2,10 @@
   "name": "lapstead",
   "private": true,
   "type": "module",
+  "sideEffects": [
+    "*.css",
+    "./ui/main.tsx"
+  ],
   "description": "Saves where your windows belong on every set of displays, and puts them back.",
   "license": "MIT",
   "repository": "github:baedonguri/lapstead",
@@ -22,6 +26,7 @@
     "@phosphor-icons/react": "^2.1.10",
     "@radix-ui/themes": "^3.3.0",
     "@tauri-apps/api": "^2.13.0",
+    "qr": "^0.7.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

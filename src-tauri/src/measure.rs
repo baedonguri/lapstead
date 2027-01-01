@@ -4,9 +4,10 @@
 use crate::commands::{self, Reply};
 use crate::worker::Worker;
 use lapstead_core::{
-    Answer, Desktop, Display, Error, LayoutId, Look, OpenView, Rect, Request, Scan, Scene, Shortcut, Sound, Wallpaper,
-    WindowId,
+    Action, Answer, Desktop, Display, Error, Glow, LayoutId, Look, OpenView, Rect, Request, Scan, Scene, Shortcuts,
+    Sound, Streak, Wallpaper, WindowId,
 };
+use std::collections::BTreeSet;
 use std::fs::OpenOptions;
 use std::future::Future;
 use std::io::Write;
@@ -79,6 +80,12 @@ impl<D: Desktop> Desktop for Timed<D> {
     fn move_window(&mut self, id: WindowId, to: Rect) -> Result<Rect, Error> {
         timed("move", || self.0.move_window(id, to))
     }
+    fn front_window(&mut self) -> Option<WindowId> {
+        timed("front", || self.0.front_window())
+    }
+    fn bring_forward(&mut self, windows: &[WindowId]) {
+        timed("bring forward", || self.0.bring_forward(windows));
+    }
     fn play_scene(&mut self, scene: &Scene) {
         timed("scene", || self.0.play_scene(scene));
     }
@@ -88,8 +95,17 @@ impl<D: Desktop> Desktop for Timed<D> {
     fn open_app(&mut self, bundle_id: &str) -> Result<(), Error> {
         timed("open", || self.0.open_app(bundle_id))
     }
-    fn listen_for(&mut self, shortcut: Option<&Shortcut>) -> Result<(), Error> {
-        timed("listen", || self.0.listen_for(shortcut))
+    fn listen_for(&mut self, shortcuts: &Shortcuts) -> BTreeSet<Action> {
+        timed("listen", || self.0.listen_for(shortcuts))
+    }
+    fn watch_drags(&mut self, on: bool) {
+        self.0.watch_drags(on);
+    }
+    fn light_up(&mut self, glow: Option<&Glow>) {
+        timed("light", || self.0.light_up(glow));
+    }
+    fn show_streak(&mut self, streak: &Streak) {
+        timed("streak", || self.0.show_streak(streak));
     }
     fn sound(&mut self) -> Sound {
         timed("sound", || self.0.sound())
@@ -161,7 +177,7 @@ pub fn start(app: AppHandle) {
         pause(4);
         tauri::async_runtime::block_on(async {
             for _ in 0..LEAK_CHECK {
-                let _ = commands::ask(worker(), Request::GetState).await;
+                let _ = commands::ask(app.clone(), worker(), Request::GetState).await;
             }
         });
         write("phase\tdone".into());
@@ -171,9 +187,10 @@ pub fn start(app: AppHandle) {
 async fn time(app: &AppHandle) {
     let worker = || app.state::<Worker>();
     let look = Look { name: "Measure".into(), icon: None, open_apps: false };
-    let layout = commands::ask(worker(), Request::CreateLayout { look }).await;
+    let layout = commands::ask(app.clone(), worker(), Request::CreateLayout { look }).await;
     let Ok(Answer::Layout(id)) = layout.map(|r| r.value) else { return write("error\tno layout".into()) };
-    let Ok(reply) = commands::ask(worker(), Request::SetMonitors { layout: id.clone(), from: None }).await else {
+    let Ok(reply) = commands::ask(app.clone(), worker(), Request::SetMonitors { layout: id.clone(), from: None }).await
+    else {
         return write("error\tno displays".into());
     };
     let open = &reply.state.layouts[0].open;
@@ -182,7 +199,7 @@ async fn time(app: &AppHandle) {
     let test: Vec<_> = open.iter().filter(|w| w.title.starts_with(TEST_WINDOW)).cloned().collect();
 
     sample("refresh", CLICKS, || async {
-        let _ = commands::ask(worker(), Request::GetState).await;
+        let _ = commands::ask(app.clone(), worker(), Request::GetState).await;
     })
     .await;
     restore(app, &id, &test).await;
@@ -192,7 +209,7 @@ async fn time(app: &AppHandle) {
         n += 1;
         let rename = Request::RenameLayout { layout: id.clone(), name: format!("Measure {n}") };
         async {
-            let _ = commands::ask(worker(), rename).await;
+            let _ = commands::ask(app.clone(), worker(), rename).await;
         }
     })
     .await;
@@ -205,7 +222,7 @@ async fn restore(app: &AppHandle, id: &LayoutId, test: &[OpenView]) {
         return write("error\tthe TextEdit windows were not found".into());
     }
     let pin = Request::Pin { layout: id.clone(), windows: test.iter().map(|w| w.id).collect() };
-    if commands::ask(worker(), pin).await.is_err() {
+    if commands::ask(app.clone(), worker(), pin).await.is_err() {
         return;
     }
     let mut all = vec![];
@@ -214,11 +231,11 @@ async fn restore(app: &AppHandle, id: &LayoutId, test: &[OpenView]) {
         for w in test {
             let away = Rect { x: w.rect.x + 60., y: w.rect.y + 40., ..w.rect };
             let id = w.id;
-            let _ = worker().call(move |app| app.move_open(id, away)).await;
+            let _ = worker().call(move |app| app.move_open(id, away, false)).await;
         }
         PARTS.lock().unwrap().clear();
         let start = Instant::now();
-        let restored = commands::ask(worker(), Request::Restore { layout: id.clone() }).await;
+        let restored = commands::ask(app.clone(), worker(), Request::Restore { layout: id.clone() }).await;
         all.push(start.elapsed());
         parts.extend(std::mem::take(&mut *PARTS.lock().unwrap()));
         if !matches!(&restored, Ok(Reply { value: Answer::Restored(r), .. }) if r.moved as usize == test.len()) {

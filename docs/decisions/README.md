@@ -25,5 +25,15 @@ A decision is never rewritten. When one no longer holds, a new record says so an
 | 17  | [Late windows go once they show up](0017-late-windows-go-once-they-show.md)        |
 | 18  | [A wallpaper is a path](0018-a-wallpaper-is-a-path.md)                             |
 | 19  | [A scene covers the move](0019-a-scene-covers-the-move.md)                         |
+| 20  | [Windows in the words of the rules](0020-windows-in-the-words-of-the-rules.md)     |
+| 21  | [A fit is asked for](0021-a-fit-is-asked-for.md)                                   |
+| 22  | [Unfolded windows are the real ones](0022-unfolded-windows-are-real.md)            |
+| 23  | [The window server tells of a drag](0023-the-window-server-tells-of-a-drag.md)     |
+| 24  | [A desk travels in its link](0024-a-desk-travels-in-its-link.md)                   |
+| 25  | [A link only shows a desk](0025-a-link-only-shows-a-desk.md)                       |
+| 26  | [The small displays are a panel](0026-the-small-displays-are-a-panel.md)           |
+| 27  | [A new workspace takes nothing over](0027-a-new-workspace-takes-nothing-over.md)   |
+| 28  | [The app starts over after an error](0028-the-app-starts-over.md)                  |
+| 29  | [Settings that can't be read move nothing](0029-unread-settings-move-nothing.md)   |
 
 To add one, copy the three headings of any record and take the next number.

@@ -24,5 +24,8 @@ tauri = { version = "2", features = ["tray-icon"] }
 [target.'cfg(target_os = "macos")'.dependencies]
 lapstead-mac.workspace = true
 
+[target.'cfg(windows)'.dependencies]
+lapstead-windows.workspace = true
+
 [lints]
 workspace = true
