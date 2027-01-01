@@ -125,6 +125,12 @@ impl History {
         self.undone.clear();
     }
 
+    /// For layouts that are no longer those the steps know.
+    pub fn forget(&mut self) {
+        self.steps.clear();
+        self.undone.clear();
+    }
+
     pub fn can_redo(&self) -> bool {
         !self.undone.is_empty()
     }

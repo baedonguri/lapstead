@@ -62,9 +62,17 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         self.update_drafts();
     }
 
+    /// Reads the layouts once more if they could not be read.
+    fn read_again(&mut self) {
+        if self.library.retry() {
+            // The steps know only that there was nothing to read, and taking one back would empty the file.
+            self.history.forget();
+        }
+    }
+
     /// Brings everything that depends on a look at the desktop up to date.
     pub(crate) fn follow(&mut self) {
-        self.library.retry();
+        self.read_again();
         self.update_drafts();
         self.sight.learn(self.library.layouts().iter().chain(&self.drafts), self.library.marks());
         self.library.remember(&self.sight.marks());
@@ -278,6 +286,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     /// Takes back the last change. Saved layouts always come back; windows only as far as possible,
     /// since one may be closed by now.
     pub fn undo(&mut self) -> Result<Option<Touched>, Error> {
+        self.read_again();
         let Some(step) = self.history.pop() else { return Ok(None) };
         let before = self.library.layouts().to_vec();
         match self.go_back(&step) {
@@ -295,6 +304,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
 
     /// Does the change again that was taken back last, as far as possible, like [`App::undo`].
     pub fn redo(&mut self) -> Result<Option<Touched>, Error> {
+        self.read_again();
         let Some(step) = self.history.pop_undone() else { return Ok(None) };
         let before = self.library.layouts().to_vec();
         match self.go_back(&step) {
@@ -317,25 +327,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         if edited {
             self.save(step.layouts.clone()).map_err(Failed::Saving)?;
         }
-        if self.session.fitted.as_ref().is_some_and(|fitted| fitted.change == Some(step.id)) {
-            self.session.fitted = None;
-        }
-        if self.session.unfolded.as_ref().is_some_and(|unfolded| unfolded.change == Some(step.id)) {
-            self.session.unfolded = None;
-        }
-        // Later features follow the layout in use, so it goes back along with its windows.
-        if let Some((before, after)) = &step.active {
-            if self.session.active == *after {
-                self.session.active = before.clone();
-            }
-        }
-        let before = self.last_change();
-        match &mut self.session.late {
-            // Its windows would undo a part of this.
-            Some(late) if late.undo == Spot::In(step.id) => self.session.late = None,
-            Some(late) if late.undo == Spot::After(Some(step.id)) => late.undo = Spot::After(before),
-            _ => {}
-        }
+        self.leave(step);
         if step.displays.is_some() {
             self.refresh(); // Windows go with their display, so it matters where they are.
         } else {
@@ -371,6 +363,29 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         }
         let active = step.active.clone().map(|(before, after)| (after, before));
         Ok(Step { id: step.id, layouts, windows, displays, replaced, active })
+    }
+
+    /// What goes on since a step ends with it, or follows what is now in front of it.
+    fn leave(&mut self, step: &Step) {
+        if self.session.fitted.as_ref().is_some_and(|fitted| fitted.change == Some(step.id)) {
+            self.session.fitted = None;
+        }
+        if self.session.unfolded.as_ref().is_some_and(|unfolded| unfolded.change == Some(step.id)) {
+            self.session.unfolded = None;
+        }
+        // Later features follow the layout in use, so it goes back along with its windows.
+        if let Some((before, after)) = &step.active {
+            if self.session.active == *after {
+                self.session.active = before.clone();
+            }
+        }
+        let before = self.last_change();
+        match &mut self.session.late {
+            // Its windows would undo a part of this.
+            Some(late) if late.undo == Spot::In(step.id) => self.session.late = None,
+            Some(late) if late.undo == Spot::After(Some(step.id)) => late.undo = Spot::After(before),
+            _ => {}
+        }
     }
 }
 

@@ -108,10 +108,13 @@ impl<S: LayoutStore> Library<S> {
     }
 
     /// Tries again after a failure: the person may have repaired the file.
-    pub fn retry(&mut self) {
-        if self.error.is_some() {
-            self.load();
+    /// Answers whether that worked.
+    pub fn retry(&mut self) -> bool {
+        if self.error.is_none() {
+            return false;
         }
+        self.load();
+        self.error.is_none()
     }
 
     pub fn layouts(&self) -> &[Layout] {

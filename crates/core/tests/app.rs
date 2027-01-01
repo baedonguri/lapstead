@@ -1292,3 +1292,19 @@ fn undo_and_redo_name_the_layout_they_changed() {
     app.restore(&office).unwrap();
     assert_eq!(app.undo(), Ok(None), "only windows moved");
 }
+
+#[test]
+fn an_undo_after_the_file_was_repaired_keeps_the_workspaces() {
+    let (w, mut app) = start(two_monitors());
+    make(&mut app, "Office", &[1]).unwrap();
+    make(&mut app, "Home", &[2]).unwrap();
+    drop(app);
+    w.borrow_mut().unreadable = true;
+    let mut app = App::new(Fake(w.clone()), Fake(w.clone()));
+    app.refresh();
+    app.move_open(WindowId(1), Rect::new(100., 100., 800., 600.), false).unwrap();
+    w.borrow_mut().unreadable = false;
+    assert_eq!(app.undo(), Ok(None));
+    assert!(!app.state().can_undo && !app.state().can_redo);
+    assert_eq!(w.borrow().saved.len(), 2);
+}
