@@ -7,7 +7,7 @@ use crate::peek;
 use crate::system::Host;
 use crate::tray::{self, Words};
 use crate::worker::{DeskApp, Worker};
-use lapstead_core::{Answer, AppState, Error, Notices, Platform, Request};
+use lapstead_core::{Answer, AppState, Error, Event, Notices, Platform, Request};
 use serde::Serialize;
 use std::path::PathBuf;
 use tauri::ipc::{self, InvokeBody};
@@ -25,11 +25,13 @@ pub struct Reply {
 /// Every request about layouts and windows comes through here; `Request` in the core lists them.
 #[tauri::command]
 pub async fn ask(app: AppHandle, worker: State<'_, Worker>, request: Request) -> Result<Reply, Error> {
+    let event = request.event();
     #[cfg(feature = "measure")]
     let first = request == Request::GetState;
     #[cfg(feature = "measure")]
     let is_link = matches!(request, Request::ReadDesk { .. });
-    let reply = worker.call(|app| app.handle(request).map(|value| Reply { state: app.state(), value })).await?;
+    let job = |app: &mut DeskApp| app.handle(request).map(|value| Reply { state: app.state(), value });
+    let reply = worker.call(event, job).await?;
     #[cfg(feature = "measure")]
     if first {
         crate::measure::first_state();
@@ -68,8 +70,8 @@ pub async fn set_opens_at_login(on: bool) -> Result<Option<bool>, Error> {
 }
 
 #[tauri::command]
-pub fn open_login_settings() {
-    Host.open_login_settings();
+pub async fn open_login_settings() -> Result<(), Error> {
+    open_page(|| Host.open_login_settings()).await
 }
 
 /// Whether the system shows the notifications of this app, where the app asks before it restores.
@@ -86,11 +88,7 @@ pub async fn ask_for_notices() -> Result<Notices, Error> {
 
 #[tauri::command]
 pub async fn open_notice_settings() -> Result<(), Error> {
-    in_background(|| {
-        Host.open_notice_settings();
-        Ok(())
-    })
-    .await
+    open_page(|| Host.open_notice_settings()).await
 }
 
 /// PNG bytes, empty when the app is not installed.
@@ -132,8 +130,8 @@ pub fn take_link(opened: State<'_, OpenedLink>) -> Option<String> {
 }
 
 #[tauri::command]
-pub fn open_access_settings() {
-    Host.open_access_settings();
+pub async fn open_access_settings() -> Result<(), Error> {
+    open_page(|| Host.open_access_settings()).await
 }
 
 /// The path of the picture file the person chose.
@@ -147,7 +145,7 @@ pub async fn choose_picture() -> Result<Option<String>, Error> {
 #[tauri::command]
 pub async fn small_picture(worker: State<'_, Worker>, file: String) -> Result<ipc::Response, Error> {
     let wanted = file.clone();
-    let is_ours = worker.call(move |app| app.has_wallpaper(&wanted)).await?;
+    let is_ours = worker.call(Event::Fetched, move |app| app.has_wallpaper(&wanted)).await?;
     let picture = in_background(move || Ok(is_ours.then(|| Host.small_picture(&file)).flatten())).await?;
     Ok(ipc::Response::new(picture.unwrap_or_default()))
 }
@@ -156,11 +154,7 @@ pub async fn small_picture(worker: State<'_, Worker>, file: String) -> Result<ip
 #[tauri::command]
 pub async fn show_layouts_file(file: State<'_, LayoutsPath>) -> Result<(), Error> {
     let file = file.0.clone();
-    in_background(move || {
-        Host.show_file(&file);
-        Ok(())
-    })
-    .await
+    open_page(move || Host.show_file(&file)).await
 }
 
 /// Looks for a newer version. The state names it if there is one.
@@ -187,12 +181,21 @@ async fn look(worker: &Worker) -> Result<Reply, Error> {
         app.found_version(newest);
         Reply { state: app.state(), value: Answer::Nothing }
     };
-    worker.call(remember).await
+    worker.call(Event::Requested, remember).await
 }
 
 #[tauri::command]
-pub fn open_download_page() {
-    Host.open_download_page();
+pub async fn open_download_page() -> Result<(), Error> {
+    open_page(|| Host.open_download_page()).await
+}
+
+/// Opens something in another app, which can take a moment to start.
+async fn open_page(open: impl FnOnce() + Send + 'static) -> Result<(), Error> {
+    in_background(move || {
+        open();
+        Ok(())
+    })
+    .await
 }
 
 /// For work that waits for the network, the disk or the person, which would hold up other commands.

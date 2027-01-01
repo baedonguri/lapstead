@@ -118,7 +118,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         let used = match connected[..] {
             [only] => Some(only),
             _ => {
-                let last = connected.iter().find(|l| self.session.active.as_ref() == Some(&l.id));
+                let last = connected.iter().find(|l| self.session.here.active.as_ref() == Some(&l.id));
                 last.or_else(|| connected.iter().find(|l| l.preferred)).copied()
             }
         };

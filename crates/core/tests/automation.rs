@@ -454,14 +454,32 @@ fn a_display_lost_while_windows_are_put_back_gets_them_when_it_returns() {
     assert_eq!(frames(&w), before);
 }
 
+fn use_app(automation: &mut Automation, app: &mut App<Fake, Fake>, request: Request, now: Instant) {
+    let event = request.event();
+    let _ = app.handle(request);
+    automation.on(app, event, now);
+}
+
+#[test]
+fn a_screen_that_loads_something_by_itself_does_not_end_the_sleep() {
+    let (w, mut app, _) = office();
+    let (mut automation, mut now) = in_background(&mut app, AutoRestore::On);
+    let before = frames(&w);
+    automation.on(&mut app, Event::Power(Power::Sleeping), now);
+    use_app(&mut automation, &mut app, Request::GetState, now);
+    scatter(&w);
+    automation.on(&mut app, Event::Power(Power::Woke), now);
+    wait_out(&mut automation, &mut app, &mut now, |_| {});
+    assert_eq!(frames(&w), before);
+}
+
 #[test]
 fn a_missed_report_of_waking_up_does_not_keep_outdated_places() {
-    let (w, mut app, _) = office();
+    let (w, mut app, id) = office();
     let (mut automation, mut now) = in_background(&mut app, AutoRestore::On);
     automation.on(&mut app, Event::Power(Power::Sleeping), now);
     // Nobody can use the app while it sleeps.
-    app.handle(Request::GetState).unwrap();
-    automation.on(&mut app, Event::Requested, now);
+    use_app(&mut automation, &mut app, Request::RenameLayout { layout: id, name: "Work".into() }, now);
     w.borrow_mut().windows[0].frame.x += 300.;
     let before = frames(&w);
     sleep(&mut automation, &mut app, &w, now);
@@ -1045,5 +1063,28 @@ fn a_fitted_layout_is_still_there_after_sleeping_however_late_its_display_is() {
         scatter(&w);
         automation.on(&mut app, Event::ShortcutPressed(Action::Restore), now);
         assert_eq!(frames(&w), fitted, "the shortcut knows them too");
+    }
+}
+
+/// Like the fitted positions above: what was waiting at the desk goes on waiting there.
+#[test]
+fn a_late_window_still_goes_to_its_place_after_sleeping_however_late_its_display_is() {
+    let saved = frame(&office().0, 3);
+    for late in [1, 60] {
+        let (w, mut app, _) = away_from_office();
+        let (mut automation, mut now, hidden) = arrive_without(&w, &mut app, &[3]);
+        automation.on(&mut app, Event::Power(Power::Sleeping), now);
+        w.borrow_mut().displays.pop();
+        automation.on(&mut app, Event::DisplaysChanged, now);
+        automation.on(&mut app, Event::Power(Power::Woke), now);
+        wait_for(&mut automation, &mut app, &mut now, late * SECOND);
+        plug_in(&w);
+        automation.on(&mut app, Event::DisplaysChanged, now);
+        wait_out(&mut automation, &mut app, &mut now, |_| {});
+
+        bring_back(&w, hidden);
+        automation.on(&mut app, Event::WindowsShown, now);
+        wait_out(&mut automation, &mut app, &mut now, |_| {});
+        assert_eq!(frame(&w, 3), saved, "{late} seconds");
     }
 }

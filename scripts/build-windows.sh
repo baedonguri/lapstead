@@ -18,5 +18,5 @@ mkdir -p target
 node scripts/licenses.mjs "$TARGET" > "$LICENSES"
 rm -rf "$OUT" # An installer of another version would stay next to this one.
 npx tauri build --target "$TARGET" "${config[@]}" \
-  --config "{\"bundle\":{\"resources\":{\"../$LICENSES\":\"THIRD-PARTY-LICENSES.txt\"}}}"
+  --config "{\"bundle\":{\"resources\":{\"../$LICENSES\":\"THIRD-PARTY-LICENSES.txt\"}}}" -- --locked
 ls "$OUT"/*.exe

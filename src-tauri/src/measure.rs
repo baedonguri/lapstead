@@ -4,8 +4,8 @@
 use crate::commands::{self, Reply};
 use crate::worker::Worker;
 use lapstead_core::{
-    Action, Answer, Desktop, Display, Error, Glow, LayoutId, Look, OpenView, Rect, Request, Scan, Scene, Shortcuts,
-    Sound, Streak, Wallpaper, WindowId,
+    Abilities, Action, Answer, Desktop, Display, Error, Event, Glow, LayoutId, Look, OpenView, Rect, Request, Scan,
+    Scene, Shortcuts, Sound, Streak, Wallpaper, WindowId,
 };
 use std::collections::BTreeSet;
 use std::fs::OpenOptions;
@@ -65,6 +65,9 @@ fn timed<T>(name: &'static str, job: impl FnOnce() -> T) -> T {
 }
 
 impl<D: Desktop> Desktop for Timed<D> {
+    fn abilities(&self) -> Abilities {
+        self.0.abilities()
+    }
     fn has_access(&self) -> bool {
         timed("access", || self.0.has_access())
     }
@@ -79,6 +82,9 @@ impl<D: Desktop> Desktop for Timed<D> {
     }
     fn move_window(&mut self, id: WindowId, to: Rect) -> Result<Rect, Error> {
         timed("move", || self.0.move_window(id, to))
+    }
+    fn frame_of(&mut self, id: WindowId) -> Option<Rect> {
+        timed("frame", || self.0.frame_of(id))
     }
     fn front_window(&mut self) -> Option<WindowId> {
         timed("front", || self.0.front_window())
@@ -231,7 +237,7 @@ async fn restore(app: &AppHandle, id: &LayoutId, test: &[OpenView]) {
         for w in test {
             let away = Rect { x: w.rect.x + 60., y: w.rect.y + 40., ..w.rect };
             let id = w.id;
-            let _ = worker().call(move |app| app.move_open(id, away, false)).await;
+            let _ = worker().call(Event::Requested, move |app| app.move_open(id, away, false)).await;
         }
         PARTS.lock().unwrap().clear();
         let start = Instant::now();

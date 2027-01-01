@@ -125,9 +125,9 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
                 Err(_) => out.displays_failed = true,
             }
         }
-        let in_use = self.session.active.replace(l.id.clone());
-        self.session.late = None;
-        self.session.unfolded = None;
+        let in_use = self.session.here.active.replace(l.id.clone());
+        self.session.here.late = None;
+        self.session.here.unfolded = None;
         let mut late = vec![];
         let replaced = self.change_surroundings(&l, &mut out);
         let started_with = self.sight.monitors().to_vec();

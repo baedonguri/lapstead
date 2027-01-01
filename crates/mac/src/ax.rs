@@ -162,8 +162,13 @@ impl Element {
         self.frame()
     }
 
-    pub fn enhanced_ui(&self) -> bool {
-        self.get("AXEnhancedUserInterface").is_ok_and(|v| flag(&v))
+    /// Fails only when the app does not answer. Most don't know the attribute, which means that it is off.
+    pub fn enhanced_ui(&self) -> Result<bool, AxError> {
+        match self.get("AXEnhancedUserInterface") {
+            Ok(value) => Ok(flag(&value)),
+            Err(e) if e.is_timeout() => Err(e),
+            Err(_) => Ok(false),
+        }
     }
 
     pub fn set_enhanced_ui(&self, on: bool) {

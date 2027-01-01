@@ -1,6 +1,5 @@
 //! What happens when displays are connected or removed.
 
-use crate::fitting::Fitted;
 use crate::monitors::{gained, same_setup};
 use crate::preferred::automatic;
 use crate::restoring::Way;
@@ -62,17 +61,16 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         let Some(before) = before.filter(|before| is_again || !same_setup(before, self.sight.monitors())) else {
             return Arrival::Same;
         };
-        self.session.active = None;
-        self.session.late = None;
-        self.session.awaited_sound = None;
-        // Whoever was quicker than the displays, or whose fit was interrupted, has said yes to these already.
-        let has_left = |fitted: &mut Fitted| !same_setup(&fitted.to, self.sight.monitors());
-        if let Some(fitted) = self.session.fitted.take_if(has_left) {
-            // The answer was yes, so it is worth asking there again.
-            self.session.asked.retain(|displays| !same_setup(displays, &fitted.to));
-            self.update_drafts();
+        if let Some(fitted) = std::mem::take(&mut self.session.here).fitted {
+            if same_setup(&fitted.to, self.sight.monitors()) {
+                // Whoever was quicker than the displays, or whose fit was interrupted, has said yes to these already.
+                self.session.here.fitted = Some(fitted);
+            } else {
+                // The answer was yes, so it is worth asking there again.
+                self.session.asked.retain(|displays| !same_setup(displays, &fitted.to));
+                self.update_drafts();
+            }
         }
-        self.session.unfolded = None;
         self.sight.read_wallpapers(); // The system may have changed them while the displays came up.
         if !self.sight.has_access() || auto == AutoRestore::Off {
             return Arrival::Nothing;

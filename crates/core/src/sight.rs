@@ -3,8 +3,8 @@
 use crate::matching::{match_windows, Match};
 use crate::monitors::{carry, identify, owner, rearrange, renumber, same_setup, Display, Monitor, Origins};
 use crate::{
-    Action, Desktop, Error, Glow, Layout, Pin, PinId, Rect, Scan, Scene, Shortcuts, Sound, Streak, Wallpaper, Window,
-    WindowId, WindowMark,
+    Abilities, Action, Desktop, Error, Glow, Layout, Pin, PinId, Rect, Scan, Scene, Shortcuts, Sound, Streak,
+    Wallpaper, Window, WindowId, WindowMark,
 };
 use std::collections::{BTreeSet, HashMap};
 
@@ -62,6 +62,10 @@ impl<D: Desktop> Sight<D> {
 
     pub fn has_access(&self) -> bool {
         self.has_access
+    }
+
+    pub fn abilities(&self) -> Abilities {
+        self.desktop.abilities()
     }
 
     pub fn monitors(&self) -> &[Monitor] {
@@ -149,6 +153,11 @@ impl<D: Desktop> Sight<D> {
         } else {
             self.put(id, inside)
         }
+    }
+
+    /// See [`Desktop::frame_of`].
+    pub fn frame_now(&mut self, id: WindowId) -> Option<Rect> {
+        self.desktop.frame_of(id)
     }
 
     /// See [`Desktop::front_window`].

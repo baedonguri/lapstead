@@ -55,6 +55,69 @@ fn versioned(text: &str) -> Result<(u32, Value), Error> {
     Ok((version.ok_or_else(|| unreadable(&"no version"))?, Value::Object(file)))
 }
 
+/// What an object in a file has and this version does not know. A later version wrote it, and someone who goes back to
+/// this one and forth again should find it still there. It stays out when the object itself is gone by then: what is
+/// left of a sound output without its name would be no output, and the file could not be read again.
+#[derive(Default)]
+struct Unknown {
+    /// The object it belongs to, if objects of its kind have names. Another one has nothing to do with it.
+    of: Option<Value>,
+    fields: Vec<(String, Rest)>,
+}
+
+enum Rest {
+    /// Nothing of this name is known here.
+    Whole(Value),
+    /// The name is known, and something in the object is not.
+    In(Unknown),
+    /// The same for the objects of a list, which are told apart by their names.
+    InItems(Vec<Unknown>),
+}
+
+/// What tells an object from others of its kind.
+fn name_of(object: &Value) -> Option<&Value> {
+    object.get("id").or_else(|| object.get("key"))
+}
+
+impl Unknown {
+    /// Compares what is in a file with what this version would write after reading it.
+    fn find(file: &Value, known: &Value) -> Option<Self> {
+        let known = known.as_object()?;
+        let rest = |(name, value): (&String, &Value)| {
+            let rest = match (value, known.get(name)) {
+                (_, None) => Rest::Whole(value.clone()),
+                (Value::Array(items), Some(Value::Array(known))) => {
+                    Rest::InItems(items.iter().zip(known).filter_map(|(item, known)| Self::find(item, known)).collect())
+                }
+                (_, Some(known)) => Rest::In(Self::find(value, known)?),
+            };
+            Some((name.clone(), rest))
+        };
+        let fields: Vec<_> = file.as_object()?.iter().filter_map(rest).collect();
+        (!fields.is_empty()).then(|| Self { of: name_of(file).cloned(), fields })
+    }
+
+    /// Adds it to what is saved. What is there already stays as it is.
+    fn add_to(&self, file: &mut Value) {
+        if name_of(file) != self.of.as_ref() {
+            return;
+        }
+        let Some(file) = file.as_object_mut() else { return };
+        for (name, rest) in &self.fields {
+            match (rest, file.get_mut(name)) {
+                (Rest::Whole(value), None) => drop(file.insert(name.clone(), value.clone())),
+                (Rest::In(unknown), Some(known)) => unknown.add_to(known),
+                (Rest::InItems(unknown), Some(Value::Array(items))) => {
+                    for item in items {
+                        unknown.iter().for_each(|unknown| unknown.add_to(item));
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
 #[derive(Serialize, Deserialize)]
 struct LayoutsFile {
     version: u32,
@@ -64,11 +127,14 @@ struct LayoutsFile {
 pub struct JsonStore {
     path: PathBuf,
     steps: &'static [Step],
+    /// As of the last time the files were read.
+    unknown_in_layouts: Unknown,
+    unknown_in_settings: Unknown,
 }
 
 impl JsonStore {
     pub fn new(path: PathBuf) -> Self {
-        Self { path, steps: STEPS }
+        Self { path, steps: STEPS, unknown_in_layouts: Unknown::default(), unknown_in_settings: Unknown::default() }
     }
 
     fn settings_path(&self) -> PathBuf {
@@ -88,6 +154,7 @@ impl JsonStore {
 fn write(path: &Path, text: &str) -> std::io::Result<()> {
     if let Some(dir) = path.parent() {
         private_folder().recursive(true).create(dir)?;
+        keep_out_of_git(dir);
     }
     let temp = path.with_extension("json.tmp");
     let mut f = private_file().write(true).create(true).truncate(true).open(&temp)?;
@@ -126,6 +193,14 @@ fn private_file() -> OpenOptions {
     OpenOptions::new()
 }
 
+/// Many people publish their settings folder, and the titles of windows should not go along unnoticed. Whoever wants
+/// that empties this file, and it stays empty. Nothing else depends on it, so a failure is none of saving.
+fn keep_out_of_git(folder: &Path) {
+    let file = private_file().write(true).create_new(true).open(folder.join(".gitignore"));
+    let _ = file
+        .and_then(|mut file| file.write_all(b"# Window titles can be private. Empty this file to share them.\n*\n"));
+}
+
 /// Makes a rename last through a power failure. Windows can't open a folder like a file.
 fn sync_folder(folder: &Path) -> std::io::Result<()> {
     if cfg!(unix) {
@@ -153,12 +228,16 @@ impl LayoutStore for JsonStore {
         if convert(self.steps, &mut file, version)? {
             keep(&self.path, version)?;
         }
-        let file: LayoutsFile = serde_json::from_value(file).map_err(|e| unreadable(&e))?;
-        Ok(file.layouts)
+        let known: LayoutsFile = serde_json::from_value(file.clone()).map_err(|e| unreadable(&e))?;
+        let written = serde_json::to_value(&known).map_err(|e| unreadable(&e))?;
+        self.unknown_in_layouts = Unknown::find(&file, &written).unwrap_or_default();
+        Ok(known.layouts)
     }
 
     fn save(&mut self, layouts: &[Layout]) -> Result<(), Error> {
         let file = LayoutsFile { version: newest(self.steps), layouts: layouts.to_vec() };
+        let mut file = serde_json::to_value(file).map_err(|e| failed(&e))?;
+        self.unknown_in_layouts.add_to(&mut file);
         let text = serde_json::to_string_pretty(&file).map_err(|e| failed(&e))?;
         // JSON has no NaN: it would be written as null and lock the person out of every layout.
         serde_json::from_str::<LayoutsFile>(&text).map_err(|e| failed(&e))?;
@@ -204,14 +283,9 @@ struct SettingsFile {
     shortcut: Option<Shortcut>,
 }
 
-impl SettingsStore for JsonStore {
-    fn load_settings(&mut self) -> Result<Option<Settings>, Error> {
-        let text = match fs::read_to_string(self.settings_path()) {
-            Ok(t) => t,
-            Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
-            Err(e) => return Err(unreadable(&e)),
-        };
-        let (version, mut file) = versioned(&text)?;
+impl SettingsFile {
+    fn read(text: &str) -> Result<(Self, Unknown), Error> {
+        let (version, mut file) = versioned(text)?;
         if version != SETTINGS_VERSION {
             return Err(Error::BadVersion(version));
         }
@@ -220,18 +294,39 @@ impl SettingsStore for JsonStore {
             let restore = file.get("shortcut").filter(|shortcut| !shortcut.is_null());
             file["shortcuts"] = restore.map_or(json!({}), |shortcut| json!({ "restore": shortcut }));
         }
+        let in_file = file.clone();
         if let Some(shortcuts) = file["shortcuts"].as_object_mut() {
             // An action of a later version is no reason to lose all the other settings.
             shortcuts.retain(|name, _| serde_json::from_value::<Action>(json!(name)).is_ok());
         }
-        let file: SettingsFile = serde_json::from_value(file).map_err(|e| unreadable(&e))?;
+        let known: Self = serde_json::from_value(file).map_err(|e| unreadable(&e))?;
+        let written = serde_json::to_value(&known).map_err(|e| unreadable(&e))?;
+        Ok((known, Unknown::find(&in_file, &written).unwrap_or_default()))
+    }
+}
+
+impl SettingsStore for JsonStore {
+    fn load_settings(&mut self) -> Result<Option<Settings>, Error> {
+        let text = match fs::read_to_string(self.settings_path()) {
+            Ok(t) => t,
+            Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
+            Err(e) => return Err(unreadable(&e)),
+        };
+        let (file, unknown) = SettingsFile::read(&text)?;
+        self.unknown_in_settings = unknown;
         Ok(Some(file.settings))
     }
 
     fn save_settings(&mut self, settings: &Settings) -> Result<(), Error> {
         let shortcut = settings.shortcuts.get(&Action::Restore).cloned();
         let file = SettingsFile { version: SETTINGS_VERSION, settings: settings.clone(), shortcut };
+        let mut file = serde_json::to_value(file).map_err(|e| failed(&e))?;
+        self.unknown_in_settings.add_to(&mut file);
         let text = serde_json::to_string_pretty(&file).map_err(|e| failed(&e))?;
+        SettingsFile::read(&text).map_err(|e| match e {
+            Error::Unreadable(why) => Error::SaveFailed(why),
+            other => other,
+        })?;
         write(&self.settings_path(), &text).map_err(|e| failed(&e))
     }
 
@@ -280,6 +375,96 @@ mod tests {
             let mode = |p: &Path| fs::metadata(p).unwrap().permissions().mode() & 0o777;
             assert_eq!((mode(path.parent().unwrap()), mode(&path)), (0o700, 0o600));
         }
+    }
+
+    #[test]
+    fn git_leaves_the_files_out_unless_the_person_says_otherwise() {
+        let dir = tempfile::tempdir().unwrap();
+        let ignored = dir.path().join(".gitignore");
+        let mut s = JsonStore::new(dir.path().join("layouts.json"));
+        s.save(&[]).unwrap();
+        assert!(fs::read_to_string(&ignored).unwrap().ends_with("\n*\n"));
+        fs::write(&ignored, "").unwrap();
+        s.save(&[]).unwrap();
+        assert_eq!(fs::read_to_string(&ignored).unwrap(), "");
+    }
+
+    /// Someone may go back to this version from a later one, and forth again.
+    #[test]
+    fn what_a_later_version_added_is_still_there_after_saving() {
+        let dir = tempfile::tempdir().unwrap();
+        let (layouts, settings) = (dir.path().join("layouts.json"), dir.path().join("settings.json"));
+        let json = |path: &Path| serde_json::from_str::<Value>(&fs::read_to_string(path).unwrap()).unwrap();
+        let mut later: Value = serde_json::from_str(include_str!("../tests/v1.json")).unwrap();
+        later["layouts"][0]["color"] = json!({ "name": "blue" });
+        fs::write(&layouts, later.to_string()).unwrap();
+        let keys = json!({ "modifiers": [], "key": "KeyZ" });
+        fs::write(
+            &settings,
+            json!({ "version": 1, "auto": "on", "place": true, "sing": true, "shortcuts": { "dance": keys } })
+                .to_string(),
+        )
+        .unwrap();
+
+        let mut s = JsonStore::new(layouts.clone());
+        let mut read = s.load().unwrap();
+        read[0].name = "Renamed".into();
+        read.insert(0, Layout { id: "new".into(), ..read[0].clone() });
+        s.save(&read).unwrap();
+        assert_eq!(json(&layouts)["layouts"][1]["color"], later["layouts"][0]["color"]);
+        assert_eq!(json(&layouts)["layouts"][1]["name"], "Renamed");
+        assert_eq!(json(&layouts)["layouts"][0].get("color"), None, "another workspace has nothing to do with it");
+
+        let mut chosen = s.load_settings().unwrap().unwrap();
+        chosen.place = !chosen.place;
+        s.save_settings(&chosen).unwrap();
+        let saved = json(&settings);
+        assert_eq!((&saved["sing"], &saved["place"]), (&json!(true), &json!(chosen.place)));
+        assert_eq!(saved["shortcuts"]["dance"], keys);
+    }
+
+    /// Each part keeps what belongs to it, and takes it along when it goes.
+    #[test]
+    fn what_a_later_version_added_to_a_part_goes_with_that_part() {
+        let dir = tempfile::tempdir().unwrap();
+        let (layouts, settings) = (dir.path().join("layouts.json"), dir.path().join("settings.json"));
+        let json = |path: &Path| serde_json::from_str::<Value>(&fs::read_to_string(path).unwrap()).unwrap();
+        let mut later: Value = serde_json::from_str(include_str!("../tests/v1.json")).unwrap();
+        later["folders"] = json!(["work"]);
+        let layout = &mut later["layouts"][0];
+        layout["sound"] = json!({ "id": "a", "name": "A", "volume": 30 });
+        layout["pins"][0]["desktop"] = json!(2);
+        layout["monitors"][0]["rotation"] = json!(90);
+        fs::write(&layouts, later.to_string()).unwrap();
+
+        let mut s = JsonStore::new(layouts.clone());
+        let mut read = s.load().unwrap();
+        s.save(&read).unwrap();
+        assert_eq!(json(&layouts), later);
+
+        let another = Pin { id: "new".into(), ..read[0].pins[0].clone() };
+        read[0].pins.insert(0, another);
+        s.save(&read).unwrap();
+        let pins = &json(&layouts)["layouts"][0]["pins"];
+        assert_eq!((pins[0].get("desktop"), &pins[1]["desktop"]), (None, &json!(2)));
+
+        for sound in [Some(SoundOutput { id: "b".into(), name: "B".into() }), None] {
+            read[0].sound = sound.clone();
+            s.save(&read).unwrap();
+            let saved = json(&layouts)["layouts"][0].get("sound").cloned();
+            assert_eq!(saved, sound.map(|sound| serde_json::to_value(sound).unwrap()));
+        }
+
+        let mut held = serde_json::to_value(keys()).unwrap();
+        held["hold"] = json!(true);
+        let file = json!({ "version": 1, "auto": "on", "place": true, "shortcuts": { "restore": held } });
+        fs::write(&settings, file.to_string()).unwrap();
+        let mut chosen = s.load_settings().unwrap().unwrap();
+        s.save_settings(&chosen).unwrap();
+        assert_eq!(json(&settings)["shortcuts"]["restore"]["hold"], true);
+        chosen.shortcuts.clear();
+        s.save_settings(&chosen).unwrap();
+        assert_eq!(s.load_settings(), Ok(Some(chosen)));
     }
 
     #[test]
@@ -346,7 +531,7 @@ mod tests {
 
         // The layouts of version 1 can't be read as what this app saves, but the file was put aside before that.
         fs::write(&path, v1).unwrap();
-        let mut later = JsonStore { path: path.clone(), steps: LATER };
+        let mut later = JsonStore { steps: LATER, ..JsonStore::new(path.clone()) };
         assert!(later.load().is_err());
         assert_eq!(fs::read_to_string(dir.path().join("layouts.v1.json")).unwrap(), v1);
         assert_eq!(fs::read_to_string(&path).unwrap(), v1);

@@ -66,6 +66,7 @@ pub use surroundings::{Sound, SoundOutput, Wallpaper};
 pub use version::Version;
 pub use view::{AppState, Fitting, LayoutView, MonitorView, OpenView, PinView, Status};
 
+use serde::Serialize;
 use std::collections::{BTreeSet, HashMap};
 
 /// A window that is on screen right now. `id` stays the same for as long as the window exists.
@@ -91,9 +92,26 @@ pub struct Scan {
     pub running: Vec<String>,
 }
 
+/// What a system can do that not every one can. The screen leaves the rest out.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct Abilities {
+    /// Draws where windows fly when displays are connected, see [`Desktop::play_scene`].
+    pub scene: bool,
+    /// Hears which window the mouse drags, see [`Desktop::watch_drags`]: the magnet, throwing and shaking.
+    pub drags: bool,
+    /// Shows all displays in small while a shortcut is held, see [`Platform::show_above`].
+    pub peek: bool,
+    /// Names apps the same on every computer, so a desk can go to others as a link or in an image.
+    pub desks: bool,
+}
+
 /// The computer as this crate needs it: its displays with their wallpaper, the windows on them, the sound, and the
 /// keys that work from anywhere.
 pub trait Desktop {
+    /// Always the same answer.
+    fn abilities(&self) -> Abilities;
     fn has_access(&self) -> bool;
     fn displays(&mut self) -> Vec<Display>;
     /// Changes how the displays are arranged, in the system too. Each one is named by its current frame.
@@ -102,13 +120,16 @@ pub trait Desktop {
     fn scan(&mut self) -> Scan;
     /// Moves and resizes a window, then returns the frame it really ended up with.
     fn move_window(&mut self, id: WindowId, to: Rect) -> Result<Rect, Error>;
+    /// Where a window is at this moment, without looking at any other. `None` when it is gone or its app does not answer.
+    fn frame_of(&mut self, id: WindowId) -> Option<Rect>;
     /// The window the person works in. `None` when that is this app, or the system doesn't say.
     fn front_window(&mut self) -> Option<WindowId>;
     /// Puts these windows in front of all others, the last one frontmost. The person works in that one then.
     fn bring_forward(&mut self, windows: &[WindowId]);
     /// Shows the scene over everything else, and returns once it covers the places of the windows, or at once for a
     /// person who asked the system for less motion. Without a scene, too, when the system does not hand over the icons in
-    /// time. The mouse and the keyboard work as always meanwhile.
+    /// time. The mouse and the keyboard work as always meanwhile. When [`Desktop::end_scene`] does not come within a few
+    /// seconds, the places are uncovered without it.
     fn play_scene(&mut self, scene: &Scene);
     /// Uncovers the places again. Returns at once.
     fn end_scene(&mut self);

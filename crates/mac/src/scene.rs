@@ -12,7 +12,7 @@ use objc2_app_kit::{NSApplication, NSColor, NSScreen, NSStatusWindowLevel, NSWin
 use objc2_core_graphics::CGImage;
 use objc2_foundation::{ns_string, MainThreadMarker, NSPoint, NSRect, NSSize};
 use objc2_quartz_core::{CACurrentMediaTime, CALayer};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::sync::mpsc;
 use std::time::Duration;
 
@@ -25,6 +25,9 @@ const START: f64 = 0.1;
 const PATIENCE: Duration = Duration::from_secs(2);
 /// How long the sheets take to uncover the windows, in seconds.
 const FADE: f64 = 0.24;
+/// How long the sheets may cover the windows while these move, in seconds. An app that hangs can hold up the others, and
+/// nobody should have to look at empty sheets until it answers.
+const LONGEST: f64 = 3.;
 /// The icons that follow each icon: how much later, in seconds, and how visible.
 const TRAIL: [(f64, f32); 3] = [(0.09, 0.12), (0.045, 0.28), (0., 1.)];
 /// The corners of the sheets, about like those of windows.
@@ -33,6 +36,8 @@ const CORNER: f64 = 10.;
 thread_local! {
     /// The windows of the scene on screen, one for each display. Only the main thread has any.
     static STAGE: RefCell<Vec<Retained<NSWindow>>> = const { RefCell::new(vec![]) };
+    /// Counts the scenes, so the time limit of one can't end the next.
+    static SCENES: Cell<u64> = const { Cell::new(0) };
     /// Those of the scene before, until they have faded.
     static FADING: RefCell<Vec<Retained<NSWindow>>> = const { RefCell::new(vec![]) };
 }
@@ -51,6 +56,15 @@ pub fn play(scene: &Scene) {
         let stage: Vec<_> = NSScreen::screens(mtm).iter().filter_map(|s| show.put_on(mtm, &s, begin)).collect();
         let is_shown = !stage.is_empty();
         close(&STAGE.replace(stage));
+        let number = SCENES.get() + 1;
+        SCENES.set(number);
+        if is_shown {
+            after(START + covers + LONGEST, move || {
+                if SCENES.get() == number {
+                    uncover();
+                }
+            });
+        }
         is_shown
     });
     if is_shown {
@@ -73,17 +87,28 @@ fn images_for(scene: &Scene) -> Option<Vec<Option<Retained<CGImage>>>> {
 
 /// Uncovers the windows and returns at once.
 pub fn end() {
-    run_on_main(|_| {
-        let stage = STAGE.take();
-        for window in &stage {
-            let Some(layer) = window.contentView().and_then(|view| view.layer()) else { continue };
-            let fade = keyframes(ns_string!("opacity"), &[1., 0.].map(number), FADE, 0.);
-            layer.addAnimation_forKey(&fade, None);
-        }
-        close(&FADING.replace(stage));
-    });
-    let faded = DispatchTime::try_from(Duration::from_secs_f64(FADE)).unwrap_or(DispatchTime::NOW);
-    let _ = DispatchQueue::main().after(faded, || close(&FADING.take()));
+    run_on_main(|_| uncover());
+}
+
+/// Call it on the main thread. Does nothing without a scene, or when its time was up already.
+fn uncover() {
+    let stage = STAGE.take();
+    if stage.is_empty() {
+        return;
+    }
+    for window in &stage {
+        let Some(layer) = window.contentView().and_then(|view| view.layer()) else { continue };
+        let fade = keyframes(ns_string!("opacity"), &[1., 0.].map(number), FADE, 0.);
+        layer.addAnimation_forKey(&fade, None);
+    }
+    close(&FADING.replace(stage));
+    after(FADE, || close(&FADING.take()));
+}
+
+/// Does something on the main thread, this many seconds later.
+fn after(seconds: f64, work: impl FnOnce() + Send + 'static) {
+    let time = DispatchTime::try_from(Duration::from_secs_f64(seconds)).unwrap_or(DispatchTime::NOW);
+    let _ = DispatchQueue::main().after(time, work);
 }
 
 fn close(windows: &[Retained<NSWindow>]) {

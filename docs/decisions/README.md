@@ -35,5 +35,6 @@ A decision is never rewritten. When one no longer holds, a new record says so an
 | 27  | [A new workspace takes nothing over](0027-a-new-workspace-takes-nothing-over.md)   |
 | 28  | [The app starts over after an error](0028-the-app-starts-over.md)                  |
 | 29  | [Settings that can't be read move nothing](0029-unread-settings-move-nothing.md)   |
+| 30  | [What goes on with the displays is one value](0030-what-goes-on-here-is-one.md)    |
 
 To add one, copy the three headings of any record and take the next number.

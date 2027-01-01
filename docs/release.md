@@ -8,7 +8,7 @@ https://github.com/baedonguri/lapstead/releases/latest/download/Lapstead.dmg
 
 ## A new version
 
-1. Start `release/0.2.0` from `develop`. Change `version` in `Cargo.toml`, the only place that has it. Run `cargo check` so `Cargo.lock` follows, then commit both.
+1. Start `release/0.2.0` from `develop`. Change `version` in `Cargo.toml`, the only place that has it. Run `cargo check` so `Cargo.lock` follows, then commit both. The release is built from exactly the packages in that file, and fails when it doesn't fit.
 2. Merge the branch into `main` and into `develop`.
 3. Tag the merge on `main` and push the tag: `git tag v0.2.0 && git push origin v0.2.0`.
 4. The Release workflow builds the app and then waits. Open the run and check that its tag is the one you pushed, and that its commit is the merge on `main` from step 2. Then choose **Review deployments** and approve `release`. Reject a run you did not start. The built app is kept for seven days. After that, choose **Re-run all jobs** first.

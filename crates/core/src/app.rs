@@ -2,7 +2,7 @@
 //! Pinning is in `pinning.rs`, restoring in `restoring.rs`, what happens unasked in `arrival.rs` and after.
 
 use crate::drafts::DEFAULT;
-use crate::history::{History, Spot, Step};
+use crate::history::{History, Step};
 use crate::library::Library;
 use crate::monitors::{land, successor, Origins};
 use crate::session::Session;
@@ -365,26 +365,12 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         Ok(Step { id: step.id, layouts, windows, displays, replaced, active })
     }
 
-    /// What goes on since a step ends with it, or follows what is now in front of it.
+    /// Call it once the step is out of the history. What goes on after sleep follows, too.
     fn leave(&mut self, step: &Step) {
-        if self.session.fitted.as_ref().is_some_and(|fitted| fitted.change == Some(step.id)) {
-            self.session.fitted = None;
-        }
-        if self.session.unfolded.as_ref().is_some_and(|unfolded| unfolded.change == Some(step.id)) {
-            self.session.unfolded = None;
-        }
-        // Later features follow the layout in use, so it goes back along with its windows.
-        if let Some((before, after)) = &step.active {
-            if self.session.active == *after {
-                self.session.active = before.clone();
-            }
-        }
-        let before = self.last_change();
-        match &mut self.session.late {
-            // Its windows would undo a part of this.
-            Some(late) if late.undo == Spot::In(step.id) => self.session.late = None,
-            Some(late) if late.undo == Spot::After(Some(step.id)) => late.undo = Spot::After(before),
-            _ => {}
+        let last = self.last_change();
+        self.session.here.leave(step, last);
+        if let Some(slept) = &mut self.session.slept {
+            slept.here.leave(step, last);
         }
     }
 }

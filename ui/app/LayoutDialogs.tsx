@@ -1,5 +1,4 @@
 import { Confirm, LayoutDialog, Modal, SetupList } from "../design";
-import { abilitiesOf } from "./abilities";
 import { setups } from "./setups";
 import { errorText } from "./strings/errors";
 import type { Basics, Shown, Workspaces } from "./useScreen";
@@ -31,7 +30,7 @@ export function LayoutDialogs({ screen, onImage }: Props) {
         onSave={() => void dialog.save()}
         onClose={dialog.close}
         fromImage={
-          dialog.editing || !abilitiesOf(desk.system).desks
+          dialog.editing || !state.can.desks
             ? undefined
             : {
                 text: t.received.fromImage,

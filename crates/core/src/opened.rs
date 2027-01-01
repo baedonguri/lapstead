@@ -11,7 +11,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     pub fn open_apps(&mut self, layout: &LayoutId) -> Result<u32, Error> {
         self.refresh();
         let l = self.layout(layout)?.clone();
-        self.session.active = Some(l.id.clone());
+        self.session.here.active = Some(l.id.clone());
         Ok(self.closed_apps(&l).iter().filter(|app| self.request(app)).count() as u32)
     }
 
@@ -81,7 +81,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     /// The layout for the connected displays. Of several, the one restored last, or else the preferred one.
     pub(crate) fn layout_in_use(&self) -> Option<&Layout> {
         let connected: Vec<&Layout> = self.ready_layouts().collect();
-        let last = connected.iter().find(|l| self.session.active.as_ref() == Some(&l.id)).copied();
+        let last = connected.iter().find(|l| self.session.here.active.as_ref() == Some(&l.id)).copied();
         last.or_else(|| automatic(&connected))
     }
 }

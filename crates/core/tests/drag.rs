@@ -118,6 +118,25 @@ fn a_window_dropped_close_to_its_saved_position_goes_there_and_undo_puts_it_back
 }
 
 #[test]
+fn a_window_that_was_moved_on_before_the_drop_was_heard_of_stays_there() {
+    for is_shaken in [false, true] {
+        let mut hand = Hand::at_office();
+        hand.app.set_settings(Settings { shake: true, ..Settings::default() }).unwrap();
+        hand.drag(1, (900., 500.));
+        if is_shaken {
+            hand.shake(1);
+        }
+        hand.drag(1, (130., 150.));
+        let drop = hand.hold(1);
+        let moved_on = Rect::new(700., 450., 500., 300.);
+        hand.w.borrow_mut().windows[0].frame = moved_on;
+        let before = hand.app.last_change();
+        hand.automation.on(&mut hand.app, Event::Dropped(drop), hand.now);
+        assert_eq!((frame(&hand.w, 1), hand.app.last_change()), (moved_on, before));
+    }
+}
+
+#[test]
 fn a_window_dropped_anywhere_else_stays_there_and_leaves_nothing_to_undo() {
     let mut hand = Hand::at_office();
     let before = hand.app.last_change();
@@ -305,6 +324,23 @@ fn a_thrown_window_goes_to_its_saved_position_on_that_display() {
     assert_eq!(hand.w.borrow().streaks, [Streak { from: dropped, to: home }]);
     hand.app.undo().unwrap();
     assert_eq!(frame(&hand.w, 3), dropped, "one undo takes it back");
+}
+
+#[test]
+fn a_thrown_window_goes_on_though_it_was_a_little_ahead_of_the_report() {
+    for (ahead, is_thrown) in [(50., true), (300., false)] {
+        let mut hand = Hand::at_office();
+        hand.drag(3, (600., 500.));
+        for _ in 0..12 {
+            hand.w.borrow_mut().windows[2].frame.y -= 20.;
+            hand.at += Duration::from_millis(8);
+            let hold = hand.hold(3);
+            hand.automation.on(&mut hand.app, Event::Dragged(hold), hand.now);
+        }
+        let drop = hand.hold(3);
+        hand.w.borrow_mut().windows[2].frame.y -= ahead;
+        assert_eq!(hand.automation.on(&mut hand.app, Event::Dropped(drop), hand.now).look, is_thrown);
+    }
 }
 
 #[test]

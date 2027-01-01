@@ -92,3 +92,35 @@ test("another room alone is not a change to undo, and one goes with a change onl
     expect([sent.length, chosen.length]).toEqual([1, fails ? 1 : 2]);
   }
 });
+
+test("the dialog and what was typed stay when saving fails", async () => {
+  for (const fails of [true, false]) {
+    const { dialog } = setup({ fails });
+    for (const begin of [() => dialog.current.startEdit(office), () => dialog.current.startNew()]) {
+      act(begin);
+      act(() => dialog.current.setLook({ ...dialog.current.look, name: "Work" }));
+      await act(() => dialog.current.save());
+      const typed = dialog.current.open ? dialog.current.look.name : null;
+      expect(typed).toBe(fails ? "Work" : null);
+    }
+  }
+});
+
+test("an answer that comes late leaves a dialog alone that was opened meanwhile", async () => {
+  const { dialog, created } = setup();
+  for (const begin of [() => dialog.current.startEdit(office), () => dialog.current.startNew()]) {
+    act(begin);
+    act(() => dialog.current.setLook({ ...dialog.current.look, name: "Work" }));
+    await act(async () => {
+      const saved = dialog.current.save();
+      dialog.current.close();
+      dialog.current.startEdit({ ...office, id: "2", name: "Desk" });
+      dialog.current.setRoom("white");
+      await saved;
+    });
+    expect([dialog.current.open, dialog.current.look.name, dialog.current.room]).toEqual([true, "Desk", "white"]);
+  }
+  expect(created).toEqual(["new"]);
+  act(() => dialog.current.startNew());
+  expect(dialog.current.look.name).toBe("");
+});

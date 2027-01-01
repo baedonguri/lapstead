@@ -172,11 +172,11 @@ impl<D: Desktop, S: LayoutStore + SettingsStore> App<D, S> {
     }
 
     /// Takes over what an older version kept in the screen. A choice made since then wins.
-    pub fn adopt_settings(&mut self, settings: Settings) -> Result<(), Error> {
+    pub fn adopt_settings(&mut self, choices: SettingsChange) -> Result<(), Error> {
         if self.library.has_settings() {
             return Ok(());
         }
-        self.set_settings(settings)
+        self.set_settings(choices.apply(Settings::default()))
     }
 }
 

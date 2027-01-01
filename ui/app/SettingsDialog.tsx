@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Button, Choice, ListForms, Picker, Setting, SettingsWindow, Toggle, type SettingsGroup } from "../design";
-import { abilitiesOf } from "./abilities";
 import { NoticesOff } from "./NoticesOff";
 import { ShortcutSetting } from "./ShortcutSetting";
 import { languageNames, languages } from "./strings";
@@ -116,7 +115,7 @@ function GeneralSettings({ screen, login, onWelcome }: GeneralSettingsProps) {
 
 /** When windows go back to their places. */
 function RestoringSettings({ screen }: { screen: Basics }) {
-  const { t, desk, state, settings } = screen;
+  const { t, state, settings } = screen;
   return (
     <>
       <Setting long label={t.arrivals} hint={state.settingsError ? t.settingsError : t.arrivalsHint[settings.arrivals]}>
@@ -132,7 +131,7 @@ function RestoringSettings({ screen }: { screen: Basics }) {
         />
       </Setting>
       <NoticesOff screen={screen} />
-      {settings.arrivals === "on" && abilitiesOf(desk.system).scene && (
+      {settings.arrivals === "on" && state.can.scene && (
         <Setting label={t.animate} hint={t.animateHint}>
           <Toggle label={t.animate} on={settings.animate} onChange={settings.setAnimate} />
         </Setting>
@@ -148,8 +147,8 @@ function RestoringSettings({ screen }: { screen: Basics }) {
 
 /** Moving windows by hand: on the desktop, on the map, and on the small displays. */
 function PlacingSettings({ screen }: { screen: Basics }) {
-  const { t, desk, settings } = screen;
-  const can = abilitiesOf(desk.system);
+  const { t, state, settings } = screen;
+  const { can } = state;
   return (
     <>
       {can.drags && (

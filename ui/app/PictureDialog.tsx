@@ -13,7 +13,6 @@ import {
   type Mood,
   type Shape,
 } from "../design";
-import { abilitiesOf } from "./abilities";
 import { codeOf } from "./qr";
 import { sceneOf } from "./scene";
 import { errorText } from "./strings/errors";
@@ -30,9 +29,9 @@ type Props = { screen: Basics; layout: LayoutView; icons: Record<string, string>
 
 /** A picture of the desk to show others. Of everything that is saved it has only the displays and the app icons. */
 export function PictureDialog({ screen, layout: l, icons: large, onClose }: Props) {
-  const { t, desk, icons: small } = screen;
+  const { t, desk, state, icons: small } = screen;
   const words = t.picture;
-  const canSend = abilitiesOf(desk.system).desks;
+  const canSend = state.can.desks;
   // The ones from the map stand in until the large ones are there.
   const icons = useMemo(() => ({ ...small, ...large }), [small, large]);
   const picture = useRef<Exporter>(null);

@@ -199,6 +199,7 @@ const soon = () => new Promise((done) => setTimeout(done, 1500));
 /** Sample data for working on the design in a browser. Not a copy of the real rules. */
 export function fakeDesk(options = new URLSearchParams(location.search)): Desk & { unplug: () => void } {
   let hasAccess = !options.has("no-access");
+  const isMac = !options.has("windows");
   const storeError: DeskError | null = options.has("store-error")
     ? { code: "unreadable", detail: "expected value at line 1" }
     : null;
@@ -336,6 +337,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
   const state = (): AppState => ({
     revision: ++revision,
     hasAccess,
+    can: { scene: isMac, drags: isMac, peek: isMac, desks: isMac },
     storeError,
     monitors: connectedNow,
     layouts: [...layouts, ...drafts()].map(view),
@@ -538,11 +540,11 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
       if (others.auto) settingsError = null;
       return reply(null);
     },
-    adoptSettings: (request) => ((settings ??= request.settings), reply(null)),
+    adoptSettings: ({ choices }) => ((settings ??= { ...DEFAULTS, ...choices, shortcuts: {} }), reply(null)),
   };
 
   return {
-    system: options.has("windows") ? "windows" : "macos",
+    system: isMac ? "macos" : "windows",
     // Each entry of `on` takes the request of its own type, which the lookup can't show.
     ask: (request) => on[request.type](request as never) as never,
     // Without a shortcut the small displays stay open.

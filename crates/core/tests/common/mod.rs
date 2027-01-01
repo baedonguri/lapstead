@@ -66,6 +66,9 @@ pub struct World {
 pub struct Fake(pub Rc<RefCell<World>>);
 
 impl Desktop for Fake {
+    fn abilities(&self) -> Abilities {
+        Abilities { scene: true, drags: true, peek: true, desks: true }
+    }
     fn has_access(&self) -> bool {
         true
     }
@@ -110,6 +113,9 @@ impl Desktop for Fake {
         let win = w.windows.iter_mut().find(|x| x.id == id).ok_or(Error::WindowClosed)?;
         win.frame = Rect { w: to.w.max(min), ..to };
         Ok(win.frame)
+    }
+    fn frame_of(&mut self, id: WindowId) -> Option<Rect> {
+        self.0.borrow().windows.iter().find(|w| w.id == id).map(|w| w.frame)
     }
     fn front_window(&mut self) -> Option<WindowId> {
         self.0.borrow().stack.last().copied()

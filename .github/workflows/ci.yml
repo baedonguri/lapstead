@@ -56,7 +56,7 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
       - run: npm ci
-      - run: npx tauri build --bundles app --target universal-apple-darwin --config src-tauri/tauri.dev.conf.json --features measure
+      - run: npx tauri build --bundles app --target universal-apple-darwin --config src-tauri/tauri.dev.conf.json --features measure -- --locked
       - name: Sign it and check that it allows the oldest supported macOS
         run: |
           app="target/universal-apple-darwin/release/bundle/macos/Lapstead Dev.app"

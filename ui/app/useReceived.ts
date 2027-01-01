@@ -1,6 +1,5 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import type { DeskError, ReceivedDesk } from "../bridge";
-import { abilitiesOf } from "./abilities";
 import { readCode } from "./qr";
 import { IN_PICTURE } from "./useIcons";
 import type { Basics } from "./useScreen";
@@ -23,10 +22,10 @@ const LINK = /https:\/\/[^\s#]+#desk=[\w-]+/;
  * Desks of other people. They come as an image that is dropped on the window, pasted or chosen, and as a link that is
  * pasted or opens the app.
  */
-export function useReceived({ desk, run, fail }: Basics, inDialog: boolean) {
+export function useReceived({ desk, state, run, fail }: Basics, inDialog: boolean) {
   const [received, setReceived] = useState<Received | null>(null);
   const [isOver, setIsOver] = useState(false);
-  const canReceive = abilitiesOf(desk.system).desks;
+  const canReceive = state.can.desks;
 
   const readLink = async (link: string) => {
     const found = await run(desk.ask({ type: "readDesk", link }));
