@@ -31,8 +31,19 @@ export const BackButton = ({ label, onClick }: { label: string; onClick: () => v
 );
 
 /** One thing to set, with its name above it and what it is set to at the end of that line. */
-export const Section = ({ title, value, children }: { title: string; value?: string; children: ReactNode }) => (
-  <section className="section" aria-label={title}>
+export const Section = ({
+  title,
+  value,
+  startsColumn,
+  children,
+}: {
+  title: string;
+  value?: string;
+  /** Where there are two columns, the second one starts with it. */
+  startsColumn?: boolean;
+  children: ReactNode;
+}) => (
+  <section className={startsColumn ? "section second" : "section"} aria-label={title}>
     <Text as="div" size="1" color="gray" className="section-title">
       <Text weight="medium">{title}</Text>
       {value && <Text truncate>{value}</Text>}

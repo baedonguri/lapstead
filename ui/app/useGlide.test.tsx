@@ -6,22 +6,26 @@ import { useGlide } from "./useGlide";
 
 type Box = [x: number, y: number, w: number];
 type Part = { display?: string; on?: string; box: Box };
+const boxed = (box: Box) => ({ "data-box": box.join() });
 const moves = new Map<Element, string>();
 
-function View({ view, parts }: { view: string; parts: Part[] }) {
+function View({ view, parts, table = [0, 0, 0] }: { view: string; parts: Part[]; table?: Box }) {
   const map = useRef<HTMLDivElement>(null);
   useGlide(map, "home", view);
   return (
-    <div ref={map} key={view}>
-      {parts.map((p) => (
-        <i
-          key={p.display ?? `on ${p.on}`}
-          data-testid={p.display ?? `on ${p.on}`}
-          data-display={p.display}
-          data-on={p.on}
-          data-box={p.box.join()}
-        />
-      ))}
+    <div>
+      <i className="table" data-testid="table" {...boxed(table)} />
+      <div ref={map}>
+        {parts.map((p) => (
+          <i
+            key={p.display ?? `on ${p.on}`}
+            data-testid={p.display ?? `on ${p.on}`}
+            data-display={p.display}
+            data-on={p.on}
+            {...boxed(p.box)}
+          />
+        ))}
+      </div>
     </div>
   );
 }
@@ -69,4 +73,14 @@ test("a window starts from its place on its display when the view changes, and b
   moves.clear();
   rerender(<View view="show all" parts={parts} />);
   expect(moves.size).toBe(0);
+});
+
+test("the table stays under the feet of the displays while they move", () => {
+  const { rerender, getByTestId } = render(
+    <View view="list closed" parts={[{ display: "a", box: [0, 100, 400] }]} table={[0, 500, 800]} />,
+  );
+  rerender(<View view="list open" parts={[{ display: "a", box: [0, 200, 200] }]} table={[0, 400, 600]} />);
+  // Both start where the display ended and the table began: at 500.
+  expect(moves.get(getByTestId("a"))).toBe("translate(0px, -100px) scale(2)");
+  expect(moves.get(getByTestId("table"))).toBe("translate(100px, 100px)");
 });

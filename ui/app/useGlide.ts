@@ -5,7 +5,7 @@ const MOVE: KeyframeAnimationOptions = { duration: 380, easing: "cubic-bezier(0.
 const FADE = 140;
 type Box = { x: number; y: number; w: number };
 /** Where the displays are right now, and how much there is to see of the windows on them. */
-type Look = { boxes: Map<string, Box>; seen: number };
+type Look = { boxes: Map<string, Box>; seen: number; under: Map<string, Box> };
 
 const boxOf = (el: Element): Box => {
   const r = el.getBoundingClientRect();
@@ -13,11 +13,18 @@ const boxOf = (el: Element): Box => {
 };
 const displaysIn = (map: HTMLElement) => [...map.querySelectorAll<HTMLElement>("[data-display]")];
 const windowsIn = (map: HTMLElement) => [...map.querySelectorAll<HTMLElement>("[data-on]")];
+/** What lies under the displays and moves with their feet: the table, and the line on it. */
+const underIn = (map: HTMLElement) =>
+  [".table", ".status"].flatMap((part) => {
+    const el = map.parentElement?.querySelector<HTMLElement>(`:scope > ${part}`);
+    return el ? [{ part, el }] : [];
+  });
 const lookAt = (map: HTMLElement): Look => {
   const [first] = windowsIn(map);
   return {
     boxes: new Map(displaysIn(map).map((d) => [d.dataset.display!, boxOf(d)])),
     seen: first ? Number(getComputedStyle(first).opacity) : 0,
+    under: new Map(underIn(map).map(({ part, el }) => [part, boxOf(el)])),
   };
 };
 /** Puts `el` where it has to be for its part `now` to cover `before`, and lets it go from there. */
@@ -59,7 +66,7 @@ export function useGlide(map: RefObject<HTMLDivElement | null>, scope: string, v
     if (isOther && el?.animate && !document.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches)
       return enter(el);
     if (!before || !el?.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const { boxes, seen } = lookAt(el);
+    const { boxes, seen, under } = lookAt(el);
     const shared = [...boxes.keys()].filter((key) => before.boxes.has(key));
     if (!shared.length) {
       el.animate([{ opacity: 0 }, { opacity: 1 }], MOVE);
@@ -73,6 +80,12 @@ export function useGlide(map: RefObject<HTMLDivElement | null>, scope: string, v
         const key = (part.dataset.display ?? part.dataset.on)!;
         if (boxes.has(key) && before.boxes.has(key)) glide(part, boxes.get(key)!, before.boxes.get(key)!);
       }
+    }
+    for (const { part, el: moved } of underIn(el)) {
+      const [old, now] = [before.under.get(part), under.get(part)!];
+      if (!old) continue;
+      const [x, y] = [old.x + old.w / 2 - now.x - now.w / 2, old.y - now.y];
+      if (x || y) moved.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: "none" }], MOVE);
     }
     if (seen !== before.seen)
       for (const w of windowsIn(el)) w.animate([{ opacity: before.seen }, { opacity: seen }], FADE);

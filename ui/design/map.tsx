@@ -231,17 +231,19 @@ export function ArrangeMap({
             onKeyDown={(e) => onKey(e, d.key)}
           >
             {d.main && <i className="menu-bar" title={mainLabel} />}
-            <Text size="2" weight="bold" className="display-name">
-              {d.name}
-            </Text>
-            <Text size="1" color="gray" truncate className="detail">
-              {d.size}
-            </Text>
-            {d.main && (
-              <Text size="1" color="gray" truncate className="detail">
-                {mainLabel}
+            <span className="display-words">
+              <Text size="2" weight="bold" className="display-name">
+                {d.name}
               </Text>
-            )}
+              <Text size="1" color="gray" truncate className="detail">
+                {d.size}
+              </Text>
+              {d.main && (
+                <Text size="1" color="gray" truncate className="detail">
+                  {mainLabel}
+                </Text>
+              )}
+            </span>
           </button>
         ))}
         {children}

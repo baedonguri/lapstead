@@ -44,6 +44,8 @@ The picture is the place where things are done. People see their own desk and to
 - Whatever can be pressed has the ink of its room. There is no accent color next to it.
 - Green says "connected" and orange says "moved". Both stand next to words and mean nothing else.
 - The list on the left has no color of its own, so the rooms in it stay apart. Its pictures keep their daylight in dark mode, for the same reason.
+- A window without a saved position has a color between the wall and the card of its room. It is never see-through.
+- Words on a wallpaper of the person bring their own dark ground, because the picture can be of any color.
 - The red room is dark by day. Words on it are light, and the windows in it are as light as everywhere.
 
 ## Typography
@@ -64,7 +66,7 @@ Windows have tight corners, displays a little more, panels the most. No dashed l
 
 ## Motion
 
-Things settle softly where they are put, and follow the pointer without a delay. Another workspace is another place, so its displays come up there and don't fly over from the last one. Nothing moves for people who ask for less motion. What moves is an element and not a `::before`, which stays where it starts in the WebKit of macOS.
+Things settle softly where they are put, and follow the pointer without a delay. Another workspace is another place, so its displays come up there and don't fly over from the last one. When a list opens or closes next to them, the displays and the table glide to their new size. Nothing moves for people who ask for less motion. What moves is an element and not a `::before`, which stays where it starts in the WebKit of macOS.
 
 ## Do's and don'ts
 
