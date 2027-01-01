@@ -239,7 +239,7 @@ export const es: Strings = {
       return "Estas pantallas están conectadas ahora. Añádelas para guardar dónde van tus ventanas.";
     if (!p.pins.length && p.isDefault && !p.connected)
       return "Dónde van las ventanas cuando solo queda el portátil. Arrástralas o guárdalas todas como están.";
-    if (!p.pins.length) return "Activa las ventanas cuya posición quieras guardar, o guárdalas todas.";
+    if (!p.pins.length) return "Haz clic en una ventana para guardar su posición, o guárdalas todas.";
     if (p.borrowedFrom)
       return `Estas posiciones vienen de ${p.borrowedFrom} y se adaptan a estas pantallas. Lo que cambies aquí se guarda por separado.`;
     if (p.connected)
@@ -294,6 +294,7 @@ export const es: Strings = {
   savedWindows: "Posición guardada",
   otherWindows: "Sin guardar",
   workspaceSettings: "Espacio",
+  openWorkspaceSettings: "Ajustes del espacio de trabajo",
   noWindows: "No hay ventanas abiertas.",
   putOn: "Pantalla",
   position: "Posición",

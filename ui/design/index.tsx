@@ -8,7 +8,7 @@ export { DisplayMark, LayoutDialog, SetupList, Start } from "./layouts";
 export { Confirm, Modal } from "./modal";
 export { Sortable } from "./sortable";
 export { AccessPicture, Allowed, Answers, LanguageField, Logo, Picture, Privacy, Scenes, Welcome } from "./welcome";
-export { Beside, LooseWindows } from "./beside";
+export { Beside, placeBeside, LooseWindows } from "./beside";
 export { ROOMS, RoomMark } from "./rooms";
 export { Choice, ListForms, Picker, Setting, SettingsButton, SettingsWindow, Toggle, Keys } from "./settings";
 export { AppPicks, DeskPicture, Failure } from "./picture";

@@ -9,7 +9,7 @@ type Props = {
   onImage: (file: File) => void;
 };
 
-/** What is asked about a layout: its name and icon, other displays for it, and whether to delete it. */
+/** What is asked about a layout: its name and desk, other displays for it, and whether to delete it. */
 export function LayoutDialogs({ screen, onImage }: Props) {
   const { t, desk, state, run, busy, locked, own, dialog } = screen;
   const { toChange, setChanging, setDisplays, toDelete, setDeleting } = screen;

@@ -202,8 +202,8 @@ export const Scenes = ({
 }) => (
   <div className="scenes">
     {scenes.map((text, i) => (
-      <button key={i} type="button" className="scene" aria-current={i === current} onClick={() => onPick(i)}>
-        <span className={running ? "scene-bar running" : "scene-bar"} />
+      <button key={i} type="button" className="step" aria-current={i === current} onClick={() => onPick(i)}>
+        <span className={running ? "step-bar running" : "step-bar"} />
         <Text size="2">{text}</Text>
       </button>
     ))}

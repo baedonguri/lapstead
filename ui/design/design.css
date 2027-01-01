@@ -45,9 +45,9 @@ img {
 
 /* The rooms. Each has a wall, a table, the ink of its words, and the glass of its displays. In the list a room looks the
    same by day and by night, so workspaces stay easy to tell apart. */
-:is(.place.place, .scene, .room-mark, .welcome-picture).at-wood {
+:is(.place.place, .scene, .room-mark, .list-form, .welcome-picture).at-wood {
   --ink: #2d1d12;
-  --soft-ink: #69503e;
+  --soft-ink: #644b39;
   --light: #fff1d8;
   --wall: #eed9c5;
   --wall-end: #dfc0a3;
@@ -60,7 +60,7 @@ img {
 }
 :is(.place.place, .scene, .room-mark).at-white {
   --ink: #16252b;
-  --soft-ink: #4a5e66;
+  --soft-ink: #43565e;
   --light: #fff;
   --wall: #dbe4e6;
   --wall-end: #bccbd0;
@@ -73,8 +73,8 @@ img {
 }
 :is(.place.place, .scene, .room-mark).at-red {
   --ink: #f6ebe4;
-  --soft-ink: #cfb8ad;
-  --light: #a6523c;
+  --soft-ink: #e0cdc3;
+  --light: #8f4434;
   --wall: #5a2f2b;
   --wall-end: #3d1e1d;
   --table: #2a1717;
@@ -86,7 +86,7 @@ img {
 }
 :is(.place.place, .scene, .room-mark).at-green {
   --ink: #1f2a1c;
-  --soft-ink: #4f5c49;
+  --soft-ink: #4a5744;
   --light: #f6f8ea;
   --wall: #e4e8d6;
   --wall-end: #c8d0b4;
@@ -99,8 +99,8 @@ img {
 }
 :is(.place.night, .dark .welcome-picture).at-wood {
   --ink: #f5e9df;
-  --soft-ink: #c4ab98;
-  --light: #8a5a34;
+  --soft-ink: #d2bba9;
+  --light: #6a4528;
   --wall: #3a281e;
   --wall-end: #21160f;
   --table: #5a3a24;
@@ -111,8 +111,8 @@ img {
 }
 .place.night.at-white {
   --ink: #e6f0f3;
-  --soft-ink: #a6bac2;
-  --light: #4a6b78;
+  --soft-ink: #b4c6cd;
+  --light: #3a545f;
   --wall: #22323a;
   --wall-end: #121c21;
   --table: #3a474d;
@@ -130,8 +130,8 @@ img {
 }
 .place.night.at-green {
   --ink: #edf3e4;
-  --soft-ink: #b2bda3;
-  --light: #66764a;
+  --soft-ink: #c0cab2;
+  --light: #4a5735;
   --wall: #2b3324;
   --wall-end: #171c12;
   --table: #54452f;
@@ -162,8 +162,13 @@ img {
   --mark-rim: 0 0 0 3.5px rgb(0 0 0 / 0.45);
   --bezel: #1d1d20;
   --bezel-edge: #4b4b51;
-  --metal: linear-gradient(#e4e4e8, #b9b9c0);
-  --metal-dark: linear-gradient(#a9a9b1, #d2d2d8);
+  /* The small desks, which are the same by day and by night. */
+  --scene-window: #fffdfa;
+  --scene-bezel: #17171a;
+  --scene-foot: #8a8a91;
+  --scene-side: #f3f2f0;
+  --scene-words: #77716b;
+  --float: 0 0 0 0.5px rgb(0 0 0 / 0.28), 0 24px 50px -14px rgb(0 0 0 / 0.6);
   --wallpaper:
     radial-gradient(90% 110% at 100% 100%, #ff9d66, transparent 70%),
     radial-gradient(80% 90% at 0% 100%, #f8bfa6, transparent 70%), linear-gradient(#fdebdc, #fbd6b9);
@@ -209,6 +214,7 @@ img {
 }
 /* Words, lines and buttons in a room take its ink. */
 .place.place.place {
+  --on-button: #fff;
   --gray-12: var(--ink);
   --gray-a12: var(--ink);
   --gray-11: var(--soft-ink);
@@ -222,6 +228,9 @@ img {
 }
 .place.place.place.dark {
   --amber-11: #ffb27d;
+}
+.place.place.place.at-white:not(.night) {
+  --on-button: #8fa0a6;
 }
 .place.place.at-red {
   --switch: #d08a6c;
@@ -302,11 +311,11 @@ main {
   min-height: 0;
   display: flex;
 }
-/* Where you are, what can be set here, what comes next, and the panel. What doesn't fit goes to a second line. */
+/* Where you are, what can be set here, what comes next, and the panel. A long
+   name is cut, so that the buttons stay where they are. */
 header {
   flex: none;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 0 10px;
   min-height: 60px;
@@ -317,10 +326,17 @@ header > * {
 }
 .radix-themes .where {
   flex: 0 1 auto;
-  max-width: 100%;
-  margin-right: 12px;
+  min-width: 48px;
   line-height: 60px;
   letter-spacing: -0.025em;
+}
+.radix-themes .where-settings {
+  margin: 0 10px 0 -2px;
+  color: var(--soft-ink);
+}
+.radix-themes .where-settings[aria-expanded="true"] {
+  background: var(--gray-a4);
+  color: var(--ink);
 }
 /* What the window buttons of macOS take up of the corner. */
 .shell {
@@ -354,9 +370,6 @@ header > * {
   border-radius: 1px;
   background: var(--accent-indicator);
 }
-.views svg {
-  display: none;
-}
 .panel-button {
   display: flex;
   align-items: center;
@@ -371,7 +384,10 @@ header > * {
   font-size: 14px;
   font-weight: 500;
 }
-.panel-button:hover {
+.panel-button:disabled {
+  opacity: 0.45;
+}
+.panel-button:hover:enabled {
   background: var(--gray-a3);
 }
 .panel-button[aria-expanded="true"] {
@@ -382,26 +398,48 @@ header > * {
     display: none;
   }
 }
-/* No room for everything in one line, so the tabs get their own. */
+/* No room for everything in one line, so the tabs get their own. The name takes what it needs of the rest. */
 @container (max-width: 700px) {
-  header > .views {
+  .place header {
+    flex-wrap: wrap;
+  }
+  .place header > .views {
     order: 1;
     flex-basis: 100%;
     margin: -8px 0 10px -8px;
   }
-  header > .where {
-    flex: 1 1 0;
+  .place header > .where.where {
+    flex: 1000 1 0;
+    max-width: max-content;
+  }
+}
+@container (max-width: 800px) {
+  .place header:lang(en) {
+    flex-wrap: wrap;
+  }
+  .place header:lang(en) > .views {
+    order: 1;
+    flex-basis: 100%;
+    margin: -8px 0 10px -8px;
+  }
+  .place header:lang(en) > .where.where {
+    flex: 1000 1 0;
+    max-width: max-content;
   }
 }
 /* The same with the longer words of these languages, and with two buttons with words. */
 @container (max-width: 920px) {
-  header:is(:lang(de), :lang(es), :lang(fr), :lang(it), :lang(ja), :has(.named)) > .views {
+  .place header:is(:lang(de), :lang(es), :lang(fr), :lang(it), :lang(ja), :has(.named)) {
+    flex-wrap: wrap;
+  }
+  .place header:is(:lang(de), :lang(es), :lang(fr), :lang(it), :lang(ja), :has(.named)) > .views {
     order: 1;
     flex-basis: 100%;
     margin: -8px 0 10px -8px;
   }
-  header:is(:lang(de), :lang(es), :lang(fr), :lang(it), :lang(ja), :has(.named)) > .where {
-    flex: 1 1 0;
+  .place header:is(:lang(de), :lang(es), :lang(fr), :lang(it), :lang(ja), :has(.named)) > .where.where {
+    flex: 1000 1 0;
+    max-width: max-content;
   }
 }
 /* In the smallest window only the main button fits. Its quieter neighbour is also in the details of a window. */
@@ -786,7 +824,6 @@ header > * {
 .display-row:disabled {
   background: none;
 }
-/* A window on its way from the list to the map. */
 /* The settings of the picked window, while the panel is closed. */
 .beside {
   position: absolute;
@@ -797,10 +834,43 @@ header > * {
   overflow-y: auto;
   border-radius: 14px;
   background: var(--card);
-  box-shadow:
-    0 0 0 0.5px rgb(0 0 0 / 0.28),
-    0 24px 50px -14px rgb(0 0 0 / 0.6);
+  box-shadow: var(--float);
   animation: appear 0.15s;
+}
+/* Low and wide, so that it covers less of the displays. */
+@container (min-width: 761px) {
+  .beside {
+    width: 540px;
+  }
+  .beside > .details {
+    display: block;
+    columns: 2;
+    column-gap: 20px;
+  }
+  .beside > .details > * {
+    break-inside: avoid;
+  }
+  .beside > .details > *::before {
+    inset-inline: -8px;
+  }
+  /* The places for the window start the second column. */
+  .beside > .details > :has(> .tiles) {
+    break-before: column;
+    padding-top: 8px;
+  }
+  .beside > .details > :has(> .tiles)::before {
+    display: none;
+  }
+}
+.beside .detail-head {
+  padding-right: 32px;
+}
+.radix-themes .beside-close {
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  right: 12px;
+  margin: 0;
 }
 @container (max-width: 760px) {
   .stage {
@@ -827,19 +897,20 @@ header > * {
   padding: 0 11px 0 7px;
   border: 0;
   border-radius: var(--radius-3);
-  background: rgb(255 255 255 / 0.24);
+  background: color-mix(in srgb, var(--on-button) 24%, transparent);
   color: inherit;
   font: inherit;
   white-space: nowrap;
 }
+.loose-windows > :is(.loose-title, .loose-more) {
+  flex: none;
+}
+.loose-window span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .loose-windows button:hover:enabled {
-  background: rgb(255 255 255 / 0.38);
-}
-.place.at-white:not(.night) .loose-windows button {
-  background: rgb(0 0 0 / 0.07);
-}
-.place.at-white:not(.night) .loose-windows button:hover:enabled {
-  background: rgb(0 0 0 / 0.12);
+  background: color-mix(in srgb, var(--on-button) 38%, transparent);
 }
 .loose-windows .app-icon {
   width: 20px;
@@ -853,6 +924,7 @@ header > * {
     display: none;
   }
 }
+/* A window on its way from the list to the map. */
 .carried {
   position: fixed;
   z-index: 600;
@@ -1657,7 +1729,7 @@ header > * {
   height: 26px;
   border-radius: 6px;
   background: linear-gradient(var(--wall) 62%, var(--table) 62%);
-  box-shadow: inset 0 0 0 1px rgb(128 128 128 / 0.28);
+  box-shadow: inset 0 0 0 1px var(--gray-a5);
 }
 .row.card {
   padding: 4px 4px 6px;
@@ -1686,16 +1758,16 @@ header > * {
   fill: var(--table);
 }
 .scene-display {
-  fill: color-mix(in srgb, var(--table) 55%, #fff);
-  stroke: #17171a;
+  fill: color-mix(in srgb, var(--table) 55%, var(--scene-window));
+  stroke: var(--scene-bezel);
   stroke-width: 2;
 }
 .scene-window {
-  fill: #fffdfa;
+  fill: var(--scene-window);
 }
 .scene-foot {
   fill: none;
-  stroke: #8a8a91;
+  stroke: var(--scene-foot);
   stroke-width: 3;
 }
 .card .lines {
@@ -1712,7 +1784,7 @@ header > * {
 .card:has([aria-current="true"]) .where-it-is > :first-child {
   font-weight: 700;
 }
-/* On the picture, and only there when it says something. */
+/* On the picture. One with sound stays quiet, a muted one stands out. */
 .radix-themes .row.card > button:not(.row-main) {
   top: 9px;
   right: 9px;
@@ -1727,7 +1799,7 @@ header > * {
   translate: -28px;
 }
 .radix-themes .row.card:not(:hover) > .mute:not(.muted, :focus-visible) {
-  opacity: 0;
+  opacity: 0.4;
 }
 .where-it-is {
   display: flex;
@@ -1848,22 +1920,22 @@ header > * {
   padding: 6px;
   border-radius: 6px;
   background:
-    linear-gradient(#fffdfa, #fffdfa) 50px 16px / 34px 20px no-repeat,
-    linear-gradient(to right, #f3f2f0 42px, #dfc0a3 42px);
+    linear-gradient(var(--scene-window), var(--scene-window)) 50px 16px / 34px 20px no-repeat,
+    linear-gradient(to right, var(--scene-side) 42px, var(--wall-end) 42px);
   box-shadow: inset 0 0 0 1px rgb(128 128 128 / 0.28);
 }
 .list-form i {
   width: 30px;
   height: 12px;
   border-radius: 2px;
-  background: #b47a4b;
+  background: var(--table);
 }
 .list-form.as-brief {
   gap: 7px;
 }
 .list-form.as-brief i {
   height: 6px;
-  background: linear-gradient(to right, #b47a4b 8px, transparent 8px 12px, #77716b 12px);
+  background: linear-gradient(to right, var(--table) 8px, transparent 8px 12px, var(--scene-words) 12px);
 }
 .dialog-end {
   display: flex;
@@ -2145,7 +2217,7 @@ header > * {
   gap: 14px;
   margin-top: 8px;
 }
-.scene {
+.step {
   display: grid;
   align-content: start;
   gap: 10px;
@@ -2156,24 +2228,24 @@ header > * {
   font: inherit;
   text-align: left;
 }
-.scene:hover,
-.scene[aria-current="true"] {
+.step:hover,
+.step[aria-current="true"] {
   color: var(--gray-12);
 }
-.scene-bar {
+.step-bar {
   height: 3px;
   border-radius: 2px;
   background: var(--gray-a5);
   overflow: hidden;
 }
-.scene[aria-current="true"] .scene-bar::before {
+.step[aria-current="true"] .step-bar::before {
   content: "";
   display: block;
   height: 100%;
   background: var(--accent-9);
 }
 /* As long as SCENE in WelcomeSteps.tsx. */
-.scene[aria-current="true"] .running::before {
+.step[aria-current="true"] .running::before {
   transform-origin: left;
   animation: fill 3.2s linear;
 }
@@ -2307,7 +2379,7 @@ header > * {
     transform: none;
   }
 }
-.scene:focus-visible {
+.step:focus-visible {
   outline: 2px solid var(--focus-8);
   outline-offset: 3px;
 }

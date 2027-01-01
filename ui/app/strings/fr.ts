@@ -246,8 +246,7 @@ export const fr: Strings = {
       return "Ces écrans sont connectés maintenant. Ajoutez-les pour enregistrer la place de vos fenêtres.";
     if (!p.pins.length && p.isDefault && !p.connected)
       return "La place des fenêtres quand il ne reste que le portable. Faites-les glisser, ou enregistrez-les toutes telles quelles.";
-    if (!p.pins.length)
-      return "Activez les fenêtres dont vous voulez enregistrer la position, ou enregistrez-les toutes.";
+    if (!p.pins.length) return "Cliquez sur une fenêtre pour enregistrer sa position, ou enregistrez-les toutes.";
     if (p.borrowedFrom)
       return `Ces positions viennent de ${p.borrowedFrom} et sont adaptées à ces écrans. Vos changements ici sont enregistrés à part.`;
     if (p.connected)
@@ -305,6 +304,7 @@ export const fr: Strings = {
   savedWindows: "Position enregistrée",
   otherWindows: "Non enregistrée",
   workspaceSettings: "Espace",
+  openWorkspaceSettings: "Réglages de l’espace de travail",
   noWindows: "Aucune fenêtre ouverte.",
   putOn: "Écran",
   position: "Position",

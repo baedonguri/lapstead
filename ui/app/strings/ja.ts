@@ -229,7 +229,7 @@ export const ja: Strings = {
     if (!p.monitors.length) return "今接続中のディスプレイです。追加すると、ウインドウの位置を保存できます。";
     if (!p.pins.length && p.isDefault && !p.connected)
       return "ノートだけで使うときのウインドウの位置です。ドラッグして置くか、今のまますべて保存してください。";
-    if (!p.pins.length) return "位置を保存したいウインドウをオンにするか、すべて保存してください。";
+    if (!p.pins.length) return "ウインドウをクリックして位置を保存するか、すべて保存してください。";
     if (p.borrowedFrom)
       return `ワークスペース「${p.borrowedFrom}」の位置を、このディスプレイに合わせて使っています。ここでの変更は別に保存されます。`;
     if (p.connected)
@@ -284,6 +284,7 @@ export const ja: Strings = {
   savedWindows: "位置を保存済み",
   otherWindows: "保存していないウインドウ",
   workspaceSettings: "ワークスペース",
+  openWorkspaceSettings: "ワークスペースの設定",
   noWindows: "開いているウインドウはありません。",
   putOn: "ディスプレイ",
   position: "位置",

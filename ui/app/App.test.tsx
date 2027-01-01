@@ -383,6 +383,38 @@ test("every workspace has a room of its own, and the one picked for it stays", a
   expect(room()).toBe("white");
 });
 
+test("a dialog is as light as the app, also over the red room", async () => {
+  await start();
+  await click(/^Studio/);
+  expect(document.querySelector("main")!.classList).toContain("dark");
+  await click("Settings");
+  const dialog = await screen.findByRole("dialog");
+  expect(dialog.closest(".radix-themes")!.classList).toContain("light");
+});
+
+test("what is set for the workspace opens next to its name, and the box of a window can be closed", async () => {
+  localStorage.removeItem("panel");
+  await start();
+  await click("Workspace settings");
+  expect(panel()).toContain("Sound output");
+  await click("Windows panel");
+  expect(panel()).not.toContain("Sound output");
+  await click("Workspace settings");
+  await click("Workspace settings");
+  expect(document.querySelector(".panel.right")).toBeNull();
+  const chrome = document.querySelector<HTMLElement>('.window [aria-label^="Chrome"]')!;
+  for (const close of [
+    () => click("Close"),
+    async () => void fireEvent.keyDown(screen.getByRole("button", { name: "Close" }), { key: "Escape" }),
+  ]) {
+    await act(async () => void fireEvent.pointerDown(chrome, { button: 0, pointerId: 1 }));
+    await act(async () => void fireEvent.pointerUp(chrome, { pointerId: 1 }));
+    await act(close);
+    expect(screen.queryByRole("region", { name: "Chrome" })).toBeNull();
+    expect(document.activeElement).toBe(chrome);
+  }
+});
+
 test("with the list of windows closed, a window is set next to it and the others wait on the table", async () => {
   localStorage.removeItem("panel");
   await start();

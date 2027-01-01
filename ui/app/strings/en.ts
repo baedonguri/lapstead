@@ -289,7 +289,7 @@ export const en = {
     if (!p.monitors.length) return "These displays are connected now. Add them to save where your windows go.";
     if (!p.pins.length && p.isDefault && !p.connected)
       return "Where windows go when only the laptop is left. Drag them, or save all of them as they are.";
-    if (!p.pins.length) return "Turn on the windows whose position you want to save, or save all of them.";
+    if (!p.pins.length) return "Click a window to save its position, or save all of them.";
     if (p.borrowedFrom)
       return `These positions come from ${p.borrowedFrom}, fitted to these displays. What you change here is saved apart from it.`;
     if (p.connected)
@@ -341,6 +341,7 @@ export const en = {
   savedWindows: "Position saved",
   otherWindows: "Not saved",
   workspaceSettings: "Workspace",
+  openWorkspaceSettings: "Workspace settings",
   noWindows: "No open windows.",
   putOn: "Display",
   position: "Position",

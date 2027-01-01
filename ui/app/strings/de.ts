@@ -241,7 +241,7 @@ export const de: Strings = {
       return "Diese Displays sind gerade verbunden. Füge sie hinzu, um Fensterpositionen zu sichern.";
     if (!p.pins.length && p.isDefault && !p.connected)
       return "So liegen die Fenster, wenn nur der Laptop da ist. Ziehe sie an ihren Platz oder sichere alle, wie sie sind.";
-    if (!p.pins.length) return "Schalte die Fenster ein, deren Position du sichern möchtest, oder sichere alle.";
+    if (!p.pins.length) return "Klicke auf ein Fenster, um seine Position zu sichern, oder sichere alle.";
     if (p.borrowedFrom)
       return `Diese Positionen stammen aus „${p.borrowedFrom}“ und sind an diese Displays angepasst. Änderungen hier werden getrennt gesichert.`;
     if (p.connected)
@@ -296,6 +296,7 @@ export const de: Strings = {
   savedWindows: "Position gesichert",
   otherWindows: "Nicht gesichert",
   workspaceSettings: "Arbeitsbereich",
+  openWorkspaceSettings: "Einstellungen des Arbeitsbereichs",
   noWindows: "Keine offenen Fenster.",
   putOn: "Display",
   position: "Position",

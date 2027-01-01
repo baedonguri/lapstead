@@ -28,8 +28,12 @@ export function useLayoutDialog(
   const save = async () => {
     setOpen(false);
     if (edit) {
-      setRoom(edit.id, room);
-      return void run(desk.ask({ type: "editLayout", layout: edit.id, look }));
+      const now = layouts.find((l) => l.id === edit.id);
+      // The room is not in the saved file, so a change to it alone leaves nothing for Rust to do or to undo.
+      const isSame = now?.name === name && now.openApps === look.openApps && now.icon === look.icon;
+      const request = async () => ({ ...(await desk.ask({ type: "editLayout", layout: edit.id, look })), value: true });
+      if (isSame || (await run(request()))) setRoom(edit.id, room);
+      return;
     }
     const id = await run(desk.ask({ type: "createLayout", look }));
     if (!id) return;

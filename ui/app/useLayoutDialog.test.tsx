@@ -27,10 +27,10 @@ const office: LayoutView = {
   open: [],
 };
 
-function setup() {
+function setup({ fails = false } = {}) {
   const sent: unknown[] = [];
   const desk = { ask: async (request: Request) => sent.push(request) } as unknown as Desk;
-  const run = async (request: Promise<unknown>) => (await request, "new");
+  const run = async (request: Promise<unknown>) => (await request, fails ? undefined : "new");
   const created: string[] = [];
   const chosen: unknown[] = [];
   const rooms = {
@@ -76,4 +76,19 @@ test("a layout can keep its own name", async () => {
   act(() => dialog.current.setLook({ ...dialog.current.look, icon: "code" }));
   await act(() => dialog.current.save());
   expect(sent).toEqual([{ type: "editLayout", layout: "1", look: { name: "Office", icon: "code", openApps: false } }]);
+});
+
+test("another room alone is not a change to undo, and one goes with a change only when that worked", async () => {
+  for (const fails of [false, true]) {
+    const { sent, chosen, dialog } = setup({ fails });
+    act(() => dialog.current.startEdit(office));
+    act(() => dialog.current.setRoom("green"));
+    await act(() => dialog.current.save());
+    expect([sent, chosen]).toEqual([[], [["1", "green"]]]);
+    act(() => dialog.current.startEdit(office));
+    act(() => dialog.current.setLook({ ...dialog.current.look, name: "Work" }));
+    act(() => dialog.current.setRoom("red"));
+    await act(() => dialog.current.save());
+    expect([sent.length, chosen.length]).toEqual([1, fails ? 1 : 2]);
+  }
 });

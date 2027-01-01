@@ -152,7 +152,7 @@ export const ListForms = ({ label, value, options, onPick }: ChoiceProps) => (
   <div className="list-forms" role="group" aria-label={label}>
     {options.map(([v, text]) => (
       <button key={v} type="button" aria-pressed={v === value} onClick={() => onPick(v)}>
-        <i className={`list-form as-${v}`} aria-hidden>
+        <i className={`list-form at-wood as-${v}`} aria-hidden>
           <i />
           <i />
           <i />

@@ -3,7 +3,7 @@ import type { AppState, Desk, LayoutView } from "../bridge";
 import { Banner, Button, Caption, Carried, Shell, Stage, Start, TopBar } from "../design";
 import { DisplayMap, WindowMap } from "./DeskMap";
 import { DisplayPicker } from "./DisplayPicker";
-import { Header } from "./Header";
+import { Header, type PanelView } from "./Header";
 import { LayoutDialogs } from "./LayoutDialogs";
 import { LayoutList } from "./LayoutList";
 import { OnDemand, PictureDialog, ReceivedDialog, SettingsDialog, WelcomeSteps } from "./OnDemand";
@@ -57,9 +57,14 @@ function Main(props: MainProps) {
   const { panel: listOpen, setPanel } = props.settings;
   // What can be set for a whole display has its place only in the panel.
   const panelOpen = (listOpen || !!focus) && !!real.length;
-  const togglePanel = () => {
-    if (focus) screen.zoom(null);
-    setPanel(!panelOpen);
+  const isWorkspace = screen.detailed && !screen.picked && !focus;
+  const panelView: PanelView = !panelOpen ? null : isWorkspace ? "workspace" : "list";
+  const togglePanel = (view: "list" | "workspace") => {
+    // A window that is picked stays so in the list. The workspace is all of its displays.
+    if (focus || view === "workspace") screen.zoom(null);
+    if (view === "workspace") screen.setDetailed(panelView !== view);
+    else if (isWorkspace) screen.setDetailed(false);
+    setPanel(panelView !== view);
   };
   const openSettings = () => setSettingsOpen(true);
   const inOther = !!welcome.step || settingsOpen || !!pictured || dialog.open || !!screen.toChange || !!screen.toDelete;
@@ -85,7 +90,7 @@ function Main(props: MainProps) {
       left={left && <LayoutList screen={screen} onSettings={openSettings} onPicture={setPictured} />}
       head={
         <>
-          {layout && <Header screen={screen} layout={layout} panel={{ open: panelOpen, toggle: togglePanel }} />}
+          {layout && <Header screen={screen} layout={layout} panel={{ view: panelView, toggle: togglePanel }} />}
           {!state.hasAccess && !welcome.step && (
             <Banner text={t.needAccess}>
               <Button onClick={() => void desk.openAccessSettings()}>{t.openSettings}</Button>
@@ -107,30 +112,37 @@ function Main(props: MainProps) {
         </>
       }
       right={panelOpen && <WindowPanel screen={screen} />}
+      dialogs={
+        <>
+          {" "}
+          <OnDemand open={settingsOpen}>
+            <SettingsDialog
+              screen={screen}
+              open={settingsOpen}
+              onClose={() => setSettingsOpen(false)}
+              onWelcome={() => {
+                setSettingsOpen(false);
+                welcome.begin();
+              }}
+            />
+          </OnDemand>
+          <OnDemand open={!!welcome.step}>
+            <WelcomeSteps screen={screen} welcome={welcome} />
+          </OnDemand>
+          <LayoutDialogs screen={screen} onImage={(file) => void readImage(file)} />
+          <OnDemand open={!!pictured}>
+            {pictured && (
+              <PictureDialog screen={screen} layout={pictured} icons={largeIcons} onClose={() => setPictured(null)} />
+            )}
+          </OnDemand>
+          <OnDemand open={!!received}>
+            {received && (
+              <ReceivedDialog key={received.link} screen={screen} received={received} onClose={closeReceived} />
+            )}
+          </OnDemand>
+        </>
+      }
     >
-      <OnDemand open={settingsOpen}>
-        <SettingsDialog
-          screen={screen}
-          open={settingsOpen}
-          onClose={() => setSettingsOpen(false)}
-          onWelcome={() => {
-            setSettingsOpen(false);
-            welcome.begin();
-          }}
-        />
-      </OnDemand>
-      <OnDemand open={!!welcome.step}>
-        <WelcomeSteps screen={screen} welcome={welcome} />
-      </OnDemand>
-      <LayoutDialogs screen={screen} onImage={(file) => void readImage(file)} />
-      <OnDemand open={!!pictured}>
-        {pictured && (
-          <PictureDialog screen={screen} layout={pictured} icons={largeIcons} onClose={() => setPictured(null)} />
-        )}
-      </OnDemand>
-      <OnDemand open={!!received}>
-        {received && <ReceivedDialog key={received.link} screen={screen} received={received} onClose={closeReceived} />}
-      </OnDemand>
       <Stage onClear={screen.clear}>
         {!layout && (
           <>

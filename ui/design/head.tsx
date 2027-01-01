@@ -1,15 +1,9 @@
-import { LayoutIcon, ListBulletsIcon, MonitorIcon, SlidersHorizontalIcon, type Icon } from "@phosphor-icons/react";
+import { ListBulletsIcon, SlidersHorizontalIcon } from "@phosphor-icons/react";
 import { Button, Heading, Tabs, Text, Tooltip } from "@radix-ui/themes";
 import { useRef, type ReactNode } from "react";
+import { IconButton } from "./basics";
 import { useSlide } from "./slide";
 
-type View = "windows" | "displays" | "list" | "workspace";
-const MARKS: Record<View, Icon> = {
-  windows: LayoutIcon,
-  displays: MonitorIcon,
-  list: ListBulletsIcon,
-  workspace: SlidersHorizontalIcon,
-};
 type ViewsProps<V> = {
   label: string;
   view: V;
@@ -19,22 +13,18 @@ type ViewsProps<V> = {
 };
 
 /** Switches what is shown below it, always as tabs on the line at the top. A `Choice` sets a value instead. */
-export function Views<V extends View>({ label, view, views, disabled, onPick }: ViewsProps<V>) {
+export function Views<V extends string>({ label, view, views, disabled, onPick }: ViewsProps<V>) {
   const ref = useRef<HTMLDivElement>(null);
   useSlide(ref, view);
   return (
     <Tabs.Root ref={ref} className="views" value={view} onValueChange={(v) => onPick(v as V)}>
       <Tabs.List aria-label={label}>
-        {views.map(([key, name]) => {
-          const Mark: Icon = MARKS[key];
-          return (
-            <Tabs.Trigger key={key} value={key} disabled={disabled}>
-              <Mark size={16} />
-              {name}
-              {key === view && <i className="slide" />}
-            </Tabs.Trigger>
-          );
-        })}
+        {views.map(([key, name]) => (
+          <Tabs.Trigger key={key} value={key} disabled={disabled}>
+            {name}
+            {key === view && <i className="slide" />}
+          </Tabs.Trigger>
+        ))}
       </Tabs.List>
     </Tabs.Root>
   );
@@ -42,6 +32,8 @@ export function Views<V extends View>({ label, view, views, disabled, onPick }: 
 
 type HeadProps = {
   title: string;
+  /** Opens what is set for the thing in the title, right next to it. */
+  settings?: false | { label: string; open: boolean; disabled: boolean; onClick: () => void };
   views?: ReactNode;
   /** What to do next, as one primary button at the end. Quieter ones go before it. */
   children?: ReactNode;
@@ -50,23 +42,41 @@ type HeadProps = {
 };
 
 /** One line, as high as the first row of the panels: where you are, what can be set here, what comes next. */
-export const Head = ({ title, views, children, panel }: HeadProps) => (
+export const Head = ({ title, settings, views, children, panel }: HeadProps) => (
   <header data-tauri-drag-region>
     <Heading as="h1" size="7" weight="bold" className="where" title={title} truncate data-tauri-drag-region>
       {title}
     </Heading>
+    {settings && (
+      <IconButton
+        label={settings.label}
+        expanded={settings.open}
+        disabled={settings.disabled}
+        className="where-settings"
+        onClick={settings.onClick}
+      >
+        <SlidersHorizontalIcon size={18} />
+      </IconButton>
+    )}
     {views}
     <div className="next">{children}</div>
     {panel}
   </header>
 );
 
-type PanelButtonProps = { text: string; label: string; open: boolean; onClick: () => void };
+type PanelButtonProps = { text: string; label: string; open: boolean; disabled: boolean; onClick: () => void };
 
 /** Shows or hides the panel under it. In a narrow window only its icon is left. */
-export const PanelButton = ({ text, label, open, onClick }: PanelButtonProps) => (
+export const PanelButton = ({ text, label, open, disabled, onClick }: PanelButtonProps) => (
   <Tooltip content={label}>
-    <button type="button" className="panel-button" aria-label={label} aria-expanded={open} onClick={onClick}>
+    <button
+      type="button"
+      className="panel-button"
+      aria-label={label}
+      aria-expanded={open}
+      disabled={disabled}
+      onClick={onClick}
+    >
       <ListBulletsIcon size={18} />
       <span>{text}</span>
     </button>

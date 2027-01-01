@@ -227,7 +227,7 @@ export const ko: Strings = {
     if (!p.monitors.length) return "지금 연결된 디스플레이입니다. 추가하면 창 위치를 저장할 수 있습니다.";
     if (!p.pins.length && p.isDefault && !p.connected)
       return "노트북만 쓸 때의 창 위치입니다. 창을 끌어 놓거나, 이대로 모두 저장하세요.";
-    if (!p.pins.length) return "위치를 저장할 창을 켜거나, 지금 그대로 모두 저장하세요.";
+    if (!p.pins.length) return "창을 눌러 위치를 저장하거나, 지금 그대로 모두 저장하세요.";
     if (p.borrowedFrom)
       return `'${p.borrowedFrom}' 작업 공간의 위치를 이 디스플레이에 맞춰 사용합니다. 여기서 바꾸면 따로 저장됩니다.`;
     if (p.connected)
@@ -279,6 +279,7 @@ export const ko: Strings = {
   savedWindows: "위치를 저장한 창",
   otherWindows: "저장 안 한 창",
   workspaceSettings: "작업 공간 설정",
+  openWorkspaceSettings: "작업 공간 설정 열기",
   noWindows: "열린 창이 없습니다.",
   putOn: "디스플레이",
   position: "위치",

@@ -221,7 +221,7 @@ export const zhHant: Strings = {
     if (!p.monitors.length) return "這些是目前已連接的顯示器。加入後即可儲存視窗位置。";
     if (!p.pins.length && p.isDefault && !p.connected)
       return "只使用筆電時的視窗位置。請拖移視窗，或照現在的樣子全部儲存。";
-    if (!p.pins.length) return "開啟要儲存位置的視窗的開關，或全部儲存。";
+    if (!p.pins.length) return "點按視窗以儲存其位置，或全部儲存。";
     if (p.borrowedFrom)
       return `這些位置來自工作區「${p.borrowedFrom}」，並已配合這些顯示器。在這裡所做的更改會分開儲存。`;
     if (p.connected) return p.displaysMoved ? `${system} 中的顯示器排列與儲存的不同。恢復時會一併更改。` : "";
@@ -272,6 +272,7 @@ export const zhHant: Strings = {
   savedWindows: "已儲存位置",
   otherWindows: "未儲存",
   workspaceSettings: "工作區設定",
+  openWorkspaceSettings: "打開工作區設定",
   noWindows: "沒有打開的視窗。",
   putOn: "顯示器",
   position: "位置",

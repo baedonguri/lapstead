@@ -241,7 +241,7 @@ export const it: Strings = {
       return "Questi monitor sono collegati ora. Aggiungili per salvare la posizione delle finestre.";
     if (!p.pins.length && p.isDefault && !p.connected)
       return "Dove vanno le finestre quando resta solo il portatile. Trascinale, oppure salvale tutte così come sono.";
-    if (!p.pins.length) return "Attiva le finestre di cui vuoi salvare la posizione, oppure salvale tutte.";
+    if (!p.pins.length) return "Fai clic su una finestra per salvarne la posizione, oppure salvale tutte.";
     if (p.borrowedFrom)
       return `Queste posizioni vengono da ${p.borrowedFrom} e sono adattate a questi monitor. Le modifiche fatte qui vengono salvate a parte.`;
     if (p.connected)
@@ -296,6 +296,7 @@ export const it: Strings = {
   savedWindows: "Posizione salvata",
   otherWindows: "Non salvata",
   workspaceSettings: "Area di lavoro",
+  openWorkspaceSettings: "Impostazioni dell’area di lavoro",
   noWindows: "Nessuna finestra aperta.",
   putOn: "Monitor",
   position: "Posizione",

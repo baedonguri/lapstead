@@ -222,7 +222,7 @@ export const zhHans: Strings = {
     if (!p.monitors.length) return "这些是当前已连接的显示器。添加后即可保存窗口位置。";
     if (!p.pins.length && p.isDefault && !p.connected)
       return "只使用笔记本时的窗口位置。请拖移窗口，或按现在的样子全部保存。";
-    if (!p.pins.length) return "打开要保存位置的窗口的开关，或全部保存。";
+    if (!p.pins.length) return "点按窗口以保存其位置，或全部保存。";
     if (p.borrowedFrom)
       return `这些位置来自工作区“${p.borrowedFrom}”，并已适应这些显示器。在这里所做的更改会单独保存。`;
     if (p.connected) return p.displaysMoved ? `${system} 中的显示器排列与保存的不同。恢复时会一并更改。` : "";
@@ -273,6 +273,7 @@ export const zhHans: Strings = {
   savedWindows: "已保存位置",
   otherWindows: "未保存",
   workspaceSettings: "工作区设置",
+  openWorkspaceSettings: "打开工作区设置",
   noWindows: "没有打开的窗口。",
   putOn: "显示器",
   position: "位置",

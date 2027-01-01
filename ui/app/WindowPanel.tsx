@@ -94,13 +94,13 @@ export function WindowPanel({ screen }: { screen: Basics & Shown & Pins & Placin
 
 /** With the panel closed: the settings of the window that is picked, next to it. Out of the way during a drag. */
 export function WindowBeside({ screen }: { screen: Basics & Shown & Pins & Placing }) {
-  const { picked, preview, drag } = screen;
+  const { t, picked, preview, drag, clear } = screen;
   const isDragging = useStored(drag.live, (live) => !!live);
   const [allPlaces, setAllPlaces] = useState(false);
   useEffect(() => () => preview.set([]), [picked?.key, preview]);
   if (!picked || isDragging) return null;
   return (
-    <Beside label={picked.app}>
+    <Beside label={picked.app} close={t.close} onClose={clear}>
       <WindowDetails
         screen={screen}
         window={picked}

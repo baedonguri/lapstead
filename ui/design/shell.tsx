@@ -19,10 +19,12 @@ type ShellProps = {
   /** The header and what has to be said before anything else, over the whole width. */
   head: ReactNode;
   right: ReactNode;
+  /** What opens over the window. It is as light or dark as the app, whatever the room is. */
+  dialogs: ReactNode;
   children: ReactNode;
 };
 
-export function Shell({ dark, hasTitleBar, receiving, room, top, left, head, right, children }: ShellProps) {
+export function Shell({ dark, hasTitleBar, receiving, room, top, left, head, right, dialogs, children }: ShellProps) {
   return (
     <Theme
       {...bareTheme}
@@ -40,6 +42,7 @@ export function Shell({ dark, hasTitleBar, receiving, room, top, left, head, rig
           </div>
         </Place>
       </div>
+      {dialogs}
     </Theme>
   );
 }
@@ -69,8 +72,8 @@ type TopBarProps = {
 };
 
 /**
- * The buttons of the app window itself, next to those of macOS if they are there. They never move. There is no bar around them: panels and header reach up to the edge, and their empty parts
- * drag the window.
+ * The buttons of the app window itself, next to those of macOS if they are there. They never move. There is no bar around them: panels
+ * and header reach up to the edge, and their empty parts drag the window.
  */
 export function TopBar({ leftLabel, left, undo, onUndo, onLeft }: TopBarProps) {
   return (

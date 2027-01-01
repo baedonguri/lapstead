@@ -1,32 +1,71 @@
+import { XIcon } from "@phosphor-icons/react";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { IconButton } from "./basics";
 
 /** Pixels between the window and its settings, and to the edge of the stage. */
 const GAP = 14;
 
+type Box = { x: number; y: number; w: number; h: number };
+/** How much of `b` is under `a`, from 0 to 1. */
+const covered = (a: Box, b: Box) =>
+  (Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
+    Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))) /
+  (b.w * b.h);
+
 /**
- * The settings of the window that is picked, next to it. It goes to the side with room for it, and stays within the
- * stage. Measured after every change, because both the window and what can be set for it change size.
+ * Where the box covers the least of the other windows, and as little as possible of its own. It stays next to its window
+ * unless another place is clearly better.
  */
-export function Beside({ label, children }: { label: string; children: ReactNode }) {
+export function placeBeside(size: { w: number; h: number }, stage: { w: number; h: number }, own: Box, others: Box[]) {
+  const inside = (value: number, to: number, from = GAP) => Math.max(from, Math.min(to - GAP, value));
+  const [maxX, maxY] = [stage.w - size.w, stage.h - size.h];
+  const next = [own.x + own.w + GAP, own.x - GAP - size.w, own.x + own.w / 2 - size.w / 2];
+  const ys = [own.y + own.h / 2 - size.h / 2, 0, maxY].map((y) => inside(y, maxY, 0));
+  let best = { x: 0, y: 0, cost: Infinity };
+  for (const [i, x] of [...next, maxX, 0].map((x) => inside(x, maxX)).entries())
+    for (const [j, y] of ys.entries()) {
+      const box = { x, y, ...size };
+      const hidden = others.reduce((sum, o) => sum + covered(box, o) ** 2, 0);
+      const cost = hidden + 2 * covered(box, own) ** 2 + (i < next.length ? i * 0.05 : 0.3) + (j ? 0.1 : 0);
+      if (cost < best.cost) best = { x, y, cost };
+    }
+  return best;
+}
+
+type BesideProps = { label: string; close: string; onClose: () => void; children: ReactNode };
+
+/**
+ * The settings of the window that is picked, next to it. Measured after every change, because both the window and what
+ * can be set for it change size.
+ */
+export function Beside({ label, close, onClose, children }: BesideProps) {
   const ref = useRef<HTMLDivElement>(null);
+  const pickedIn = (el: Element) => el.closest(".stage")!.querySelector<HTMLElement>(".window.selected");
   useLayoutEffect(() => {
     const el = ref.current!;
     const stage = el.closest(".stage")!;
     const place = () => {
-      const picked = stage.querySelector<HTMLElement>(".window.selected");
+      const picked = pickedIn(el);
       if (!picked) return;
-      // Where the window goes, not where it is on its way there.
       const map = picked.parentElement!.getBoundingClientRect();
       const s = stage.getBoundingClientRect();
       const share = (value: string, of: number) => (parseFloat(value) / 100) * of;
-      const left = map.left - s.left + share(picked.style.left, map.width);
-      const right = left + share(picked.style.width, map.width);
-      const middle = map.top - s.top + share(picked.style.top, map.height) + share(picked.style.height, map.height) / 2;
-      const { offsetWidth: w, offsetHeight: h } = el;
-      const fitsRight = right + GAP + w <= s.width - GAP;
-      const x = fitsRight ? right + GAP : left - GAP - w >= GAP ? left - GAP - w : s.width - GAP - w;
-      el.style.left = `${Math.max(GAP, x)}px`;
-      el.style.top = `${Math.max(0, Math.min(s.height - h - GAP, middle - h / 2))}px`;
+      // Where a window goes, not where it is on its way there.
+      const boxOf = ({ style }: HTMLElement) => ({
+        x: map.left - s.left + share(style.left, map.width),
+        y: map.top - s.top + share(style.top, map.height),
+        w: share(style.width, map.width),
+        h: share(style.height, map.height),
+      });
+      const others = [...stage.querySelectorAll<HTMLElement>(".window:not(.selected)")].map(boxOf);
+      const at = placeBeside(
+        { w: el.offsetWidth, h: el.offsetHeight },
+        { w: s.width, h: s.height },
+        boxOf(picked),
+        others,
+      );
+      el.style.left = `${at.x}px`;
+      el.style.top = `${at.y}px`;
     };
     place();
     const watch = new ResizeObserver(place);
@@ -34,8 +73,28 @@ export function Beside({ label, children }: { label: string; children: ReactNode
     watch.observe(stage);
     return () => watch.disconnect();
   });
+  /** The keyboard goes on where it came from. */
+  const leave = () => {
+    pickedIn(ref.current!)?.querySelector<HTMLElement>(".face")?.focus();
+    onClose();
+  };
   return (
-    <div ref={ref} className="beside" role="region" aria-label={label}>
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape is only heard on its way up
+    <div
+      ref={ref}
+      className="beside"
+      role="region"
+      aria-label={label}
+      onKeyDown={(e) => {
+        // In a field, Escape is for the field.
+        if (e.key !== "Escape" || e.target instanceof HTMLInputElement) return;
+        e.stopPropagation();
+        leave();
+      }}
+    >
+      <IconButton label={close} className="beside-close" onClick={leave}>
+        <XIcon size={16} />
+      </IconButton>
       <div className="details">{children}</div>
     </div>
   );
