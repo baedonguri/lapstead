@@ -88,7 +88,8 @@ pub trait Desktop {
     /// Moves and resizes a window, then returns the frame it really ended up with.
     fn move_window(&mut self, id: WindowId, to: Rect) -> Result<Rect, Error>;
     /// Shows the scene over everything else, and returns once it covers the places of the windows, or at once for a
-    /// person who asked the system for less motion. The mouse and the keyboard work as always meanwhile.
+    /// person who asked the system for less motion. Without a scene, too, when the system does not hand over the icons in
+    /// time. The mouse and the keyboard work as always meanwhile.
     fn play_scene(&mut self, scene: &Scene);
     /// Uncovers the places again. Returns at once.
     fn end_scene(&mut self);

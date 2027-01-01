@@ -11,10 +11,11 @@ https://github.com/baedonguri/lapstead/releases/latest/download/Lapstead.dmg
 1. Start `release/0.2.0` from `develop`. Change `version` in `Cargo.toml`, the only place that has it. Run `cargo check` so `Cargo.lock` follows, then commit both.
 2. Merge the branch into `main` and into `develop`.
 3. Tag the merge on `main` and push the tag: `git tag v0.2.0 && git push origin v0.2.0`.
-4. The Release workflow builds and signs the app and adds both files to a **draft** release. Nobody else sees the draft. The packages the app uses run only in the first job, which has neither the certificate nor the right to publish.
-5. Download both files from the draft and check that `codesign -dvv` names the same certificate as before. Install the app on a Mac.
-6. Rehearse the update when the code for it, the signing or this workflow changed. A version that can't update itself can't be repaired by an update.
-7. Correct the notes and publish. From then on the settings of older versions offer it.
+4. The Release workflow builds the app and then waits. Open the run and check that its tag is the one you pushed, and that its commit is the merge on `main` from step 2. Then choose **Review deployments** and approve `release`. Reject a run you did not start. The built app is kept for seven days. After that, choose **Re-run all jobs** first.
+5. The workflow signs the app and adds both files to a **draft** release. Nobody else sees the draft. The packages the app uses run only in the first job, which has neither the certificate nor the right to publish.
+6. Download both files from the draft and check that `codesign -dvv` names the same certificate as before. Install the app on a Mac.
+7. Rehearse the update when the code for it, the signing or this workflow changed. A version that can't update itself can't be repaired by an update.
+8. Correct the notes and publish. From then on the settings of older versions offer it.
 
 ## Rehearse an update
 
@@ -30,10 +31,20 @@ The licenses of everything in the app are collected by `scripts/licenses.mjs` an
 
 ## Set up once
 
-Run `scripts/make-certificate.sh ~/lapstead-certificate`. It makes a certificate that is valid for 20 years. Then add two secrets in the repository's settings, under Secrets and variables, Actions:
+Run `scripts/make-certificate.sh ~/lapstead-certificate`. It makes a certificate that is valid for 20 years.
+
+Then make an environment named `release` in the repository's settings, under Environments:
+
+- **Required reviewers:** the maintainer. Leave **Prevent self-review** off when the same person pushes the tags.
+- **Allow administrators to bypass configured protection rules:** off.
+- **Deployment branches and tags:** only tags that match `v*`.
+
+Add two secrets to this environment:
 
 - `LAPSTEAD_CERTIFICATE`: the output of `base64 -i ~/lapstead-certificate/lapstead.p12`
 - `LAPSTEAD_CERTIFICATE_PASSWORD`: the text in `password.txt`
+
+They must not be secrets of the repository as well, because any workflow could use those without approval.
 
 **Keep a copy of both files, and never put them in the repository.** macOS ties Accessibility access to the certificate. With another one, everybody has to allow Lapstead again, and installed copies refuse the update.
 
