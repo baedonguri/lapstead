@@ -327,6 +327,23 @@ fn a_thrown_window_goes_to_its_saved_position_on_that_display() {
 }
 
 #[test]
+fn a_thrown_window_goes_on_though_it_was_a_little_ahead_of_the_report() {
+    for (ahead, is_thrown) in [(50., true), (300., false)] {
+        let mut hand = Hand::at_office();
+        hand.drag(3, (600., 500.));
+        for _ in 0..12 {
+            hand.w.borrow_mut().windows[2].frame.y -= 20.;
+            hand.at += Duration::from_millis(8);
+            let hold = hand.hold(3);
+            hand.automation.on(&mut hand.app, Event::Dragged(hold), hand.now);
+        }
+        let drop = hand.hold(3);
+        hand.w.borrow_mut().windows[2].frame.y -= ahead;
+        assert_eq!(hand.automation.on(&mut hand.app, Event::Dropped(drop), hand.now).look, is_thrown);
+    }
+}
+
+#[test]
 fn a_thrown_window_without_a_saved_position_there_keeps_its_share_of_the_display() {
     let mut hand = Hand::at_office();
     // The left half of the laptop, whose saved position is on the laptop too.
