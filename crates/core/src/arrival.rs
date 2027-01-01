@@ -126,7 +126,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         self.restore_and_tell(id, Way::Unasked)
     }
 
-    fn restore_and_tell(&mut self, id: &LayoutId, way: Way) -> Arrival {
+    pub(crate) fn restore_and_tell(&mut self, id: &LayoutId, way: Way) -> Arrival {
         let name = self.layout(id).map(|l| l.name.clone()).unwrap_or_default();
         self.telling(name, |app| Ok((id.clone(), app.restore_windows(id, way)?)))
     }

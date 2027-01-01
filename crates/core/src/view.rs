@@ -6,7 +6,7 @@ use crate::monitors::misplaced;
 use crate::sight::TOLERANCE;
 use crate::{
     Abilities, Action, App, Desktop, Error, Layout, LayoutId, LayoutStore, Monitor, PinId, Rect, Settings, Shared,
-    SoundOutput, Version, Window, WindowId,
+    SoundOutput, Switching, Version, Window, WindowId,
 };
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
@@ -31,6 +31,8 @@ pub struct AppState {
     pub settings: Settings,
     /// Every connected device that can play the sound of the system.
     pub sound_outputs: Vec<SoundOutput>,
+    /// What there is to pick from while the shortcut for switching is held.
+    pub switching: Option<Switching>,
     /// The actions whose saved shortcut can't be used, mostly because another app had it when this one started.
     /// Pressing it does nothing here.
     pub refused_shortcuts: BTreeSet<Action>,
@@ -173,6 +175,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             can_redo: self.history.can_redo(),
             settings: self.settings(),
             sound_outputs: self.sight.sound().outputs.clone(),
+            switching: self.session.switching.clone(),
             refused_shortcuts: self.session.refused_shortcuts.clone(),
             version: Version::running(),
             update: self.update(),

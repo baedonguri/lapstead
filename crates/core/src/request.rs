@@ -78,6 +78,10 @@ pub enum Request {
     Restore {
         layout: LayoutId,
     },
+    /// Picks another one of the layouts that show while the shortcut for switching is held.
+    PickLayout {
+        layout: LayoutId,
+    },
     /// Moves windows to where this layout has them, fitted to the connected displays, which have none of their own.
     /// Answers like `Restore`.
     Fit {
@@ -173,6 +177,7 @@ impl Request {
             | Self::RenameLayout { .. }
             | Self::DeleteLayout { .. }
             | Self::SetPreferred { .. }
+            | Self::PickLayout { .. }
             | Self::Pin { .. }
             | Self::Unpin { .. }
             | Self::SetSound { .. }
@@ -221,6 +226,7 @@ impl<D: Desktop, S: LayoutStore + SettingsStore> App<D, S> {
             Request::SetPinRects { layout, rects } => self.set_pin_rects(&layout, &rects).map(Answer::Count),
             Request::Arrange { layout, origins } => self.arrange(&layout, &origins).map(done),
             Request::Restore { layout } => self.restore(&layout).map(Answer::Restored),
+            Request::PickLayout { layout } => self.pick_layout(&layout).map(done),
             Request::Fit { layout } => self.fit(&layout).map(Answer::Restored),
             Request::SetSound { layout, sound } => self.set_sound(&layout, sound).map(done),
             Request::SetMuted { layout, muted } => self.set_muted(&layout, muted).map(done),

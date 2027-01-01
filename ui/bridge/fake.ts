@@ -139,6 +139,27 @@ const LAYOUTS = (): Layout[] => [
     ].map(([window, rect], i) => ({ id: `s${i}`, window: window as string, rect: rect as Rect })),
   },
 ];
+/** More layouts for the displays at home, to change between. */
+const MORE_AT_HOME = (): Layout[] =>
+  [
+    {
+      id: "meeting",
+      name: "Meeting",
+      pins: [["chrome", r(0, 30, 2560, 1410)] as const, ["notion", RECTS[2]!] as const],
+    },
+    {
+      id: "review",
+      name: "Review",
+      pins: [["figma", r(0, 30, 1700, 1410)] as const, ["zed", r(1700, 30, 860, 1410)] as const],
+    },
+  ].map(({ id, name, pins }) => ({
+    id,
+    name,
+    icon: null,
+    openApps: false,
+    monitors: HOME,
+    pins: pins.map(([window, rect], i) => ({ id: `${id}${i}`, window, rect })),
+  }));
 const OUTPUTS: SoundOutput[] = [
   { id: "mac", name: "MacBook Pro Speakers" },
   { id: "benq", name: "BenQ PD2705U" },
@@ -178,6 +199,7 @@ const DEFAULTS: Settings = {
   place: true,
   magnet: true,
   shake: false,
+  hide: true,
   throw: false,
   shortcuts: {},
   updates: false,
@@ -204,10 +226,14 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
     ? { code: "unreadable", detail: "expected value at line 1" }
     : null;
   let layouts = options.has("empty") ? [] : LAYOUTS();
+  if (options.has("more-at-home")) layouts.push(...MORE_AT_HOME());
   let wins = options.has("many") ? [...windows(), ...crowd()] : windows();
   let connectedNow = options.has("new-displays") ? UNKNOWN : options.has("another-desk") ? ANOTHER_DESK : HOME;
   let displaysMoved = options.has("displays-moved");
   let revision = 0;
+  /** As if the shortcut for changing the layout was held all the time. */
+  const isSwitching = options.has("switching");
+  let picked: string | null = null;
   /** Null until something is chosen. */
   let settings: Settings | null = null;
   let settingsError: DeskError | null = options.has("settings-error")
@@ -333,6 +359,11 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
       open: hasAccess ? loose.map((w) => ({ ...open(w), rect: connected ? w.rect : placed(w.rect, l.monitors) })) : [],
     };
   };
+  const switching = (): AppState["switching"] => {
+    const choices = alike(connectedNow).map((l) => l.id);
+    const inUse = choices[0] ?? null;
+    return { choices, inUse, picked: picked ?? choices[1] ?? inUse, canCancel: !options.has("no-esc") };
+  };
   const chosenSettings = () => settings ?? (settingsError ? CAUTIOUS : DEFAULTS);
   const state = (): AppState => ({
     revision: ++revision,
@@ -346,6 +377,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
     soundOutputs: OUTPUTS,
     settings: chosenSettings(),
     settingsError,
+    switching: isSwitching ? switching() : null,
     refusedShortcuts: [],
     version,
     update,
@@ -501,6 +533,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
         return answer;
       });
     },
+    pickLayout: ({ layout }) => ((picked = layout), reply(null)),
     // The sample displays have the size of those at home, so nothing has to be worked out.
     fit: () =>
       change(() => {

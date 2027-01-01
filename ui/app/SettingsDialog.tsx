@@ -145,6 +145,12 @@ function RestoringSettings({ screen }: { screen: Basics }) {
         </Setting>
       )}
       <ShortcutSetting screen={screen} action="restore" />
+      {state.can.peek && <ShortcutSetting screen={screen} action="switch" />}
+      {settings.shortcuts.switch && (
+        <Setting label={t.switching.hide} hint={t.switching.hideHint}>
+          <Toggle label={t.switching.hide} on={settings.hiding} onChange={settings.setHiding} />
+        </Setting>
+      )}
       <ShortcutSetting screen={screen} action="unfold" />
     </>
   );

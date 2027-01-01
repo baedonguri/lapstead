@@ -15,6 +15,9 @@ pub(crate) struct Step {
     /// The real displays that were moved, and where they were.
     pub displays: Option<Origins>,
     pub replaced: Replaced,
+    /// Bundle IDs of apps that were hidden by it, and of those that no longer are.
+    pub hidden: Vec<String>,
+    pub shown: Vec<String>,
     /// The layout that was in use before a restore, and the restored one. `None` for any other change.
     pub active: Option<(Option<LayoutId>, Option<LayoutId>)>,
 }
@@ -53,7 +56,16 @@ impl History {
         displays: Option<Origins>,
     ) -> u64 {
         self.count += 1;
-        let step = Step { id: self.count, layouts, windows, displays, replaced: Replaced::default(), active: None };
+        let step = Step {
+            id: self.count,
+            layouts,
+            windows,
+            displays,
+            replaced: Replaced::default(),
+            hidden: vec![],
+            shown: vec![],
+            active: None,
+        };
         self.steps.insert(at, step);
         if self.steps.len() > LIMIT {
             self.steps.remove(0);

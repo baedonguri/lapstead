@@ -105,6 +105,7 @@ fn started_at_login_the_saved_choice_counts_once_the_screen_is_ready() {
         magnet: true,
         throw: false,
         shake: false,
+        hide: true,
         shortcuts: Shortcuts::new(),
         updates: false,
     });

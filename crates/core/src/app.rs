@@ -77,6 +77,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         self.sight.learn(self.library.layouts().iter().chain(&self.drafts), self.library.marks());
         self.library.remember(&self.sight.marks());
         self.remember_desk();
+        self.forget_shown_apps();
     }
 
     /// From now on these pins stand for these windows, whatever their titles become.
@@ -333,7 +334,11 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         } else {
             self.read_monitors();
         }
-        let now = |(id, _): &(WindowId, Rect)| Some((*id, self.sight.window(*id)?.frame));
+        // Those of a hidden app are not in view, but they are where they were.
+        let now = |(id, _): &(WindowId, Rect)| {
+            let seen = self.sight.window(*id).map(|w| w.frame);
+            Some((*id, seen.or_else(|| self.sight.frame_now(*id))?))
+        };
         let windows = step.windows.iter().filter_map(now).collect();
         let mut displays = None;
         let mut result = Ok(());
@@ -345,6 +350,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
                 Err(e) => result = Err(e),
             }
         }
+        let shown = self.set_hidden(&step.hidden, false);
         for (id, frame) in &step.windows {
             // The display it was on may be gone.
             let to = if self.sight.is_on_screen(frame) {
@@ -358,11 +364,12 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             }
         }
         let replaced = self.put_surroundings_back(&step.replaced);
-        if !edited && !moved && replaced.is_empty() {
+        let hidden = self.set_hidden(&step.shown, true);
+        if !edited && !moved && replaced.is_empty() && shown.is_empty() && hidden.is_empty() {
             result.map_err(Failed::Moving)?;
         }
         let active = step.active.clone().map(|(before, after)| (after, before));
-        Ok(Step { id: step.id, layouts, windows, displays, replaced, active })
+        Ok(Step { id: step.id, layouts, windows, displays, replaced, hidden, shown, active })
     }
 
     /// Call it once the step is out of the history. What goes on after sleep follows, too.

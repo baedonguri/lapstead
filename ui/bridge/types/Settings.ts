@@ -32,6 +32,11 @@ throw: boolean,
  */
 shake: boolean, 
 /**
+ * Hide the apps that have no window in a workspace when the person changes to it with the shortcut. Files up to 0.3
+ * don't have it.
+ */
+hide: boolean, 
+/**
  * What works from anywhere. Empty until the person picks one, since it is taken away from every
  * other app.
  */

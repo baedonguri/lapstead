@@ -5,7 +5,7 @@
 use crate::clicks::PlainClicks;
 use crate::screens;
 use dispatch2::run_on_main;
-use lapstead_core::peek_frame;
+use lapstead_core::Rect;
 use objc2::rc::Retained;
 use objc2::MainThreadOnly;
 use objc2_app_kit::{
@@ -26,12 +26,13 @@ thread_local! {
     static CLICKS: RefCell<Option<PlainClicks>> = const { RefCell::new(None) };
 }
 
-pub fn show(title: &str) {
+/// `frame` answers where, see [`Platform::show_above`](lapstead_core::Platform::show_above).
+pub fn show(title: &str, frame: impl Fn(&[Rect], &Rect) -> Rect + Send + 'static) {
     let title = title.to_owned();
     run_on_main(move |mtm| {
         let (Some(panel), Some(on)) = (panel_of(mtm, &title), screen_with_mouse(mtm)) else { return };
         let displays: Vec<_> = NSScreen::screens(mtm).iter().map(|s| screens::frame_of(mtm, &s)).collect();
-        let frame = peek_frame(&displays, &screens::visible_of(mtm, &on));
+        let frame = frame(&displays, &screens::visible_of(mtm, &on));
         panel.setFrame_display(screens::to_appkit(mtm, &frame), true);
         panel.orderFrontRegardless();
         CLICKS.set(PlainClicks::start());

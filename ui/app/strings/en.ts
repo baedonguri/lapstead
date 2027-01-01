@@ -107,9 +107,23 @@ export const en = {
       label: "Shortcut for moving windows in a small view of all displays",
       hint: "Shows every display in small while you hold it. Drag a window there and the real one moves.",
     },
+    switch: {
+      label: "Shortcut to change the workspace",
+      hint: "Hold it to see the workspaces for the displays you have connected. Press the key again for the next one, and let go to change to it.",
+    },
   },
   /** The one line under the small displays. */
   peekText: "Drag a window to move it. Saved positions stay as they are. Let go of the keys to close this.",
+  /** What shows while the shortcut for changing the workspace is held, and the setting that goes with it. */
+  switching: {
+    how: "Press the key again for the next one, and let go to change to it.",
+    howOrCancel: "Press the key again for the next one, let go to change to it, Esc to cancel.",
+    alone: "Once you have another workspace for these displays, you can change to it here.",
+    inUse: "In use",
+    hide: "Hide other apps when changing the workspace",
+    hideHint:
+      "Hides apps without a window in the new workspace, only when you change with this shortcut. They keep running, and show again when you go back.",
+  },
   shortcutHow: "Hold two or more of ⌃ ⌥ ⇧ ⌘ and press a letter or number. Esc cancels.",
   shortcutSet: "Set shortcut",
   shortcutWaiting: "Press the keys…",

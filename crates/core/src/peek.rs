@@ -1,4 +1,4 @@
-//! Where the small displays appear that can be called up from any app.
+//! Where the pictures appear that can be called up from any app: the displays in small, and the layouts to pick from.
 
 use crate::Rect;
 
@@ -20,6 +20,26 @@ pub fn peek_frame(displays: &[Rect], on: &Rect) -> Rect {
     let scale = ((most.0 - AROUND.0) / desk.0).min((most.1 - AROUND.1) / desk.1).max(0.);
     let size = |desk: f64, around: f64, least: f64, most: f64| (desk * scale + around).max(least).min(most).round();
     let (w, h) = (size(desk.0, AROUND.0, LEAST.0, most.0), size(desk.1, AROUND.1, LEAST.1, most.1));
+    Rect::new((on.x + (on.w - w) / 2.).round(), (on.y + (on.h - h) / 2.).round(), w, h)
+}
+
+/// The picture of a layout with its name, and what is between two of them. The same as in `.choices` in the styles, and
+/// so is the rest.
+const CARD: (f64, f64) = (240., 166.);
+const GAP: f64 = 8.;
+/// What stands around them: the edge on all sides, and a line of text below.
+const AROUND_CARDS: (f64, f64) = (40., 84.);
+/// The line of text needs as much, also below a single picture.
+const LINE: f64 = 520.;
+
+/// The frame for the pictures of this many layouts, in the middle of the usable area `on`: in one row as long as they
+/// fit. With more of them than fit at all, the screen scrolls.
+pub fn choices_frame(count: usize, on: &Rect) -> Rect {
+    let count = count.max(1) as f64;
+    let size = |cards: f64, card: f64, around: f64| cards * (card + GAP) - GAP + around;
+    let across = ((on.w - AROUND_CARDS.0 + GAP) / (CARD.0 + GAP)).floor().clamp(1., count);
+    let w = size(across, CARD.0, AROUND_CARDS.0).max(LINE).min(on.w);
+    let h = size((count / across).ceil(), CARD.1, AROUND_CARDS.1).min(on.h);
     Rect::new((on.x + (on.w - w) / 2.).round(), (on.y + (on.h - h) / 2.).round(), w, h)
 }
 
@@ -49,6 +69,20 @@ mod tests {
         let frame = peek_frame(&[LAPTOP, small], &small);
         assert_eq!(frame.fit_into(&small), frame);
         assert_eq!((frame.w >= LEAST.0, frame.h), (true, small.h));
+    }
+
+    #[test]
+    fn the_pictures_stand_in_one_row_as_long_as_they_fit() {
+        let [one, two, five, six] = [1, 2, 5, 6].map(|count| choices_frame(count, &LAPTOP));
+        assert_eq!((one.w, two.w, five.w), (LINE, 528., 1272.));
+        assert_eq!((five.h, six.w, six.h), (one.h, five.w, one.h + 174.), "the sixth starts a second row");
+        assert_eq!(choices_frame(0, &LAPTOP), one, "there is a line of text at least");
+    }
+
+    #[test]
+    fn they_never_take_more_than_the_display() {
+        let all = choices_frame(60, &LAPTOP);
+        assert_eq!((all.fit_into(&LAPTOP), all.h), (all, LAPTOP.h));
     }
 
     #[test]
