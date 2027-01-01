@@ -14,6 +14,7 @@ fn main() {
     ns.run();
 }
 fn look(what: &str, app: &mut Real) {
+    println!("  at once in front {:?}", app_in_front()); wait(1500);
     app.refresh();
     println!("{what}: a fresh look finds {}, in front {:?}", MacPlatform.desktop().scan().windows.len(), app_in_front());
     let state = app.state();
@@ -66,6 +67,8 @@ fn run() {
     osa("tell application \"Script Editor\" to activate"); wait(1500);
     timed("restore", || app.restore(&id)); look("changed over", &mut app); shot("4");
     timed("undo", || app.undo()); look("full on the first again", &mut app);
+    for i in 0..3 { osa("tell application \"Script Editor\" to activate"); wait(1500); app.refresh();
+        timed(&format!("over again {i}"), || app.redo()); look("over", &mut app); timed("back again", || app.undo()); look("back", &mut app); }
     timed("choice off", || app.set_full_screen(&id, &text, false)); look("ordinary", &mut app);
     full(true);
     timed("unasked restore leaves it", || app.restore_certain(&id)); look("left alone", &mut app);
