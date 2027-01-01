@@ -48,6 +48,7 @@ export function Sortable({
       className="sortable"
       onPointerDown={(e) => {
         dragged.current = false;
+        stop();
         if (dropped || e.button !== 0 || (e.target as Element).closest("input, .reveal, .mute")) return;
         const index = [...list.current!.children].findIndex((c) => c.contains(e.target as Node));
         if (index >= 0) press.current = { index, y: e.clientY };
@@ -55,6 +56,8 @@ export function Sortable({
       onPointerMove={(e) => {
         const p = press.current;
         if (!p) return;
+        // The button went up out of sight, as when another app came to the front meanwhile.
+        if (e.buttons === 0) return stop();
         const dy = e.clientY - p.y;
         if (!drag && Math.abs(dy) < 5) return;
         if (!drag) list.current!.setPointerCapture(e.pointerId);
