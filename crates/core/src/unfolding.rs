@@ -6,6 +6,7 @@ use crate::sight::TOLERANCE;
 use crate::{App, Desktop, Layout, LayoutId, LayoutStore, Rect, WindowId};
 
 /// The display the laptop stands in for right now.
+#[derive(Clone)]
 pub(crate) struct Unfolded {
     layout: LayoutId,
     /// Its key in that layout.
@@ -29,7 +30,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             return;
         }
         let area = laptop.visible;
-        let shown = self.session.unfolded.take();
+        let shown = self.session.here.unfolded.take();
         let next = match &shown {
             Some(shown) => self.layout(&shown.layout).ok().and_then(|l| self.next_display(l, Some(&shown.monitor))),
             None => self.desk_to_unfold().and_then(|l| self.next_display(l, None)),
@@ -76,7 +77,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     }
 
     fn show_display(&mut self, shown: Option<Unfolded>, next: Display, area: Rect) {
-        self.session.late = None; // The person wants to see windows here, so none goes elsewhere meanwhile.
+        self.session.here.late = None; // The person wants to see windows here, so none goes elsewhere meanwhile.
         let (mut before, front, mut change) = match shown {
             Some(shown) => (shown.before, shown.front, shown.change),
             None => (vec![], self.sight.front_window(), None),
@@ -97,7 +98,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         if !before.is_empty() {
             change = Some(self.history.add_windows(change, self.library.layouts(), before.clone()).id);
         }
-        self.session.unfolded = Some(Unfolded { layout: next.layout, monitor: next.monitor, before, front, change });
+        self.session.here.unfolded = Some(Unfolded { layout: next.layout, monitor: next.monitor, before, front, change });
     }
 
     /// Everything as it was before, also in the history.

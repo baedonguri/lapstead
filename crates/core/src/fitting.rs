@@ -60,14 +60,14 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         self.read_monitors();
         let before = self.last_change();
         let to = self.sight.monitors().to_vec();
-        let earlier = self.session.fitted.replace(Fitted { layout: layout.clone(), to, change: None });
+        let earlier = self.session.here.fitted.replace(Fitted { layout: layout.clone(), to, change: None });
         self.update_drafts();
         let draft = self.unsaved().filter(|l| !l.pins.is_empty()).map(|l| l.id.clone());
         let result = draft.ok_or(Error::WorkspaceGone).and_then(|id| Ok((id.clone(), self.restore_windows(&id, way)?)));
         if result.is_err() {
-            self.session.fitted = earlier;
+            self.session.here.fitted = earlier;
             self.update_drafts();
-        } else if let Some(fitted) = &mut self.session.fitted {
+        } else if let Some(fitted) = &mut self.session.here.fitted {
             fitted.change = self.history.last_id().filter(|id| Some(*id) != before);
         }
         result
@@ -76,7 +76,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     /// The name of the layout that was fitted to the connected displays, and its pins on these.
     pub(crate) fn fitted(&self) -> Option<(String, Vec<Pin>)> {
         let now = self.sight.monitors();
-        let fitted = self.session.fitted.as_ref().filter(|fitted| same_setup(&fitted.to, now))?;
+        let fitted = self.session.here.fitted.as_ref().filter(|fitted| same_setup(&fitted.to, now))?;
         let l = self.library.layouts().iter().find(|l| l.id == fitted.layout)?;
         Some((l.name.clone(), pins_on(l, &fit(l, now))))
     }

@@ -1047,3 +1047,26 @@ fn a_fitted_layout_is_still_there_after_sleeping_however_late_its_display_is() {
         assert_eq!(frames(&w), fitted, "the shortcut knows them too");
     }
 }
+
+/// Like the fitted positions above: what was waiting at the desk goes on waiting there.
+#[test]
+fn a_late_window_still_goes_to_its_place_after_sleeping_however_late_its_display_is() {
+    let saved = frame(&office().0, 3);
+    for late in [1, 60] {
+        let (w, mut app, _) = away_from_office();
+        let (mut automation, mut now, hidden) = arrive_without(&w, &mut app, &[3]);
+        automation.on(&mut app, Event::Power(Power::Sleeping), now);
+        w.borrow_mut().displays.pop();
+        automation.on(&mut app, Event::DisplaysChanged, now);
+        automation.on(&mut app, Event::Power(Power::Woke), now);
+        wait_for(&mut automation, &mut app, &mut now, late * SECOND);
+        plug_in(&w);
+        automation.on(&mut app, Event::DisplaysChanged, now);
+        wait_out(&mut automation, &mut app, &mut now, |_| {});
+
+        bring_back(&w, hidden);
+        automation.on(&mut app, Event::WindowsShown, now);
+        wait_out(&mut automation, &mut app, &mut now, |_| {});
+        assert_eq!(frame(&w, 3), saved, "{late} seconds");
+    }
+}
