@@ -24,6 +24,8 @@ const CHECK = icon(
   "M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z",
 );
 export const INSTALLER = "/releases/latest/download/Lapstead.dmg";
+const ISSUES = "/issues";
+const CONTRIBUTING = "/blob/main/CONTRIBUTING.md";
 
 /** The apps in the comparison, in the order of its columns. */
 export const APPS = [
@@ -47,6 +49,12 @@ export const table = (t) => `<table>
       ([what, ...apps]) => `<tr><th scope="row">${esc(what)}</th>${each(apps, (x) => cell(t, x))}</tr>`,
     )}</tbody>
   </table>`;
+
+/** The links to guides at the end of a page, under a title that says they are not about the app. */
+export const tips = (title, links, up) =>
+  links.length
+    ? `<nav class="guides" aria-labelledby="tips"><strong id="tips">${esc(title)}</strong>${each(links, (g) => `<a href="${up}${g.path}">${esc(g.h1)}</a>`)}</nav>`
+    : "";
 
 /** Has to be there before anything that loads. Everything comes from the site itself; `inline` are the scripts in the page. */
 export const policy = (...inline) => {
@@ -218,10 +226,12 @@ ${each(
     <p class="ask">${esc(t.star.ask)}</p>
     <div class="acts">${repo("btn", t.download, INSTALLER)}${repo("btn line", t.star.button, "", STAR)}</div>
   </div>
-  <nav class="guides" aria-label="${esc(common[lang].more)}">${each(
+  <p class="help">${esc(t.help.p)}<br>${repo("", t.help.issues, ISSUES)}${repo("", t.help.contribute, CONTRIBUTING)}</p>
+  ${tips(
+    common[lang].more,
     guides.filter((g) => g.lang === lang),
-    (g) => `<a href="${up}${g.path}">${esc(g.h1)}</a>`,
-  )}</nav>
+    up,
+  )}
   <p>${esc(t.foot)}</p>
 </footer>
 </div>
@@ -261,6 +271,8 @@ export const llms = (text, site) => {
 - Needs: ${t.needs}
 - ${t.next}
 - Code: ${site.repo}
+- ${t.help.issues}: ${site.repo}${ISSUES}
+- ${t.help.contribute}: ${site.repo}${CONTRIBUTING}
 
 ## What it does
 

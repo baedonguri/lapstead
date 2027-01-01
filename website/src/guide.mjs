@@ -1,6 +1,6 @@
 /** One page of guides.mjs as HTML. Its only script plays the film in view; the picture of the desk is the one shown without WebGL. */
 import { common, guides } from "./guides.mjs";
-import { INSTALLER, LOGO, each, esc, policy, table } from "./page.mjs";
+import { INSTALLER, LOGO, each, esc, policy, table, tips } from "./page.mjs";
 
 const section = (h, body) => `<section>\n  <h2>${esc(h)}</h2>\n  ${body}\n</section>`;
 
@@ -89,7 +89,7 @@ ${g.faq.length ? section(c.faq, `<dl class="asked">${each(g.faq, ([q, a]) => `<d
   <p class="note">${esc(t.needs)}. ${esc(c.first)} <a href="${home}#install">${esc(c.how)}</a></p>
 </section>
 <footer>
-  <nav class="guides" aria-label="${esc(c.more)}">${each(others, (x) => `<a href="${up}${x.path}">${esc(x.h1)}</a>`)}</nav>
+  ${tips(c.more, others, up)}
   <p>${esc(t.foot)}</p>
 </footer>
 </div>

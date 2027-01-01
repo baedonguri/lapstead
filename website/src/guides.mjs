@@ -129,14 +129,14 @@ export const guides = [
 /** What every one of these pages says, in its language. */
 export const common = {
   en: {
-    more: "Guides",
+    more: "Tips for windows on a Mac",
     faq: "FAQ",
     get: "Get Lapstead",
     first: "Lapstead is not notarized by Apple, so macOS asks you to allow it once.",
     how: "Installation steps",
   },
   ko: {
-    more: "사용 안내",
+    more: "맥 창 관리 팁",
     faq: "자주 묻는 질문",
     get: "Lapstead 다운로드",
     first: "Apple 공증을 받지 않은 앱이라 처음 실행할 때 macOS에서 허용해야 합니다.",

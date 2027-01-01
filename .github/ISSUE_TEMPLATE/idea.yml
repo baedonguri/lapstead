@@ -6,7 +6,7 @@ body:
     id: problem
     attributes:
       label: What are you trying to do?
-      description: The situation at your desk helps more than a finished solution.
+      description: English or Korean is fine. The situation at your desk helps more than a finished solution.
     validations: { required: true }
   - type: textarea
     id: idea
