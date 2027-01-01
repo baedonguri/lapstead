@@ -5,7 +5,7 @@ use crate::{icons, screens};
 use block2::StackBlock;
 use dispatch2::{run_on_main, DispatchQueue, DispatchTime};
 use lapstead_core::{Flight, Scene};
-use objc2::rc::Retained;
+use objc2::rc::{autoreleasepool, Retained};
 use objc2::runtime::AnyObject;
 use objc2::MainThreadOnly;
 use objc2_app_kit::{
@@ -16,12 +16,16 @@ use objc2_core_graphics::CGImage;
 use objc2_foundation::{ns_string, MainThreadMarker, NSArray, NSNumber, NSPoint, NSRect, NSSize, NSString, NSValue};
 use objc2_quartz_core::{kCAFillModeBoth, CACurrentMediaTime, CAKeyframeAnimation, CALayer, CAMediaTiming};
 use std::cell::RefCell;
+use std::sync::mpsc;
 use std::time::Duration;
 
 /// How many places of an icon are worked out per second. Core Animation fills in the rest.
 const STEPS: f64 = 60.;
 /// For making the windows and layers before the first picture, in seconds.
 const START: f64 = 0.1;
+/// Drawing icons for the first time can take a few tenths of a second. When it takes longer than this, the windows go to
+/// their places without a scene.
+const PATIENCE: Duration = Duration::from_secs(2);
 /// How long the sheets take to uncover the windows, in seconds.
 const FADE: f64 = 0.24;
 /// The icons that follow each icon: how much later, in seconds, and how visible.
@@ -38,14 +42,14 @@ thread_local! {
 
 /// Returns once the places of the windows are covered. Never call it on the main thread.
 pub fn play(scene: &Scene) {
+    if run_on_main(|_| NSWorkspace::sharedWorkspace().accessibilityDisplayShouldReduceMotion()) {
+        return;
+    }
+    let Some(images) = images_for(scene) else { return };
     let covers = scene.covers();
     let scene = scene.clone();
     let is_shown = run_on_main(move |mtm| {
-        if NSWorkspace::sharedWorkspace().accessibilityDisplayShouldReduceMotion() {
-            return false;
-        }
-        let show = Show::new(mtm, &scene);
-        // Drawing icons for the first time can take a few tenths of a second, so the time starts after that.
+        let show = Show::new(mtm, &scene, images);
         let begin = CACurrentMediaTime() + START;
         let stage: Vec<_> = NSScreen::screens(mtm).iter().filter_map(|s| show.put_on(mtm, &s, begin)).collect();
         let is_shown = !stage.is_empty();
@@ -55,6 +59,19 @@ pub fn play(scene: &Scene) {
     if is_shown {
         std::thread::sleep(Duration::from_secs_f64(START + covers));
     }
+}
+
+/// The icon of every flight, `None` for an app that is gone by now. Nothing at all when they are not ready in time: they
+/// come from another process, and neither the app nor the windows may wait for one that hangs.
+fn images_for(scene: &Scene) -> Option<Vec<Option<Retained<CGImage>>>> {
+    let apps: Vec<_> = scene.flights.iter().map(|flight| flight.bundle_id.clone()).collect();
+    let (done, images) = mpsc::channel();
+    std::thread::spawn(move || {
+        let drawn = autoreleasepool(|_| apps.iter().map(|id| icons::image_of(id, Flight::ICON)).collect());
+        // Nobody listens any more when it took too long.
+        let _ = done.send(drawn);
+    });
+    images.recv_timeout(PATIENCE).ok()
 }
 
 /// Uncovers the windows and returns at once.
@@ -148,12 +165,12 @@ struct Track {
 }
 
 impl Show {
-    fn new(mtm: MainThreadMarker, scene: &Scene) -> Self {
-        let track = |flight: &Flight| {
+    fn new(mtm: MainThreadMarker, scene: &Scene, images: Vec<Option<Retained<CGImage>>>) -> Self {
+        let track = |(flight, image): (&Flight, _)| {
             let is_open = |time| number(f64::from(u8::from(time >= flight.lands())));
             let icons: Vec<_> = moments(scene).map(|time| flight.icon_at(time)).collect();
             Track {
-                image: icons::image_of(&flight.bundle_id, Flight::ICON),
+                image,
                 places: icons.iter().map(|(center, _)| value(upwards(*center))).collect(),
                 sizes: icons.iter().map(|(_, size)| number(*size)).collect(),
                 center: upwards(flight.to.center()),
@@ -161,7 +178,8 @@ impl Show {
                 is_open: moments(scene).map(is_open).collect(),
             }
         };
-        Self { seconds: scene.covers(), color: sheet_color(mtm), tracks: scene.flights.iter().map(track).collect() }
+        let tracks = scene.flights.iter().zip(images).map(track).collect();
+        Self { seconds: scene.covers(), color: sheet_color(mtm), tracks }
     }
 
     /// Every display draws everything, and what lies beyond its edges is cut off. `begin` is in the time of Core
