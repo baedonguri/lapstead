@@ -72,4 +72,7 @@ pub struct Pin {
     pub monitor: String,
     /// Relative to the monitor's visible area, 0 to 1.
     pub rect: Rect,
+    /// It has the whole monitor for itself. `rect` is where it goes once it no longer does.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub full_screen: bool,
 }

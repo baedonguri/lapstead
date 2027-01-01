@@ -76,7 +76,8 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         let front = self.sight.front_window();
         let pinned = self.sight.pinned(l).into_iter().flatten();
         let mut windows: Vec<WindowId> = pinned.map(|i| self.sight.windows()[i].id).collect();
-        windows.sort_by_key(|id| Some(*id) == front);
+        let is_ordinary = |id: &WindowId| self.sight.window(*id).is_some_and(|w| !w.full_screen);
+        windows.sort_by_key(|id| (Some(*id) == front, is_ordinary(id)));
         if !windows.is_empty() {
             self.sight.bring_forward(&windows);
         }
@@ -88,7 +89,8 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         if l.pins.is_empty() || !self.settings().hide {
             return vec![];
         }
-        let others = self.sight.windows().iter().filter(|w| !has_app(l, &w.bundle_id) && !self.is_in_hand(w.id));
+        let others = self.sight.windows().iter().filter(|w| !w.full_screen);
+        let others = others.filter(|w| !has_app(l, &w.bundle_id) && !self.is_in_hand(w.id));
         let others: BTreeSet<String> = others.map(|w| w.bundle_id.clone()).collect();
         self.set_hidden(&others.into_iter().collect::<Vec<_>>(), true)
     }

@@ -163,7 +163,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         if is_thrown {
             self.sight.show_streak(&Streak { from: hold.frame, to: place });
         }
-        self.history.push(self.library.layouts().to_vec(), vec![(held.window, hold.frame)], None);
+        self.history.push(self.library.layouts().to_vec(), vec![(held.window, hold.frame.into())], None);
         true
     }
 
@@ -175,7 +175,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         if hold.frame.near(&home.place, TOLERANCE) || !self.put_dropped(&held, hold, slack, home.place, &home.on) {
             return false;
         }
-        self.history.add_windows_at(spot, self.library.layouts(), vec![(held.window, hold.frame)]);
+        self.history.add_windows_at(spot, self.library.layouts(), vec![(held.window, hold.frame.into())]);
         true
     }
 
@@ -216,8 +216,8 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     fn home_of(&self, window: usize) -> Option<Home> {
         let layout = self.layout_in_use()?;
         let mut pins = self.sight.targets(layout).into_iter().zip(self.sight.matches(layout));
-        // A place that is only a guess would promise too much.
-        let ((pin, place), _) = pins.find(|(_, m)| m.certain() == Some(window))?;
+        // A place that is only a guess would promise too much, and dropping a window doesn't bring it to full screen.
+        let ((pin, place), _) = pins.find(|((pin, _), m)| m.certain() == Some(window) && !pin.full_screen)?;
         Some(Home { place, on: pin.monitor.clone(), has_left: false, glow: None })
     }
 }

@@ -2,7 +2,7 @@
 
 use crate::matching::Match;
 use crate::preferred::automatic;
-use crate::sight::TOLERANCE;
+use crate::restoring::is_taken;
 use crate::{App, Desktop, Error, Layout, LayoutId, LayoutStore};
 use std::collections::HashSet;
 
@@ -61,11 +61,10 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             // The only window of an app that has a single place is no guess.
             let only = l.pins.iter().filter(|p| p.bundle_id == pin.bundle_id).count() == 1
                 && self.sight.windows().iter().filter(|o| o.bundle_id == pin.bundle_id).count() == 1;
-            if placed.contains(&w.id) || !(only || matches!(m, Match::On(_))) {
+            if placed.contains(&w.id) || !(only || matches!(m, Match::On(_))) || is_taken(&w, pin) {
                 continue;
             }
-            let area = self.sight.monitors().iter().find(|m| m.key == pin.monitor).map_or(target, |m| m.visible);
-            if w.frame.near(&target, TOLERANCE) || self.sight.move_inside(w.id, target, &area).is_ok() {
+            if self.sight.is_in_place(&w, pin, &target) || self.sight.move_to(pin, w.id, target).is_ok() {
                 self.session.starting.entry(pin.bundle_id.clone()).or_default().push(w.id);
                 placed_now.push((pin.id.clone(), w.id));
             }

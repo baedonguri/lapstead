@@ -153,7 +153,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
                 break;
             }
             match self.sight.put_and_hold(place.window, to) {
-                Ok(_) => moved.push((place.window, now)),
+                Ok(_) => moved.push((place.window, now.into())),
                 Err(_) => waiting.push(place.clone()),
             }
         }

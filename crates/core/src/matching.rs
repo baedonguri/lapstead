@@ -139,6 +139,7 @@ mod tests {
             title: title.into(),
             monitor: "m".into(),
             rect: Rect::default(),
+            full_screen: false,
         }
     }
     fn win(id: u32, title: &str, x: f64) -> Window {
@@ -149,6 +150,7 @@ mod tests {
             app: "App".into(),
             title: title.into(),
             frame: at(x),
+            full_screen: false,
         }
     }
     fn at(x: f64) -> Rect {

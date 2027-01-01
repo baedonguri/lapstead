@@ -97,7 +97,7 @@ impl Default for WindowsDesktop {
 impl Desktop for WindowsDesktop {
     /// Why each of these is missing stands under "Windows" in docs/architecture.md.
     fn abilities(&self) -> Abilities {
-        Abilities { scene: false, drags: false, peek: false, desks: false }
+        Abilities { scene: false, drags: false, peek: false, desks: false, full_screen: false }
     }
 
     /// Windows lets every app move the windows of others, except those that run as administrator.
@@ -133,11 +133,17 @@ impl Desktop for WindowsDesktop {
                 app: known.app.name.clone(),
                 title: handle.title(),
                 frame,
+                full_screen: false,
             });
         }
         let on: HashSet<WindowId> = windows.iter().map(|w| w.id).collect();
         let away = self.known.iter().map(|k| k.id).filter(|id| !on.contains(id)).collect();
         Scan { windows, away, running, hidden: vec![] }
+    }
+
+    /// Apps there fill the display in their own way each, which nothing outside them can ask for.
+    fn set_full_screen(&mut self, _: WindowId, _: bool) -> Result<(), Error> {
+        Err(Error::MoveRefused)
     }
 
     fn move_window(&mut self, id: WindowId, to: Rect) -> Result<Rect, Error> {

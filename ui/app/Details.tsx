@@ -41,7 +41,7 @@ type WindowDetailsProps = {
 
 /** Whether the position of a window is saved, and everything that changes it. */
 export function WindowDetails({ screen, window, isBox, allPlaces, onAllPlaces }: WindowDetailsProps) {
-  const { t, busy, blocked, icons, real, drawn, setRect, toggle, preview } = screen;
+  const { t, state, busy, blocked, icons, real, drawn, setRect, toggle, preview } = screen;
   const w = { ...window, rect: usePlace(screen, window) };
   const on = monitorOf(w.rect, drawn);
   const canPlace = on && (w.pinned || !blocked);
@@ -53,7 +53,7 @@ export function WindowDetails({ screen, window, isBox, allPlaces, onAllPlaces }:
   // With room for two columns the size fills the first one, unless the note about a moved window already does. Decided
   // when the box opens, so that nothing in it changes places while it is used.
   const [sizeFirst] = useState(() => isBox && !w.home && innerWidth >= TWO_COLUMNS);
-  const size = canPlace && (
+  const size = canPlace && !w.fullScreen && (
     <Section title={t.size}>
       <SizeFields
         key={w.key}
@@ -83,6 +83,16 @@ export function WindowDetails({ screen, window, isBox, allPlaces, onAllPlaces }:
             onChange={() => toggle(w)}
           />
         </Setting>
+        {w.pinned && state.can.fullScreen && (
+          <Setting label={t.fullScreen} hint={t.fullScreenHint}>
+            <Toggle
+              label={t.fullScreen}
+              on={w.savedFull}
+              disabled={busy}
+              onChange={(on) => screen.setFullScreen(w, on)}
+            />
+          </Setting>
+        )}
         {w.home && (
           <Notice text={t.offPlace}>
             <Button onClick={() => void setRect(w.key, w.home!)}>{t.putBack}</Button>

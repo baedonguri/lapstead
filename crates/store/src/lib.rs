@@ -365,6 +365,7 @@ mod tests {
                 title: "T".into(),
                 monitor: "builtin".into(),
                 rect: r,
+                full_screen: true,
             }],
         };
         s.save(std::slice::from_ref(&layout)).unwrap();

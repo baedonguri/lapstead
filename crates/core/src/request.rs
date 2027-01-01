@@ -53,6 +53,12 @@ pub enum Request {
         window: WindowId,
         rect: Rect,
     },
+    /// Saves a pin in full screen or no longer, and has its window follow.
+    SetFullScreen {
+        layout: LayoutId,
+        pin: PinId,
+        on: bool,
+    },
     Unpin {
         layout: LayoutId,
         pin: PinId,
@@ -164,6 +170,7 @@ impl Request {
             | Self::SetMonitors { .. }
             | Self::PinAt { .. }
             | Self::SetPinRects { .. }
+            | Self::SetFullScreen { .. }
             | Self::Arrange { .. }
             | Self::Restore { .. }
             | Self::Fit { .. }
@@ -222,6 +229,7 @@ impl<D: Desktop, S: LayoutStore + SettingsStore> App<D, S> {
             Request::Pin { layout, windows } => self.pin(&layout, &windows).map(done),
             Request::PinAt { layout, window, rect } => self.pin_at(&layout, window, rect).map(done),
             Request::Unpin { layout, pin } => self.unpin(&layout, &pin).map(done),
+            Request::SetFullScreen { layout, pin, on } => self.set_full_screen(&layout, &pin, on).map(done),
             Request::MoveOpen { window, rect, goes_on } => self.move_open(window, rect, goes_on).map(done),
             Request::SetPinRects { layout, rects } => self.set_pin_rects(&layout, &rects).map(Answer::Count),
             Request::Arrange { layout, origins } => self.arrange(&layout, &origins).map(done),

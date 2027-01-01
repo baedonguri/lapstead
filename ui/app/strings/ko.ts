@@ -304,6 +304,8 @@ export const ko: Strings = {
   size: "크기",
   saveThis: "위치 저장",
   saveThisHint: "켜면 지금 위치를 저장합니다.",
+  fullScreen: "전체 화면",
+  fullScreenHint: "이 창이 디스플레이 전체를 쓰고, 복원할 때도 그렇게 돌아갑니다.",
   offPlace: "저장된 위치에서 벗어나 있습니다.",
   layoutSummary: (displays, windows) => `디스플레이 ${displays}대, 창 ${windows}개`,
   sound: "소리 출력",

@@ -321,6 +321,8 @@ export const it: Strings = {
   size: "Dimensioni",
   saveThis: "Salva posizione",
   saveThisHint: "Attiva per salvare la posizione attuale.",
+  fullScreen: "A tutto schermo",
+  fullScreenHint: "Dà a questa finestra tutto lo schermo, anche quando ripristini.",
   offPlace: "Questa finestra non è nella posizione salvata.",
   layoutSummary: (displays, n) => `${displays} monitor, ${windows(n)}`,
   sound: "Uscita audio",

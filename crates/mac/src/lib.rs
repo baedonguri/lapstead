@@ -44,6 +44,12 @@ const COOL_DOWN: Duration = Duration::from_secs(30);
 const COOL_DOWN_MOVE: Duration = Duration::from_secs(5);
 /// How long AppKit may take to report displays at their new places.
 const DISPLAYS_SETTLE: Duration = Duration::from_secs(2);
+/// How long a window may take to start on its way to full screen or out of it, and to arrive. An app can refuse
+/// without saying so.
+const FULL_SCREEN_STARTS: Duration = Duration::from_secs(1);
+const FULL_SCREEN_ENDS: Duration = Duration::from_secs(4);
+/// It has arrived once its frame stayed the same for this long. macOS puts it back when something moves it earlier.
+const FULL_SCREEN_RESTS: Duration = Duration::from_millis(400);
 
 struct Known {
     id: WindowId,
@@ -65,6 +71,33 @@ impl Known {
             app.set_enhanced_ui(true);
         }
         result
+    }
+
+    /// Answers `false` when the app refused without saying so.
+    fn set_full_screen(&self, on: bool) -> Result<bool, AxError> {
+        let (mut frame, is_full) = self.element.pose()?;
+        if is_full == on {
+            return Ok(true);
+        }
+        self.element.set_full_screen(on)?;
+        let started = Instant::now();
+        let mut rests_since = started;
+        while started.elapsed() < FULL_SCREEN_ENDS {
+            std::thread::sleep(Duration::from_millis(50));
+            // On the way an app may be too busy to answer.
+            let Ok((now, is_full)) = self.element.pose() else { continue };
+            if is_full != on {
+                if started.elapsed() > FULL_SCREEN_STARTS {
+                    return Ok(false);
+                }
+                rests_since = Instant::now();
+            } else if now != frame {
+                (frame, rests_since) = (now, Instant::now());
+            } else if rests_since.elapsed() >= FULL_SCREEN_RESTS {
+                break;
+            }
+        }
+        Ok(true)
     }
 }
 
@@ -121,7 +154,7 @@ impl Default for Mac {
 
 impl Desktop for Mac {
     fn abilities(&self) -> Abilities {
-        Abilities { scene: true, drags: true, peek: true, desks: true }
+        Abilities { scene: true, drags: true, peek: true, desks: true, full_screen: true }
     }
 
     fn has_access(&self) -> bool {
@@ -171,7 +204,7 @@ impl Desktop for Mac {
             };
             for element in elements {
                 match element.describe() {
-                    Ok(Some((title, frame))) => {
+                    Ok(Some((title, frame, full_screen))) => {
                         let known = self.known(app, element);
                         windows.push(Window {
                             id: known.id,
@@ -180,6 +213,7 @@ impl Desktop for Mac {
                             app: app.name.clone(),
                             title,
                             frame,
+                            full_screen,
                         });
                     }
                     Ok(None) => {}
@@ -213,6 +247,23 @@ impl Desktop for Mac {
             }
             Error::MoveRefused
         })
+    }
+
+    fn set_full_screen(&mut self, id: WindowId, on: bool) -> Result<(), Error> {
+        let known = self.known.iter().find(|k| k.id == id).ok_or(Error::WindowClosed)?;
+        if self.is_cooling_down(known.pid) {
+            return Err(Error::MoveRefused);
+        }
+        match known.set_full_screen(on) {
+            Ok(true) => Ok(()),
+            Ok(false) => Err(Error::MoveRefused),
+            Err(e) => {
+                if e.is_timeout() {
+                    self.unresponsive.insert(known.pid, Instant::now() + COOL_DOWN_MOVE);
+                }
+                Err(Error::MoveRefused)
+            }
+        }
     }
 
     fn frame_of(&mut self, id: WindowId) -> Option<Rect> {

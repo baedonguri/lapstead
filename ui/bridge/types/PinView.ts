@@ -6,9 +6,13 @@ import type { Status } from "./Status";
 
 export type PinView = { id: PinId, bundleId: string, app: string, title: string, 
 /**
- * The saved position, on the monitors of the layout.
+ * The saved position, on the monitors of the layout. In full screen that is the whole monitor.
  */
 rect: Rect, 
+/**
+ * Whether it is saved in full screen. `now` tells it for the real window.
+ */
+fullScreen: boolean, 
 /**
  * The real window and where it is now. `None` while it can't be seen.
  */

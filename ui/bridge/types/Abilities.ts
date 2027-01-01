@@ -20,4 +20,8 @@ peek: boolean,
 /**
  * Names apps the same on every computer, so a desk can go to others as a link or in an image.
  */
-desks: boolean, };
+desks: boolean, 
+/**
+ * Gives a window a whole display for itself, see [`Desktop::set_full_screen`].
+ */
+fullScreen: boolean, };

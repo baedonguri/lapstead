@@ -38,9 +38,15 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             return Err(Error::NoDisplaysInWorkspace);
         }
         let displays = monitors.iter().map(|m| DeskDisplay { laptop: m.key == BUILTIN, frame: m.frame }).collect();
+        // The link doesn't know full screen, so there the window fills its display.
+        let whole = Rect::new(0., 0., 1., 1.);
         let on = |pin: &Pin| {
             let display = monitors.iter().position(|m| m.key == pin.monitor)?;
-            Some(DeskWindow { bundle_id: pin.bundle_id.clone(), display, rect: pin.rect })
+            Some(DeskWindow {
+                bundle_id: pin.bundle_id.clone(),
+                display,
+                rect: if pin.full_screen { whole } else { pin.rect },
+            })
         };
         let shared = l.pins.iter().filter(|pin| apps.contains(&pin.bundle_id) && is_app_id(&pin.bundle_id));
         Desk { displays, windows: shared.filter_map(on).collect() }.link()
@@ -128,6 +134,7 @@ fn layout_of(desk: &Desk) -> Layout {
         title: String::new(),
         monitor: key(w.display),
         rect: w.rect,
+        full_screen: false,
     };
     let monitors = desk.displays.iter().enumerate().map(monitor).collect();
     let pins = desk.windows.iter().map(pin).collect();
