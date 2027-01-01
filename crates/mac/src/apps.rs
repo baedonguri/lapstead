@@ -5,10 +5,10 @@ use block2::RcBlock;
 use dispatch2::run_on_main;
 use lapstead_core::Error;
 use objc2_app_kit::{
-    NSApplicationActivationPolicy, NSRunningApplication, NSWorkspace, NSWorkspaceActiveSpaceDidChangeNotification,
-    NSWorkspaceApplicationKey, NSWorkspaceDidActivateApplicationNotification,
-    NSWorkspaceDidLaunchApplicationNotification, NSWorkspaceDidUnhideApplicationNotification,
-    NSWorkspaceOpenConfiguration,
+    NSApplication, NSApplicationActivationPolicy, NSRunningApplication, NSWorkspace,
+    NSWorkspaceActiveSpaceDidChangeNotification, NSWorkspaceApplicationKey,
+    NSWorkspaceDidActivateApplicationNotification, NSWorkspaceDidLaunchApplicationNotification,
+    NSWorkspaceDidUnhideApplicationNotification, NSWorkspaceOpenConfiguration,
 };
 use objc2_foundation::{NSNotification, NSString};
 use std::ptr::NonNull;
@@ -41,6 +41,11 @@ pub fn set_hidden(bundle_id: &str, hidden: bool) -> bool {
 /// The process of the app the person works in.
 pub fn front() -> Option<i32> {
     run_on_main(|_| Some(NSWorkspace::sharedWorkspace().frontmostApplication()?.processIdentifier()))
+}
+
+/// Makes this app the one the person works in.
+pub fn come_forward() {
+    run_on_main(|mtm| NSApplication::sharedApplication(mtm).activate());
 }
 
 /// Call it on the main thread. Calls back there with the bundle ID of every app with a Dock icon that starts.

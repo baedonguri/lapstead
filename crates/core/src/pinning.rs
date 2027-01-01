@@ -115,9 +115,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         });
         if saved.is_err() {
             // Nothing was saved, so the windows must not stay moved either.
-            for (id, was) in before {
-                let _ = self.sight.put_back(id, &was);
-            }
+            self.sight.take_back(before);
         } else {
             // Placing a window by hand also settles which one the pin stands for.
             self.know(known);
@@ -142,12 +140,11 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             before.push((w.id, w.pose()));
         }
         let saved = self.edit(layout, before.clone(), |l| l.pins[index].full_screen = on);
-        for (id, was) in before {
-            match saved {
-                Ok(()) => self.know(vec![(pin.id.clone(), id)]),
-                // Nothing was saved, so the window must not stay changed either.
-                Err(_) => drop(self.sight.put_back(id, &was)),
-            }
+        if saved.is_err() {
+            // Nothing was saved, so the window must not stay changed either.
+            self.sight.take_back(before);
+        } else {
+            self.know(before.into_iter().map(|(id, _)| (pin.id.clone(), id)).collect());
         }
         saved
     }

@@ -320,3 +320,16 @@ fn a_window_that_refused_and_was_moved_by_hand_stays_there() {
         assert_eq!(place(&w, 3).0, Rect::new(500., 200., 600., 400.));
     }
 }
+
+#[test]
+fn what_cannot_be_saved_leaves_the_person_in_their_window() {
+    let (w, mut app, id) = desk();
+    let pin = pin_of(&mut app, &id, "slack").id;
+    (w.borrow_mut().stack, w.borrow_mut().disk_full) = (ids(&[3, 2, 1]), true);
+    assert!(app.set_full_screen(&id, &pin, false).is_err());
+    assert_eq!((place(&w, 3), w.borrow().stack.last().copied()), ((EXTERNAL, true), Some(WindowId(1))));
+    // They go on in another one, and nothing of this is left for the next restore.
+    (w.borrow_mut().stack, w.borrow_mut().disk_full) = (ids(&[3, 1, 2]), false);
+    app.restore(&id).unwrap();
+    assert_eq!(w.borrow().stack.last(), Some(&WindowId(2)));
+}

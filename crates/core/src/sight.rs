@@ -198,7 +198,8 @@ impl<D: Desktop> Sight<D> {
         self.held.remove(&id);
         if let Err(e) = self.try_full_screen(id, on) {
             if let Some(before) = before {
-                let _ = self.leave_full_screen(id);
+                // Also when it seems to be out of it: a slow app may have gone there after all.
+                let _ = self.switch_full_screen(id, false);
                 let _ = self.put(id, before.frame);
                 let _ = before.full_screen.then(|| self.switch_full_screen(id, true));
             }
@@ -252,6 +253,14 @@ impl<D: Desktop> Sight<D> {
         }
     }
 
+    /// Brings windows back to how they were, for a change that could not be saved.
+    pub fn take_back(&mut self, before: Vec<(WindowId, Pose)>) {
+        for (id, was) in before {
+            let _ = self.put_back(id, &was);
+        }
+        self.return_to_front();
+    }
+
     /// Moves a window to the position of its pin, which [`Sight::targets`] has as `target`.
     pub fn move_to(&mut self, pin: &Pin, id: WindowId, target: Rect) -> Result<Rect, Error> {
         let on = self.monitors.iter().find(|m| m.key == pin.monitor).cloned();
@@ -259,8 +268,8 @@ impl<D: Desktop> Sight<D> {
             return self.enter_full_screen(id, on);
         }
         let was_full = self.window(id).is_some_and(|w| w.full_screen);
-        self.leave_full_screen(id)?;
-        let moved = self.move_inside(id, target, &on.map_or(target, |m| m.visible));
+        let area = on.map_or(target, |m| m.visible);
+        let moved = self.leave_full_screen(id).and_then(|()| self.move_inside(id, target, &area));
         if moved.is_err() && was_full {
             let _ = self.switch_full_screen(id, true);
         }
