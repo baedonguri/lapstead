@@ -3,6 +3,7 @@ import type { Strings } from "./en";
 export const ko: Strings = {
   systemName: "맥",
   settings: "설정",
+  settingsGroups: { general: "일반", restoring: "창 복원" },
   close: "닫기",
   language: "언어",
   appearance: "화면 모드",
@@ -18,16 +19,40 @@ export const ko: Strings = {
   arrivalsAsk: "먼저 묻기",
   arrivalsOff: "끔",
   arrivalsHint: {
-    on: "그때 연결된 디스플레이에 맞는 작업 공간을 복원합니다. 맞는 작업 공간이 여러 개이거나 아직 없으면 알림으로 묻습니다. 잠자기에서 깨어나면 창을 그 전 위치로 되돌립니다.",
+    on: "그때 연결된 디스플레이에 맞는 작업 공간을 복원합니다. 어느 작업 공간을 복원할지 정해지지 않았거나 맞는 작업 공간이 아직 없으면 알림으로 묻습니다. 잠자기에서 깨어나면 창을 그 전 위치로 되돌립니다.",
     ask: "작업 공간을 복원하기 전에 알림으로 묻습니다. macOS 설정에서 알림을 허용해야 합니다.",
     off: "디스플레이를 연결하거나 분리해도 창을 이동하지 않습니다.",
   },
+  notices: "알림",
+  noticesOff: "알림이 꺼져 있어서 작업 공간을 복원할지 물어볼 수 없습니다.",
+  noticesNeeded: "자동 복원은 됩니다. 알림이 꺼져 있으며, 물어봐야 할 때만 필요합니다.",
+  settingsError:
+    "설정을 읽을 수 없어 자동 복원을 멈췄습니다. 디스플레이가 바뀔 때 할 일을 다시 선택하세요. 이전 파일은 따로 보관됩니다.",
   animate: "창이 움직이는 모습 보기",
   animateHint: "디스플레이를 연결하면 앱 아이콘이 창이 놓일 자리로 날아갑니다.",
   placing: "앱을 열 때 창 이동",
   placingHint: "나중에 여는 앱의 창도 저장된 위치로 이동합니다.",
-  shortcut: "창 복원 단축키",
-  shortcutHint: "어떤 앱을 쓰고 있든 누르면 연결된 디스플레이의 작업 공간을 복원합니다.",
+  magnet: "드래그한 창을 저장된 위치에 맞추기",
+  magnetHint: "창을 드래그하면 저장된 위치가 빛납니다. 가까이에서 놓으면 그 자리에 꼭 맞게 들어갑니다.",
+  throwing: "창을 다른 디스플레이로 던지기",
+  throwingHint: "다른 디스플레이 쪽으로 창을 빠르게 끌다가 놓으면 창이 그 디스플레이로 넘어갑니다.",
+  shaking: "창을 흔들어 모두 복원",
+  shakingHint: "아무 창이나 잡고 좌우로 흔들면 모든 창이 저장된 위치로 돌아갑니다.",
+  shortcuts: {
+    restore: {
+      label: "창 복원 단축키",
+      hint: "어떤 앱을 쓰고 있든 누르면 연결된 디스플레이의 작업 공간을 복원합니다.",
+    },
+    unfold: {
+      label: "노트북에서 외부 디스플레이 배치 보기 단축키",
+      hint: "노트북만 쓸 때 누르면 외부 디스플레이의 창 배치가 노트북 화면에 나옵니다. 다시 누르면 다음 디스플레이로 넘어가고, 마지막에는 원래대로 돌아갑니다.",
+    },
+    peek: {
+      label: "모든 디스플레이 보기 단축키",
+      hint: "누르고 있는 동안 모든 디스플레이가 작게 나타납니다. 거기서 창을 끌면 실제 창이 움직입니다.",
+    },
+  },
+  peekText: "창을 끌어 옮기세요. 키에서 손을 떼면 닫힙니다.",
   shortcutHow: "⌃ ⌥ ⇧ ⌘ 중 두 개 이상을 누른 채 글자나 숫자 키를 누르세요. Esc를 누르면 취소됩니다.",
   shortcutSet: "단축키 설정",
   shortcutWaiting: "키를 누르세요…",
@@ -46,6 +71,9 @@ export const ko: Strings = {
     askText: "이 작업 공간의 디스플레이가 연결되었습니다.",
     askManyTitle: "어떤 작업 공간을 복원할까요?",
     askManyText: "연결된 디스플레이에 맞는 작업 공간이 여러 개입니다.",
+    fitTitle: "창을 '{name}'처럼 배치할까요?",
+    fitText: "이 디스플레이 구성에는 아직 작업 공간이 없습니다. 창 크기는 디스플레이에 맞춥니다.",
+    fit: "배치",
     doneTitle: "'{name}' 작업 공간을 복원했습니다",
     moved: "창 {n}개를 이동했습니다.",
     sound: "소리 출력을 '{name}'(으)로 바꿨습니다.",
@@ -68,6 +96,8 @@ export const ko: Strings = {
     askBackText: "디스플레이가 꺼진 동안 위치가 바뀐 창이 있습니다.",
     updateTitle: "Lapstead {version} 버전이 나왔습니다",
     updateText: "설정에서 설치할 수 있습니다.",
+    stoppedTitle: "Lapstead가 멈췄습니다",
+    stoppedText: "창을 다시 복원하려면 앱을 다시 시작하세요.",
     restore: "복원",
     undo: "실행 취소",
   },
@@ -182,19 +212,25 @@ export const ko: Strings = {
   otherDisplays: "다른 디스플레이…",
   displaysChanged: (n) => (n ? `저장된 창 ${n}개의 디스플레이가 바뀌었습니다.` : ""),
   pinOpen: (n) => `창 ${n}개 위치 저장`,
+  fit: (name) => `'${name}'처럼 배치`,
   startTitle: "첫 작업 공간을 만드세요",
   startText: "작업 공간은 디스플레이 구성과 창 위치를 함께 저장합니다.",
 
   restore: "작업 공간 복원",
   restoreCount: (n) => `창 ${n}개 복원`,
   nothingToRestore: "복원할 창 없음",
+  preferred: "묻지 않고 복원",
+  preferredHint: "이 디스플레이를 연결하면 이 작업 공간을 복원합니다.",
+  otherPreferred: (name) => `이 디스플레이를 연결하면 ${name} 작업 공간을 복원합니다.`,
+  canFit: (name) => `${name} 작업 공간의 창 배치를 이 디스플레이에 맞출 수 있습니다.`,
+  severalFit: "같은 디스플레이를 쓰는 작업 공간이 여러 개라서, 연결하면 어느 것을 복원할지 묻습니다.",
   layoutText(p, missing, arrival, system) {
     if (!p.monitors.length) return "지금 연결된 디스플레이입니다. 추가하면 창 위치를 저장할 수 있습니다.";
     if (!p.pins.length && p.isDefault && !p.connected)
       return "노트북만 쓸 때의 창 위치입니다. 창을 끌어 놓거나, 이대로 모두 저장하세요.";
     if (!p.pins.length) return "위치를 저장할 창을 켜거나, 지금 그대로 모두 저장하세요.";
     if (p.borrowedFrom)
-      return `디스플레이 구성이 비슷한 '${p.borrowedFrom}' 작업 공간의 위치를 사용합니다. 여기서 바꾸면 따로 저장됩니다.`;
+      return `'${p.borrowedFrom}' 작업 공간의 위치를 이 디스플레이에 맞춰 사용합니다. 여기서 바꾸면 따로 저장됩니다.`;
     if (p.connected)
       return p.displaysMoved ? `${system}의 디스플레이 정렬이 저장된 것과 다릅니다. 복원하면 함께 바뀝니다.` : "";
     const when = missing.length ? `${missing.join(", ")} 디스플레이를 연결하면` : "다른 디스플레이를 분리하면";
@@ -235,7 +271,7 @@ export const ko: Strings = {
   savePosition: (app) => `${app} 위치 저장`,
   dontSave: (app) => `${app} 위치 저장 안 함`,
   putBack: "복원",
-  pinHere: "현재 위치 저장",
+  pinHere: "지금 위치로 저장",
   undo: "실행 취소",
   savedPlace: (app) => `${app} 저장된 위치`,
   zoomIn: (name) => `${name} 확대`,
@@ -243,7 +279,7 @@ export const ko: Strings = {
   windowList: "창 목록",
   savedWindows: "위치를 저장한 창",
   otherWindows: "저장 안 한 창",
-  details: "세부 설정",
+  workspaceSettings: "작업 공간 설정",
   noWindows: "열린 창이 없습니다.",
   putOn: "디스플레이",
   position: "위치",
@@ -265,7 +301,7 @@ export const ko: Strings = {
   choosePicture: "사진 선택…",
   wallpaperEach: "디스플레이를 열면 하나씩 다르게 고를 수 있습니다.",
   wallpaperOneWay: "지금 배경화면은 실행 취소로 되돌릴 수 없습니다. 바꾼 뒤 다시 쓰려면 시스템 설정에서 고르세요.",
-  detailsHint: "창이나 디스플레이를 누르면 여기에서 설정할 수 있습니다.",
+  detailsHint: "창이나 디스플레이를 누르면 따로 설정할 수 있습니다.",
   editLook: "편집",
   morePlaces: "더 보기",
   fewerPlaces: "간단히 보기",
@@ -297,6 +333,21 @@ export const ko: Strings = {
     save: "파일로 저장",
     copy: "이미지 복사",
     copied: "복사됨",
+    copyLink: "링크 복사",
+    code: "QR 코드",
+    codeHint: "이 이미지로 Lapstead에서 같은 작업 공간을 만들 수 있습니다. 창 제목과 이름은 들어가지 않습니다.",
+    codeTooLarge: "창이 너무 많아 이미지에 QR 코드를 넣을 수 없습니다.",
+  },
+  received: {
+    title: "공유받은 작업 공간",
+    text: "지금 연결된 디스플레이에 맞춘 모습입니다. 추가해도 창은 이동하지 않습니다.",
+    leftOut: (n) => `디스플레이가 더 적어서 창 ${n}개는 빠집니다.`,
+    apps: "추가할 앱",
+    missing: (names) => `설치되어 있지 않아 빠지는 앱: ${names}`,
+    add: "작업 공간 추가",
+    name: "받은 작업 공간",
+    drop: "이미지를 놓으면 작업 공간을 미리 볼 수 있습니다.",
+    fromImage: "이미지로 만들기…",
   },
   place: "창 배치",
   arrange: "디스플레이 정렬",
@@ -351,12 +402,14 @@ export const ko: Strings = {
     moveRefused: "앱에서 창 이동을 허용하지 않습니다.",
     notInstalled: "설치되지 않은 앱입니다.",
     pictureFailed: "이미지를 복사하거나 저장하지 못했습니다. 다시 시도하세요.",
+    notADesk: "Lapstead 작업 공간을 찾지 못했습니다. 가능하면 원본 이미지를 사용하세요.",
+    deskTooNew: "더 새로운 Lapstead에서 만든 작업 공간입니다. 앱을 업데이트하세요.",
+    deskTooLarge: "창이 너무 많아 공유할 수 없는 작업 공간입니다.",
     soundRefused: "macOS에서 소리 출력을 바꾸지 못했습니다.",
     muteRefused: "이 소리 출력은 음소거할 수 없습니다.",
     wallpaperRefused: "배경화면으로 쓸 수 없는 사진입니다. 파일이 없어졌을 수 있습니다.",
     loginRefused: "macOS에서 로그인 설정을 변경하지 못했습니다.",
-    shortcutRefused:
-      "사용할 수 없는 단축키입니다. ⌃ ⌥ ⇧ ⌘ 중 두 개 이상이 필요하고, 다른 앱이 쓰고 있지 않아야 합니다.",
+    shortcutRefused: "사용할 수 없는 단축키입니다. ⌃ ⌥ ⇧ ⌘ 중 두 개 이상이 필요하고, 이미 쓰이고 있지 않아야 합니다.",
     updateUnreachable: "GitHub에서 업데이트를 가져올 수 없습니다. 인터넷 연결을 확인하고 다시 시도하세요.",
     updateRefused: "다운로드한 업데이트를 검증할 수 없어 아무것도 바꾸지 않았습니다. 새 버전을 직접 다운로드하세요.",
     updateBlocked:
@@ -364,6 +417,6 @@ export const ko: Strings = {
     unreadable: "저장 파일(layouts.json)을 읽을 수 없습니다.",
     badVersion: (version) => `저장 파일(layouts.json)이 지원하지 않는 버전(${version})입니다.`,
     saveFailed: (why) => `작업 공간을 저장하지 못했습니다: ${why}`,
-    stopped: "Lapstead가 응답하지 않습니다. 앱을 다시 시작하세요.",
+    stopped: "문제가 발생했습니다. 다시 시도하고, 계속되면 앱을 다시 시작하세요.",
   },
 };

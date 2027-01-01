@@ -1,6 +1,13 @@
-import { GearSixIcon } from "@phosphor-icons/react";
-import { SegmentedControl, Select, Switch, Text } from "@radix-ui/themes";
+import {
+  ArrowCircleUpIcon,
+  ClockCounterClockwiseIcon,
+  GearSixIcon,
+  LayoutIcon,
+  type Icon,
+} from "@phosphor-icons/react";
+import { Heading, SegmentedControl, Select, Switch, Tabs, Text } from "@radix-ui/themes";
 import type { ReactNode } from "react";
+import { Modal } from "./modal";
 
 type SettingsButtonProps = {
   label: string;
@@ -23,9 +30,81 @@ export function SettingsButton({ label, news, onClick }: SettingsButtonProps) {
   );
 }
 
-export function Setting({ label, hint, children }: { label: string; hint?: string; children?: ReactNode }) {
+export type SettingsGroup = "general" | "restoring" | "placing" | "updates";
+const MARKS: Record<SettingsGroup, Icon> = {
+  general: GearSixIcon,
+  restoring: ClockCounterClockwiseIcon,
+  placing: LayoutIcon,
+  updates: ArrowCircleUpIcon,
+};
+type SettingsWindowProps = {
+  open: boolean;
+  title: string;
+  close: string;
+  group: SettingsGroup;
+  groups: [group: SettingsGroup, name: string][];
+  /** The group with something new in it, and what that is. */
+  news?: { group: SettingsGroup; text: string };
+  onPick: (group: SettingsGroup) => void;
+  onClose: () => void;
+  children: ReactNode;
+};
+
+/** What the settings are about on the left, the settings of the chosen group on the right. */
+export function SettingsWindow({
+  open,
+  title,
+  close,
+  group,
+  groups,
+  news,
+  onPick,
+  onClose,
+  children,
+}: SettingsWindowProps) {
   return (
-    <div className="setting">
+    <Modal open={open} title={title} close={close} width="700px" className="settings" onClose={onClose}>
+      <Tabs.Root
+        className="settings-groups"
+        orientation="vertical"
+        value={group}
+        onValueChange={(next) => onPick(next as SettingsGroup)}
+      >
+        <Tabs.List aria-label={title}>
+          {groups.map(([key, name]) => {
+            const Mark = MARKS[key];
+            return (
+              <Tabs.Trigger key={key} value={key}>
+                <Mark size={16} />
+                {name}
+                {news?.group === key && <i className="news-dot" role="img" aria-label={news.text} />}
+              </Tabs.Trigger>
+            );
+          })}
+        </Tabs.List>
+        <Heading as="h2" size="4" trim="start" aria-hidden>
+          {groups.find(([key]) => key === group)?.[1]}
+        </Heading>
+        {/* A new group starts at its top. */}
+        <Tabs.Content key={group} value={group}>
+          {children}
+        </Tabs.Content>
+      </Tabs.Root>
+    </Modal>
+  );
+}
+
+type SettingProps = {
+  label: string;
+  hint?: string;
+  /** The hint takes a few lines, so what is set goes below it instead of next to it. */
+  long?: boolean;
+  children?: ReactNode;
+};
+
+export function Setting({ label, hint, long, children }: SettingProps) {
+  return (
+    <div className={long ? "setting long" : "setting"}>
       <span className="lines">
         <Text size="2" weight="medium">
           {label}

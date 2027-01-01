@@ -6,6 +6,7 @@ const windows = (n: number) => s(n, "finestra", "finestre");
 export const it: Strings = {
   systemName: "macOS",
   settings: "Impostazioni",
+  settingsGroups: { general: "Generali", restoring: "Ripristino" },
   close: "Chiudi",
   language: "Lingua",
   appearance: "Aspetto",
@@ -22,16 +23,43 @@ export const it: Strings = {
   arrivalsAsk: "Chiedi",
   arrivalsOff: "Niente",
   arrivalsHint: {
-    on: "Ripristina l’area di lavoro dei monitor collegati. Se ce n’è più di una o ancora nessuna, una notifica ti chiede cosa fare. Dopo lo stop, le finestre tornano dov’erano prima.",
+    on: "Ripristina l’area di lavoro dei monitor collegati. Se non è chiaro quale o non ce n’è ancora nessuna, una notifica ti chiede cosa fare. Dopo lo stop, le finestre tornano dov’erano prima.",
     ask: "Una notifica chiede prima di ripristinare. Le notifiche devono essere consentite in macOS.",
     off: "Collegare o scollegare i monitor non sposta nessuna finestra.",
   },
+  notices: "Notifiche",
+  noticesOff: "Le notifiche sono disattivate, quindi Lapstead non può chiedere se ripristinare un’area di lavoro.",
+  noticesNeeded:
+    "Il ripristino funziona. Le notifiche sono disattivate e servono solo quando Lapstead deve chiedere qualcosa.",
+  settingsError:
+    "Non è stato possibile leggere le impostazioni, quindi nulla viene ripristinato automaticamente. Scegli di nuovo cosa succede quando cambiano i monitor. Una copia del vecchio file viene conservata.",
   animate: "Mostra il movimento delle finestre",
   animateHint: "Quando colleghi dei monitor, le icone delle app volano dove andranno le loro finestre.",
   placing: "Sposta le finestre quando si apre un’app",
   placingHint: "Anche le finestre delle app che apri in seguito vanno nella posizione salvata.",
-  shortcut: "Abbreviazione per ripristinare le finestre",
-  shortcutHint: "Funziona in qualsiasi app. Ripristina l’area di lavoro dei monitor collegati.",
+  magnet: "Aggancia le finestre trascinate",
+  magnetHint:
+    "Quando trascini una finestra, la sua posizione salvata si illumina. Rilasciala lì vicino e andrà al suo posto.",
+  throwing: "Lancia le finestre su un altro monitor",
+  throwingHint: "Rilascia una finestra mentre la sposti velocemente verso un altro monitor e ci arriverà da sola.",
+  shaking: "Scuoti una finestra per ripristinarle tutte",
+  shakingHint:
+    "Tieni una finestra e scuotila da un lato all’altro: tutte le finestre vanno nella loro posizione salvata.",
+  shortcuts: {
+    restore: {
+      label: "Abbreviazione per ripristinare le finestre",
+      hint: "Funziona in qualsiasi app. Ripristina l’area di lavoro dei monitor collegati.",
+    },
+    unfold: {
+      label: "Abbreviazione per vedere un monitor sul portatile",
+      hint: "Con il solo portatile, mostra le finestre come sul tuo monitor esterno. Premi di nuovo per il monitor successivo; alla fine torna tutto come prima.",
+    },
+    peek: {
+      label: "Abbreviazione per vedere tutti i monitor",
+      hint: "Mostra tutti i monitor in piccolo finché la tieni premuta. Trascina lì una finestra e si sposta quella vera.",
+    },
+  },
+  peekText: "Trascina una finestra per spostarla. Rilascia i tasti per chiudere.",
   shortcutHow: "Tieni premuti almeno due tasti tra ⌃ ⌥ ⇧ ⌘ e premi una lettera o un numero. Esc annulla.",
   shortcutSet: "Imposta abbreviazione",
   shortcutWaiting: "Premi i tasti…",
@@ -50,6 +78,9 @@ export const it: Strings = {
     askText: "I suoi monitor sono collegati.",
     askManyTitle: "Quale area di lavoro vuoi ripristinare?",
     askManyText: "Più aree di lavoro corrispondono ai monitor collegati.",
+    fitTitle: "Disporre le finestre come in {name}?",
+    fitText: "Questi monitor non hanno ancora un’area di lavoro. Le finestre si adattano alle loro dimensioni.",
+    fit: "Disponi",
     doneTitle: "Area di lavoro {name} ripristinata",
     moved: "Finestre spostate: {n}.",
     sound: "L’audio ora esce da {name}.",
@@ -72,6 +103,8 @@ export const it: Strings = {
     askBackText: "Alcune si sono spostate mentre il monitor era spento.",
     updateTitle: "Lapstead {version} è disponibile",
     updateText: "Puoi installarlo nelle impostazioni.",
+    stoppedTitle: "Lapstead ha smesso di funzionare",
+    stoppedText: "Riavvia l’app perché le finestre vengano di nuovo ripristinate.",
     restore: "Ripristina",
     undo: "Annulla",
   },
@@ -192,12 +225,18 @@ export const it: Strings = {
   displaysChanged: (n) =>
     n ? `${s(n, "posizione salvata spostata", "posizioni salvate spostate")} su un altro monitor.` : "",
   pinOpen: (n) => `Salva ${windows(n)}`,
+  fit: (name) => `Disponi come ${name}`,
   startTitle: "Crea la tua prima area di lavoro",
   startText: "Un’area di lavoro salva i tuoi monitor e la posizione delle finestre.",
 
   restore: "Ripristina",
   restoreCount: (n) => `Ripristina ${windows(n)}`,
   nothingToRestore: "Niente da ripristinare",
+  preferred: "Ripristina senza chiedere",
+  preferredHint: "Quest’area di lavoro viene ripristinata quando colleghi questi monitor.",
+  otherPreferred: (name) => `Quando colleghi questi monitor viene ripristinata ${name}.`,
+  canFit: (name) => `Le finestre possono essere disposte come in ${name}, adattate a questi monitor.`,
+  severalFit: "Più aree di lavoro hanno questi monitor, quindi al collegamento viene chiesto quale ripristinare.",
   layoutText(p, missing, arrival, system) {
     if (!p.monitors.length)
       return "Questi monitor sono collegati ora. Aggiungili per salvare la posizione delle finestre.";
@@ -205,7 +244,7 @@ export const it: Strings = {
       return "Dove vanno le finestre quando resta solo il portatile. Trascinale, oppure salvale tutte così come sono.";
     if (!p.pins.length) return "Attiva le finestre di cui vuoi salvare la posizione, oppure salvale tutte.";
     if (p.borrowedFrom)
-      return `Queste posizioni vengono da ${p.borrowedFrom}, che ha monitor simili. Le modifiche fatte qui vengono salvate a parte.`;
+      return `Queste posizioni vengono da ${p.borrowedFrom} e sono adattate a questi monitor. Le modifiche fatte qui vengono salvate a parte.`;
     if (p.connected)
       return p.displaysMoved
         ? `In ${system} i monitor sono disposti diversamente. Il ripristino cambia anche questo.`
@@ -257,7 +296,7 @@ export const it: Strings = {
   windowList: "Finestre",
   savedWindows: "Posizione salvata",
   otherWindows: "Non salvata",
-  details: "Dettagli",
+  workspaceSettings: "Area di lavoro",
   noWindows: "Nessuna finestra aperta.",
   putOn: "Monitor",
   position: "Posizione",
@@ -280,7 +319,7 @@ export const it: Strings = {
   wallpaperEach: "Apri un monitor per dargli un’immagine tutta sua.",
   wallpaperOneWay:
     "Annulla non può ripristinare lo sfondo attuale. Per usarlo di nuovo, sceglilo in Impostazioni di Sistema.",
-  detailsHint: "Fai clic su una finestra o un monitor per regolarlo qui.",
+  detailsHint: "Fai clic su una finestra o un monitor per regolarlo separatamente.",
   editLook: "Modifica",
   morePlaces: "Mostra altro",
   fewerPlaces: "Mostra meno",
@@ -312,6 +351,21 @@ export const it: Strings = {
     save: "Salva come file",
     copy: "Copia immagine",
     copied: "Copiata",
+    copyLink: "Copia link",
+    code: "Codice QR",
+    codeHint: "Lapstead crea la stessa area di lavoro da questa immagine. Il codice non contiene titoli né nomi.",
+    codeTooLarge: "Quest’area di lavoro ha troppe finestre per un codice QR nell’immagine.",
+  },
+  received: {
+    title: "Area di lavoro condivisa",
+    text: "Ecco come appare sui tuoi monitor. Aggiungerla non sposta alcuna finestra.",
+    leftOut: (n) => `${n === 1 ? "Manca 1 finestra" : `Mancano ${n} finestre`} perché hai meno monitor.`,
+    apps: "App da aggiungere",
+    missing: (names) => `Escluse perché non installate: ${names}`,
+    add: "Aggiungi area di lavoro",
+    name: "Ricevuta",
+    drop: "Rilascia l’immagine per vedere la sua area di lavoro.",
+    fromImage: "Da un’immagine…",
   },
   place: "Posiziona finestre",
   arrange: "Disponi monitor",
@@ -366,12 +420,15 @@ export const it: Strings = {
     moveRefused: "L’app non ha permesso di spostare la finestra.",
     notInstalled: "Questa app non è installata.",
     pictureFailed: "Impossibile copiare o salvare l’immagine. Riprova.",
+    notADesk: "Non contiene un’area di lavoro di Lapstead. Se puoi, usa l’immagine originale.",
+    deskTooNew: "È stata creata con una versione più recente di Lapstead. Aggiorna l’app per aprirla.",
+    deskTooLarge: "Quest’area di lavoro ha troppe finestre per essere condivisa.",
     soundRefused: "macOS non è passato a questa uscita audio.",
     muteRefused: "Non è possibile disattivare l’audio di questa uscita.",
     wallpaperRefused: "Questa immagine non può essere usata come sfondo. Forse il file non esiste più.",
     loginRefused: "macOS non ha modificato l’impostazione di login.",
     shortcutRefused:
-      "Questa abbreviazione non si può usare. Servono almeno due tasti tra ⌃ ⌥ ⇧ ⌘ e nessun’altra app deve usarla.",
+      "Questa abbreviazione non si può usare. Servono almeno due tasti tra ⌃ ⌥ ⇧ ⌘ e non deve essere già in uso.",
     updateUnreachable: "Impossibile ottenere l’aggiornamento da GitHub. Controlla la connessione a internet e riprova.",
     updateRefused:
       "Impossibile verificare l’aggiornamento scaricato, quindi non è cambiato nulla. Scarica tu la nuova versione.",
@@ -380,6 +437,6 @@ export const it: Strings = {
     unreadable: "Impossibile leggere il file salvato (layouts.json).",
     badVersion: (version) => `Il file salvato (layouts.json) ha una versione non supportata (${version}).`,
     saveFailed: (why) => `Impossibile salvare le aree di lavoro: ${why}`,
-    stopped: "Lapstead ha smesso di funzionare. Riavvia l’app.",
+    stopped: "Qualcosa è andato storto. Riprova e riavvia Lapstead se continua a succedere.",
   },
 };

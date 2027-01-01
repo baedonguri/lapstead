@@ -11,7 +11,7 @@ export function UpdateSettings({ screen, update }: UpdateSettingsProps) {
   const { t, settings } = screen;
   return (
     <>
-      <Setting label={t.update.label} hint={hintOf(screen, update)}>
+      <Setting label="Lapstead" hint={hintOf(screen, update)}>
         <Action screen={screen} update={update} />
       </Setting>
       <Setting label={t.update.auto} hint={t.update.autoHint}>

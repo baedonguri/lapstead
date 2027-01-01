@@ -31,11 +31,12 @@ pub use platform::WindowsPlatform;
 use apps::RunningApp;
 use com::Apartment;
 use lapstead_core::{
-    Desktop, Display, Error, Rect, Scan, Scene, Shortcut, Sound, Wallpaper, Window, WindowId, WindowMark,
+    Action, Desktop, Display, Error, Glow, Rect, Scan, Scene, Shortcuts, Sound, Streak, Wallpaper, Window, WindowId,
+    WindowMark,
 };
 use shortcut::Registered;
 use sound::Outputs;
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use window::{Desktops, Handle};
 use windows::Win32::UI::HiDpi::{SetThreadDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2};
 
@@ -52,7 +53,7 @@ pub struct WindowsDesktop {
     known: Vec<Known>,
     next_id: u32,
     desktops: Desktops,
-    shortcut: Option<Registered>,
+    shortcuts: Vec<Registered>,
     outputs: Outputs,
     /// The last field, because everything before may need it until it is dropped.
     _apartment: Apartment,
@@ -68,7 +69,7 @@ impl WindowsDesktop {
             known: vec![],
             next_id: 1,
             desktops: Desktops::new(),
-            shortcut: None,
+            shortcuts: vec![],
             outputs: Outputs::default(),
             _apartment: apartment,
         }
@@ -142,6 +143,22 @@ impl Desktop for WindowsDesktop {
         known.handle.set_frame(&to).ok_or(Error::MoveRefused)
     }
 
+    fn front_window(&mut self) -> Option<WindowId> {
+        let front = Handle::in_front()?;
+        self.known.iter().find(|k| k.handle == front).map(|k| k.id)
+    }
+
+    fn bring_forward(&mut self, windows: &[WindowId]) {
+        let handles = windows.iter().filter_map(|id| self.known.iter().find(|k| k.id == *id)).map(|k| k.handle);
+        let handles: Vec<Handle> = handles.filter(|handle| handle.answers()).collect();
+        for handle in &handles {
+            handle.raise();
+        }
+        if let Some(last) = handles.last() {
+            last.activate();
+        }
+    }
+
     /// Not drawn on Windows yet. Returning at once lets the windows move right away.
     fn play_scene(&mut self, _: &Scene) {}
 
@@ -151,10 +168,30 @@ impl Desktop for WindowsDesktop {
         apps::open(bundle_id)
     }
 
-    fn listen_for(&mut self, shortcut: Option<&Shortcut>) -> Result<(), Error> {
-        self.shortcut = shortcut.map(Registered::new).transpose()?;
-        Ok(())
+    /// Those before are given up first, or the same keys would be refused. Windows doesn't tell when keys are up again,
+    /// so there is nothing that could take the small displays away.
+    fn listen_for(&mut self, shortcuts: &Shortcuts) -> BTreeSet<Action> {
+        self.shortcuts.clear();
+        let mut refused = BTreeSet::new();
+        for (&action, shortcut) in shortcuts {
+            if action == Action::Peek {
+                refused.insert(action);
+                continue;
+            }
+            match Registered::new(action, shortcut) {
+                Ok(registered) => self.shortcuts.push(registered),
+                Err(_) => _ = refused.insert(action),
+            }
+        }
+        refused
     }
+
+    /// Not heard on Windows yet, so nothing has to light up either.
+    fn watch_drags(&mut self, _: bool) {}
+
+    fn light_up(&mut self, _: Option<&Glow>) {}
+
+    fn show_streak(&mut self, _: &Streak) {}
 
     fn sound(&mut self) -> Sound {
         self.outputs.read()
@@ -183,4 +220,22 @@ fn mark_of(window: Handle) -> Option<WindowMark> {
     let pid = window.pid();
     let started = process::Process::open(pid)?.started()?;
     Some(format!("{started}-{pid}-{}", window.number()).into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use lapstead_core::Shortcut;
+
+    #[test]
+    fn a_shortcut_that_has_to_be_held_is_refused_and_the_others_work() {
+        let keys =
+            |label: &str| Shortcut { label: label.into(), ctrl: true, alt: true, shift: true, ..Shortcut::default() };
+        let all = Shortcuts::from([(Action::Unfold, keys("7")), (Action::Peek, keys("8"))]);
+        let mut desktop = WindowsDesktop::new();
+        for _ in 0..2 {
+            assert_eq!(desktop.listen_for(&all), BTreeSet::from([Action::Peek]));
+        }
+        assert_eq!(desktop.shortcuts.len(), 1);
+    }
 }

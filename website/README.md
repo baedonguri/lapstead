@@ -11,7 +11,8 @@ npm start   # builds dist/ and shows it on http://localhost:8123
 ## Where things are
 
 - **Words:** `src/text.mjs`, all languages. `src/page.mjs` puts them into HTML, `sitemap.xml` and `llms.txt`.
-- **Desks:** `src/stage.js` moves everything with three.js, `src/desk.js` and `src/kit.js` make the things on the desks, and `src/places.js` has the colors and the window positions. Without WebGL each place shows a picture instead, and with reduced motion nothing flies.
+- **Desks:** `src/stage.js` moves everything with three.js, `src/desk.js`, `src/cord.js` and `src/kit.js` make the things on the desks, and `src/places.js` has the colors and the window positions. Without WebGL each place shows a picture instead, and with reduced motion nothing flies.
+- **The desk of a link:** an address with `#desk=` shows that desk in place of the others. `src/desk-code.js` reads it by the same rules as the app and is tested with the same links (`npx vitest run website` in the folder above), and `src/shared.js` sets the displays on the desk. `node tools/icons.mjs` writes the app icons in `src/icons.json` again after a change to `crates/core/src/known_apps.txt`.
 - **Pictures of the desks:** `npm run pictures` takes them again after a change to the desks, `tools/pictures.mjs`.
 - **Films of the app:** `npm run films` films the features again after a change to the app, `tools/films.mjs`, and makes the pictures at the top of the two READMEs from them. The words under the films are in `src/text.mjs`. What happens on the displays is drawn, in `tools/film/desk.js`. Both files say what has to run for it, and `npx playwright install chromium` gets the browser once.
 - **Installation:** `src/drawings.mjs` draws what to press for the first start.

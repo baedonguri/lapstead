@@ -1,7 +1,9 @@
 //! macOS as the app sees it: every part of this crate behind the one trait of the core.
 
-use crate::{apps, ax, icons, login, notify, pictures, screens, share, shortcut, sleep, sound, update, Mac};
-use lapstead_core::{Error, Notice, Platform, Signal, Version};
+use crate::{
+    above, apps, ax, drag, icons, login, notify, pictures, screens, share, shortcut, sleep, sound, update, Mac,
+};
+use lapstead_core::{Error, Notice, Notices, Platform, Signal, Version};
 use std::sync::Arc;
 
 pub struct MacPlatform;
@@ -31,7 +33,11 @@ impl Platform for MacPlatform {
         let power = tell.clone();
         sleep::on_change(move |change| power(Signal::Power(change)));
         let keys = tell.clone();
-        shortcut::on_press(move || keys(Signal::ShortcutPressed));
+        shortcut::on_change(move |action, is_down| {
+            keys(if is_down { Signal::ShortcutPressed(action) } else { Signal::ShortcutReleased(action) });
+        });
+        let drags = tell.clone();
+        drag::on_drag(move |signal| drags(signal));
         notify::on_press(move |id| tell(Signal::NoticePressed(id)));
     }
 
@@ -41,6 +47,18 @@ impl Platform for MacPlatform {
 
     fn clear_notice(&self) {
         notify::clear();
+    }
+
+    fn notices(&self) -> Notices {
+        notify::state()
+    }
+
+    fn ask_for_notices(&self) -> Notices {
+        notify::ask()
+    }
+
+    fn open_notice_settings(&self) {
+        notify::open_settings();
     }
 
     fn started_at_login(&self) -> bool {
@@ -63,12 +81,24 @@ impl Platform for MacPlatform {
         ax::open_access_settings();
     }
 
+    fn show_above(&self, title: &str) {
+        above::show(title);
+    }
+
+    fn hide_above(&self, title: &str) {
+        above::hide(title);
+    }
+
     fn app_icon(&self, bundle_id: &str, size: u32) -> Option<Vec<u8>> {
         icons::app_icon(bundle_id, size)
     }
 
     fn copy_picture(&self, png: &[u8]) -> Result<(), Error> {
         share::copy(png)
+    }
+
+    fn copy_text(&self, text: &str) -> Result<(), Error> {
+        share::copy_text(text)
     }
 
     fn save_picture(&self, png: &[u8]) -> Result<(), Error> {

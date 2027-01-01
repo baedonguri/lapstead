@@ -20,6 +20,8 @@ export function useWelcome(system: System, state: AppState, { language, setLangu
     localStorage.setItem("welcome", value);
     setKept(value);
   };
+  /** Opened from the settings, by someone who has made the choices in it before. */
+  const [isAgain, setAgain] = useState(() => localStorage.getItem("welcome-again") !== null);
   const isNew = !state.layouts.some((l) => l.saved);
   const connected = state.layouts.find((l) => l.connected);
   const hasWindows = !!connected && connected.open.length + connected.pins.length > 0;
@@ -40,7 +42,12 @@ export function useWelcome(system: System, state: AppState, { language, setLangu
     step,
     at,
     count: steps.length,
-    begin: () => keep(STEPS[0]),
+    isAgain,
+    begin: () => {
+      localStorage.setItem("welcome-again", "yes");
+      setAgain(true);
+      keep(STEPS[0]);
+    },
     back: () => keep(steps[Math.max(0, at - (skipsSave ? 2 : 1))]!),
     next: () => keep(steps[at + 1] ?? DONE),
     end: () => keep(DONE),

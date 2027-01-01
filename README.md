@@ -17,14 +17,21 @@ macOS scatters your windows when you connect or disconnect a display. Lapstead k
 
 - **Automatic restore:** when the displays are connected, after a notification, or only on a click
 - **See where windows go:** app icons fly to their places when you connect a display
+- **Snap into place:** drag a window, and its saved position lights up and catches it
+- **Throw a window:** let go of it in a fast move toward another display, and it lands there (once turned on in the settings)
+- **Shake to restore:** shake any window from side to side, and all windows go back, once you turn it on
 - **Similar displays:** another desk with the same monitors, or a closed lid, uses the positions you already saved
+- **Any other display:** in a hotel or a meeting room, one click arranges the windows like at your own desk, fitted to the display there
 - **After sleep:** windows return to where they were before the displays went dark
 - **Visual editor:** a preview of your displays, with dragging and snapping to halves and thirds
 - **App launch:** can open the apps of a workspace, and places their windows
 - **Display arrangement:** saved and restored together with the windows
 - **Sound and wallpaper:** a workspace can have its own sound output and wallpapers, or be muted, and leaves all that alone until you choose
 - **Keyboard shortcut:** restores the windows from any app, once you set one
-- **Image to share:** right-click a workspace for an image of its displays with nothing but app icons on them, to copy or save
+- **All displays in small:** hold a shortcut to see them in the middle of your screen, and drag a window there to move the real one
+- **Your displays on the laptop:** on the road, another shortcut shows the windows of each external display on the laptop, one display after the other
+- **Image to share:** right-click a workspace for an image of its displays with nothing but app icons on them. Whoever drops it on their Lapstead gets the same workspace, fitted to their displays
+- **Link to share:** the same desk as a link. It opens in 3D in the browser, and in Lapstead with one more click
 - **Undo:** for windows, displays and saved positions
 - **Updates:** installed from the settings with one click
 - **Nine languages:** English, Deutsch, Español, Français, Italiano, 日本語, 한국어, 简体中文, 繁體中文

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { EmptyText, Panel, PanelTitle, Rows, Views, WindowRow } from "../design";
+import { BackButton, EmptyText, Panel, PanelTitle, Rows, Views, WindowRow } from "../design";
 import { DisplayDetails, LayoutDetails, WindowDetails } from "./Details";
 import { monitorOf } from "./geometry";
 import type { Item } from "./items";
@@ -7,12 +7,16 @@ import { useStored } from "./store";
 import type { Basics, Pins, Placing, Shown, Workspaces } from "./useScreen";
 import { noteOf } from "./words";
 
-/** The right panel: the list of windows, or the details of what was clicked. */
+/** The right panel: the windows, as a list or the one that was clicked, and what is set for the whole workspace. */
 export function WindowPanel({ screen }: { screen: Basics & Shown & Pins & Placing & Workspaces }) {
-  const { t, layout, items, drawn, picked, focus, detailed, setDetailed, arranging, preview } = screen;
+  const { t, layout, items, drawn, picked, focus, detailed, setDetailed, arranging, preview, hovered, zoom } = screen;
+  const isWorkspace = detailed && !picked && !focus;
   const [allPlaces, setAllPlaces] = useState(false);
   // What was pointed at may be gone without the pointer leaving it.
-  useEffect(() => preview.set([]), [picked?.key, focus?.key, detailed, preview]);
+  useEffect(() => {
+    preview.set([]);
+    hovered.set(null);
+  }, [picked?.key, focus?.key, detailed, preview, hovered]);
   /** Saved windows stand by their display, in the order of the picture. The others go by name alone. */
   const placeInList = (w: Item) => (w.pinned ? drawn.indexOf(monitorOf(w.home ?? w.rect, drawn)!) : 0);
   const byName = items.toSorted((a, b) => a.app.localeCompare(b.app) || a.title.localeCompare(b.title));
@@ -25,12 +29,16 @@ export function WindowPanel({ screen }: { screen: Basics & Shown & Pins & Placin
       head={
         <Views
           label={t.windowsPanel}
-          view={detailed ? "details" : "list"}
+          view={isWorkspace ? "workspace" : "list"}
           views={[
             ["list", t.windowList],
-            ["details", t.details],
+            ["workspace", t.workspaceSettings],
           ]}
-          onPick={(view) => setDetailed(view === "details")}
+          onPick={(view) => {
+            // The workspace is all of its displays, so nothing stays picked.
+            if (view === "workspace") zoom(null);
+            setDetailed(view === "workspace");
+          }}
         />
       }
     >
@@ -52,6 +60,7 @@ export function WindowPanel({ screen }: { screen: Basics & Shown & Pins & Placin
         </Rows>
       )}
       {!detailed && !listed.length && <EmptyText>{t.noWindows}</EmptyText>}
+      {detailed && !isWorkspace && <BackButton label={t.windowList} onClick={() => setDetailed(false)} />}
       {detailed && layout && (
         <div className="details">
           {picked ? (

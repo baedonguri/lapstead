@@ -3,7 +3,7 @@
 use crate::{
     address, icons, instance, listener, login, notify, pictures, share, shortcut, sound, update, WindowsDesktop,
 };
-use lapstead_core::{Error, Notice, Platform, Signal, Version};
+use lapstead_core::{Error, Notice, Notices, Platform, Signal, Version};
 use std::sync::Arc;
 
 pub struct WindowsPlatform;
@@ -22,7 +22,7 @@ impl Platform for WindowsPlatform {
     fn listen(&self, tell: impl Fn(Signal) + Send + Sync + 'static) {
         let tell = Arc::new(tell);
         let keys = tell.clone();
-        shortcut::on_press(move || keys(Signal::ShortcutPressed));
+        shortcut::on_press(move |action| keys(Signal::ShortcutPressed(action)));
         let press = tell.clone();
         notify::on_press(move |id| press(Signal::NoticePressed(id)));
         let sounds = tell.clone();
@@ -36,6 +36,19 @@ impl Platform for WindowsPlatform {
 
     fn clear_notice(&self) {
         notify::clear();
+    }
+
+    fn notices(&self) -> Notices {
+        notify::state()
+    }
+
+    /// Windows never asks: notifications are allowed until the person turns them off.
+    fn ask_for_notices(&self) -> Notices {
+        notify::state()
+    }
+
+    fn open_notice_settings(&self) {
+        address::open("ms-settings:notifications");
     }
 
     fn started_at_login(&self) -> bool {
@@ -57,12 +70,21 @@ impl Platform for WindowsPlatform {
     /// Windows has no such settings: moving windows is allowed.
     fn open_access_settings(&self) {}
 
+    /// Nothing asks for it: [`Desktop::listen_for`](lapstead_core::Desktop::listen_for) refuses the shortcut for it.
+    fn show_above(&self, _: &str) {}
+
+    fn hide_above(&self, _: &str) {}
+
     fn app_icon(&self, bundle_id: &str, size: u32) -> Option<Vec<u8>> {
         icons::app_icon(bundle_id, size)
     }
 
     fn copy_picture(&self, png: &[u8]) -> Result<(), Error> {
         share::copy(png)
+    }
+
+    fn copy_text(&self, text: &str) -> Result<(), Error> {
+        share::copy_text(text)
     }
 
     fn save_picture(&self, png: &[u8]) -> Result<(), Error> {

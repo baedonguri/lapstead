@@ -2,12 +2,14 @@
 
 use crate::com::Apartment;
 use crate::{registry, this_app};
-use lapstead_core::{Notice, Topic};
+use lapstead_core::{Notice, Notices, Topic};
 use std::sync::{Mutex, OnceLock};
 use windows::core::{IInspectable, Interface, Result, HSTRING};
 use windows::Data::Xml::Dom::XmlDocument;
 use windows::Foundation::TypedEventHandler;
-use windows::UI::Notifications::{ToastActivatedEventArgs, ToastNotification, ToastNotificationManager, ToastNotifier};
+use windows::UI::Notifications::{
+    NotificationSetting, ToastActivatedEventArgs, ToastNotification, ToastNotificationManager, ToastNotifier,
+};
 
 /// All notifications of this app are in one group.
 const GROUP: &str = "lapstead";
@@ -46,6 +48,18 @@ fn try_to_show(notice: &Notice) -> Result<()> {
     notifier()?.Show(&toast)?;
     SHOWN.lock().unwrap()[notice.topic as usize] = Some(toast);
     Ok(())
+}
+
+/// Whether Windows shows the notifications of this app.
+pub fn state() -> Notices {
+    let _apartment = Apartment::enter();
+    // Windows knows no setting for an app that has not shown any yet, and then they are allowed.
+    let setting = notifier().and_then(|notifier| notifier.Setting()).unwrap_or(NotificationSetting::Enabled);
+    if setting == NotificationSetting::Enabled {
+        Notices::Allowed
+    } else {
+        Notices::Denied
+    }
 }
 
 /// Takes back a notification about windows that no longer fits.

@@ -49,7 +49,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     }
 
     /// Remembers the question, so it comes up once for the same displays.
-    pub fn asked_to_save(&mut self) {
+    pub fn remember_asking(&mut self) {
         self.session.asked.push(self.sight.monitors().to_vec());
     }
 

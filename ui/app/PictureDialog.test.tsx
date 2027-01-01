@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import type { AppState, DeskError } from "../bridge";
 import { fakeDesk } from "../bridge/fake";
 import { App } from "./App";
@@ -23,6 +23,8 @@ const context = new Proxy(
   },
 );
 
+// The app loads this dialog when it opens for the first time. A test shouldn't wait for that.
+beforeAll(() => import("./PictureDialog"));
 beforeEach(() => {
   written = [];
   drawnImages = 0;
@@ -53,6 +55,7 @@ const click = (name: string) => act(async () => void fireEvent.click(screen.getB
 /** A right-click on a workspace. */
 const openMenu = (workspace: RegExp) =>
   act(async () => void fireEvent.contextMenu(screen.getByRole("button", { name: workspace })));
+const toggleCode = () => act(async () => void fireEvent.click(screen.getByRole("switch", { name: "QR code" })));
 const item = () => screen.getByRole("menuitem", { name: "Create image to share…" });
 const openPicture = async (workspace = /^Home/) => {
   await openMenu(workspace);
@@ -87,6 +90,8 @@ test("the only words in the picture are the name of the app and where to find it
 
 test("an app that is turned off leaves the picture, and can come back", async () => {
   await open();
+  // The code changes along with the apps, and would have the picture drawn a second time.
+  await toggleCode();
   const count = async (name?: string) => {
     drawnImages = 0;
     if (name) await click(name);
@@ -163,4 +168,68 @@ test("the dialog shows the workspace that was clicked, and stays when other disp
   await push(layouts.map((l) => ({ ...l, connected: l.id === "studio" })));
   expect(dialog()).not.toBeNull();
   expect(drawnImages).toBe(0);
+});
+
+test("the code is made for the apps in the picture and no others", async () => {
+  const desk = await open();
+  const ask = vi.spyOn(desk, "ask");
+  await click("Chrome");
+  expect(ask).toHaveBeenCalledExactlyOnceWith({
+    type: "shareDesk",
+    layout: "home",
+    apps: ["zed", "notion", "iterm", "discord"],
+  });
+});
+
+test("the picture can't leave with the code of an earlier choice", async () => {
+  const desk = await open();
+  const copy = () => screen.getByRole("button", { name: "Copy image" });
+  expect(copy()).toHaveProperty("disabled", false);
+  vi.spyOn(desk, "ask").mockReturnValue(new Promise(() => {}));
+  await click("Chrome");
+  expect(copy()).toHaveProperty("disabled", true);
+  await toggleCode();
+  expect(copy()).toHaveProperty("disabled", false);
+});
+
+test("a desk that doesn't fit into a code still has a picture", async () => {
+  const desk = await open();
+  vi.spyOn(desk, "ask").mockRejectedValue({ code: "deskTooLarge" } satisfies DeskError);
+  await click("Chrome");
+  expect(screen.getByText(/too many windows for a QR code/)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Copy image" })).toHaveProperty("disabled", false);
+});
+
+test("the link can be copied, also without a code in the picture, but not while it is an earlier one", async () => {
+  const desk = await open();
+  const { value } = await desk.ask({ type: "shareDesk", layout: "home", apps: [] });
+  const copy = vi.spyOn(desk, "copyText").mockResolvedValue();
+  await toggleCode();
+  await click("Copy link");
+  expect(copy).toHaveBeenCalledExactlyOnceWith(value);
+  expect(screen.getByRole("button", { name: "Copied" })).toBeTruthy();
+  vi.spyOn(desk, "ask").mockReturnValue(new Promise(() => {}));
+  await click("Chrome");
+  expect(screen.getByRole("button", { name: /Copy link|Copied/ })).toHaveProperty("disabled", true);
+});
+
+test("a desk that is too large for a link has none to copy", async () => {
+  const desk = await open();
+  vi.spyOn(desk, "ask").mockRejectedValue({ code: "deskTooLarge" } satisfies DeskError);
+  await click("Chrome");
+  expect(screen.getByRole("button", { name: "Copy link" })).toHaveProperty("disabled", true);
+});
+
+test("on Windows the picture has no code and no link, because apps go by the path of a file there", async () => {
+  const desk = fakeDesk(new URLSearchParams("windows"));
+  const ask = vi.spyOn(desk, "ask");
+  const copy = vi.spyOn(desk, "copyPicture").mockResolvedValue();
+  render(<App desk={desk} />);
+  await act(async () => {});
+  await openPicture();
+  expect(screen.queryByRole("switch", { name: "QR code" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Copy link" })).toBeNull();
+  await click("Copy image");
+  expect(copy).toHaveBeenCalledWith(PNG);
+  expect(ask.mock.calls.map(([request]) => request.type)).not.toContain("shareDesk");
 });

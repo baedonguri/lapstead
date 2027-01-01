@@ -1,5 +1,5 @@
 import type { LayoutView } from "../bridge";
-import { Button, Head, Views } from "../design";
+import { Button, Head, NamedButton, Views } from "../design";
 import { setups } from "./setups";
 import type { Basics, Pins, Shown, Workspaces } from "./useScreen";
 
@@ -39,7 +39,7 @@ export function Header({ screen, layout: l }: Props) {
 /** At most one primary button. */
 function Next({ screen, layout: l }: Props) {
   const { t, desk, state, run, busy, blocked, locked, isEmpty, drawn, own, pinned, loose, moved } = screen;
-  const { arranging, setChanging, addDisplays, pin } = screen;
+  const { arranging, setChanging, addDisplays, pin, keep } = screen;
   const opens = l.openApps && l.pins.some((p) => p.status === "notRunning");
   const canRestore = moved.length > 0 || l.displaysMoved || l.surroundingsDiffer || opens;
   if (isEmpty)
@@ -58,17 +58,19 @@ function Next({ screen, layout: l }: Props) {
   if (arranging.on) return null;
   return (
     <>
-      {!l.connected && own.includes(l) && (
-        <Button large onClick={() => setChanging(l.id)}>
-          {t.changeDisplays}
+      {/* With the displays arranged differently, the windows are not where the person put them. */}
+      {l.connected && moved.length > 0 && !l.displaysMoved && (
+        <Button large disabled={busy || blocked} onClick={() => keep(moved)}>
+          {t.pinHere}
         </Button>
       )}
       {!pinned.length && loose.length > 0 ? (
-        <Button primary disabled={busy || blocked} onClick={() => pin(loose)}>
+        <Button primary={!l.fitting} large disabled={busy || blocked} onClick={() => pin(loose)}>
           {t.pinOpen(loose.length)}
         </Button>
       ) : (
-        l.connected && (
+        l.connected &&
+        !l.fitting && (
           <Button
             primary
             disabled={busy || blocked || !canRestore}
@@ -77,6 +79,15 @@ function Next({ screen, layout: l }: Props) {
             {moved.length ? t.restoreCount(moved.length) : canRestore || blocked ? t.restore : t.nothingToRestore}
           </Button>
         )
+      )}
+      {/* The windows may stand anywhere on displays that are new, so saving them is not what comes first. */}
+      {l.fitting && (
+        <NamedButton
+          primary
+          label={t.fit(l.fitting.name)}
+          disabled={busy || blocked}
+          onClick={() => void run(desk.ask({ type: "fit", layout: l.fitting!.layout }), { say: t.restored })}
+        />
       )}
     </>
   );

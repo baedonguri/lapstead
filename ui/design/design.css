@@ -111,6 +111,14 @@ img {
   flex-direction: column;
   background: var(--side);
 }
+/* Alone on the page, over the windows of other apps. */
+.peek {
+  background: var(--page);
+}
+/* `peek_frame` in Rust makes the window larger than the displays by as much. */
+.peek .stage {
+  padding: 56px 28px 92px;
+}
 /* Everything that can be pressed gives a little. */
 .radix-themes :is(.rt-Button, .rt-IconButton, .tile, .pick, .more) {
   transition:
@@ -223,6 +231,54 @@ header:not(:has(.views)) {
     --tab-height: 36px;
   }
 }
+/* The same with the longer words of these languages, which would leave no room for the name earlier. */
+@container (max-width: 800px) {
+  header:has(.views):is(:lang(de), :lang(es), :lang(fr), :lang(it), :lang(ja)) {
+    grid-template: 48px 36px / minmax(0, 1fr) auto;
+  }
+  header .views:is(:lang(de), :lang(es), :lang(fr), :lang(it), :lang(ja)) {
+    grid-area: 2 / 1 / 3 / 3;
+    margin-left: -8px;
+  }
+  .radix-themes header .views:is(:lang(de), :lang(es), :lang(fr), :lang(it), :lang(ja)) > * {
+    --tab-height: 36px;
+  }
+}
+/* In the smallest window only the main button fits. Its quieter neighbour is also in the details of a window. */
+@container (max-width: 420px) {
+  header:has(.views):is(:lang(de), :lang(es), :lang(fr), :lang(it), :lang(ja)) .next > :not(:last-child) {
+    display: none;
+  }
+}
+.panel-head .views:is(:lang(de), :lang(es), :lang(fr), :lang(it), :lang(ja)) svg {
+  display: none;
+}
+/* Two buttons with words leave the name even less room. */
+@container (max-width: 960px) {
+  header:has(.views):has(.named) {
+    grid-template: 48px 36px / minmax(0, 1fr) auto;
+  }
+  header:has(.named) .views {
+    grid-area: 2 / 1 / 3 / 3;
+    margin-left: -8px;
+  }
+  .radix-themes header:has(.named) .views > * {
+    --tab-height: 36px;
+  }
+}
+@container (max-width: 520px) {
+  header:has(.views):has(.named) {
+    grid-template: 48px 40px 36px / minmax(0, 1fr);
+  }
+  header:has(.named) .views {
+    grid-area: 3 / 1;
+  }
+  .body header:has(.named) .next {
+    min-width: 0;
+    justify-content: flex-start;
+    margin-right: 0;
+  }
+}
 /* Without the left panel the name also makes room for the buttons in the corner. */
 @container (max-width: 740px) {
   .body:not(:has(> .panel.left)) header:has(.views) {
@@ -267,6 +323,16 @@ header:not(:has(.views)) {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+.radix-themes .named {
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 220px;
+}
+.named span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .link {
   margin-left: 10px;
@@ -441,8 +507,25 @@ header:not(:has(.views)) {
   height: 48px;
   display: flex;
   align-items: center;
-  padding: 0 52px 0 4px;
+  padding: 0 40px 0 4px;
   border-bottom: 1px solid var(--line);
+}
+/* Above the name of what is shown, in line with it. */
+.back {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  margin: 0 0 6px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--gray-11);
+  font: inherit;
+  font-size: 12px;
+}
+.back:hover {
+  color: var(--gray-12);
 }
 /* What is set in the details: its name, then one section for each thing to set. */
 .details {
@@ -1186,6 +1269,93 @@ header:not(:has(.views)) {
 .setting > :last-child:not(.lines) {
   flex: none;
 }
+/* Two columns from edge to edge: the groups on the side, their settings on the page. */
+.radix-themes .settings {
+  --dialog-content-padding: 0px;
+  display: grid;
+  grid-template: 56px minmax(0, 1fr) / 184px minmax(0, 1fr) 56px;
+  height: min(480px, 100vh - 48px);
+  overflow: hidden;
+  background: linear-gradient(to right, var(--side) 184px, var(--page) 184px);
+}
+.settings :is(.dialog-top, .settings-groups) {
+  display: contents;
+}
+.settings .dialog-top > :first-child {
+  grid-area: 1 / 1;
+  align-self: center;
+  padding-left: 20px;
+}
+.settings .dialog-top button {
+  grid-area: 1 / 3;
+  place-self: center;
+  margin: 0;
+}
+.settings-groups h2 {
+  grid-area: 1 / 2;
+  align-self: center;
+  padding-left: 24px;
+}
+.settings-groups [role="tablist"] {
+  grid-area: 2 / 1;
+  display: grid;
+  grid-template-columns: 100%;
+  align-content: start;
+  gap: 2px;
+  padding: 0 8px;
+  overflow: visible;
+  box-shadow: none;
+}
+.settings-groups [role="tab"] {
+  width: 100%;
+  height: auto;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: var(--radius-3);
+  white-space: normal;
+  text-align: left;
+}
+/* Radix keeps a second, bolder copy of the name for the width of tabs in a row. */
+.settings-groups [role="tab"] > .rt-TabsTriggerInnerHidden,
+.settings-groups [role="tab"]::before {
+  display: none;
+}
+.radix-themes .settings-groups .rt-TabsTriggerInner {
+  background: none;
+  position: static;
+  width: 100%;
+  display: flex;
+  justify-content: start;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+}
+.settings-groups [role="tab"]:hover {
+  background: var(--gray-a3);
+}
+.settings-groups [role="tab"][data-state="active"] {
+  background: var(--row-on);
+  box-shadow: var(--raised);
+}
+.settings-groups [role="tabpanel"] {
+  grid-area: 2 / 2 / auto / -1;
+  overflow-y: auto;
+  padding: 0 24px 16px;
+}
+.news-dot {
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--accent-9);
+}
+.setting.long {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.setting.long > .lines {
+  flex-basis: 100%;
+}
 .keys {
   display: flex;
   align-items: center;
@@ -1364,6 +1534,9 @@ header:not(:has(.views)) {
   display: flex;
   justify-content: flex-end;
   margin-top: 24px;
+}
+.dialog-end .aside {
+  margin-right: auto;
 }
 .confirm {
   display: grid;
@@ -1845,7 +2018,7 @@ header:not(:has(.views)) {
   border-top: 0;
   min-height: 48px;
 }
-.picture-settings .setting:last-child {
+.picture-settings .setting:is(:nth-child(n + 3), :only-child) {
   grid-column: 1 / -1;
   border-top: 1px solid var(--gray-a4);
 }
@@ -1882,4 +2055,9 @@ header:not(:has(.views)) {
 }
 .app-picks button:focus-visible {
   outline: 2px solid var(--focus-8);
+}
+
+/* A file is held over the window and can be dropped. */
+.shell.receiving main {
+  box-shadow: inset 0 0 0 3px var(--accent-8);
 }

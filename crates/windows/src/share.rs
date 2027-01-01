@@ -1,4 +1,4 @@
-//! Hands the picture of a desk over: to the clipboard, or to a file.
+//! Hands the picture of a desk over: to the clipboard, or to a file. The clipboard takes a text, too.
 
 use crate::com::Apartment;
 use crate::{dialog, pictures};
@@ -10,7 +10,7 @@ use windows::Win32::System::DataExchange::{
     CloseClipboard, EmptyClipboard, OpenClipboard, RegisterClipboardFormatW, SetClipboardData,
 };
 use windows::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE};
-use windows::Win32::System::Ole::CF_DIB;
+use windows::Win32::System::Ole::{CF_DIB, CF_UNICODETEXT};
 use windows::Win32::UI::WindowsAndMessaging::{CreateWindowExW, DestroyWindow, HWND_MESSAGE};
 
 /// Another app may hold the clipboard for a moment.
@@ -29,6 +29,12 @@ pub fn copy(png: &[u8]) -> std::result::Result<(), Error> {
         clipboard.put(unsafe { RegisterClipboardFormatW(w!("PNG")) }, png)?;
         clipboard.put(CF_DIB.0.into(), &bitmap)
     };
+    put().map_err(|_| Error::PictureFailed)
+}
+
+pub fn copy_text(text: &str) -> std::result::Result<(), Error> {
+    let bytes: Vec<u8> = text.encode_utf16().chain([0]).flat_map(u16::to_le_bytes).collect();
+    let put = || Clipboard::open()?.put(CF_UNICODETEXT.0.into(), &bytes);
     put().map_err(|_| Error::PictureFailed)
 }
 

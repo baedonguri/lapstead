@@ -2,7 +2,7 @@
 
 use crate::monitors::Origins;
 use crate::surroundings::Replaced;
-use crate::{Layout, Rect, WindowId};
+use crate::{Layout, LayoutId, Rect, WindowId};
 
 const LIMIT: usize = 40;
 
@@ -15,6 +15,8 @@ pub(crate) struct Step {
     /// The real displays that were moved, and where they were.
     pub displays: Option<Origins>,
     pub replaced: Replaced,
+    /// The layout that was in use before a restore, and the restored one. `None` for any other change.
+    pub active: Option<(Option<LayoutId>, LayoutId)>,
 }
 
 /// Where windows that move later belong in the history.
@@ -47,7 +49,8 @@ impl History {
         displays: Option<Origins>,
     ) -> u64 {
         self.count += 1;
-        self.steps.insert(at, Step { id: self.count, layouts, windows, displays, replaced: Replaced::default() });
+        let step = Step { id: self.count, layouts, windows, displays, replaced: Replaced::default(), active: None };
+        self.steps.insert(at, step);
         if self.steps.len() > LIMIT {
             self.steps.remove(0);
         }

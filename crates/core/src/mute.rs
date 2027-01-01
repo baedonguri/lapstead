@@ -107,11 +107,18 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     }
 
     /// Whether the mute of a layout and the Mac go together. Of several for the connected displays only the one
-    /// restored last does. Unlike `layout_in_use` this counts layouts without content and new ones, because their
-    /// speaker can be pressed too.
+    /// restored last does, or else the preferred one. Unlike `layout_in_use` this counts layouts without content and
+    /// new ones, because their speaker can be pressed too.
     pub(crate) fn is_in_use(&self, l: &Layout) -> bool {
-        let is_connected = |l: &&Layout| self.sight.is_connected(l);
-        let is_only = || self.library.layouts().iter().chain(&self.drafts).filter(is_connected).count() == 1;
-        is_connected(&l) && (self.session.active.as_ref() == Some(&l.id) || is_only())
+        let all = self.library.layouts().iter().chain(&self.drafts);
+        let connected: Vec<&Layout> = all.filter(|l| self.sight.is_connected(l)).collect();
+        let used = match connected[..] {
+            [only] => Some(only),
+            _ => {
+                let last = connected.iter().find(|l| self.session.active.as_ref() == Some(&l.id));
+                last.or_else(|| connected.iter().find(|l| l.preferred)).copied()
+            }
+        };
+        used.is_some_and(|used| used.id == l.id)
     }
 }

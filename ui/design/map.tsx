@@ -36,7 +36,8 @@ type MapMonitor = {
   /** The wallpaper. Without one it is drawn with the colors of the app. */
   picture?: string;
   target: boolean;
-  hint: string;
+  /** What a click does, see `onPick`. */
+  hint?: string;
   /** Not part of the layout yet: only an outline that waits to be added. */
   ghost?: boolean;
   onPick?: () => void;
@@ -269,20 +270,20 @@ type MapWindowProps = {
   title: string;
   /** A second line, when there is room for it. */
   detail?: string;
-  pinLabel: string;
   pinned: boolean;
-  away: boolean;
+  away?: boolean;
   /** Not where it belongs right now. */
-  moved: boolean;
-  selected: boolean;
-  lit: boolean;
+  moved?: boolean;
+  selected?: boolean;
+  lit?: boolean;
   dragging: boolean;
   onStart: (e: PointerEvent<HTMLElement>, edge?: Edge) => void;
   onMove: (e: PointerEvent) => void;
   onEnd: (e: PointerEvent) => void;
-  onKey: (e: KeyboardEvent) => void;
-  onHover: (on: boolean) => void;
-  onPin: () => void;
+  onKey?: (e: KeyboardEvent) => void;
+  onHover?: (on: boolean) => void;
+  /** For more than moving: edges to drag, and a button in the corner that saves the position or no longer. */
+  edit?: { pinLabel: string; onPin: () => void };
 };
 
 /** A ring goes out from a window that is back where it belongs. */
@@ -300,10 +301,9 @@ export function MapWindow({
   icon,
   title,
   detail,
-  pinLabel,
   pinned,
   away,
-  moved,
+  moved = false,
   selected,
   lit,
   dragging,
@@ -312,7 +312,7 @@ export function MapWindow({
   onEnd,
   onKey,
   onHover,
-  onPin,
+  edit,
 }: MapWindowProps) {
   const ring = useRef<HTMLElement>(null);
   const wasMoved = useRef(moved);
@@ -334,8 +334,8 @@ export function MapWindow({
       className={names.filter(Boolean).join(" ")}
       data-on={on}
       style={{ ...at(rect, area), ...layer(rect, area) }}
-      onPointerEnter={() => onHover(true)}
-      onPointerLeave={() => onHover(false)}
+      onPointerEnter={() => onHover?.(true)}
+      onPointerLeave={() => onHover?.(false)}
       onPointerMove={onMove}
       onPointerUp={onEnd}
       onPointerCancel={onEnd}
@@ -350,18 +350,18 @@ export function MapWindow({
         {detail && <span className="name detail">{detail}</span>}
       </button>
       <i className="ring" ref={ring} />
-      {EDGES.map((edge) => (
-        <i key={edge} className="handle" data-edge={edge} />
-      ))}
-      <button
-        type="button"
-        className="corner"
-        aria-label={pinLabel}
-        title={pinned ? `${pinLabel} (⌫)` : pinLabel}
-        onClick={onPin}
-      >
-        {pinned ? <XIcon size={14} weight="bold" /> : <PlusIcon size={14} weight="bold" />}
-      </button>
+      {edit && EDGES.map((edge) => <i key={edge} className="handle" data-edge={edge} />)}
+      {edit && (
+        <button
+          type="button"
+          className="corner"
+          aria-label={edit.pinLabel}
+          title={pinned ? `${edit.pinLabel} (⌫)` : edit.pinLabel}
+          onClick={edit.onPin}
+        >
+          {pinned ? <XIcon size={14} weight="bold" /> : <PlusIcon size={14} weight="bold" />}
+        </button>
+      )}
     </div>
   );
 }

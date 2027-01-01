@@ -6,6 +6,7 @@ const s = (n: number, one: string, many = `${one}s`) => `${n} ${n < 2 ? one : ma
 export const fr: Strings = {
   systemName: "macOS",
   settings: "Réglages",
+  settingsGroups: { general: "Général", restoring: "Restauration" },
   close: "Fermer",
   language: "Langue",
   appearance: "Apparence",
@@ -22,16 +23,45 @@ export const fr: Strings = {
   arrivalsAsk: "Demander",
   arrivalsOff: "Désactivé",
   arrivalsHint: {
-    on: "Restaure l’espace de travail des écrans connectés. S’il y en a plusieurs ou aucun, une notification vous demande quoi faire. Après la veille, les fenêtres reprennent leur place d’avant.",
+    on: "Restaure l’espace de travail des écrans connectés. Si le choix n’est pas clair ou s’il n’y en a aucun, une notification vous demande quoi faire. Après la veille, les fenêtres reprennent leur place d’avant.",
     ask: "Une notification demande avant de restaurer. Les notifications doivent être autorisées dans macOS.",
     off: "Connecter ou déconnecter un écran ne déplace aucune fenêtre.",
   },
+  notices: "Notifications",
+  noticesOff:
+    "Les notifications sont désactivées. Lapstead ne peut donc pas demander s’il faut restaurer un espace de travail.",
+  noticesNeeded:
+    "La restauration fonctionne. Les notifications sont désactivées et ne servent que si Lapstead doit vous demander quelque chose.",
+  settingsError:
+    "Vos réglages n’ont pas pu être lus, rien n’est donc restauré automatiquement. Choisissez à nouveau ce qui se passe quand les écrans changent. Une copie de l’ancien fichier est conservée.",
   animate: "Montrer le déplacement des fenêtres",
   animateHint: "Quand vous connectez des écrans, les icônes des apps volent jusqu’à la place de leurs fenêtres.",
   placing: "Déplacer les fenêtres à l’ouverture d’une app",
   placingHint: "Les fenêtres des apps ouvertes plus tard vont aussi à leur position enregistrée.",
-  shortcut: "Raccourci pour restaurer les fenêtres",
-  shortcutHint: "Fonctionne dans toutes les apps. Restaure l’espace de travail des écrans connectés.",
+  magnet: "Aimanter les fenêtres déplacées",
+  magnetHint:
+    "Quand vous déplacez une fenêtre, sa position enregistrée s’illumine. Relâchez la fenêtre à proximité et elle s’y place.",
+  throwing: "Lancer les fenêtres vers un autre écran",
+  throwingHint:
+    "Relâchez une fenêtre en la déplaçant vite vers un autre écran\u00a0: elle continue jusque-là toute seule.",
+  shaking: "Secouer une fenêtre pour tout restaurer",
+  shakingHint:
+    "Tenez une fenêtre et secouez-la de gauche à droite\u00a0: toutes les fenêtres vont à leur position enregistrée.",
+  shortcuts: {
+    restore: {
+      label: "Raccourci pour restaurer les fenêtres",
+      hint: "Fonctionne dans toutes les apps. Restaure l’espace de travail des écrans connectés.",
+    },
+    unfold: {
+      label: "Raccourci pour voir un écran sur le portable",
+      hint: "Avec le portable seul, montre les fenêtres comme sur votre écran externe. Appuyez encore pour l’écran suivant ; à la fin, tout est comme avant.",
+    },
+    peek: {
+      label: "Raccourci pour voir tous les écrans",
+      hint: "Affiche tous les écrans en petit tant que vous le maintenez. Faites-y glisser une fenêtre et la vraie se déplace.",
+    },
+  },
+  peekText: "Faites glisser une fenêtre pour la déplacer. Relâchez les touches pour fermer.",
   shortcutHow: "Maintenez au moins deux des touches ⌃ ⌥ ⇧ ⌘ et appuyez sur une lettre ou un chiffre. Échap annule.",
   shortcutSet: "Définir un raccourci",
   shortcutWaiting: "Appuyez sur les touches…",
@@ -50,6 +80,9 @@ export const fr: Strings = {
     askText: "Ses écrans sont connectés.",
     askManyTitle: "Quel espace de travail restaurer\u00a0?",
     askManyText: "Plusieurs espaces de travail correspondent aux écrans connectés.",
+    fitTitle: "Disposer les fenêtres comme dans {name} ?",
+    fitText: "Ces écrans n’ont pas encore d’espace de travail. La taille des fenêtres s’adapte aux écrans.",
+    fit: "Disposer",
     doneTitle: "Espace de travail {name} restauré",
     moved: "Fenêtres déplacées\u00a0: {n}.",
     sound: "Le son sort maintenant sur {name}.",
@@ -72,6 +105,8 @@ export const fr: Strings = {
     askBackText: "Certaines ont bougé pendant que l’écran était éteint.",
     updateTitle: "Lapstead {version} est disponible",
     updateText: "Vous pouvez l’installer dans les réglages.",
+    stoppedTitle: "Lapstead ne fonctionne plus",
+    stoppedText: "Redémarrez l’app pour que les fenêtres soient de nouveau restaurées.",
     restore: "Restaurer",
     undo: "Annuler",
   },
@@ -195,12 +230,18 @@ export const fr: Strings = {
   displaysChanged: (n) =>
     n ? `${s(n, "position enregistrée déplacée", "positions enregistrées déplacées")} vers un autre écran.` : "",
   pinOpen: (n) => `Enregistrer ${s(n, "fenêtre")}`,
+  fit: (name) => `Disposer comme ${name}`,
   startTitle: "Créez votre premier espace de travail",
   startText: "Un espace de travail enregistre vos écrans et la place de vos fenêtres.",
 
   restore: "Restaurer",
   restoreCount: (n) => `Restaurer ${s(n, "fenêtre")}`,
   nothingToRestore: "Rien à restaurer",
+  preferred: "Restaurer sans demander",
+  preferredHint: "Cet espace de travail est restauré à la connexion de ces écrans.",
+  otherPreferred: (name) => `À la connexion de ces écrans, ${name} est restauré.`,
+  canFit: (name) => `Les fenêtres peuvent être disposées comme dans ${name}, en s’adaptant à ces écrans.`,
+  severalFit: "Plusieurs espaces de travail ont ces écrans. À la connexion, une notification demande lequel restaurer.",
   layoutText(p, missing, arrival, system) {
     if (!p.monitors.length)
       return "Ces écrans sont connectés maintenant. Ajoutez-les pour enregistrer la place de vos fenêtres.";
@@ -209,7 +250,7 @@ export const fr: Strings = {
     if (!p.pins.length)
       return "Activez les fenêtres dont vous voulez enregistrer la position, ou enregistrez-les toutes.";
     if (p.borrowedFrom)
-      return `Ces positions viennent de ${p.borrowedFrom}, qui a des écrans similaires. Vos changements ici sont enregistrés à part.`;
+      return `Ces positions viennent de ${p.borrowedFrom} et sont adaptées à ces écrans. Vos changements ici sont enregistrés à part.`;
     if (p.connected)
       return p.displaysMoved
         ? `Les écrans sont disposés autrement dans ${system}. La restauration changera cela aussi.`
@@ -264,7 +305,7 @@ export const fr: Strings = {
   windowList: "Fenêtres",
   savedWindows: "Position enregistrée",
   otherWindows: "Non enregistrée",
-  details: "Détails",
+  workspaceSettings: "Espace",
   noWindows: "Aucune fenêtre ouverte.",
   putOn: "Écran",
   position: "Position",
@@ -287,7 +328,7 @@ export const fr: Strings = {
   wallpaperEach: "Ouvrez un écran pour lui donner sa propre image.",
   wallpaperOneWay:
     "Annuler ne peut pas rétablir le fond d’écran actuel. Pour le réutiliser, choisissez-le dans Réglages Système.",
-  detailsHint: "Cliquez sur une fenêtre ou un écran pour le régler ici.",
+  detailsHint: "Cliquez sur une fenêtre ou un écran pour le régler séparément.",
   editLook: "Modifier",
   morePlaces: "Afficher plus",
   fewerPlaces: "Afficher moins",
@@ -320,6 +361,22 @@ export const fr: Strings = {
     save: "Enregistrer le fichier",
     copy: "Copier l’image",
     copied: "Copiée",
+    copyLink: "Copier le lien",
+    code: "Code QR",
+    codeHint:
+      "Lapstead recrée le même espace de travail à partir de cette image. Le code ne contient ni titres ni noms.",
+    codeTooLarge: "Cet espace de travail a trop de fenêtres pour un code QR dans l’image.",
+  },
+  received: {
+    title: "Espace de travail partagé",
+    text: "Voici ce que cela donne sur vos écrans. L’ajouter ne déplace aucune fenêtre.",
+    leftOut: (n) => `${n === 1 ? "1 fenêtre manque" : `${n} fenêtres manquent`}, car vous avez moins d’écrans.`,
+    apps: "Apps à ajouter",
+    missing: (names) => `Non ajoutées, car elles ne sont pas installées : ${names}`,
+    add: "Ajouter l’espace de travail",
+    name: "Reçu",
+    drop: "Déposez l’image pour voir son espace de travail.",
+    fromImage: "À partir d’une image…",
   },
   place: "Placer les fenêtres",
   arrange: "Disposer les écrans",
@@ -375,12 +432,15 @@ export const fr: Strings = {
     moveRefused: "L’app n’a pas laissé la fenêtre se déplacer.",
     notInstalled: "Cette app n’est pas installée.",
     pictureFailed: "L’image n’a pas pu être copiée ou enregistrée. Réessayez.",
+    notADesk: "Elle ne contient aucun espace de travail Lapstead. Utilisez si possible l’image d’origine.",
+    deskTooNew: "Créé avec une version plus récente de Lapstead. Mettez l’app à jour pour l’ouvrir.",
+    deskTooLarge: "Cet espace de travail a trop de fenêtres pour être partagé.",
     soundRefused: "macOS n’est pas passé à cette sortie audio.",
     muteRefused: "Le son de cette sortie audio ne peut pas être coupé.",
     wallpaperRefused: "Cette image ne peut pas servir de fond d’écran. Le fichier n’existe peut-être plus.",
     loginRefused: "macOS n’a pas modifié le réglage d’ouverture de session.",
     shortcutRefused:
-      "Ce raccourci est inutilisable. Il lui faut au moins deux des touches ⌃ ⌥ ⇧ ⌘, et aucune autre app ne doit l’utiliser.",
+      "Ce raccourci est inutilisable. Il lui faut au moins deux des touches ⌃ ⌥ ⇧ ⌘, et il ne doit pas être déjà utilisé.",
     updateUnreachable:
       "Impossible d’obtenir la mise à jour depuis GitHub. Vérifiez la connexion Internet et réessayez.",
     updateRefused:
@@ -390,6 +450,6 @@ export const fr: Strings = {
     unreadable: "Le fichier enregistré (layouts.json) est illisible.",
     badVersion: (version) => `Le fichier enregistré (layouts.json) est d’une version non prise en charge (${version}).`,
     saveFailed: (why) => `Impossible d’enregistrer les espaces de travail\u00a0: ${why}`,
-    stopped: "Lapstead ne répond plus. Redémarrez l’app.",
+    stopped: "Un problème est survenu. Réessayez, et redémarrez Lapstead s’il persiste.",
   },
 };

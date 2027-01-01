@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { fakeDesk } from "../bridge/fake";
 import { App } from "./App";
 
+// The app loads these dialogs when they open for the first time. A test shouldn't wait for that.
+beforeAll(() => Promise.all([import("./WelcomeSteps"), import("./SettingsDialog")]));
 beforeEach(() => {
   vi.useFakeTimers();
   vi.stubGlobal(
@@ -33,6 +35,11 @@ const start = async (options: string) => {
   return desk;
 };
 const click = (name: string) => act(async () => void fireEvent.click(screen.getByRole("button", { name })));
+const login = () => screen.getByRole("switch", { name: "Open at login" });
+/** To the last step, from the first one. */
+const goToEnd = async () => {
+  for (const name of ["Continue", "Continue", "Continue", "Later"]) await click(name);
+};
 const title = () => screen.queryByRole("dialog")?.querySelector("h1")?.textContent;
 
 test("the first start goes from the language to saved windows", async () => {
@@ -73,8 +80,58 @@ test("the first start goes from the language to saved windows", async () => {
   await click("Continue");
   await act(async () => void fireEvent.click(screen.getByRole("radio", { name: /^Ask first/ })));
   expect((await desk.ask({ type: "getState" })).state.settings.auto).toBe("ask");
-  await act(async () => void fireEvent.click(screen.getByRole("switch", { name: "Open at login" })));
+  expect(login().getAttribute("aria-checked")).toBe("true");
+  expect(await desk.opensAtLogin()).toBe(false);
+  await click("Get started");
+  expect(title()).toBeUndefined();
   expect(await desk.opensAtLogin()).toBe(true);
+});
+
+test("opening at login is only a suggestion", async () => {
+  const desk = await start("empty");
+  await goToEnd();
+  await act(async () => void fireEvent.click(login()));
+  await click("Get started");
+  expect(title()).toBeUndefined();
+  expect(await desk.opensAtLogin()).toBe(false);
+});
+
+test("whoever opens the guide again finds opening at login as it is", async () => {
+  localStorage.setItem("language", "en");
+  const desk = await start("");
+  await click("Settings");
+  await click("Show");
+  for (const name of ["Continue", "Continue", "Continue", "Continue"])
+    await click(screen.queryByRole("button", { name }) ? name : "Later");
+  expect(login().getAttribute("aria-checked")).toBe("false");
+  await click("Get started");
+  expect(await desk.opensAtLogin()).toBe(false);
+});
+
+test("when macOS refuses to open the app at login, the step says so once", async () => {
+  const desk = fakeDesk(new URLSearchParams("empty"));
+  render(<App desk={{ ...desk, setOpensAtLogin: () => Promise.reject({ code: "loginRefused" }) }} />);
+  await act(async () => {});
+  await goToEnd();
+  await click("Get started");
+  expect(screen.getByRole("dialog").textContent).toContain("login");
+  expect(title()).toBeDefined();
+  await click("Get started");
+  expect(title()).toBeUndefined();
+});
+
+test("when macOS refuses to stop opening the app at login, the step says so too", async () => {
+  localStorage.setItem("language", "en");
+  localStorage.setItem("welcome", "settings");
+  localStorage.setItem("welcome-again", "yes");
+  const refuse = () => Promise.reject({ code: "loginRefused" });
+  render(
+    <App desk={{ ...fakeDesk(new URLSearchParams()), opensAtLogin: async () => true, setOpensAtLogin: refuse }} />,
+  );
+  await act(async () => {});
+  await act(async () => void fireEvent.click(login()));
+  await click("Get started");
+  expect(title()).toBeDefined();
   await click("Get started");
   expect(title()).toBeUndefined();
 });

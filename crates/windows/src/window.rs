@@ -62,6 +62,13 @@ fn all() -> Vec<Handle> {
 }
 
 impl Handle {
+    /// The one the person works in.
+    pub fn in_front() -> Option<Self> {
+        // SAFETY: takes nothing.
+        let window = unsafe { GetForegroundWindow() };
+        (!window.is_invalid()).then_some(Self(window))
+    }
+
     pub fn new(window: HWND) -> Self {
         Self(window)
     }
@@ -199,6 +206,20 @@ impl Handle {
         self.frame()
     }
 
+    /// Puts it in front of the others, while the person goes on in the window they are in.
+    pub fn raise(self) {
+        let how = SWP_NOMOVE | SWP_NOSIZE | SWP_NOOWNERZORDER | SWP_NOACTIVATE;
+        // SAFETY: takes no pointers.
+        let _ = unsafe { SetWindowPos(self.0, Some(HWND_TOP), 0, 0, 0, 0, how) };
+    }
+
+    /// Lets the person go on in this one. Windows allows that only right after they did something in this app, such
+    /// as pressing its shortcut, and otherwise lets the button in the taskbar blink.
+    pub fn activate(self) {
+        // SAFETY: takes no pointers.
+        let _ = unsafe { SetForegroundWindow(self.0) };
+    }
+
     fn place(self, to: &Rect) -> Option<()> {
         let (seen, outer) = (self.frame()?, self.outer()?);
         let (x, y) = (to.x + outer.x - seen.x, to.y + outer.y - seen.y);
@@ -215,7 +236,7 @@ impl Handle {
     }
 
     /// Moving a window waits for its app, and that without end if it hangs. So it is asked for a sign of life first.
-    fn answers(self) -> bool {
+    pub fn answers(self) -> bool {
         let how = SMTO_ABORTIFHUNG | SMTO_BLOCK;
         // SAFETY: this message does nothing and has no arguments.
         unsafe { SendMessageTimeoutW(self.0, WM_NULL, WPARAM(0), LPARAM(0), how, PATIENCE, None) }.0 != 0

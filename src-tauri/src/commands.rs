@@ -2,10 +2,12 @@
 //! whole new state, and a few about the app itself and the system.
 
 use crate::arrivals::Arrivals;
+use crate::opened::OpenedLink;
+use crate::peek;
 use crate::system::Host;
 use crate::tray::{self, Words};
 use crate::worker::{DeskApp, Worker};
-use lapstead_core::{Answer, AppState, Error, Platform, Request};
+use lapstead_core::{Answer, AppState, Error, Notices, Platform, Request};
 use serde::Serialize;
 use tauri::ipc::{self, InvokeBody};
 use tauri::{AppHandle, State};
@@ -18,13 +20,23 @@ pub struct Reply {
 
 /// Every request about layouts and windows comes through here; `Request` in the core lists them.
 #[tauri::command]
-pub async fn ask(worker: State<'_, Worker>, request: Request) -> Result<Reply, Error> {
+pub async fn ask(app: AppHandle, worker: State<'_, Worker>, request: Request) -> Result<Reply, Error> {
     #[cfg(feature = "measure")]
     let first = request == Request::GetState;
+    #[cfg(feature = "measure")]
+    let is_link = matches!(request, Request::ReadDesk { .. });
     let reply = worker.call(|app| app.handle(request).map(|value| Reply { state: app.state(), value })).await?;
     #[cfg(feature = "measure")]
     if first {
         crate::measure::first_state();
+    }
+    if let Ok(reply) = &reply {
+        // Without this window the app only lacks the small displays.
+        let _ = peek::prepare(&app, &reply.state.settings);
+    }
+    #[cfg(feature = "measure")]
+    if is_link && reply.is_ok() {
+        crate::measure::mark("link_to_desk");
     }
     reply
 }
@@ -56,16 +68,44 @@ pub fn open_login_settings() {
     Host.open_login_settings();
 }
 
+/// Whether the system shows the notifications of this app, where the app asks before it restores.
+#[tauri::command]
+pub async fn notices() -> Result<Notices, Error> {
+    in_background(|| Ok(Host.notices())).await
+}
+
+/// Answers once the person has.
+#[tauri::command]
+pub async fn ask_for_notices() -> Result<Notices, Error> {
+    in_background(|| Ok(Host.ask_for_notices())).await
+}
+
+#[tauri::command]
+pub async fn open_notice_settings() -> Result<(), Error> {
+    in_background(|| {
+        Host.open_notice_settings();
+        Ok(())
+    })
+    .await
+}
+
 /// PNG bytes, empty when the app is not installed.
 #[tauri::command]
 pub async fn app_icon(bundle_id: String, size: u32) -> ipc::Response {
-    ipc::Response::new(Host.app_icon(&bundle_id, size).unwrap_or_default())
+    // Many are asked for at once, and the system may take long to answer.
+    let icon = in_background(move || Ok(Host.app_icon(&bundle_id, size))).await;
+    ipc::Response::new(icon.ok().flatten().unwrap_or_default())
 }
 
 /// The body of the request is the PNG itself: as JSON it would be several times as large.
 #[tauri::command]
 pub async fn copy_picture(request: ipc::Request<'_>) -> Result<(), Error> {
     Host.copy_picture(png_of(&request)?)
+}
+
+#[tauri::command]
+pub async fn copy_text(text: String) -> Result<(), Error> {
+    Host.copy_text(&text)
 }
 
 #[tauri::command]
@@ -79,6 +119,12 @@ fn png_of<'a>(request: &'a ipc::Request<'_>) -> Result<&'a [u8], Error> {
         InvokeBody::Raw(png) => Ok(png),
         InvokeBody::Json(_) => Err(Error::PictureFailed),
     }
+}
+
+/// The link the app was opened with. Only the first to ask gets it.
+#[tauri::command]
+pub fn take_link(opened: State<'_, OpenedLink>) -> Option<String> {
+    opened.take()
 }
 
 #[tauri::command]

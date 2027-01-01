@@ -20,11 +20,14 @@ const errors: ErrorWords = {
   moveRefused: "The app didn't let the window move.",
   notInstalled: "That app is not installed.",
   pictureFailed: "The image couldn't be copied or saved. Try again.",
+  notADesk: "There is no Lapstead workspace in it. Use the original image if you can.",
+  deskTooNew: "This was made with a newer version of Lapstead. Update the app to open it.",
+  deskTooLarge: "This workspace has too many windows to share.",
   soundRefused: "macOS didn't switch to that sound output.",
   muteRefused: "This sound output can't be muted.",
   wallpaperRefused: "That picture can't be used as a wallpaper. The file may be gone.",
   loginRefused: "macOS didn't change the login setting.",
-  shortcutRefused: "That shortcut can't be used. It needs two or more of ⌃ ⌥ ⇧ ⌘, and no other app may be using it.",
+  shortcutRefused: "That shortcut can't be used. It needs two or more of ⌃ ⌥ ⇧ ⌘, and nothing else may be using it.",
   updateUnreachable: "Couldn't get the update from GitHub. Check your internet connection and try again.",
   updateRefused:
     "The downloaded update couldn't be verified, so nothing was changed. Download the new version yourself.",
@@ -32,7 +35,7 @@ const errors: ErrorWords = {
   unreadable: (why) => `layouts.json could not be read: ${why}`,
   badVersion: (version) => `layouts.json has version ${version}, which this version of Lapstead can't read.`,
   saveFailed: (why) => `Couldn't save workspaces: ${why}`,
-  stopped: "Lapstead stopped working. Restart it.",
+  stopped: "Something went wrong. Try again, and restart Lapstead if it keeps happening.",
 };
 
 /** What the app does once the displays of a layout get connected. */
@@ -46,6 +49,7 @@ export const en = {
   /** What this computer runs, for the texts that take it. */
   systemName: "macOS",
   settings: "Settings",
+  settingsGroups: { general: "General", restoring: "Restore windows" },
   close: "Close",
   language: "Language",
   appearance: "Appearance",
@@ -61,16 +65,44 @@ export const en = {
   arrivalsAsk: "Ask",
   arrivalsOff: "Off",
   arrivalsHint: {
-    on: "Restores the workspace for the displays connected then. A notification asks if several workspaces match, or if there is none yet. After sleep, windows go back to where they were before.",
+    on: "Restores the workspace for the displays connected then. A notification asks if it isn't clear which workspace to restore, or if there is none yet. After sleep, windows go back to where they were before.",
     ask: "A notification asks before restoring the workspace. Notifications must be allowed in macOS.",
     off: "Connecting or disconnecting displays doesn't move any windows.",
   },
+  notices: "Notifications",
+  /** While the system shows none of this app, in the settings and above the map. */
+  noticesOff: "Notifications are off, so Lapstead can't ask whether to restore a workspace.",
+  noticesNeeded: "Restoring works. Notifications are off, and Lapstead only needs them when it has to ask.",
+  settingsError:
+    "Your settings couldn't be read, so nothing is restored automatically. Choose again what happens when displays change. A copy of the old file is kept.",
   animate: "Animate windows",
   animateHint: "When you connect displays, app icons fly to where their windows go.",
   placing: "Move windows when an app opens",
   placingHint: "Windows of an app you open later go to their saved positions.",
-  shortcut: "Shortcut to restore windows",
-  shortcutHint: "Works in any app. Restores the workspace for the connected displays.",
+  magnet: "Snap dragged windows into place",
+  magnetHint:
+    "When you drag a window, its saved position lights up. Drop the window close to it and it goes right there.",
+  throwing: "Throw windows to another display",
+  throwingHint: "Let go of a window while you move it fast toward another display, and it goes on there by itself.",
+  shaking: "Shake a window to restore all",
+  shakingHint: "Hold any window and shake it from side to side, and all windows go to their saved positions.",
+  /** By what they do. */
+  shortcuts: {
+    restore: {
+      label: "Shortcut to restore windows",
+      hint: "Works in any app. Restores the workspace for the connected displays.",
+    },
+    unfold: {
+      label: "Shortcut to see a display on the laptop",
+      hint: "With only the laptop, shows the windows as they stand on your external display. Press again for the next display, and at the end everything is as before.",
+    },
+    peek: {
+      label: "Shortcut to see all displays",
+      hint: "Shows every display in small while you hold it. Drag a window there and the real one moves.",
+    },
+  },
+  /** The one line under the small displays. */
+  peekText: "Drag a window to move it. Let go of the keys to close this.",
   shortcutHow: "Hold two or more of ⌃ ⌥ ⇧ ⌘ and press a letter or number. Esc cancels.",
   shortcutSet: "Set shortcut",
   shortcutWaiting: "Press the keys…",
@@ -90,6 +122,9 @@ export const en = {
     askText: "Its displays are connected.",
     askManyTitle: "Which workspace should be restored?",
     askManyText: "Several workspaces match the connected displays.",
+    fitTitle: "Arrange windows like in {name}?",
+    fitText: "These displays don't have a workspace yet. Window sizes adapt to them.",
+    fit: "Arrange",
     doneTitle: "Workspace {name} restored",
     moved: "Windows moved: {n}.",
     sound: "Sound now comes out of {name}.",
@@ -112,6 +147,8 @@ export const en = {
     askBackText: "Some of them moved while the display was off.",
     updateTitle: "Lapstead {version} is available",
     updateText: "You can install it in the settings.",
+    stoppedTitle: "Lapstead stopped working",
+    stoppedText: "Restart it so that windows are restored again.",
     restore: "Restore",
     undo: "Undo",
   },
@@ -231,12 +268,22 @@ export const en = {
   otherDisplays: "Other displays…",
   displaysChanged: (n: number) => (n ? `${s(n, "saved position")} moved to another display.` : ""),
   pinOpen: (n: number) => `Save ${s(n, "window")}`,
+  /** Moves windows as another workspace has them, whose name this is. */
+  fit: (name: string) => `Arrange like ${name}`,
   startTitle: "Create your first workspace",
   startText: "A workspace saves your displays and where your windows go on them.",
 
   restore: "Restore workspace",
   restoreCount: (n: number) => `Restore ${s(n, "window")}`,
   nothingToRestore: "Nothing to restore",
+  /** One of several workspaces for the same displays. */
+  preferred: "Restore without asking",
+  preferredHint: "This workspace is restored when you connect these displays.",
+  /** Said of another one, whose name this is. */
+  otherPreferred: (name: string) => `${name} is restored when these displays are connected.`,
+  /** Next to the button `fit`. */
+  canFit: (name: string) => `The windows can be arranged like in ${name}, fitted to these displays.`,
+  severalFit: "Several workspaces have these displays, so connecting them asks which one to restore.",
   /** Only what the screen can't show. Most of the time that is nothing. */
   layoutText(p: LayoutView, missing: string[], arrival: Arrival, system: string): string {
     if (!p.monitors.length) return "These displays are connected now. Add them to save where your windows go.";
@@ -244,7 +291,7 @@ export const en = {
       return "Where windows go when only the laptop is left. Drag them, or save all of them as they are.";
     if (!p.pins.length) return "Turn on the windows whose position you want to save, or save all of them.";
     if (p.borrowedFrom)
-      return `These positions come from ${p.borrowedFrom}, which has similar displays. What you change here is saved apart from it.`;
+      return `These positions come from ${p.borrowedFrom}, fitted to these displays. What you change here is saved apart from it.`;
     if (p.connected)
       return p.displaysMoved ? `Displays are arranged differently in ${system}. Restoring changes that too.` : "";
     const when = missing.length ? `Connect ${missing.join(", ")}` : "Disconnect the other displays";
@@ -293,7 +340,7 @@ export const en = {
   windowList: "Windows",
   savedWindows: "Position saved",
   otherWindows: "Not saved",
-  details: "Details",
+  workspaceSettings: "Workspace",
   noWindows: "No open windows.",
   putOn: "Display",
   position: "Position",
@@ -316,7 +363,7 @@ export const en = {
   choosePicture: "Choose a picture…",
   wallpaperEach: "Open a display to give it a picture of its own.",
   wallpaperOneWay: "Undo can't bring back the wallpaper you have now. To use it again, choose it in System Settings.",
-  detailsHint: "Click a window or a display to set it up here.",
+  detailsHint: "Click a window or a display to set it up on its own.",
   editLook: "Edit",
   morePlaces: "Show more",
   fewerPlaces: "Show less",
@@ -348,6 +395,21 @@ export const en = {
     save: "Save as file",
     copy: "Copy image",
     copied: "Copied",
+    copyLink: "Copy link",
+    code: "QR code",
+    codeHint: "Lapstead makes the same workspace from this image. The code has no titles or names in it.",
+    codeTooLarge: "This workspace has too many windows for a QR code in the image.",
+  },
+  received: {
+    title: "Shared workspace",
+    text: "This is how it looks on your displays. Adding it moves no windows.",
+    leftOut: (n: number) => `${s(n, "window")} left out, because you have fewer displays.`,
+    apps: "Apps to add",
+    missing: (names: string) => `Left out because they aren't installed: ${names}`,
+    add: "Add workspace",
+    name: "Received",
+    drop: "Drop the image to see its workspace.",
+    fromImage: "From an image…",
   },
   place: "Position windows",
   arrange: "Arrange displays",

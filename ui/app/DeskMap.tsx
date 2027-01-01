@@ -84,13 +84,15 @@ function WindowOnMap({ screen, window: w }: { screen: MapScreen; window: Item })
       selected={w.key === selected || !!dragged}
       lit={isPointedAt}
       dragging={!!dragged}
-      pinLabel={(w.pinned ? t.dontSave : t.savePosition)(w.app)}
       onStart={(e, edge) => drag.start(e, w.key, rect, edge)}
       onMove={drag.move}
       onEnd={drag.end}
       onKey={(e) => onWindowKey(e, w)}
       onHover={(on) => hovered.set(on ? w.key : null)}
-      onPin={() => (w.pinned ? remove(w) : toggle(w))}
+      edit={{
+        pinLabel: (w.pinned ? t.dontSave : t.savePosition)(w.app),
+        onPin: () => (w.pinned ? remove(w) : toggle(w)),
+      }}
     />
   );
 }

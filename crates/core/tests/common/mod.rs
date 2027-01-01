@@ -30,25 +30,36 @@ pub struct World {
     pub disk_full: bool,
     pub opened: Vec<String>,
     pub settings: Option<Settings>,
+    pub bad_settings: bool,
+    /// Settings that could not be read were put aside.
+    pub kept_settings: bool,
     pub marks: HashMap<PinId, WindowMark>,
     pub muted_outputs: BTreeSet<String>,
     /// How often the marks were written.
     pub marks_saved: usize,
-    /// The shortcut the system reports to this app.
-    pub shortcut: Option<Shortcut>,
-    /// Another app has every shortcut.
-    pub shortcuts_taken: bool,
+    /// The shortcuts the system reports to this app.
+    pub shortcuts: Shortcuts,
+    /// The keys of shortcuts that another app has.
+    pub taken_keys: Vec<String>,
     pub sound: Sound,
     /// The system keeps the output as it is.
     pub fixed_sound: bool,
     /// The picture on each display, by its model.
     pub wallpapers: HashMap<u32, Wallpaper>,
     pub wallpaper_reads: u32,
+    /// The windows from the back to the front, as far as they were brought forward.
+    pub stack: Vec<WindowId>,
     pub scenes: Vec<Scene>,
     /// The last scene still covers the desktop.
     pub is_covered: bool,
     /// How many windows were moved while it did.
     pub moves_covered: usize,
+    /// The system reports windows that the mouse moves.
+    pub drags_watched: bool,
+    pub glow: Option<Glow>,
+    /// How often the light was drawn or put out.
+    pub glows_drawn: usize,
+    pub streaks: Vec<Streak>,
 }
 
 #[derive(Clone)]
@@ -100,6 +111,14 @@ impl Desktop for Fake {
         win.frame = Rect { w: to.w.max(min), ..to };
         Ok(win.frame)
     }
+    fn front_window(&mut self) -> Option<WindowId> {
+        self.0.borrow().stack.last().copied()
+    }
+    fn bring_forward(&mut self, windows: &[WindowId]) {
+        let mut w = self.0.borrow_mut();
+        w.stack.retain(|id| !windows.contains(id));
+        w.stack.extend(windows);
+    }
     fn play_scene(&mut self, scene: &Scene) {
         let mut w = self.0.borrow_mut();
         w.scenes.push(scene.clone());
@@ -112,13 +131,23 @@ impl Desktop for Fake {
         self.0.borrow_mut().opened.push(bundle_id.into());
         Ok(())
     }
-    fn listen_for(&mut self, shortcut: Option<&Shortcut>) -> Result<(), Error> {
+    fn listen_for(&mut self, shortcuts: &Shortcuts) -> BTreeSet<Action> {
         let mut w = self.0.borrow_mut();
-        if w.shortcuts_taken && shortcut.is_some() {
-            return Err(Error::ShortcutRefused);
-        }
-        w.shortcut = shortcut.cloned();
-        Ok(())
+        let (refused, free): (Shortcuts, Shortcuts) =
+            shortcuts.clone().into_iter().partition(|(_, shortcut)| w.taken_keys.contains(&shortcut.key));
+        w.shortcuts = free;
+        refused.into_keys().collect()
+    }
+    fn watch_drags(&mut self, on: bool) {
+        self.0.borrow_mut().drags_watched = on;
+    }
+    fn light_up(&mut self, glow: Option<&Glow>) {
+        let mut w = self.0.borrow_mut();
+        w.glow = glow.copied();
+        w.glows_drawn += 1;
+    }
+    fn show_streak(&mut self, streak: &Streak) {
+        self.0.borrow_mut().streaks.push(*streak);
     }
     fn sound(&mut self) -> Sound {
         self.0.borrow().sound.clone()
@@ -192,6 +221,9 @@ impl LayoutStore for Fake {
 
 impl SettingsStore for Fake {
     fn load_settings(&mut self) -> Result<Option<Settings>, Error> {
+        if self.0.borrow().bad_settings {
+            return Err(Error::BadVersion(3));
+        }
         Ok(self.0.borrow().settings.clone())
     }
     fn save_settings(&mut self, settings: &Settings) -> Result<(), Error> {
@@ -200,6 +232,15 @@ impl SettingsStore for Fake {
             return Err(Error::SaveFailed("disk full".into()));
         }
         w.settings = Some(settings.clone());
+        w.bad_settings = false;
+        Ok(())
+    }
+    fn keep_unread_settings(&mut self) -> Result<(), Error> {
+        let mut w = self.0.borrow_mut();
+        if w.disk_full {
+            return Err(Error::SaveFailed("disk full".into()));
+        }
+        w.kept_settings = true;
         Ok(())
     }
 }

@@ -3,6 +3,7 @@ import type { Strings } from "./en";
 export const ja: Strings = {
   systemName: "macOS",
   settings: "設定",
+  settingsGroups: { general: "一般", restoring: "ウインドウの復元" },
   close: "閉じる",
   language: "言語",
   appearance: "外観モード",
@@ -19,16 +20,40 @@ export const ja: Strings = {
   arrivalsAsk: "確認する",
   arrivalsOff: "オフ",
   arrivalsHint: {
-    on: "接続中のディスプレイに合うワークスペースを復元します。複数ある場合や、まだない場合は通知で確認します。スリープから復帰すると、ウインドウをその前の位置に戻します。",
+    on: "接続中のディスプレイに合うワークスペースを復元します。どれを復元するか決まっていない場合や、まだない場合は通知で確認します。スリープから復帰すると、ウインドウをその前の位置に戻します。",
     ask: "復元する前に通知で確認します。macOSで通知を許可しておく必要があります。",
     off: "ディスプレイを接続したり外したりしても、ウインドウは移動しません。",
   },
+  notices: "通知",
+  noticesOff: "通知がオフのため、ワークスペースを復元するかどうかを確認できません。",
+  noticesNeeded: "復元は機能します。通知はオフですが、確認が必要なときにだけ使います。",
+  settingsError:
+    "設定を読み込めなかったため、自動では何も復元されません。ディスプレイが変わったときの動作を選び直してください。以前のファイルのコピーは残ります。",
   animate: "ウインドウの移動を見せる",
   animateHint: "ディスプレイを接続すると、アプリのアイコンがウインドウの位置まで飛んでいきます。",
   placing: "アプリを開いたときにウインドウを移動",
   placingHint: "あとから開いたアプリのウインドウも、保存した位置に移動します。",
-  shortcut: "ウインドウを復元するショートカット",
-  shortcutHint: "どのアプリを使っていても、接続中のディスプレイのワークスペースを復元します。",
+  magnet: "ドラッグしたウインドウを保存した位置に合わせる",
+  magnetHint: "ウインドウをドラッグすると、保存した位置が光ります。近くで放すと、その位置にぴったり収まります。",
+  throwing: "ウインドウを別のディスプレイに投げる",
+  throwingHint: "別のディスプレイに向けてウインドウをすばやく動かしながら放すと、そのディスプレイに移動します。",
+  shaking: "ウインドウを振ってすべて復元",
+  shakingHint: "どれかのウインドウをつかんで左右に振ると、すべてのウインドウが保存した位置に戻ります。",
+  shortcuts: {
+    restore: {
+      label: "ウインドウを復元するショートカット",
+      hint: "どのアプリを使っていても、接続中のディスプレイのワークスペースを復元します。",
+    },
+    unfold: {
+      label: "外部ディスプレイの配置をノートで見るショートカット",
+      hint: "ノートだけで使うときに押すと、外部ディスプレイでのウインドウの配置がノートの画面に出ます。もう一度押すと次のディスプレイに移り、最後は元に戻ります。",
+    },
+    peek: {
+      label: "すべてのディスプレイを見るショートカット",
+      hint: "押している間、すべてのディスプレイを小さく表示します。そこでウインドウをドラッグすると、実際のウインドウが動きます。",
+    },
+  },
+  peekText: "ウインドウをドラッグして移動します。キーを離すと閉じます。",
   shortcutHow: "⌃ ⌥ ⇧ ⌘のうち2つ以上を押しながら、文字か数字のキーを押してください。Escでキャンセルします。",
   shortcutSet: "ショートカットを設定",
   shortcutWaiting: "キーを押してください…",
@@ -47,6 +72,9 @@ export const ja: Strings = {
     askText: "このワークスペースのディスプレイが接続されました。",
     askManyTitle: "どのワークスペースを復元しますか？",
     askManyText: "接続中のディスプレイに合うワークスペースが複数あります。",
+    fitTitle: "「{name}」と同じようにウインドウを配置しますか？",
+    fitText: "このディスプレイ構成にはまだワークスペースがありません。ウインドウの大きさはディスプレイに合わせます。",
+    fit: "配置",
     doneTitle: "ワークスペース「{name}」を復元しました",
     moved: "{n}個のウインドウを移動しました。",
     sound: "サウンドの出力先を「{name}」に変更しました。",
@@ -69,6 +97,8 @@ export const ja: Strings = {
     askBackText: "ディスプレイがオフの間に、位置が変わったウインドウがあります。",
     updateTitle: "Lapstead {version}が利用できます",
     updateText: "設定からインストールできます。",
+    stoppedTitle: "Lapsteadが停止しました",
+    stoppedText: "ウインドウをまた復元できるように、アプリを再起動してください。",
     restore: "復元",
     undo: "取り消す",
   },
@@ -184,19 +214,25 @@ export const ja: Strings = {
   otherDisplays: "ほかのディスプレイ…",
   displaysChanged: (n) => (n ? `保存した${n}個の位置が別のディスプレイに移りました。` : ""),
   pinOpen: (n) => `${n}個のウインドウを保存`,
+  fit: (name) => `「${name}」と同じ配置`,
   startTitle: "最初のワークスペースを作成しましょう",
   startText: "ワークスペースは、ディスプレイの構成とウインドウの位置をまとめて保存します。",
 
   restore: "ワークスペースを復元",
   restoreCount: (n) => `${n}個のウインドウを復元`,
   nothingToRestore: "復元するものなし",
+  preferred: "確認せずに復元",
+  preferredHint: "このディスプレイを接続すると、このワークスペースを復元します。",
+  otherPreferred: (name) => `このディスプレイを接続すると、${name}を復元します。`,
+  canFit: (name) => `${name}のウインドウの配置を、このディスプレイに合わせることができます。`,
+  severalFit: "同じディスプレイのワークスペースが複数あるため、接続するとどれを復元するか確認します。",
   layoutText(p, missing, arrival, system) {
     if (!p.monitors.length) return "今接続中のディスプレイです。追加すると、ウインドウの位置を保存できます。";
     if (!p.pins.length && p.isDefault && !p.connected)
       return "ノートだけで使うときのウインドウの位置です。ドラッグして置くか、今のまますべて保存してください。";
     if (!p.pins.length) return "位置を保存したいウインドウをオンにするか、すべて保存してください。";
     if (p.borrowedFrom)
-      return `似たディスプレイ構成のワークスペース「${p.borrowedFrom}」の位置を使っています。ここでの変更は別に保存されます。`;
+      return `ワークスペース「${p.borrowedFrom}」の位置を、このディスプレイに合わせて使っています。ここでの変更は別に保存されます。`;
     if (p.connected)
       return p.displaysMoved
         ? `${system}のディスプレイの配置が保存したものと違います。復元すると一緒に変わります。`
@@ -248,7 +284,7 @@ export const ja: Strings = {
   windowList: "ウインドウ",
   savedWindows: "位置を保存済み",
   otherWindows: "保存していないウインドウ",
-  details: "詳細",
+  workspaceSettings: "ワークスペース",
   noWindows: "開いているウインドウはありません。",
   putOn: "ディスプレイ",
   position: "位置",
@@ -270,7 +306,7 @@ export const ja: Strings = {
   choosePicture: "写真を選択…",
   wallpaperEach: "ディスプレイを開くと、個別に選べます。",
   wallpaperOneWay: "現在の壁紙は「取り消す」では元に戻せません。もう一度使うには、システム設定で選んでください。",
-  detailsHint: "ウインドウやディスプレイをクリックすると、ここで設定できます。",
+  detailsHint: "ウインドウやディスプレイをクリックすると、個別に設定できます。",
   editLook: "編集",
   morePlaces: "もっと見る",
   fewerPlaces: "表示を減らす",
@@ -302,6 +338,21 @@ export const ja: Strings = {
     save: "ファイルに保存",
     copy: "画像をコピー",
     copied: "コピーしました",
+    copyLink: "リンクをコピー",
+    code: "QRコード",
+    codeHint: "この画像からLapsteadで同じワークスペースを作成できます。タイトルや名前は入りません。",
+    codeTooLarge: "ウインドウが多すぎるため、画像にQRコードを入れられません。",
+  },
+  received: {
+    title: "共有されたワークスペース",
+    text: "接続中のディスプレイに合わせた表示です。追加してもウインドウは移動しません。",
+    leftOut: (n) => `ディスプレイが少ないため、${n}個のウインドウは含まれません。`,
+    apps: "追加するアプリ",
+    missing: (names) => `インストールされていないため含まれないアプリ：${names}`,
+    add: "ワークスペースを追加",
+    name: "受け取ったワークスペース",
+    drop: "画像をドロップすると、ワークスペースを確認できます。",
+    fromImage: "画像から作成…",
   },
   place: "ウインドウ配置",
   arrange: "ディスプレイ配置",
@@ -356,12 +407,15 @@ export const ja: Strings = {
     moveRefused: "アプリがウインドウの移動を許可していません。",
     notInstalled: "このアプリはインストールされていません。",
     pictureFailed: "画像をコピーまたは保存できませんでした。もう一度お試しください。",
+    notADesk: "Lapsteadのワークスペースが見つかりません。できれば元の画像を使ってください。",
+    deskTooNew: "新しいバージョンのLapsteadで作成されています。開くにはアプリをアップデートしてください。",
+    deskTooLarge: "ウインドウが多すぎるため、このワークスペースは共有できません。",
     soundRefused: "macOSのサウンド出力を切り替えられませんでした。",
     muteRefused: "このサウンド出力は消音できません。",
     wallpaperRefused: "この写真は壁紙に使えません。ファイルがなくなった可能性があります。",
     loginRefused: "macOSのログイン設定を変更できませんでした。",
     shortcutRefused:
-      "このショートカットは使えません。⌃ ⌥ ⇧ ⌘のうち2つ以上が必要で、ほかのアプリが使っていないものに限ります。",
+      "このショートカットは使えません。⌃ ⌥ ⇧ ⌘のうち2つ以上が必要で、すでに使われていないものに限ります。",
     updateUnreachable:
       "GitHubからアップデートを取得できませんでした。インターネット接続を確認して、もう一度お試しください。",
     updateRefused:
@@ -371,6 +425,6 @@ export const ja: Strings = {
     unreadable: "保存ファイル（layouts.json）を読み込めません。",
     badVersion: (version) => `保存ファイル（layouts.json）のバージョン（${version}）には対応していません。`,
     saveFailed: (why) => `ワークスペースを保存できませんでした：${why}`,
-    stopped: "Lapsteadが応答していません。アプリを再起動してください。",
+    stopped: "問題が発生しました。もう一度試し、続く場合はアプリを再起動してください。",
   },
 };

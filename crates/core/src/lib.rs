@@ -6,8 +6,12 @@
 mod app;
 mod arrival;
 mod automation;
+mod desk_code;
 mod drafts;
+mod drag;
 mod error;
+mod fitting;
+mod fling;
 mod geometry;
 mod history;
 mod ids;
@@ -18,17 +22,22 @@ mod model;
 mod monitors;
 mod mute;
 mod opened;
+mod peek;
 mod pinning;
 mod platform;
+mod preferred;
 mod request;
 mod restoring;
 mod scene;
 mod session;
 mod settings;
+mod shake;
+mod sharing;
 mod shortcut;
 mod sight;
 mod sleep;
 mod surroundings;
+mod unfolding;
 mod unknown;
 mod version;
 mod view;
@@ -36,21 +45,26 @@ mod view;
 pub use app::App;
 pub use arrival::{Arrival, AutoRestore};
 pub use automation::{Automation, Effect, Event, Press, Reaction};
+pub use drag::{Glow, Hold};
 pub use error::Error;
+pub use fling::Streak;
 pub use geometry::Rect;
 pub use ids::{LayoutId, PinId, WindowId, WindowMark};
 pub use model::{Layout, Look, Pin, SavedMonitor};
 pub use monitors::{Display, Monitor, Origins};
-pub use platform::{Notice, Platform, Signal, Topic};
+pub use peek::peek_frame;
+pub use platform::{Notice, Notices, Platform, Signal, Topic};
+pub use preferred::Shared;
 pub use request::{Answer, Request};
 pub use restoring::Restored;
 pub use scene::{Flight, Scene};
-pub use settings::{Settings, SettingsStore};
-pub use shortcut::Shortcut;
+pub use settings::{Settings, SettingsChange, SettingsStore};
+pub use sharing::{ReceivedDesk, ReceivedWindow};
+pub use shortcut::{Action, Shortcut, Shortcuts};
 pub use sleep::{Power, PutBack};
 pub use surroundings::{Sound, SoundOutput, Wallpaper};
 pub use version::Version;
-pub use view::{AppState, LayoutView, MonitorView, OpenView, PinView, Status};
+pub use view::{AppState, Fitting, LayoutView, MonitorView, OpenView, PinView, Status};
 
 use std::collections::{BTreeSet, HashMap};
 
@@ -78,7 +92,7 @@ pub struct Scan {
 }
 
 /// The computer as this crate needs it: its displays with their wallpaper, the windows on them, the sound, and the
-/// keys that restore all that.
+/// keys that work from anywhere.
 pub trait Desktop {
     fn has_access(&self) -> bool;
     fn displays(&mut self) -> Vec<Display>;
@@ -88,16 +102,27 @@ pub trait Desktop {
     fn scan(&mut self) -> Scan;
     /// Moves and resizes a window, then returns the frame it really ended up with.
     fn move_window(&mut self, id: WindowId, to: Rect) -> Result<Rect, Error>;
+    /// The window the person works in. `None` when that is this app, or the system doesn't say.
+    fn front_window(&mut self) -> Option<WindowId>;
+    /// Puts these windows in front of all others, the last one frontmost. The person works in that one then.
+    fn bring_forward(&mut self, windows: &[WindowId]);
     /// Shows the scene over everything else, and returns once it covers the places of the windows, or at once for a
-    /// person who asked the system for less motion. The mouse and the keyboard work as always meanwhile.
+    /// person who asked the system for less motion. Without a scene, too, when the system does not hand over the icons in
+    /// time. The mouse and the keyboard work as always meanwhile.
     fn play_scene(&mut self, scene: &Scene);
     /// Uncovers the places again. Returns at once.
     fn end_scene(&mut self);
     /// Starts an app without bringing it to the front.
     fn open_app(&mut self, bundle_id: &str) -> Result<(), Error>;
     /// Reports [`Signal::ShortcutPressed`] for these keys from now on, whichever app is in front, and no
-    /// longer for those before. After a failure those before still count.
-    fn listen_for(&mut self, shortcut: Option<&Shortcut>) -> Result<(), Error>;
+    /// longer for those before. Answers with the actions whose keys the system refused.
+    fn listen_for(&mut self, shortcuts: &Shortcuts) -> BTreeSet<Action>;
+    /// Reports [`Signal::Dragged`] and [`Signal::Dropped`] from now on, or no longer.
+    fn watch_drags(&mut self, on: bool);
+    /// Lights up a place on the desktop instead of the one before. `None` puts the light out.
+    fn light_up(&mut self, glow: Option<&Glow>);
+    /// Shows light on its way over the desktop, and returns at once.
+    fn show_streak(&mut self, streak: &Streak);
     fn sound(&mut self) -> Sound;
     /// Has all sound come out of the output with this id.
     fn set_sound_output(&mut self, id: &str) -> Result<(), Error>;

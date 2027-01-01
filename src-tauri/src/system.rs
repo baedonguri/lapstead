@@ -5,7 +5,7 @@ use lapstead_core::Platform;
 #[cfg(not(feature = "measure"))]
 use std::path::PathBuf;
 use tauri::tray::TrayIconBuilder;
-use tauri::{include_image, RunEvent, Wry};
+use tauri::{include_image, RunEvent, Url, Wry};
 #[cfg(not(feature = "measure"))]
 use tauri::{AppHandle, Manager};
 
@@ -64,4 +64,19 @@ pub fn is_reopened(event: &RunEvent) -> bool {
 #[cfg(windows)]
 pub fn is_reopened(_: &RunEvent) -> bool {
     false
+}
+
+/// The `lapstead://` addresses that macOS wants this app to open.
+#[cfg(target_os = "macos")]
+pub fn opened_links(event: &RunEvent) -> Option<Vec<Url>> {
+    match event {
+        RunEvent::Opened { urls } => Some(urls.clone()),
+        _ => None,
+    }
+}
+
+/// The installer doesn't tell Windows about these addresses, see "Windows" in docs/architecture.md.
+#[cfg(windows)]
+pub fn opened_links(_: &RunEvent) -> Option<Vec<Url>> {
+    None
 }

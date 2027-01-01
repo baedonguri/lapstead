@@ -1,27 +1,28 @@
 //! Draws the scene of the core over everything on screen. Each display gets a clear window that lets every click
 //! through, and Core Animation moves the icons, so other apps can't make it stutter.
 
-use crate::{icons, screens};
+use crate::icons;
+use crate::overlay::{board, keyframes, number, upwards, value};
 use block2::StackBlock;
 use dispatch2::{run_on_main, DispatchQueue, DispatchTime};
 use lapstead_core::{Flight, Scene};
-use objc2::rc::Retained;
+use objc2::rc::{autoreleasepool, Retained};
 use objc2::runtime::AnyObject;
-use objc2::MainThreadOnly;
-use objc2_app_kit::{
-    NSApplication, NSBackingStoreType, NSColor, NSScreen, NSStatusWindowLevel, NSWindow, NSWindowCollectionBehavior,
-    NSWindowStyleMask, NSWorkspace,
-};
+use objc2_app_kit::{NSApplication, NSColor, NSScreen, NSStatusWindowLevel, NSWindow, NSWorkspace};
 use objc2_core_graphics::CGImage;
-use objc2_foundation::{ns_string, MainThreadMarker, NSArray, NSNumber, NSPoint, NSRect, NSSize, NSString, NSValue};
-use objc2_quartz_core::{kCAFillModeBoth, CACurrentMediaTime, CAKeyframeAnimation, CALayer, CAMediaTiming};
+use objc2_foundation::{ns_string, MainThreadMarker, NSPoint, NSRect, NSSize};
+use objc2_quartz_core::{CACurrentMediaTime, CALayer};
 use std::cell::RefCell;
+use std::sync::mpsc;
 use std::time::Duration;
 
 /// How many places of an icon are worked out per second. Core Animation fills in the rest.
 const STEPS: f64 = 60.;
 /// For making the windows and layers before the first picture, in seconds.
 const START: f64 = 0.1;
+/// Drawing icons for the first time can take a few tenths of a second. When it takes longer than this, the windows go to
+/// their places without a scene.
+const PATIENCE: Duration = Duration::from_secs(2);
 /// How long the sheets take to uncover the windows, in seconds.
 const FADE: f64 = 0.24;
 /// The icons that follow each icon: how much later, in seconds, and how visible.
@@ -38,14 +39,14 @@ thread_local! {
 
 /// Returns once the places of the windows are covered. Never call it on the main thread.
 pub fn play(scene: &Scene) {
+    if run_on_main(|_| NSWorkspace::sharedWorkspace().accessibilityDisplayShouldReduceMotion()) {
+        return;
+    }
+    let Some(images) = images_for(scene) else { return };
     let covers = scene.covers();
     let scene = scene.clone();
     let is_shown = run_on_main(move |mtm| {
-        if NSWorkspace::sharedWorkspace().accessibilityDisplayShouldReduceMotion() {
-            return false;
-        }
-        let show = Show::new(mtm, &scene);
-        // Drawing icons for the first time can take a few tenths of a second, so the time starts after that.
+        let show = Show::new(mtm, &scene, images);
         let begin = CACurrentMediaTime() + START;
         let stage: Vec<_> = NSScreen::screens(mtm).iter().filter_map(|s| show.put_on(mtm, &s, begin)).collect();
         let is_shown = !stage.is_empty();
@@ -55,6 +56,19 @@ pub fn play(scene: &Scene) {
     if is_shown {
         std::thread::sleep(Duration::from_secs_f64(START + covers));
     }
+}
+
+/// The icon of every flight, `None` for an app that is gone by now. Nothing at all when they are not ready in time: they
+/// come from another process, and neither the app nor the windows may wait for one that hangs.
+fn images_for(scene: &Scene) -> Option<Vec<Option<Retained<CGImage>>>> {
+    let apps: Vec<_> = scene.flights.iter().map(|flight| flight.bundle_id.clone()).collect();
+    let (done, images) = mpsc::channel();
+    std::thread::spawn(move || {
+        let drawn = autoreleasepool(|_| apps.iter().map(|id| icons::image_of(id, Flight::ICON)).collect());
+        // Nobody listens any more when it took too long.
+        let _ = done.send(drawn);
+    });
+    images.recv_timeout(PATIENCE).ok()
 }
 
 /// Uncovers the windows and returns at once.
@@ -76,37 +90,6 @@ fn close(windows: &[Retained<NSWindow>]) {
     for window in windows {
         window.close();
     }
-}
-
-fn clear_window(mtm: MainThreadMarker, frame: NSRect) -> Retained<NSWindow> {
-    // SAFETY: the window is never released by closing it, see below, so `Retained` stays its owner.
-    let window = unsafe {
-        let window = NSWindow::initWithContentRect_styleMask_backing_defer(
-            NSWindow::alloc(mtm),
-            frame,
-            NSWindowStyleMask::Borderless,
-            NSBackingStoreType::Buffered,
-            false,
-        );
-        window.setReleasedWhenClosed(false);
-        window
-    };
-    window.setOpaque(false);
-    window.setBackgroundColor(Some(&NSColor::clearColor()));
-    window.setHasShadow(false);
-    window.setIgnoresMouseEvents(true);
-    // Above the Dock and the menu bar.
-    window.setLevel(NSStatusWindowLevel);
-    window.setCollectionBehavior(
-        NSWindowCollectionBehavior::CanJoinAllSpaces
-            | NSWindowCollectionBehavior::Stationary
-            | NSWindowCollectionBehavior::IgnoresCycle
-            | NSWindowCollectionBehavior::FullScreenAuxiliary,
-    );
-    if let Some(view) = window.contentView() {
-        view.setWantsLayer(true);
-    }
-    window
 }
 
 /// The color of an empty window, light or dark like the app.
@@ -148,12 +131,12 @@ struct Track {
 }
 
 impl Show {
-    fn new(mtm: MainThreadMarker, scene: &Scene) -> Self {
-        let track = |flight: &Flight| {
+    fn new(mtm: MainThreadMarker, scene: &Scene, images: Vec<Option<Retained<CGImage>>>) -> Self {
+        let track = |(flight, image): (&Flight, _)| {
             let is_open = |time| number(f64::from(u8::from(time >= flight.lands())));
             let icons: Vec<_> = moments(scene).map(|time| flight.icon_at(time)).collect();
             Track {
-                image: icons::image_of(mtm, &flight.bundle_id, Flight::ICON),
+                image,
                 places: icons.iter().map(|(center, _)| value(upwards(*center))).collect(),
                 sizes: icons.iter().map(|(_, size)| number(*size)).collect(),
                 center: upwards(flight.to.center()),
@@ -161,17 +144,15 @@ impl Show {
                 is_open: moments(scene).map(is_open).collect(),
             }
         };
-        Self { seconds: scene.covers(), color: sheet_color(mtm), tracks: scene.flights.iter().map(track).collect() }
+        let tracks = scene.flights.iter().zip(images).map(track).collect();
+        Self { seconds: scene.covers(), color: sheet_color(mtm), tracks }
     }
 
     /// Every display draws everything, and what lies beyond its edges is cut off. `begin` is in the time of Core
     /// Animation.
     fn put_on(&self, mtm: MainThreadMarker, screen: &NSScreen, begin: f64) -> Option<Retained<NSWindow>> {
-        let window = clear_window(mtm, screen.frame());
-        let board = CALayer::new();
-        let area = screens::frame_of(mtm, screen);
-        board.setPosition(NSPoint::new(-area.x, area.y + area.h));
-        window.contentView()?.layer()?.addSublayer(&board);
+        let (window, board) = board(mtm, screen)?;
+        window.setLevel(NSStatusWindowLevel); // Above the Dock and the menu bar.
         for track in &self.tracks {
             board.addSublayer(&self.sheet(track, begin));
         }
@@ -215,36 +196,6 @@ fn moments(scene: &Scene) -> impl Iterator<Item = f64> {
     (0..=steps as u32).map(move |i| end * f64::from(i) / steps)
 }
 
-/// Goes through the values at an even pace and stays at the last one. `begin` 0 is now.
-fn keyframes(
-    key: &NSString,
-    values: &[Retained<AnyObject>],
-    seconds: f64,
-    begin: f64,
-) -> Retained<CAKeyframeAnimation> {
-    let animation = CAKeyframeAnimation::animationWithKeyPath(Some(key));
-    // SAFETY: every caller gives values of the type that the property has.
-    unsafe { animation.setValues(Some(&NSArray::from_retained_slice(values))) };
-    animation.setDuration(seconds);
-    animation.setBeginTime(begin);
-    animation.setRemovedOnCompletion(false);
-    // SAFETY: a constant of the framework.
-    animation.setFillMode(unsafe { kCAFillModeBoth });
-    animation
-}
-
-fn upwards((x, y): (f64, f64)) -> NSPoint {
-    NSPoint::new(x, -y)
-}
-
 fn sized((w, h): (f64, f64)) -> NSRect {
     NSRect::new(NSPoint::ZERO, NSSize::new(w, h))
-}
-
-fn number(n: f64) -> Retained<AnyObject> {
-    NSNumber::new_f64(n).into()
-}
-
-fn value<T: objc2::Encode + Copy + 'static>(of: T) -> Retained<AnyObject> {
-    NSValue::new(of).into()
 }

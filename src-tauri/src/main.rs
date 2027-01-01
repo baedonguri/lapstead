@@ -7,12 +7,15 @@ mod arrivals;
 mod commands;
 #[cfg(feature = "measure")]
 mod measure;
+mod opened;
+mod peek;
 mod system;
 mod tray;
 mod worker;
 
-use lapstead_core::{Platform, Signal};
+use lapstead_core::{Action, Platform, Power, Signal};
 use lapstead_store::JsonStore;
+use opened::OpenedLink;
 use system::{Host, OWN_PAGE};
 use tauri::plugin::{self, TauriPlugin};
 use tauri::{AppHandle, Emitter, Manager, Url, WindowEvent, Wry};
@@ -26,6 +29,8 @@ fn main() {
     measure::mark("launch_to_main");
     tauri::Builder::default()
         .plugin(stay())
+        // Before the setup, which a link that starts the app may not wait for.
+        .manage(OpenedLink::default())
         .setup(|app| {
             #[cfg(not(feature = "measure"))]
             let file = system::folder(app.handle())?.join("layouts.json");
@@ -43,7 +48,7 @@ fn main() {
             let desktop = || measure::Timed(Host.desktop());
             let worker = Worker::start(
                 at_login,
-                move || lapstead_core::App::new(desktop(), JsonStore::new(file)),
+                move || lapstead_core::App::new(desktop(), JsonStore::new(file.clone())),
                 move |state| {
                     let _ = handle.emit("state", state);
                 },
@@ -56,7 +61,13 @@ fn main() {
                 let worker = handle.state::<Worker>();
                 match signal {
                     Signal::DisplaysChanged => worker.displays_changed(),
-                    Signal::Power(power) => worker.power(power),
+                    Signal::Power(power) => {
+                        // The keys may be let go behind the lock screen, where the system reports none.
+                        if matches!(power, Power::Sleeping | Power::Locked) {
+                            peek::hide(&handle);
+                        }
+                        worker.power(power);
+                    }
                     Signal::SoundChanged => worker.sound_changed(),
                     Signal::AppStarted(id) => worker.app_started(id),
                     Signal::WindowsShown => worker.windows_shown(),
@@ -66,7 +77,17 @@ fn main() {
                         }
                     }
                     Signal::NoticePressed(None) => show(&handle),
-                    Signal::ShortcutPressed => worker.shortcut_pressed(),
+                    Signal::ShortcutPressed(action) => {
+                        if action == Action::Peek {
+                            peek::show();
+                        }
+                        worker.shortcut_pressed(action);
+                    }
+                    Signal::ShortcutReleased(Action::Peek) => peek::hide(&handle),
+                    Signal::ShortcutReleased(_) => {}
+                    Signal::Dragged(hold) => worker.dragged(hold),
+                    Signal::Dropped(hold) => worker.dropped(hold),
+                    Signal::DragLost => worker.drag_lost(),
                     Signal::StartedAgain => show(&handle),
                 }
             });
@@ -99,9 +120,14 @@ fn main() {
             commands::opens_at_login,
             commands::set_opens_at_login,
             commands::open_login_settings,
+            commands::notices,
+            commands::ask_for_notices,
+            commands::open_notice_settings,
             commands::app_icon,
             commands::copy_picture,
+            commands::copy_text,
             commands::save_picture,
+            commands::take_link,
             commands::open_access_settings,
             commands::choose_picture,
             commands::small_picture,
@@ -115,6 +141,9 @@ fn main() {
         .run(|app, event| {
             if system::is_reopened(&event) {
                 show(app);
+            }
+            if let Some(links) = system::opened_links(&event) {
+                opened::open(app, links);
             }
         });
 }

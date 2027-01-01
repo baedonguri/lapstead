@@ -1,22 +1,64 @@
 /** What the page does: the desk and its state, the language menu, and the films of the features. */
 import { createStage } from "./stage.js";
-import { HUES, ORDER } from "./places.js";
+import { MARK } from "./desk-code.js";
+import { APPS, PLACES } from "./places.js";
 const $ = (s, el = document) => el.querySelector(s),
   $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const t = JSON.parse($("#words").textContent),
   root = document.documentElement;
-const say = (key, n) => (n === 1 && t[key + "1"]) || t[key].replace("#", n);
+const say = (key, n, words = t) => ((n === 1 && words[key + "1"]) || words[key]).replace("#", n);
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/* The desk of a link takes the place of the others. */
+const isShared = location.hash.startsWith(MARK),
+  shared = isShared && (await import("./shared.js")).shared(location.hash);
+if (isShared) {
+  const { desk } = t;
+  if (shared) {
+    const [displays, windows] = ["displays", "windows"].map((key) => say(key, shared[key], desk));
+    $("#what").textContent = desk.what.replace("{displays}", displays).replace("{windows}", windows);
+    $("#apps").textContent = shared.names.join(", ");
+    $("#stage").setAttribute("aria-label", desk.label);
+    $("#take").hidden = $("#needs").hidden = false;
+    // iPads say that they are Macs, but nobody touches a Mac.
+    const isMac = navigator.platform.startsWith("Mac") && !navigator.maxTouchPoints;
+    const open = $("#open"),
+      send = $("#send");
+    open.hidden = !isMac;
+    open.href = `lapstead://open${location.hash}`;
+    send.hidden = isMac;
+    send.addEventListener("click", async () => {
+      const url = location.href;
+      if (navigator.share) return navigator.share({ url }).catch(() => {}); // Closed without choosing anyone.
+      await navigator.clipboard.writeText(url);
+      send.textContent = desk.copied;
+    });
+  } else {
+    root.classList.add("broken");
+    $("#desk h2").textContent = desk.broken;
+    $("#what").textContent = desk.why;
+  }
+  // The other languages show the same desk.
+  for (const a of $$(".lang a")) a.hash = location.hash;
+}
+// Another link in the same tab.
+addEventListener("hashchange", (e) => {
+  if (location.hash.startsWith(MARK) && location.hash !== new URL(e.oldURL).hash) location.reload();
+});
+
 /* The desks. Without WebGL the page keeps its colours, its words and a picture of the desk. */
-{
+if (!isShared || shared) {
   const canvas = $("#stage"),
     panel = $(".state"),
     main = $("#do"),
-    sections = ORDER.map((id) => $(`#${id}`)),
+    { plan, apps } = shared || { plan: PLACES, apps: APPS },
+    order = Object.keys(plan),
+    sections = order.map((id) => $(`#${id}`)),
     says = sections.map((s) => $(".say", s));
   let stage,
-    now = { place: "home", state: "off", away: 0 };
+    // The windows of a link come flying in, and are not out of place before that.
+    isSet = !shared,
+    now = { place: order[0], state: "off", away: 0 };
   const show = (s) => {
     now = s;
     if (s.place === "home") {
@@ -29,15 +71,15 @@ const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
       main.classList.toggle("line", s.state !== "off" && !n);
       main.disabled = s.state === "mess";
     }
-    for (const id of ORDER.slice(1)) {
+    for (const id of order.filter((id) => id !== "home")) {
       const again = $(".again", $(`#${id}`)),
-        n = s.place === id ? s.away : 0;
+        n = isSet && s.place === id ? s.away : 0;
       again.hidden = !n;
       if (n) again.textContent = say("restore", n);
     }
   };
   try {
-    stage = createStage(canvas, { still, offText: t.screen, onChange: show });
+    stage = createStage(canvas, { plan, apps, still, offText: t.screen, onChange: show });
     root.classList.add("live");
   } catch (e) {
     // oxlint-disable-next-line no-console -- Says why there is a picture instead of the desk.
@@ -73,10 +115,10 @@ const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
       panel.style.opacity = calm;
       panel.style.visibility = calm ? "" : "hidden";
       stage.go(p);
-      const seen = sections[2].getBoundingClientRect().bottom > 0;
+      const seen = sections.at(-1).getBoundingClientRect().bottom > 0;
       stage.show(seen);
       canvas.style.visibility = seen ? "" : "hidden";
-      root.style.setProperty("--now", HUES[ORDER[Math.round(p)]].bg);
+      root.style.setProperty("--now", plan[order[Math.round(p)]].hue.bg);
     };
     const fit = () => {
       // Without the scroll bar, so that both margins are the same.
@@ -93,6 +135,7 @@ const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
         // Below the words, and exactly as wide as the page.
         const box = (from, to) => ({ left, top: from, right, bottom: to });
         stage.fit(w, h, {
+          desk: box(says[0].getBoundingClientRect().bottom - page + 24, sections[0].offsetHeight - 24),
           home: box(says[0].getBoundingClientRect().bottom - page, panel.getBoundingClientRect().top - page),
           office: box(0.38 * h, 0.88 * h),
           laptop: box(0.36 * h, 0.9 * h),
@@ -108,8 +151,13 @@ const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
           x: 1,
           y,
         });
-        const [home] = stage.fit(w, h, { home: box(0.16, 1), office: box(0.2, 0.5), laptop: box(0.4, 0.5) });
-        panel.style.marginLeft = `${(home.left + home.right - panel.offsetWidth) / 2 - left}px`;
+        const [first] = stage.fit(w, h, {
+          desk: box(0.36, 0.6),
+          home: box(0.16, 1),
+          office: box(0.2, 0.5),
+          laptop: box(0.4, 0.5),
+        });
+        panel.style.marginLeft = `${(first.left + first.right - panel.offsetWidth) / 2 - left}px`;
       }
       scroll();
     };
@@ -118,6 +166,14 @@ const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     document.addEventListener("visibilitychange", () => (document.hidden ? stage.show(false) : scroll()));
     fit();
     void document.fonts.ready.then(fit);
+    if (shared)
+      setTimeout(
+        () => {
+          isSet = true;
+          stage.restore();
+        },
+        still ? 0 : 700,
+      );
   } else {
     panel.hidden = true;
   }

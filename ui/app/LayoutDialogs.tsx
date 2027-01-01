@@ -1,9 +1,16 @@
 import { Confirm, LayoutDialog, Modal, SetupList } from "../design";
+import { abilitiesOf } from "./abilities";
 import { setups } from "./setups";
 import type { Basics, Shown, Workspaces } from "./useScreen";
 
+type Props = {
+  screen: Basics & Shown & Workspaces;
+  /** Reads a desk from an image. */
+  onImage: (file: File) => void;
+};
+
 /** What is asked about a layout: its name and icon, other displays for it, and whether to delete it. */
-export function LayoutDialogs({ screen }: { screen: Basics & Shown & Workspaces }) {
+export function LayoutDialogs({ screen, onImage }: Props) {
   const { t, desk, state, run, busy, locked, own, dialog } = screen;
   const { toChange, setChanging, setDisplays, toDelete, setDeleting } = screen;
   const options = toChange ? setups(t, toChange.monitors, state.monitors, own) : [];
@@ -20,6 +27,17 @@ export function LayoutDialogs({ screen }: { screen: Basics & Shown & Workspaces 
         onLook={dialog.setLook}
         onSave={() => void dialog.save()}
         onClose={dialog.close}
+        fromImage={
+          dialog.editing || !abilitiesOf(desk.system).desks
+            ? undefined
+            : {
+                text: t.received.fromImage,
+                onPick: (file) => {
+                  dialog.close();
+                  onImage(file);
+                },
+              }
+        }
       />
       {toChange && (
         <Modal

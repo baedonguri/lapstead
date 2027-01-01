@@ -3,9 +3,9 @@
 
 #![forbid(unsafe_code)]
 
-use lapstead_core::{Error, Layout, LayoutStore, PinId, Settings, SettingsStore, WindowMark};
+use lapstead_core::{Action, Error, Layout, LayoutStore, PinId, Settings, SettingsStore, Shortcut, WindowMark};
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{json, Map, Value};
 use std::collections::{BTreeSet, HashMap};
 use std::fmt::Display;
 use std::fs::{self, DirBuilder, OpenOptions};
@@ -20,10 +20,39 @@ type Step = fn(&mut Value) -> Result<(), String>;
 /// A step that was released stays as it is, because files of its version are out there.
 const STEPS: &[Step] = &[];
 
-/// Read first and alone, so a newer file is reported as newer, whatever else it holds.
-#[derive(Deserialize)]
-struct FileVersion {
-    version: u32,
+/// The version of the settings. It stays at 1: every version up to 0.3.0 refuses any other, and someone who goes back to
+/// one would lose all their choices. So a new setting only gets a default, and nothing here changes its meaning.
+const SETTINGS_VERSION: u32 = 1;
+
+/// The version these steps lead to.
+fn newest(steps: &[Step]) -> u32 {
+    steps.len() as u32 + 1
+}
+
+/// Brings the content of an older file up to date, one version at a time. Answers whether anything changed.
+fn convert(steps: &[Step], file: &mut Value, from: u32) -> Result<bool, Error> {
+    if from == 0 || from > newest(steps) {
+        return Err(Error::BadVersion(from));
+    }
+    for step in &steps[from as usize - 1..] {
+        step(file).map_err(|e| unreadable(&e))?;
+    }
+    file["version"] = newest(steps).into();
+    Ok(from < newest(steps))
+}
+
+/// Puts a copy of a file aside that was converted. The next save replaces it, and with the copy nothing is lost if a
+/// step was wrong or someone goes back to an older version of the app.
+fn keep(path: &Path, version: u32) -> Result<(), Error> {
+    fs::copy(path, path.with_extension(format!("v{version}.json"))).map(|_| ()).map_err(|e| unreadable(&e))
+}
+
+/// The version of a file and everything in it. The version is read alone, so a newer file is reported as newer, whatever
+/// else it holds. Only an object is a file of this app: a list that starts with a number could pass as one, too.
+fn versioned(text: &str) -> Result<(u32, Value), Error> {
+    let file: Map<String, Value> = serde_json::from_str(text).map_err(|e| unreadable(&e))?;
+    let version = file.get("version").and_then(Value::as_u64).and_then(|version| u32::try_from(version).ok());
+    Ok((version.ok_or_else(|| unreadable(&"no version"))?, Value::Object(file)))
 }
 
 #[derive(Serialize, Deserialize)]
@@ -40,28 +69,6 @@ pub struct JsonStore {
 impl JsonStore {
     pub fn new(path: PathBuf) -> Self {
         Self { path, steps: STEPS }
-    }
-
-    /// The version this app writes.
-    fn version(&self) -> u32 {
-        self.steps.len() as u32 + 1
-    }
-
-    /// Brings an older file up to date, one version at a time. Answers whether anything changed.
-    fn convert(&self, file: &mut Value, from: u32) -> Result<bool, Error> {
-        if from == 0 || from > self.version() {
-            return Err(Error::BadVersion(from));
-        }
-        for step in &self.steps[from as usize - 1..] {
-            step(file).map_err(|e| unreadable(&e))?;
-        }
-        file["version"] = self.version().into();
-        Ok(from < self.version())
-    }
-
-    /// Where a file of an older version is kept once it was converted, so nothing is lost if a step was wrong.
-    fn kept(&self, version: u32) -> PathBuf {
-        self.path.with_extension(format!("v{version}.json"))
     }
 
     fn settings_path(&self) -> PathBuf {
@@ -142,18 +149,16 @@ impl LayoutStore for JsonStore {
             Err(e) if e.kind() == ErrorKind::NotFound => return Ok(vec![]),
             Err(e) => return Err(unreadable(&e)),
         };
-        let FileVersion { version } = serde_json::from_str(&text).map_err(|e| unreadable(&e))?;
-        let mut file: Value = serde_json::from_str(&text).map_err(|e| unreadable(&e))?;
-        if self.convert(&mut file, version)? {
-            // The next save replaces the file, so the old one is put aside first.
-            fs::copy(&self.path, self.kept(version)).map_err(|e| unreadable(&e))?;
+        let (version, mut file) = versioned(&text)?;
+        if convert(self.steps, &mut file, version)? {
+            keep(&self.path, version)?;
         }
         let file: LayoutsFile = serde_json::from_value(file).map_err(|e| unreadable(&e))?;
         Ok(file.layouts)
     }
 
     fn save(&mut self, layouts: &[Layout]) -> Result<(), Error> {
-        let file = LayoutsFile { version: self.version(), layouts: layouts.to_vec() };
+        let file = LayoutsFile { version: newest(self.steps), layouts: layouts.to_vec() };
         let text = serde_json::to_string_pretty(&file).map_err(|e| failed(&e))?;
         // JSON has no NaN: it would be written as null and lock the person out of every layout.
         serde_json::from_str::<LayoutsFile>(&text).map_err(|e| failed(&e))?;
@@ -190,14 +195,13 @@ fn read_or_default<T: DeserializeOwned + Default>(path: &Path) -> Result<T, Erro
     serde_json::from_str(&text).map_err(|e| unreadable(&e))
 }
 
-/// The version of the settings file. A change to its shape needs steps like those for layouts.
-const SETTINGS_VERSION: u32 = 1;
-
 #[derive(Serialize, Deserialize)]
 struct SettingsFile {
     version: u32,
     #[serde(flatten)]
     settings: Settings,
+    /// The one that restores the windows once more, where versions up to 0.3.0 look for it.
+    shortcut: Option<Shortcut>,
 }
 
 impl SettingsStore for JsonStore {
@@ -207,25 +211,40 @@ impl SettingsStore for JsonStore {
             Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
             Err(e) => return Err(unreadable(&e)),
         };
-        let FileVersion { version } = serde_json::from_str(&text).map_err(|e| unreadable(&e))?;
+        let (version, mut file) = versioned(&text)?;
         if version != SETTINGS_VERSION {
             return Err(Error::BadVersion(version));
         }
-        let file: SettingsFile = serde_json::from_str(&text).map_err(|e| unreadable(&e))?;
+        if file.get("shortcuts").is_none() {
+            // Up to 0.3.0 there was one shortcut, and it restored the windows.
+            let restore = file.get("shortcut").filter(|shortcut| !shortcut.is_null());
+            file["shortcuts"] = restore.map_or(json!({}), |shortcut| json!({ "restore": shortcut }));
+        }
+        if let Some(shortcuts) = file["shortcuts"].as_object_mut() {
+            // An action of a later version is no reason to lose all the other settings.
+            shortcuts.retain(|name, _| serde_json::from_value::<Action>(json!(name)).is_ok());
+        }
+        let file: SettingsFile = serde_json::from_value(file).map_err(|e| unreadable(&e))?;
         Ok(Some(file.settings))
     }
 
     fn save_settings(&mut self, settings: &Settings) -> Result<(), Error> {
-        let file = SettingsFile { version: SETTINGS_VERSION, settings: settings.clone() };
+        let shortcut = settings.shortcuts.get(&Action::Restore).cloned();
+        let file = SettingsFile { version: SETTINGS_VERSION, settings: settings.clone(), shortcut };
         let text = serde_json::to_string_pretty(&file).map_err(|e| failed(&e))?;
         write(&self.settings_path(), &text).map_err(|e| failed(&e))
+    }
+
+    fn keep_unread_settings(&mut self) -> Result<(), Error> {
+        let path = self.settings_path();
+        fs::copy(&path, path.with_extension("unread.json")).map(drop).map_err(|e| failed(&e))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lapstead_core::{AutoRestore, Pin, Rect, SavedMonitor, SoundOutput};
+    use lapstead_core::{AutoRestore, Pin, Rect, SavedMonitor, Shortcuts, SoundOutput};
 
     #[test]
     fn saves_privately_and_reads_back() {
@@ -242,6 +261,7 @@ mod tests {
             sound: Some(SoundOutput { id: "BuiltInSpeakerDevice".into(), name: "Speakers".into() }),
             muted: true,
             wallpapers: [("builtin".into(), "/Users/me/Pictures/Sea.heic".into())].into(),
+            preferred: true,
             monitors: vec![SavedMonitor { key: "builtin".into(), name: "Built-in".into(), frame: r, visible: r }],
             pins: vec![Pin {
                 id: "w".into(),
@@ -266,7 +286,7 @@ mod tests {
     fn broken_or_newer_files_are_errors() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("layouts.json");
-        for text in ["{", r#"{"layouts":[]}"#, r#"{"version":2,"layouts":[]}"#] {
+        for text in ["{", "[1]", r#"{"layouts":[]}"#, r#"{"version":2,"layouts":[]}"#] {
             fs::write(&path, text).unwrap();
             assert!(JsonStore::new(path.clone()).load().is_err());
         }
@@ -308,26 +328,25 @@ mod tests {
     fn an_older_file_is_converted_step_by_step_and_kept() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("layouts.json");
-        let later = JsonStore { path: path.clone(), steps: LATER };
         let (v1, v2) =
             (r#"{"version":1,"layouts":[{"name":"Office"}]}"#, r#"{"version":2,"layouts":[{"title":"Home"}]}"#);
         for (text, version, title) in [(v1, 1, "Office"), (v2, 2, "Home")] {
             let mut file: Value = serde_json::from_str(text).unwrap();
-            assert_eq!(later.convert(&mut file, version), Ok(true));
+            assert_eq!(convert(LATER, &mut file, version), Ok(true));
             let layout = &file["layouts"][0];
             assert_eq!(
                 (file["version"].as_u64(), layout["title"].as_str(), layout["color"].as_str()),
                 (Some(3), Some(title), Some("blue"))
             );
         }
-        let mut newest = serde_json::json!({ "version": 3, "layouts": [] });
-        assert_eq!(later.convert(&mut newest.clone(), 3), Ok(false));
-        assert_eq!(later.convert(&mut newest, 4), Err(Error::BadVersion(4)));
-        assert_eq!(later.convert(&mut newest, 0), Err(Error::BadVersion(0)));
+        let mut newest = json!({ "version": 3, "layouts": [] });
+        assert_eq!(convert(LATER, &mut newest.clone(), 3), Ok(false));
+        assert_eq!(convert(LATER, &mut newest, 4), Err(Error::BadVersion(4)));
+        assert_eq!(convert(LATER, &mut newest, 0), Err(Error::BadVersion(0)));
 
         // The layouts of version 1 can't be read as what this app saves, but the file was put aside before that.
         fs::write(&path, v1).unwrap();
-        let mut later = later;
+        let mut later = JsonStore { path: path.clone(), steps: LATER };
         assert!(later.load().is_err());
         assert_eq!(fs::read_to_string(dir.path().join("layouts.v1.json")).unwrap(), v1);
         assert_eq!(fs::read_to_string(&path).unwrap(), v1);
@@ -355,8 +374,83 @@ mod tests {
         let settings = JsonStore::new(dir.path().join("layouts.json")).load_settings();
         assert_eq!(
             settings,
-            Ok(Some(Settings { auto: AutoRestore::Ask, animate: true, place: false, shortcut: None, updates: false }))
+            Ok(Some(Settings {
+                auto: AutoRestore::Ask,
+                animate: true,
+                place: false,
+                magnet: true,
+                throw: false,
+                shake: false,
+                shortcuts: Shortcuts::new(),
+                updates: false
+            }))
         );
+    }
+
+    fn keys() -> Shortcut {
+        Shortcut { key: "KeyR".into(), label: "R".into(), ctrl: true, alt: true, ..Shortcut::default() }
+    }
+
+    /// The file 0.3.0 wrote, without a shortcut and with one.
+    #[test]
+    fn the_one_shortcut_of_0_3_restores_the_windows() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut store = JsonStore::new(dir.path().join("layouts.json"));
+        let mut read = |shortcut: Value| {
+            let file = json!({ "version": 1, "auto": "on", "animate": true, "place": true, "shortcut": shortcut, "updates": true });
+            fs::write(dir.path().join("settings.json"), file.to_string()).unwrap();
+            store.load_settings().unwrap().unwrap()
+        };
+        assert_eq!(read(Value::Null), Settings { updates: true, ..Settings::default() });
+        let settings = read(serde_json::to_value(keys()).unwrap());
+        assert_eq!(settings.shortcuts, Shortcuts::from([(Action::Restore, keys())]));
+    }
+
+    /// Someone may go back to 0.3.0, which reads only version 1 and needs all of these.
+    #[test]
+    fn version_0_3_0_can_read_the_settings() {
+        #[derive(Deserialize)]
+        struct Older {
+            version: u32,
+            auto: AutoRestore,
+            animate: bool,
+            place: bool,
+            shortcut: Option<Shortcut>,
+            updates: bool,
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let mut store = JsonStore::new(dir.path().join("layouts.json"));
+        let shortcuts = Shortcuts::from([(Action::Restore, keys())]);
+        let settings = Settings { auto: AutoRestore::Off, animate: false, shortcuts, ..Settings::default() };
+        store.save_settings(&settings).unwrap();
+        let file: Older = serde_json::from_str(&fs::read_to_string(dir.path().join("settings.json")).unwrap()).unwrap();
+        assert_eq!((file.version, file.auto, file.animate, file.place), (1, AutoRestore::Off, false, true));
+        assert_eq!((file.shortcut, file.updates), (Some(keys()), false));
+    }
+
+    #[test]
+    fn settings_that_cannot_be_read_are_kept_before_others_replace_them() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut store = JsonStore::new(dir.path().join("layouts.json"));
+        for broken in ["[1]", "{ broken"] {
+            fs::write(dir.path().join("settings.json"), broken).unwrap();
+            assert!(matches!(store.load_settings(), Err(Error::Unreadable(_))));
+        }
+        store.keep_unread_settings().unwrap();
+        store.save_settings(&Settings::default()).unwrap();
+        assert_eq!(fs::read_to_string(dir.path().join("settings.unread.json")).unwrap(), "{ broken");
+    }
+
+    #[test]
+    fn an_action_of_a_later_version_is_left_out() {
+        let dir = tempfile::tempdir().unwrap();
+        let keys = json!({ "key": "KeyR", "label": "R", "ctrl": true, "alt": true, "shift": false, "meta": false });
+        let shortcuts = json!({ "restore": keys, "fly": keys });
+        let file = json!({ "version": 1, "auto": "ask", "place": true, "shortcuts": shortcuts });
+        fs::write(dir.path().join("settings.json"), file.to_string()).unwrap();
+        let settings = JsonStore::new(dir.path().join("layouts.json")).load_settings().unwrap().unwrap();
+        assert_eq!(settings.auto, AutoRestore::Ask);
+        assert_eq!(settings.shortcuts.into_keys().collect::<Vec<_>>(), [Action::Restore]);
     }
 
     #[test]
@@ -364,19 +458,28 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let mut s = JsonStore::new(dir.path().join("lapstead/layouts.json"));
         assert_eq!(s.load_settings(), Ok(None), "nothing chosen yet");
-        let chosen = Settings { auto: AutoRestore::Ask, animate: true, place: false, shortcut: None, updates: false };
+        let chosen = Settings {
+            auto: AutoRestore::Ask,
+            animate: true,
+            place: false,
+            magnet: true,
+            throw: true,
+            shake: false,
+            shortcuts: Shortcuts::new(),
+            updates: false,
+        };
         s.save_settings(&chosen).unwrap();
         assert_eq!(s.load_settings(), Ok(Some(chosen)));
         let text = fs::read_to_string(dir.path().join("lapstead/settings.json")).unwrap();
         let file: Value = serde_json::from_str(&text).unwrap();
         assert_eq!(
             file,
-            serde_json::json!({ "version": 1, "auto": "ask", "animate": true, "place": false, "shortcut": null, "updates": false })
+            json!({ "version": 1, "auto": "ask", "animate": true, "place": false, "magnet": true, "throw": true, "shake": false, "shortcuts": {}, "shortcut": null, "updates": false })
         );
         assert!(s.load().unwrap().is_empty(), "the layouts are untouched");
 
-        fs::write(dir.path().join("lapstead/settings.json"), r#"{ "version": 2, "auto": "later" }"#).unwrap();
-        assert_eq!(s.load_settings(), Err(Error::BadVersion(2)));
+        fs::write(dir.path().join("lapstead/settings.json"), r#"{ "version": 3, "auto": "later" }"#).unwrap();
+        assert_eq!(s.load_settings(), Err(Error::BadVersion(3)));
     }
 
     #[test]

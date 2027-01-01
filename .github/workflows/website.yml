@@ -3,9 +3,9 @@ name: Website
 on:
   push:
     branches: [main]
-    paths: [website/**, .github/workflows/website.yml]
+    paths: [website/**, crates/core/src/known_apps.txt, crates/core/tests/desk_links.txt, .github/workflows/website.yml]
   pull_request:
-    paths: [website/**, .github/workflows/website.yml]
+    paths: [website/**, crates/core/src/known_apps.txt, crates/core/tests/desk_links.txt, .github/workflows/website.yml]
   workflow_dispatch:
 
 permissions:
@@ -21,6 +21,7 @@ jobs:
       - run: npm ci
       - run: npx prettier --check website .github/workflows/website.yml
       - run: npx oxlint --deny-warnings website
+      - run: npx vitest run website
       - run: npm ci
         working-directory: website
       - run: npm run build

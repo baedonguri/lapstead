@@ -1,6 +1,6 @@
 //! Keys that reach this app whichever one is in front. Windows reports only these, so nothing watches the keyboard.
 
-use lapstead_core::{Error, Shortcut};
+use lapstead_core::{Action, Error, Shortcut};
 use std::sync::mpsc::channel;
 use std::sync::OnceLock;
 use std::thread::JoinHandle;
@@ -13,11 +13,11 @@ use windows::Win32::UI::WindowsAndMessaging::{
     GetMessageW, PeekMessageW, PostThreadMessageW, MSG, PM_NOREMOVE, WM_HOTKEY, WM_QUIT,
 };
 
-static PRESSED: OnceLock<Box<dyn Fn() + Send + Sync>> = OnceLock::new();
+static PRESSED: OnceLock<Box<dyn Fn(Action) + Send + Sync>> = OnceLock::new();
 
 /// Calls back on any thread when a registered shortcut goes down, once however long it is held.
 /// Only the first call counts.
-pub fn on_press(pressed: impl Fn() + Send + Sync + 'static) {
+pub fn on_press(pressed: impl Fn(Action) + Send + Sync + 'static) {
     let _ = PRESSED.set(Box::new(pressed));
 }
 
@@ -29,7 +29,7 @@ pub struct Registered {
 
 impl Registered {
     /// Fails when another app has the shortcut, or Windows itself.
-    pub fn new(shortcut: &Shortcut) -> Result<Self, Error> {
+    pub fn new(action: Action, shortcut: &Shortcut) -> Result<Self, Error> {
         let (held, key) = keys(shortcut).ok_or(Error::ShortcutRefused)?;
         let (tell, answer) = channel();
         let wait = move || {
@@ -42,7 +42,7 @@ impl Registered {
             let thread = registered.is_ok().then(|| unsafe { GetCurrentThreadId() });
             let _ = tell.send(thread);
             if thread.is_some() {
-                report_presses();
+                report_presses(action);
                 // SAFETY: the shortcut registered above, by the same thread.
                 let _ = unsafe { UnregisterHotKey(None, 1) };
             }
@@ -66,12 +66,12 @@ impl Drop for Registered {
 }
 
 /// Until the thread is told to quit.
-fn report_presses() {
+fn report_presses(action: Action) {
     let mut message = MSG::default();
     // SAFETY: `message` outlives the call. An error counts as the end, too.
     while unsafe { GetMessageW(&mut message, None, 0, 0) }.0 > 0 {
         if let (WM_HOTKEY, Some(pressed)) = (message.message, PRESSED.get()) {
-            pressed();
+            pressed(action);
         }
     }
 }
@@ -104,9 +104,9 @@ mod tests {
 
     #[test]
     fn a_shortcut_is_free_again_once_it_is_dropped() {
-        let first = Registered::new(&shortcut("9")).unwrap();
-        assert!(Registered::new(&shortcut("9")).is_err());
+        let first = Registered::new(Action::Restore, &shortcut("9")).unwrap();
+        assert!(Registered::new(Action::Restore, &shortcut("9")).is_err());
         drop(first);
-        assert!(Registered::new(&shortcut("9")).is_ok());
+        assert!(Registered::new(Action::Restore, &shortcut("9")).is_ok());
     }
 }
