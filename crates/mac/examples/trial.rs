@@ -27,7 +27,7 @@ fn seed() {
     println!("access {}", MacPlatform.desktop().has_access());
     for _ in 0..30 { if look("seed").windows.len() >= 2 { break; } wait(2000); }
     app.refresh();
-    let keys = Shortcut { key: "KeyW".into(), label: "W".into(), ctrl: true, alt: true, ..Shortcut::default() };
+    let keys = Shortcut { key: "KeyW".into(), label: "W".into(), ctrl: false, meta: true, alt: true, ..Shortcut::default() };
     app.set_settings(Settings { shortcuts: [(Action::Switch, keys)].into(), ..Settings::default() }).unwrap();
     for (name, only) in [("Write", "com.apple.TextEdit"), ("Look", "com.apple.ScriptEditor2")] {
         let id = app.create_layout(Look { name: name.into(), ..Look::default() }).unwrap();
@@ -52,10 +52,10 @@ fn post(code: u16, down: bool, flags: CGEventFlags) {
     wait(30);
 }
 fn shot(name: &str) { let _ = std::process::Command::new("screencapture").args(["-x", &format!("shots/{name}.png")]).status(); }
-const C: CGEventFlags = CGEventFlags::CGEventFlagControl;
-fn hold() { post(59, true, C); post(58, true, C | CGEventFlags::CGEventFlagAlternate); }
+const C: CGEventFlags = CGEventFlags::CGEventFlagCommand;
+fn hold() { post(55, true, C); post(58, true, C | CGEventFlags::CGEventFlagAlternate); }
 fn tap() { let f = C | CGEventFlags::CGEventFlagAlternate; post(13, true, f); post(13, false, f); }
-fn release() { post(58, false, C); post(59, false, CGEventFlags::CGEventFlagNull); }
+fn release() { post(58, false, C); post(55, false, CGEventFlags::CGEventFlagNull); }
 fn keys() {
     look("before");
     hold(); tap(); wait(1500); shot("1-first"); look("held");
@@ -65,6 +65,6 @@ fn keys() {
     wait(1500); look("switched"); shot("4-switched");
     hold(); tap(); release(); wait(2500); look("a quick tap back"); shot("5-back");
     hold(); tap(); wait(600); tap(); wait(300); release(); wait(1500); look("stayed"); 
-    hold(); tap(); wait(600); post(53, true, C | CGEventFlags::CGEventFlagAlternate); post(53, false, C | CGEventFlags::CGEventFlagAlternate); wait(400); shot("7-esc"); release(); wait(1500); look("cancelled with esc");
+    hold(); tap(); wait(600); post(53, true, C | CGEventFlags::CGEventFlagAlternate); post(53, false, C | CGEventFlags::CGEventFlagAlternate); wait(400); shot("7-esc"); release(); wait(1500); look("cancelled with esc"); println!("force quit window: {:?}", std::process::Command::new("osascript").args(["-e", "tell application \"System Events\" to get name of windows of process \"loginwindow\""]).output());
     for _ in 0..4 { hold(); tap(); release(); wait(60); } wait(3000); look("four quick taps"); shot("6-quick");
 }
