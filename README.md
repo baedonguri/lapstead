@@ -66,6 +66,9 @@ In `~/.config/lapstead` on your Mac, and it never leaves it. The app uses the ne
 **Does it work with several desktops (Spaces)?**\
 Not yet. Only windows on the current desktop are moved, and only its wallpaper is changed.
 
+**How do I know that the download is genuine?**\
+GitHub keeps a signed record of where each installer after 0.3.1 was made. [Here is how to check it](docs/release.md#is-a-file-genuine).
+
 **How do I uninstall it?**\
 Quit it from the menu bar, then delete the app and `~/.config/lapstead`.
 

@@ -12,10 +12,23 @@ https://github.com/baedonguri/lapstead/releases/latest/download/Lapstead.dmg
 2. Merge the branch into `main` and into `develop`.
 3. Tag the merge on `main` and push the tag: `git tag v0.2.0 && git push origin v0.2.0`.
 4. The Release workflow builds the app and then waits. Open the run and check that its tag is the one you pushed, and that its commit is the merge on `main` from step 2. Then choose **Review deployments** and approve `release`. Reject a run you did not start. The built app is kept for seven days. After that, choose **Re-run all jobs** first.
-5. The workflow signs the app and adds both files to a **draft** release. Nobody else sees the draft. The packages the app uses run only in the first job, which has neither the certificate nor the right to publish.
-6. Download both files from the draft and check that `codesign -dvv` names the same certificate as before. Install the app on a Mac.
+5. The workflow signs the app, [attests](#is-a-file-genuine) both files and adds them to a **draft** release. Nobody else sees the draft. The packages the app uses run only in the first job, which has neither the certificate nor the right to publish.
+6. Download both files from the draft and [check where they come from](#is-a-file-genuine). Check also that `codesign -dvv` names the same certificate as before. Install the app on a Mac.
 7. Rehearse the update when the code for it, the signing or this workflow changed. A version that can't update itself can't be repaired by an update.
 8. Correct the notes and publish. From then on the settings of older versions offer it.
+
+## Is a file genuine?
+
+Every file of a release after 0.3.1 has an [attestation](https://docs.github.com/en/actions/security-guides/using-artifact-attestations-to-establish-provenance-for-builds): a signed public record that the Release workflow of this repository made exactly this file, and from which commit. It is checked with the [command line tool of GitHub](https://cli.github.com), after signing in with `gh auth login`:
+
+```sh
+gh attestation verify ~/Downloads/Lapstead.dmg --repo baedonguri/lapstead \
+  --signer-workflow baedonguri/lapstead/.github/workflows/release.yml
+```
+
+It fails for a file that was changed or came from elsewhere. To be sure that it is a certain version, add `--source-ref refs/tags/v0.4.0`. The record is no approval by Apple, so macOS still blocks the first start.
+
+The release page also shows the SHA-256 of each file, to compare with `shasum -a 256 ~/Downloads/Lapstead.dmg`. That finds a broken download or a changed copy from another site, but not a file that was replaced on the release page itself.
 
 ## Rehearse an update
 
