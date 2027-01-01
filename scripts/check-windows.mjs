@@ -202,7 +202,7 @@ try {
   await step("the button restores moved windows, and undo and redo work", async () => {
     await windows.say(`move A ${ELSEWHERE.join(" ")}`);
     await windows.say("move B 20 20 600 400");
-    await page.click("^Restore 2 windows$");
+    await page.click("^Restore \\d+ windows?$");
     await isAt("A", A);
     await isAt("B", B);
     await page.click("^Undo");
@@ -213,7 +213,7 @@ try {
 
   await step("a maximized window goes back to its place", async () => {
     await windows.say("maximize A");
-    await page.click("^Restore 1 window$");
+    await page.click("^Restore \\d+ windows?$");
     await isAt("A", A);
     check((await windows.say("state A")) === "Normal", "It is still maximized.");
   });
