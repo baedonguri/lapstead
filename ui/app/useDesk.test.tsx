@@ -7,6 +7,7 @@ import { useDesk } from "./useDesk";
 const at = (revision: number): AppState => ({
   revision,
   hasAccess: true,
+  can: { scene: true, drags: true, peek: true, desks: true },
   storeError: null,
   settingsError: null,
   monitors: [],

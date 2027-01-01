@@ -75,6 +75,7 @@ There is a first version for Windows 10 (1809 or later) and 11, which is not rel
 - **A shortcut goes by the letter it types,** not by the place of the key, because that is how Windows names keys.
 - **The sound output is chosen in a way that is not official** (`sound.rs`), because Windows has no other for all apps. If a later version drops it, the app says that the output couldn't be changed. Calls keep their own device. Every output can be muted, also the speakers of a monitor.
 - **How a wallpaper covers a display counts for all displays,** so choosing one lets the others fill theirs, too. Undo brings back both.
+- **Some things don't work there yet.** `Desktop::abilities` says which, and the screen leaves them out. The next four points say why.
 - **There is no scene yet when displays are connected.** Windows go to their places at once, and the settings leave that choice out.
 - **Windows on the desktop are only moved by the app itself.** Nothing hears yet which one the mouse drags, so the settings leave out the magnet, throwing and shaking.
 - **There are no small displays while a shortcut is held.** Windows tells when the keys of a shortcut go down, but not when they are up again. The settings leave that shortcut out.
@@ -83,7 +84,7 @@ There is a first version for Windows 10 (1809 or later) and 11, which is not rel
 
 ## Another system
 
-1. A crate next to `crates/mac` and `crates/windows` that implements `Desktop` for windows, displays, the sound output, wallpapers, the shortcuts and windows that the mouse drags, and `Platform` for everything else the app asks of its system. The compiler lists what is missing.
+1. A crate next to `crates/mac` and `crates/windows` that implements `Desktop` for windows, displays, the sound output, wallpapers, the shortcuts and windows that the mouse drags, and `Platform` for everything else the app asks of its system. The compiler lists what is missing. What a system can't do, it says in `Desktop::abilities`.
 2. Its part of `src-tauri/src/system.rs`: its name, the place for its files, and the icon next to the clock.
 3. Its own settings, as in `src-tauri/tauri.windows.conf.json`.
 4. Its name in `System` in `ui/bridge/desk.ts`, its keys in `ui/app/shortcut.ts`, and a file like `ui/app/strings/windows.ts` with the texts that name macOS.

@@ -29,8 +29,8 @@ pub use platform::MacPlatform;
 use ax::{AxError, Element};
 use dispatch2::run_on_main;
 use lapstead_core::{
-    Action, Desktop, Display, Error, Glow, Rect, Scan, Scene, Shortcuts, Sound, Streak, Wallpaper, Window, WindowId,
-    WindowMark,
+    Abilities, Action, Desktop, Display, Error, Glow, Rect, Scan, Scene, Shortcuts, Sound, Streak, Wallpaper, Window,
+    WindowId, WindowMark,
 };
 use objc2_app_kit::{NSApplicationActivationPolicy, NSRunningApplication, NSWorkspace};
 use objc2_foundation::MainThreadMarker;
@@ -116,6 +116,10 @@ impl Default for Mac {
 }
 
 impl Desktop for Mac {
+    fn abilities(&self) -> Abilities {
+        Abilities { scene: true, drags: true, peek: true, desks: true }
+    }
+
     fn has_access(&self) -> bool {
         ax::has_access()
     }

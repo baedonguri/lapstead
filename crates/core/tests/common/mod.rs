@@ -66,6 +66,9 @@ pub struct World {
 pub struct Fake(pub Rc<RefCell<World>>);
 
 impl Desktop for Fake {
+    fn abilities(&self) -> Abilities {
+        Abilities { scene: true, drags: true, peek: true, desks: true }
+    }
     fn has_access(&self) -> bool {
         true
     }

@@ -4,8 +4,8 @@
 use crate::commands::{self, Reply};
 use crate::worker::Worker;
 use lapstead_core::{
-    Action, Answer, Desktop, Display, Error, Event, Glow, LayoutId, Look, OpenView, Rect, Request, Scan, Scene,
-    Shortcuts, Sound, Streak, Wallpaper, WindowId,
+    Abilities, Action, Answer, Desktop, Display, Error, Event, Glow, LayoutId, Look, OpenView, Rect, Request, Scan,
+    Scene, Shortcuts, Sound, Streak, Wallpaper, WindowId,
 };
 use std::collections::BTreeSet;
 use std::fs::OpenOptions;
@@ -65,6 +65,9 @@ fn timed<T>(name: &'static str, job: impl FnOnce() -> T) -> T {
 }
 
 impl<D: Desktop> Desktop for Timed<D> {
+    fn abilities(&self) -> Abilities {
+        self.0.abilities()
+    }
     fn has_access(&self) -> bool {
         timed("access", || self.0.has_access())
     }

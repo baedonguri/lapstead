@@ -5,8 +5,8 @@ use crate::matching::Match;
 use crate::monitors::misplaced;
 use crate::sight::TOLERANCE;
 use crate::{
-    Action, App, Desktop, Error, Layout, LayoutId, LayoutStore, Monitor, PinId, Rect, Settings, Shared, SoundOutput,
-    Version, Window, WindowId,
+    Abilities, Action, App, Desktop, Error, Layout, LayoutId, LayoutStore, Monitor, PinId, Rect, Settings, Shared,
+    SoundOutput, Version, Window, WindowId,
 };
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
@@ -18,6 +18,8 @@ use std::collections::{BTreeMap, BTreeSet};
 pub struct AppState {
     pub revision: u32,
     pub has_access: bool,
+    /// What works on this system.
+    pub can: Abilities,
     pub store_error: Option<Error>,
     /// Why the saved settings can't be read. Until then or until the next choice nothing happens by itself.
     pub settings_error: Option<Error>,
@@ -162,6 +164,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         let mut next = AppState {
             revision: self.last.revision,
             has_access: self.sight.has_access(),
+            can: self.sight.abilities(),
             store_error: self.library.error().cloned(),
             settings_error: self.library.settings_error().cloned(),
             monitors: self.sight.monitors().iter().map(monitor_view).collect(),

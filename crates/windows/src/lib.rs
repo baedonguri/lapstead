@@ -31,8 +31,8 @@ pub use platform::WindowsPlatform;
 use apps::RunningApp;
 use com::Apartment;
 use lapstead_core::{
-    Action, Desktop, Display, Error, Glow, Rect, Scan, Scene, Shortcuts, Sound, Streak, Wallpaper, Window, WindowId,
-    WindowMark,
+    Abilities, Action, Desktop, Display, Error, Glow, Rect, Scan, Scene, Shortcuts, Sound, Streak, Wallpaper, Window,
+    WindowId, WindowMark,
 };
 use shortcut::Registered;
 use sound::Outputs;
@@ -95,6 +95,11 @@ impl Default for WindowsDesktop {
 }
 
 impl Desktop for WindowsDesktop {
+    /// Why each of these is missing stands under "Windows" in docs/architecture.md.
+    fn abilities(&self) -> Abilities {
+        Abilities { scene: false, drags: false, peek: false, desks: false }
+    }
+
     /// Windows lets every app move the windows of others, except those that run as administrator.
     fn has_access(&self) -> bool {
         true
