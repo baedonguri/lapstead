@@ -1,17 +1,19 @@
 /** The words of the site as HTML and as the files for search engines and AI. */
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { common, guides } from "./guides.mjs";
 import { MARK } from "./desk-code.js";
-import { HUES } from "./places.js";
 import { drawings } from "./drawings.mjs";
 
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+export const esc = (s) =>
+  String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const json = (value) => JSON.stringify(value).replace(/</g, "\\u003c");
-const each = (items, write) => items.map(write).join("\n");
+export const each = (items, write) => items.map(write).join("\n");
 
 // From Phosphor Icons (MIT), bold, the set the app uses.
 const icon = (path) =>
   `<svg viewBox="0 0 256 256" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="${path}"/></svg>`;
-const LOGO = readFileSync(new URL("./logo.svg", import.meta.url), "utf8").trim();
+export const LOGO = readFileSync(new URL("./logo.svg", import.meta.url), "utf8").trim();
 const GLOBE = icon(
   "M128,20A108,108,0,1,0,236,128,108.12,108.12,0,0,0,128,20Zm0,187a113.4,113.4,0,0,1-20.39-35h40.82a116.94,116.94,0,0,1-10,20.77A108.61,108.61,0,0,1,128,207Zm-26.49-59a135.42,135.42,0,0,1,0-40h53a135.42,135.42,0,0,1,0,40ZM44,128a83.49,83.49,0,0,1,2.43-20H77.25a160.63,160.63,0,0,0,0,40H46.43A83.49,83.49,0,0,1,44,128Zm84-79a113.4,113.4,0,0,1,20.39,35H107.59a116.94,116.94,0,0,1,10-20.77A108.61,108.61,0,0,1,128,49Zm50.73,59h30.82a83.52,83.52,0,0,1,0,40H178.75a160.63,160.63,0,0,0,0-40Zm20.77-24H173.71a140.82,140.82,0,0,0-15.5-34.36A84.51,84.51,0,0,1,199.52,84ZM97.79,49.64A140.82,140.82,0,0,0,82.29,84H56.48A84.51,84.51,0,0,1,97.79,49.64ZM56.48,172H82.29a140.82,140.82,0,0,0,15.5,34.36A84.51,84.51,0,0,1,56.48,172Zm101.73,34.36A140.82,140.82,0,0,0,173.71,172h25.81A84.51,84.51,0,0,1,158.21,206.36Z",
 );
@@ -21,10 +23,10 @@ const STAR = icon(
 const CHECK = icon(
   "M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z",
 );
-const INSTALLER = "/releases/latest/download/Lapstead.dmg";
+export const INSTALLER = "/releases/latest/download/Lapstead.dmg";
 
 /** The apps in the comparison, in the order of its columns. */
-const APPS = [
+export const APPS = [
   ["Lapstead"],
   ["Display Maid", "https://apps.apple.com/us/app/display-maid/id450063525"],
   ["Stay", "https://cordlessdog.com/stay/"],
@@ -32,9 +34,25 @@ const APPS = [
 ];
 
 // The check has its word in the text too: what reads the page without drawing it would find an empty cell.
-const cell = (t, x) => {
+export const cell = (t, x) => {
   if (x === null) return `<td class="none">${esc(t.unknown)}</td>`;
   return `<td>${x === true ? `${CHECK}<span class="unseen">${esc(t.yes)}</span>` : esc(x)}</td>`;
+};
+
+/** The apps side by side. */
+export const table = (t) => `<table>
+    <thead><tr><td></td>${each(APPS, ([name, url]) => `<th scope="col">${url ? `<a href="${url}">${name}</a>` : name}</th>`)}</tr></thead>
+    <tbody>${each(
+      t.rows,
+      ([what, ...apps]) => `<tr><th scope="row">${esc(what)}</th>${each(apps, (x) => cell(t, x))}</tr>`,
+    )}</tbody>
+  </table>`;
+
+/** Has to be there before anything that loads. Everything comes from the site itself; `inline` are the scripts in the page. */
+export const policy = (...inline) => {
+  const hashes = inline.map((script) => ` 'sha256-${createHash("sha256").update(script).digest("base64")}'`).join("");
+  const own = ["style", "img", "font", "media"].map((kind) => `${kind}-src 'self'`).join("; ");
+  return `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'${hashes}; ${own}; base-uri 'none'; form-action 'none'">`;
 };
 
 const head = (lang, text, site) => {
@@ -92,17 +110,19 @@ export function page(lang, text, site) {
     restore1: scene.restore(1),
     desk: t.desk,
   };
-  const place = (id, { bg, ink } = HUES[id]) => `<section class="place" id="${id}" style="--bg:${bg};--on:${ink}">`;
+  const place = (id, hue = id) => `<section class="place on-${hue}" id="${id}">`;
+  const early = `if (location.hash.startsWith("${MARK}")) document.documentElement.classList.add("shared")`;
   return `<!DOCTYPE html>
 <html lang="${lang}">
 <head>
 <meta charset="utf-8">
+${policy(early)}
 <meta name="viewport" content="width=device-width,initial-scale=1">
 ${head(lang, text, site)}
 <link rel="icon" href="${up}icon.png">
 <link rel="preload" href="${up}font/${lang === "ko" ? "korean" : "latin"}.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${up}style.css">
-<script>if (location.hash.startsWith("${MARK}")) document.documentElement.classList.add("shared")</script>
+<script>${early}</script>
 </head>
 <body>
 <a class="skip" href="#main">${esc(t.skip)}</a>
@@ -121,7 +141,7 @@ ${head(lang, text, site)}
   </nav>
 </header>
 <main id="main">
-${place("desk", HUES.home)}
+${place("desk", "home")}
   <div class="say">
     <h2>${esc(t.desk.h)}</h2>
     <p id="what"></p>
@@ -177,13 +197,7 @@ ${each(
 
 <section id="compare">
   <h2>${esc(t.compare.h)}</h2>
-  <table>
-    <thead><tr><td></td>${each(APPS, ([name, url]) => `<th scope="col">${url ? `<a href="${url}">${name}</a>` : name}</th>`)}</tr></thead>
-    <tbody>${each(
-      t.compare.rows,
-      ([what, ...apps]) => `<tr><th scope="row">${esc(what)}</th>${each(apps, (x) => cell(t.compare, x))}</tr>`,
-    )}</tbody>
-  </table>
+  ${table(t.compare)}
   <p class="note">${esc(t.compare.note)}</p>
 </section>
 
@@ -204,6 +218,10 @@ ${each(
     <p class="ask">${esc(t.star.ask)}</p>
     <div class="acts">${repo("btn", t.download, INSTALLER)}${repo("btn line", t.star.button, "", STAR)}</div>
   </div>
+  <nav class="guides" aria-label="${esc(common[lang].more)}">${each(
+    guides.filter((g) => g.lang === lang),
+    (g) => `<a href="${up}${g.path}">${esc(g.h1)}</a>`,
+  )}</nav>
   <p>${esc(t.foot)}</p>
 </footer>
 </div>
@@ -222,6 +240,7 @@ export const sitemap = (text, site) => {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${each(Object.values(text), (t) => `<url><loc>${site.url}${t.path}</loc>${versions.join("")}</url>`)}
+${each(guides, (g) => `<url><loc>${site.url}${g.path}</loc></url>`)}
 </urlset>
 `;
 };
@@ -272,5 +291,6 @@ ${t.faq.items.map(([q, a]) => `### ${q}\n\n${a}`).join("\n\n")}
 ## Pages
 
 ${each(Object.values(text), (x) => `- [${x.name}](${site.url}${x.path})`)}
+${each(guides, (g) => `- [${g.h1}](${site.url}${g.path})`)}
 `;
 };
