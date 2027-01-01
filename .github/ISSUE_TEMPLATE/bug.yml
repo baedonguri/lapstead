@@ -6,7 +6,7 @@ body:
     id: what
     attributes:
       label: What happened, and what did you expect?
-      description: If a window is involved, name its app. Leave out window titles you want to keep private.
+      description: English or Korean is fine. If a window is involved, name its app. Leave out window titles you want to keep private.
     validations: { required: true }
   - type: textarea
     id: steps
@@ -18,8 +18,8 @@ body:
   - type: input
     id: versions
     attributes:
-      label: Versions of Lapstead and macOS
-      placeholder: Lapstead 0.1.0, macOS 26.1, Apple silicon
+      label: Versions of Lapstead and your system
+      placeholder: Lapstead 0.3.1, macOS 26.1, Apple silicon
     validations: { required: true }
   - type: input
     id: displays
