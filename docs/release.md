@@ -14,7 +14,7 @@ https://github.com/baedonguri/lapstead/releases/latest/download/Lapstead.dmg
 4. The Release workflow builds the app and then waits. Open the run and check that its tag is the one you pushed, and that its commit is the merge on `main` from step 2. Then choose **Review deployments** and approve `release`. Reject a run you did not start. The built app is kept for seven days. After that, choose **Re-run all jobs** first.
 5. The workflow signs the app, [attests](#where-a-file-was-made) both files and adds them to a **draft** release. Nobody else sees the draft. The packages the app uses run only in the first job, which has neither the certificate nor the right to publish.
 6. Download both files from the draft and [check where they were made](#where-a-file-was-made), with `--source-digest` and the commit of the merge on `main` from step 2 as well. Check also that `codesign -dvv` names the same certificate as before. Install the app on a Mac.
-7. Rehearse the update when the code for it, the signing or this workflow changed. A version that can't update itself can't be repaired by an update.
+7. [Rehearse the update](#rehearse-an-update) when the code for it, the signing or this workflow changed. A version that can't update itself can't be repaired by an update.
 8. Correct the notes and publish. From then on the settings of older versions offer it.
 
 ## Where a file was made
@@ -33,13 +33,15 @@ The release page also shows the SHA-256 of each file, to compare with `shasum -a
 
 ## Rehearse an update
 
-Drafts can't be downloaded without signing in, so the update comes from another repository.
+Only needed when the code for the update, its restart, the signing or the release workflow changed since the last release. Do it **before** publishing. A test app with the new code updates itself to the version that is public now, so no other repository is needed.
 
-1. Make a public repository for the test, with a release that has the same tag as the draft and holds its `Lapstead-update.zip`.
-2. In a copy of the source, set `version` in `Cargo.toml` to a lower one, such as `0.1.9`, and `repository` to the test repository. Build it with `scripts/build-release.sh` and sign it with `scripts/sign-release.sh` and the real certificate. Never publish this app.
+1. Keep a copy of the installed app and of `~/.config/lapstead`.
+2. In a copy of the source, set `version` in `Cargo.toml` to one below the public version, and leave `repository` as it is. Build it with `scripts/build-release.sh` and sign it with `scripts/sign-release.sh` and the real certificate. Never publish this app.
 3. Put it into Applications in place of an installed Lapstead that has Accessibility access. In its settings click **Check now**, then **Install and restart**.
-4. Lapstead has to restart as the new version, still have Accessibility access and show the same workspaces. The new version looks for updates in the real repository again.
-5. Make the test repository private or delete it.
+4. Lapstead has to restart as the public version, still have Accessibility access and show the same workspaces.
+5. Put the copies back if a file changed.
+
+This tries the new code for updates, but not the new files. So check in the draft that the app in `Lapstead-update.zip` has the new version and that `codesign -d -r-` names the same requirement as for the installed app: that is what an installed copy asks for.
 
 The licenses of everything in the app are collected by `scripts/licenses.mjs` and go into the app. Look at that list when a dependency is added: all of them allow this use now, and a new one has to.
 
