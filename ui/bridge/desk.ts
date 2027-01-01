@@ -4,6 +4,7 @@ import type { Notices } from "./types/Notices";
 import type { ReceivedDesk } from "./types/ReceivedDesk";
 import type { Request } from "./types/Request";
 import type { Restored } from "./types/Restored";
+import type { Touched } from "./types/Touched";
 
 export type Reply<T = null> = { state: AppState; value: T };
 
@@ -20,6 +21,9 @@ type Values = {
   readDesk: ReceivedDesk;
   addDesk: LayoutId;
   fit: Restored;
+  /** Null when it was not a single workspace. */
+  undo: Touched | null;
+  redo: Touched | null;
 };
 /** Null for a request that is not named in `Values`. */
 export type Value<R extends Request> = R["type"] extends keyof Values ? Values[R["type"]] : null;
@@ -104,6 +108,8 @@ export interface Desk {
   /** A wallpaper of a workspace as something an `img` can show, or null when the file is gone. */
   smallPicture(this: void, file: string): Promise<string | null>;
   openAccessSettings(): Promise<void>;
+  /** Shows the file with the workspaces in its folder. */
+  showLayoutsFile(): Promise<void>;
   /** Asks for the newest version. The state names it when it is newer than this one. */
   lookForUpdate(): Promise<Reply>;
   /** Installs the version named in the state and restarts, so an answer means that there is none. */

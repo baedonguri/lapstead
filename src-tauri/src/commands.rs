@@ -9,8 +9,12 @@ use crate::tray::{self, Words};
 use crate::worker::{DeskApp, Worker};
 use lapstead_core::{Answer, AppState, Error, Notices, Platform, Request};
 use serde::Serialize;
+use std::path::PathBuf;
 use tauri::ipc::{self, InvokeBody};
 use tauri::{AppHandle, State};
+
+/// The file with the workspaces.
+pub struct LayoutsPath(pub PathBuf);
 
 #[derive(Serialize)]
 pub struct Reply {
@@ -146,6 +150,17 @@ pub async fn small_picture(worker: State<'_, Worker>, file: String) -> Result<ip
     let is_ours = worker.call(move |app| app.has_wallpaper(&wanted)).await?;
     let picture = in_background(move || Ok(is_ours.then(|| Host.small_picture(&file)).flatten())).await?;
     Ok(ipc::Response::new(picture.unwrap_or_default()))
+}
+
+/// Where a file that can't be read can be repaired, or put aside to start over.
+#[tauri::command]
+pub async fn show_layouts_file(file: State<'_, LayoutsPath>) -> Result<(), Error> {
+    let file = file.0.clone();
+    in_background(move || {
+        Host.show_file(&file);
+        Ok(())
+    })
+    .await
 }
 
 /// Looks for a newer version. The state names it if there is one.

@@ -1212,3 +1212,83 @@ fn a_display_at_a_fraction_of_a_point_takes_windows_too() {
     app.restore(&id).unwrap();
     assert!(frames(&w)[0].near(&visible, 1.));
 }
+
+#[test]
+fn what_was_undone_can_be_done_again_step_by_step() {
+    let (w, mut app, id) = office();
+    let pinned = frames(&w);
+    scatter(&w);
+    app.refresh();
+    let scattered = frames(&w);
+    app.restore(&id).unwrap();
+    app.rename_layout(&id, "Studio").unwrap();
+    assert!(!app.state().can_redo);
+    for _ in 0..2 {
+        app.undo().unwrap();
+        app.refresh();
+    }
+    assert_eq!((names(&mut app), frames(&w)), (vec!["Office".into()], scattered.clone()));
+
+    app.redo().unwrap();
+    app.refresh();
+    assert_eq!((names(&mut app), frames(&w)), (vec!["Office".into()], pinned.clone()));
+    app.redo().unwrap();
+    assert_eq!((names(&mut app), app.state().can_redo), (vec!["Studio".into()], false));
+    assert_eq!(app.redo(), Ok(None));
+
+    app.undo().unwrap();
+    app.undo().unwrap();
+    assert_eq!(frames(&w), scattered, "a change that was done again can be undone again");
+}
+
+#[test]
+fn a_new_change_forgets_what_was_undone() {
+    let (_, mut app, id) = office();
+    app.rename_layout(&id, "Studio").unwrap();
+    app.undo().unwrap();
+    assert!(app.state().can_redo);
+    app.rename_layout(&id, "Desk").unwrap();
+    assert!(!app.state().can_redo);
+    app.redo().unwrap();
+    assert_eq!(names(&mut app), ["Desk"]);
+}
+
+#[test]
+fn a_redo_that_can_not_be_saved_can_be_tried_again() {
+    let (w, mut app, id) = office();
+    app.rename_layout(&id, "Studio").unwrap();
+    app.undo().unwrap();
+    w.borrow_mut().disk_full = true;
+    assert!(matches!(app.redo(), Err(Error::SaveFailed(_))));
+    w.borrow_mut().disk_full = false;
+    app.redo().unwrap();
+    assert_eq!(names(&mut app), ["Studio"]);
+}
+
+#[test]
+fn a_pin_that_failed_halfway_is_not_offered_again() {
+    let (w, mut app) = start(two_monitors());
+    let id = make(&mut app, "Office", &[]).unwrap();
+    w.borrow_mut().stuck.push(1);
+    assert!(app.pin_at(&id, WindowId(1), Rect::new(0., 25., 800., 600.)).is_err());
+    assert!(!app.state().can_redo);
+}
+
+#[test]
+fn undo_and_redo_name_the_layout_they_changed() {
+    let (w, mut app, office) = office();
+    let home = make(&mut app, "Home", &[]).unwrap();
+    let name = |touched: Result<Option<Touched>, Error>| touched.unwrap().map(|t| (t.layout, t.name));
+    let pin = app.state().layouts.iter().find(|l| l.id == office).unwrap().pins[0].id.clone();
+    app.unpin(&office, &pin).unwrap();
+    assert_eq!(name(app.undo()), Some((office.clone(), "Office".into())));
+    assert_eq!(name(app.redo()), Some((office.clone(), "Office".into())));
+    app.delete_layout(&home).unwrap();
+    assert_eq!(name(app.undo()), Some((home.clone(), "Home".into())));
+    assert_eq!(name(app.redo()), Some((home, "Home".into())), "it is gone again, but not its name");
+
+    scatter(&w);
+    app.refresh();
+    app.restore(&office).unwrap();
+    assert_eq!(app.undo(), Ok(None), "only windows moved");
+}

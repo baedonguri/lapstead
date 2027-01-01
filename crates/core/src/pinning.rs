@@ -54,6 +54,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         if is_new {
             if moved.is_err() {
                 let _ = self.undo();
+                self.history.forget_undone();
             } else if let Some(step) = self.history.pop() {
                 let pinned = self.history.last_mut().expect("pinning added a step");
                 pinned.windows = step.windows;

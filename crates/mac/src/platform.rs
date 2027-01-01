@@ -4,6 +4,8 @@ use crate::{
     above, apps, ax, drag, icons, login, notify, pictures, screens, share, shortcut, sleep, sound, update, Mac,
 };
 use lapstead_core::{Error, Notice, Notices, Platform, Signal, Version};
+use std::path::Path;
+use std::process::Command;
 use std::sync::Arc;
 
 pub struct MacPlatform;
@@ -111,6 +113,11 @@ impl Platform for MacPlatform {
 
     fn small_picture(&self, file: &str) -> Option<Vec<u8>> {
         pictures::small(file)
+    }
+
+    fn show_file(&self, file: &Path) {
+        // `-R` points at it in Finder and opens nothing.
+        let _ = Command::new("/usr/bin/open").arg("-R").arg(file).status();
     }
 
     fn newest_version(&self) -> Result<Version, Error> {

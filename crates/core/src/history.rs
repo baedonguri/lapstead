@@ -1,4 +1,4 @@
-//! What can be taken back, newest last.
+//! What can be taken back, newest last, and what was, to do it again.
 
 use crate::monitors::Origins;
 use crate::surroundings::Replaced;
@@ -16,7 +16,7 @@ pub(crate) struct Step {
     pub displays: Option<Origins>,
     pub replaced: Replaced,
     /// The layout that was in use before a restore, and the restored one. `None` for any other change.
-    pub active: Option<(Option<LayoutId>, LayoutId)>,
+    pub active: Option<(Option<LayoutId>, Option<LayoutId>)>,
 }
 
 /// Where windows that move later belong in the history.
@@ -31,6 +31,8 @@ pub(crate) enum Spot {
 #[derive(Default)]
 pub(crate) struct History {
     steps: Vec<Step>,
+    /// The way back to each change that was taken back, the last one at the end. Any other change forgets them.
+    undone: Vec<Step>,
     /// Every step gets a number of its own, so an old "Undo" can't take back something newer.
     count: u64,
 }
@@ -38,6 +40,7 @@ pub(crate) struct History {
 impl History {
     /// Answers with the id of the new step.
     pub fn push(&mut self, layouts: Vec<Layout>, windows: Vec<(WindowId, Rect)>, displays: Option<Origins>) -> u64 {
+        self.undone.clear();
         self.insert(self.steps.len(), layouts, windows, displays)
     }
 
@@ -83,6 +86,7 @@ impl History {
         if to.is_none() || to != self.last_id() {
             self.push(layouts.to_vec(), vec![], None);
         }
+        self.undone.clear();
         let step = self.steps.last_mut().expect("there is one, from above or from before");
         for (id, frame) in windows {
             if !step.windows.iter().any(|(other, _)| *other == id) {
@@ -99,6 +103,30 @@ impl History {
     /// For a step that could not be taken back after all.
     pub fn put_back(&mut self, step: Step) {
         self.steps.push(step);
+    }
+
+    /// Keeps the way back to a change that was just taken back.
+    pub fn keep_undone(&mut self, step: Step) {
+        self.undone.push(step);
+    }
+
+    pub fn pop_undone(&mut self) -> Option<Step> {
+        self.undone.pop()
+    }
+
+    /// Adds a change that was done again. What was taken back before it can still follow.
+    pub fn push_redone(&mut self, step: Step) {
+        self.count += 1;
+        self.steps.push(Step { id: self.count, ..step });
+    }
+
+    /// For a change that failed halfway and was taken back by the app itself, so nobody wants it again.
+    pub fn forget_undone(&mut self) {
+        self.undone.clear();
+    }
+
+    pub fn can_redo(&self) -> bool {
+        !self.undone.is_empty()
     }
 
     pub fn last_id(&self) -> Option<u64> {

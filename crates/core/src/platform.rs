@@ -3,6 +3,7 @@
 
 use crate::{Action, Desktop, Error, Hold, Power, Version};
 use serde::Serialize;
+use std::path::Path;
 
 /// What a notification is about.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -123,6 +124,9 @@ pub trait Platform: Send + Sync + 'static {
     fn choose_picture(&self) -> Option<String>;
     /// A picture file in small, as something a browser can show. `None` when it is gone or no picture.
     fn small_picture(&self, file: &str) -> Option<Vec<u8>>;
+
+    /// Shows a file in its folder, or the folder if the system has no way to point at a file.
+    fn show_file(&self, file: &Path);
 
     /// Asks for the newest released version. Uses the network, so never call it on a thread others wait for.
     fn newest_version(&self) -> Result<Version, Error>;

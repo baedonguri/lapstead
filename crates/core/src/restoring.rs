@@ -192,7 +192,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             undo = Spot::In(self.history.push(layouts, before, displays));
             let step = self.history.last_mut().expect("it was just added");
             step.replaced = replaced;
-            step.active = Some((in_use, l.id.clone()));
+            step.active = Some((in_use, Some(l.id.clone())));
         }
         if !out.interrupted {
             self.wait_for_late(l.id, late, undo);

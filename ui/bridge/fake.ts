@@ -14,6 +14,7 @@ import { fakePicture, PICTURES } from "./fakePictures";
 import type { Restored } from "./types/Restored";
 import type { Settings } from "./types/Settings";
 import type { SoundOutput } from "./types/SoundOutput";
+import type { Touched } from "./types/Touched";
 
 type Pin = { id: string; window: string; rect: Rect };
 type Layout = Look & {
@@ -221,7 +222,26 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
   let chosen = 0;
   let docked: MonitorView[] | null = null;
   let tell: (state: AppState) => void = () => {};
-  let past: { layouts: Layout[]; wins: Win[]; connectedNow: MonitorView[]; isFitted: boolean }[] = [];
+  type Moment = { layouts: Layout[]; wins: Win[]; connectedNow: MonitorView[]; isFitted: boolean };
+  let past: Moment[] = [];
+  let undone: Moment[] = [];
+  const moment = (): Moment => ({ ...structuredClone({ layouts, wins }), connectedNow, isFitted });
+  const keep = () => {
+    past.push(moment());
+    undone = [];
+  };
+  /** For undo and redo. Answers with the layout that changed. */
+  const goTo = (to: Moment | undefined, from: Moment[]): Touched | null => {
+    if (!to) return null;
+    const before = layouts;
+    from.push(moment());
+    ({ layouts, wins, connectedNow, isFitted } = to);
+    const all = [...layouts, ...before.filter((b) => !layouts.some((l) => l.id === b.id))];
+    const changed = all.filter(
+      (l) => JSON.stringify(layouts.find((a) => a.id === l.id)) !== JSON.stringify(before.find((b) => b.id === l.id)),
+    );
+    return changed.length === 1 ? { layout: changed[0]!.id, name: changed[0]!.name } : null;
+  };
 
   const open = (w: Win): OpenView => ({ id: w.id, bundleId: w.bundleId, app: w.app, title: w.title, rect: w.rect });
   /** A window goes to the first display when a layout lacks its own. Rust chooses with more care. */
@@ -320,6 +340,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
     monitors: connectedNow,
     layouts: [...layouts, ...drafts()].map(view),
     canUndo: past.length > 0,
+    canRedo: undone.length > 0,
     soundOutputs: OUTPUTS,
     settings: chosenSettings(),
     settingsError,
@@ -329,7 +350,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
   });
   const reply = async <T>(value: T): Promise<Reply<T>> => ({ state: state(), value });
   const change = <T>(edit: () => T): Promise<Reply<T>> => {
-    past.push({ ...structuredClone({ layouts, wins }), connectedNow, isFitted });
+    keep();
     return reply(edit());
   };
   /** A layout about to change, which saves it. */
@@ -406,7 +427,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
       change(() => ((at(layout).pins = at(layout).pins.filter((l) => l.id !== id)), null)),
     moveOpen: ({ window: id, rect, goesOn }) => {
       const bundleId = wins.find((w) => w.id === id)!.bundleId;
-      if (!dragging) past.push(structuredClone({ layouts, wins, connectedNow, isFitted }));
+      if (!dragging) keep();
       dragging = goesOn;
       move(bundleId, rect);
       return reply(null);
@@ -501,11 +522,8 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
         layouts = [...layouts, { id, name, icon: null, openApps: false, monitors: connectedNow, pins }];
         return id;
       }),
-    undo: () => {
-      const before = past.pop();
-      if (before) ({ layouts, wins, connectedNow, isFitted } = before);
-      return reply(null);
-    },
+    undo: () => reply(goTo(past.pop(), undone)),
+    redo: () => reply(goTo(undone.pop(), past)),
     setPreferred: ({ layout: id, preferred }) =>
       change(() => {
         for (const l of alike(at(id).monitors).filter((l) => l.preferred)) at(l.id).preferred = false;
@@ -571,6 +589,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
       [version, update] = [update ?? version, null];
       return reply(null);
     },
+    showLayoutsFile: async () => {},
     openDownloadPage: async () => {},
     restart: async () => location.reload(),
     onState: (listener) => {
@@ -589,7 +608,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
         const pile = scaled(w.rect, on.visible, connectedNow.at(-1)!.visible);
         return { ...w, rect: pins.find((p) => p.window === w.bundleId)?.rect ?? pile };
       });
-      past = [];
+      [past, undone] = [[], []];
       tell(state());
     },
   };
