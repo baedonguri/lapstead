@@ -98,7 +98,8 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         if !before.is_empty() {
             change = Some(self.history.add_windows(change, self.library.layouts(), before.clone()).id);
         }
-        self.session.here.unfolded = Some(Unfolded { layout: next.layout, monitor: next.monitor, before, front, change });
+        self.session.here.unfolded =
+            Some(Unfolded { layout: next.layout, monitor: next.monitor, before, front, change });
     }
 
     /// Everything as it was before, also in the history.

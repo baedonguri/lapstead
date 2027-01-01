@@ -7,7 +7,7 @@ use crate::peek;
 use crate::system::Host;
 use crate::tray::{self, Words};
 use crate::worker::{DeskApp, Worker};
-use lapstead_core::{Answer, AppState, Error, Notices, Platform, Request};
+use lapstead_core::{Answer, AppState, Error, Event, Notices, Platform, Request};
 use serde::Serialize;
 use std::path::PathBuf;
 use tauri::ipc::{self, InvokeBody};
@@ -25,11 +25,13 @@ pub struct Reply {
 /// Every request about layouts and windows comes through here; `Request` in the core lists them.
 #[tauri::command]
 pub async fn ask(app: AppHandle, worker: State<'_, Worker>, request: Request) -> Result<Reply, Error> {
+    let event = request.event();
     #[cfg(feature = "measure")]
     let first = request == Request::GetState;
     #[cfg(feature = "measure")]
     let is_link = matches!(request, Request::ReadDesk { .. });
-    let reply = worker.call(|app| app.handle(request).map(|value| Reply { state: app.state(), value })).await?;
+    let job = |app: &mut DeskApp| app.handle(request).map(|value| Reply { state: app.state(), value });
+    let reply = worker.call(event, job).await?;
     #[cfg(feature = "measure")]
     if first {
         crate::measure::first_state();
@@ -147,7 +149,7 @@ pub async fn choose_picture() -> Result<Option<String>, Error> {
 #[tauri::command]
 pub async fn small_picture(worker: State<'_, Worker>, file: String) -> Result<ipc::Response, Error> {
     let wanted = file.clone();
-    let is_ours = worker.call(move |app| app.has_wallpaper(&wanted)).await?;
+    let is_ours = worker.call(Event::Fetched, move |app| app.has_wallpaper(&wanted)).await?;
     let picture = in_background(move || Ok(is_ours.then(|| Host.small_picture(&file)).flatten())).await?;
     Ok(ipc::Response::new(picture.unwrap_or_default()))
 }
@@ -187,7 +189,7 @@ async fn look(worker: &Worker) -> Result<Reply, Error> {
         app.found_version(newest);
         Reply { state: app.state(), value: Answer::Nothing }
     };
-    worker.call(remember).await
+    worker.call(Event::Requested, remember).await
 }
 
 #[tauri::command]

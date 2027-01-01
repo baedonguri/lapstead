@@ -2,7 +2,7 @@
 //! its line in `carry_out`; its type for the screen is generated from this.
 
 use crate::{
-    App, Desktop, Error, LayoutId, LayoutStore, Look, Origins, PinId, ReceivedDesk, Rect, Restored, Settings,
+    App, Desktop, Error, Event, LayoutId, LayoutStore, Look, Origins, PinId, ReceivedDesk, Rect, Restored, Settings,
     SettingsChange, SettingsStore, SoundOutput, Touched, WindowId,
 };
 use serde::{Deserialize, Serialize};
@@ -142,6 +142,15 @@ pub enum Answer {
 }
 
 impl Request {
+    /// What to tell [`Automation`](crate::Automation) once it was carried out.
+    pub fn event(&self) -> Event {
+        match self {
+            // When the screen loads, or after a failure. Another one of these is for the choices of an older version.
+            Self::GetState | Self::AdoptSettings { .. } => Event::Fetched,
+            _ => Event::Requested,
+        }
+    }
+
     /// Whether the desktop may look different afterwards. The others only change what is saved:
     /// looking again means asking every open app about its windows, by far the slowest part, and
     /// nothing there has changed.

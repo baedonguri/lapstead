@@ -454,14 +454,32 @@ fn a_display_lost_while_windows_are_put_back_gets_them_when_it_returns() {
     assert_eq!(frames(&w), before);
 }
 
+fn use_app(automation: &mut Automation, app: &mut App<Fake, Fake>, request: Request, now: Instant) {
+    let event = request.event();
+    let _ = app.handle(request);
+    automation.on(app, event, now);
+}
+
+#[test]
+fn a_screen_that_loads_something_by_itself_does_not_end_the_sleep() {
+    let (w, mut app, _) = office();
+    let (mut automation, mut now) = in_background(&mut app, AutoRestore::On);
+    let before = frames(&w);
+    automation.on(&mut app, Event::Power(Power::Sleeping), now);
+    use_app(&mut automation, &mut app, Request::GetState, now);
+    scatter(&w);
+    automation.on(&mut app, Event::Power(Power::Woke), now);
+    wait_out(&mut automation, &mut app, &mut now, |_| {});
+    assert_eq!(frames(&w), before);
+}
+
 #[test]
 fn a_missed_report_of_waking_up_does_not_keep_outdated_places() {
-    let (w, mut app, _) = office();
+    let (w, mut app, id) = office();
     let (mut automation, mut now) = in_background(&mut app, AutoRestore::On);
     automation.on(&mut app, Event::Power(Power::Sleeping), now);
     // Nobody can use the app while it sleeps.
-    app.handle(Request::GetState).unwrap();
-    automation.on(&mut app, Event::Requested, now);
+    use_app(&mut automation, &mut app, Request::RenameLayout { layout: id, name: "Work".into() }, now);
     w.borrow_mut().windows[0].frame.x += 300.;
     let before = frames(&w);
     sleep(&mut automation, &mut app, &w, now);

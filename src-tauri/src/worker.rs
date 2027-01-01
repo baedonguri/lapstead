@@ -16,7 +16,8 @@ pub type DeskApp = App<crate::measure::Timed<HostDesktop>, JsonStore>;
 type Job = Box<dyn FnOnce(&mut DeskApp) + Send>;
 
 enum Message {
-    Job(Job),
+    /// Something to do, and what to tell `Automation` about it then.
+    Job(Job, Event),
     Event(Event),
     Arrivals(Box<Arrivals>),
 }
@@ -104,8 +105,11 @@ impl Worker {
         let _ = self.sender.send(Message::Arrivals(Box::new(arrivals)));
     }
 
+    /// Carries out a job, and tells `Automation` this about it: [`Event::Requested`] when the person asked for it,
+    /// [`Event::Fetched`] when the screen did by itself.
     pub async fn call<T: Send + 'static>(
         &self,
+        event: Event,
         job: impl FnOnce(&mut DeskApp) -> T + Send + 'static,
     ) -> Result<T, Error> {
         let (reply, answer) = tauri::async_runtime::channel(1);
@@ -113,7 +117,7 @@ impl Worker {
         let job = Box::new(move |app: &mut DeskApp| {
             let _ = reply.try_send(job(app));
         });
-        self.sender.send(Message::Job(job)).map_err(|_| Error::Stopped)?;
+        self.sender.send(Message::Job(job, event)).map_err(|_| Error::Stopped)?;
         answer.recv().await.ok_or(Error::Stopped)
     }
 }
@@ -193,9 +197,9 @@ fn work(
             None => receiver.recv().map_err(|_| RecvTimeoutError::Disconnected),
         };
         let event = match message {
-            Ok(Message::Job(job)) => {
+            Ok(Message::Job(job, event)) => {
                 job(&mut app);
-                Event::Requested
+                event
             }
             Ok(Message::Event(event)) => event,
             Ok(Message::Arrivals(new)) => {

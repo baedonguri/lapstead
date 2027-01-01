@@ -42,8 +42,10 @@ const LOOK_FOR_VERSION_EVERY: Duration = Duration::from_secs(24 * 60 * 60);
 /// Something that happened outside.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Event {
-    /// A request from the screen was carried out. It may have moved displays.
+    /// A request of the person from the screen was carried out. It may have moved displays.
     Requested,
+    /// The screen asked for something by itself, which does not mean that someone is there. See [`Request::event`].
+    Fetched,
     /// The person can see the window of the app, or no longer.
     Watching(bool),
     /// The system reported a display that came, went or changed.
@@ -220,6 +222,7 @@ impl Automation {
                 self.person_is_here(app);
                 false
             }
+            Event::Fetched => false,
             Event::Watching(on) => {
                 self.watching = on;
                 if on {
