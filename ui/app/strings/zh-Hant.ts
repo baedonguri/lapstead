@@ -191,7 +191,7 @@ export const zhHant: Strings = {
     close: "關閉",
     name: "名稱",
     namePlaceholder: "例如：家、辦公室、會議",
-    room: "牆面和桌子",
+    room: "背景顏色",
     rooms: { wood: "木色", white: "白色", red: "紅色", green: "綠色" },
     icons: {
       monitor: "顯示器",

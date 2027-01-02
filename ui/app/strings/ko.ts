@@ -197,8 +197,8 @@ export const ko: Strings = {
     close: "닫기",
     name: "이름",
     namePlaceholder: "예: 집, 사무실, 회의",
-    room: "책상 모습",
-    rooms: { wood: "나무", white: "흰색", red: "붉은 벽", green: "풀색" },
+    room: "배경색",
+    rooms: { wood: "나무색", white: "흰색", red: "붉은색", green: "풀색" },
     icons: {
       monitor: "디스플레이",
       laptop: "노트북",

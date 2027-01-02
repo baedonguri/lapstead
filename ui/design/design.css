@@ -44,19 +44,16 @@ img {
   flex: none;
 }
 
-/* The rooms. Each has a wall, a table, the ink of its words, and the glass of its displays. In the list a room looks the
-   same by day and by night, so workspaces stay easy to tell apart. */
+/* The rooms. Each has a wall, the ink of its words, the glass of its displays, and a hue for what is drawn small.
+   In the list a room looks the same by day and by night, so workspaces stay easy to tell apart. */
 :is(.place.place, .scene, .room-mark, .list-form, .welcome-picture).at-wood {
   --ink: #2d1d12;
   --soft-ink: #644b39;
   --light: #fff1d8;
   --wall: #eed9c5;
   --wall-end: #dfc0a3;
-  --table: #b47a4b;
-  --table-end: #a8693c;
-  --on-table: #2d1005;
+  --hue: #b47a4b;
   --card: #fffaf4;
-  --riser: linear-gradient(#6b4429, #8b5c39);
   --wallpaper: radial-gradient(90% 110% at 100% 100%, #ff8d50, transparent 70%), linear-gradient(#fde3cd, #f9c39b);
 }
 :is(.place.place, .scene, .room-mark).at-white {
@@ -65,11 +62,8 @@ img {
   --light: #fff;
   --wall: #dbe4e6;
   --wall-end: #bccbd0;
-  --table: #e9e6df;
-  --table-end: #dcd8cf;
-  --on-table: #16252b;
+  --hue: #e9e6df;
   --card: #f8fbfb;
-  --riser: linear-gradient(#55565b, #7c7d83);
   --wallpaper: radial-gradient(100% 100% at 0 100%, #2f8f9d, transparent 70%), linear-gradient(#cfe7e6, #7fbcc2);
 }
 :is(.place.place, .scene, .room-mark).at-red {
@@ -78,11 +72,8 @@ img {
   --light: #8f4434;
   --wall: #5a2f2b;
   --wall-end: #3d1e1d;
-  --table: #2a1717;
-  --table-end: #211111;
-  --on-table: #f6ebe4;
+  --hue: #2a1717;
   --card: #4a2725;
-  --riser: linear-gradient(#55565b, #7c7d83);
   --wallpaper: radial-gradient(100% 100% at 100% 0, #ffb08a, transparent 65%), linear-gradient(#c4523d, #6e2430);
 }
 :is(.place.place, .scene, .room-mark).at-green {
@@ -91,11 +82,8 @@ img {
   --light: #f6f8ea;
   --wall: #e4e8d6;
   --wall-end: #c8d0b4;
-  --table: #d9b98c;
-  --table-end: #cdaa79;
-  --on-table: #1f2a1c;
+  --hue: #d9b98c;
   --card: #fcfdf6;
-  --riser: linear-gradient(#8a6a44, #a98658);
   --wallpaper: linear-gradient(#e7edcf, #a9bd7e);
 }
 :is(.place.night, .dark .welcome-picture).at-wood {
@@ -104,9 +92,6 @@ img {
   --light: #6a4528;
   --wall: #3a281e;
   --wall-end: #21160f;
-  --table: #5a3a24;
-  --table-end: #49301d;
-  --on-table: #f5e9df;
   --card: #3a2a20;
   --wallpaper: radial-gradient(90% 110% at 100% 100%, #a3481c, transparent 70%), linear-gradient(#3b2319, #54291a);
 }
@@ -116,9 +101,6 @@ img {
   --light: #3a545f;
   --wall: #22323a;
   --wall-end: #121c21;
-  --table: #3a474d;
-  --table-end: #2e393f;
-  --on-table: #e6f0f3;
   --card: #22313a;
   --wallpaper: linear-gradient(#1f4f5a, #123038);
 }
@@ -135,9 +117,6 @@ img {
   --light: #4a5735;
   --wall: #2b3324;
   --wall-end: #171c12;
-  --table: #54452f;
-  --table-end: #463926;
-  --on-table: #edf3e4;
   --card: #2b3324;
   --wallpaper: linear-gradient(#3a4a26, #232e17);
 }
@@ -522,32 +501,15 @@ header > * {
   --height: min(100cqh, 100cqw / var(--ratio));
   inset: calc(50% + var(--height) * (0.5 - var(--free, 0)) + 22px) 0 auto;
 }
-/* Under the feet of the displays. */
-.map-fit:has(.stand, .laptop) > .status {
-  margin-top: 30px;
-}
-.place.place .map-fit > .status {
-  --gray-a11: var(--on-table);
-  --gray-12: var(--on-table);
-  --accent-a11: var(--on-table);
-  color: var(--on-table);
-}
-/* As wide as the window, and down to its end. It starts a little above the feet, which stand on it. */
-.table {
-  position: absolute;
-  z-index: -1;
-  --height: min(100cqh, 100cqw / var(--ratio));
-  inset: calc(50% + var(--height) * (0.5 - var(--free, 0)) + 6px) -2000px -2000px;
-  background: linear-gradient(var(--table), var(--table-end) 320px);
-  box-shadow:
-    0 -1.5px 0 color-mix(in srgb, var(--table) 60%, #fff),
-    0 -30px 40px -20px rgb(0 0 0 / 0.13);
-}
-.map-fit:has(.stand, .laptop) > .table {
+/* Under the laptop. */
+.map-fit:has(.laptop) > .status {
   margin-top: 12px;
 }
-.peek .table {
-  display: none;
+.place.place .map-fit > .status {
+  --gray-a11: var(--ink);
+  --gray-12: var(--ink);
+  --accent-a11: var(--ink);
+  color: var(--ink);
 }
 @keyframes appear {
   from {
@@ -947,7 +909,7 @@ header > * {
     padding-inline: 24px;
   }
 }
-/* On the table, out of the way of the line under the displays. */
+/* In the corner, out of the way of the line under the displays. */
 .loose-windows {
   position: absolute;
   right: 20px;
@@ -956,7 +918,7 @@ header > * {
   align-items: center;
   gap: 8px;
   max-width: calc(100% - 40px);
-  color: var(--on-table);
+  color: var(--ink);
   font-size: 13px;
 }
 .loose-windows button {
@@ -1072,56 +1034,19 @@ header > * {
     0 34px 48px -22px rgb(0 0 0 / 0.36);
   transition: box-shadow 0.25s var(--soft);
 }
-/* What it stands on. `--drop` is how far the display is above the lowest one, as a share of its height: the neck of a
-   monitor and the riser of a laptop reach down to the table from there. */
-.stand::before,
-.stand::after,
-.laptop::before,
+/* The lower half of a laptop tells it from a monitor. */
 .laptop::after {
   content: "";
   position: absolute;
   z-index: -1;
+  top: calc(100% + 5px);
   left: 50%;
   translate: -50%;
-}
-.stand::before {
-  top: calc(100% + 5px);
-  width: 13%;
-  max-width: 76px;
-  height: calc(var(--drop) * 100% + 24px);
-  background: linear-gradient(90deg, #8f8f97, #dcdce1 40%, #a6a6ae);
-}
-.stand::after {
-  top: calc(100% + var(--drop) * 100% + 28px);
-  width: 34%;
-  max-width: 210px;
-  height: 6px;
-  border-radius: 4px 4px 2px 2px;
-  background: linear-gradient(#e2e2e7, #9a9aa2);
-  box-shadow: 0 8px 12px -2px rgb(0 0 0 / 0.34);
-}
-.laptop::after {
-  top: calc(100% + 5px);
   width: calc(100% + 18px);
   height: 8px;
   border-radius: 1px 1px 9px 9px;
   background: linear-gradient(#e6e6ea, #a5a5ad);
-}
-.laptop::before {
-  top: calc(100% + 12px);
-  width: 72%;
-  height: calc(var(--drop) * 100% + 22px);
-  border-radius: 0 0 3px 3px;
-  background: var(--riser, linear-gradient(#55565b, #7c7d83));
-  box-shadow: 0 8px 12px -2px rgb(0 0 0 / 0.34);
-}
-/* High above the table a riser as wide would be a cupboard. */
-.laptop.high::before {
-  width: 26%;
-}
-/* The neck of the display above goes down behind the name. */
-.monitor.under > .monitor-name {
-  background: var(--wall);
+  box-shadow: 0 10px 16px -4px rgb(0 0 0 / 0.3);
 }
 /* Connected, but not added yet. The outline turns solid in the same place. */
 .radix-themes .monitor.ghost {
@@ -1174,7 +1099,7 @@ header > * {
   place-items: center;
 }
 .stage > .mini {
-  color: var(--on-table);
+  color: var(--ink);
   position: absolute;
   inset: auto 0 14px;
 }
@@ -1828,7 +1753,7 @@ header > * {
   width: 34px;
   height: 26px;
   border-radius: 6px;
-  background: linear-gradient(var(--wall) 62%, var(--table) 62%);
+  background: linear-gradient(var(--wall), var(--wall-end));
   box-shadow: inset 0 0 0 1px var(--gray-a5);
 }
 .row.card {
@@ -1851,14 +1776,12 @@ header > * {
   width: 100%;
   height: auto;
 }
+/* The deeper end of the wall, which tells the rooms apart at this size. */
 .scene-wall {
-  fill: var(--wall);
-}
-.scene-table {
-  fill: var(--table);
+  fill: var(--wall-end);
 }
 .scene-display {
-  fill: color-mix(in srgb, var(--table) 55%, var(--scene-window));
+  fill: color-mix(in srgb, var(--hue) 55%, var(--scene-window));
   stroke: var(--scene-bezel);
   stroke-width: 2;
 }
@@ -2039,14 +1962,14 @@ header > * {
   width: 30px;
   height: 12px;
   border-radius: 2px;
-  background: var(--table);
+  background: var(--hue);
 }
 .list-form.as-brief {
   gap: 7px;
 }
 .list-form.as-brief i {
   height: 6px;
-  background: linear-gradient(to right, var(--table) 8px, transparent 8px 12px, var(--scene-words) 12px);
+  background: linear-gradient(to right, var(--hue) 8px, transparent 8px 12px, var(--scene-words) 12px);
 }
 .dialog-end {
   display: flex;
@@ -2194,7 +2117,7 @@ header > * {
   display: grid;
   place-items: center;
   color: var(--ink);
-  background: linear-gradient(var(--wall) 76%, var(--table) 76%);
+  background: linear-gradient(var(--wall), var(--wall-end));
 }
 /* Everything but what can be clicked lets the window be dragged. */
 .welcome-picture > * {

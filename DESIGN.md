@@ -9,16 +9,12 @@ colors:
   ink-dark: "#F3F0EC"
   bezel: "#1D1D20"
   wood-wall: "#EED9C5"
-  wood-table: "#B47A4B"
   wood-ink: "#2D1D12"
   white-wall: "#DBE4E6"
-  white-table: "#E9E6DF"
   white-ink: "#16252B"
   red-wall: "#5A2F2B"
-  red-table: "#2A1717"
   red-ink: "#F6EBE4"
   green-wall: "#E4E8D6"
-  green-table: "#D9B98C"
   green-ink: "#1F2A1C"
 rounded:
   window: 5px
@@ -36,7 +32,7 @@ What the app does on screen is in the [screen rules](docs/screen-rules.md). This
 
 ## Overview
 
-The picture is the place where things are done. People see their own desk and touch the windows and displays on it. A workspace is a place, not an entry in a list, so each one has its own wall and table.
+The picture is the place where things are done. People see their own desk and touch the windows and displays on it. A workspace is a place, not an entry in a list, so each one has its own wall.
 
 ## Colors
 
@@ -54,11 +50,11 @@ The font of the system, and nothing else. The name of the workspace is the only 
 
 ## Layout
 
-The workspaces are on the left and the open one fills the rest. All displays stand on one table line, however high they are in the system: necks and risers are as long as they have to be. The list of windows lies beside the displays and never over them.
+The workspaces are on the left and the open one fills the rest. Displays are where the system has them, with nothing below that holds them. The thin lower half of a laptop tells it from a monitor. The list of windows lies beside the displays and never over them.
 
 ## Elevation and depth
 
-Only things that lie or stand somewhere have a shadow: displays, windows, and most of all the window in your hand. Cards and lists have none.
+Only things have a shadow: displays, windows, and most of all the window in your hand. Cards and lists have none.
 
 ## Shapes
 
@@ -66,7 +62,7 @@ Windows have tight corners, displays a little more, panels the most. No dashed l
 
 ## Motion
 
-Things settle softly where they are put, and follow the pointer without a delay. Another workspace is another place, so its displays come up there and don't fly over from the last one. When a list opens or closes next to them, the displays and the table glide to their new size. Nothing moves for people who ask for less motion. What moves is an element and not a `::before`, which stays where it starts in the WebKit of macOS.
+Things settle softly where they are put, and follow the pointer without a delay. Another workspace is another place, so its displays come up there and don't fly over from the last one. When a list opens or closes next to them, the displays glide to their new size. Nothing moves for people who ask for less motion. What moves is an element and not a `::before`, which stays where it starts in the WebKit of macOS.
 
 ## Do's and don'ts
 

@@ -438,7 +438,7 @@ test("what is set for the workspace opens next to its name, and the box of a win
   }
 });
 
-test("with the list of windows closed, a window is set next to it and the others wait on the table", async () => {
+test("with the list of windows closed, a window is set next to it and the others wait in the corner", async () => {
   localStorage.removeItem("panel");
   await start();
   check();
