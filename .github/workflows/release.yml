@@ -1,5 +1,5 @@
-# Pushing a tag such as v0.1.0 builds the installer and puts it in a draft release. See docs/release.md.
-# Code of other people runs only in the first job. The certificate and the right to publish are in jobs without any.
+# Pushing a tag such as v0.1.0 builds the installers and puts them in a draft release. See docs/release.md.
+# Code of other people runs only in the jobs that build. The certificate and the right to publish are in jobs without any.
 # The certificate belongs to the environment "release", so a job gets it only after the maintainer approved that job.
 name: Release
 on:
@@ -28,8 +28,27 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: unsigned-app, path: app.zip, retention-days: 7 } # Time to approve the next job
 
+  # There is no certificate for Windows, so the installer goes into the release as it is built here.
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run: { shell: bash }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, package-manager-cache: false }
+      - run: npm ci
+      - run: cargo test --locked -p lapstead-windows
+      - run: scripts/build-windows.sh
+      - run: cp target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe Lapstead-setup.exe
+      - name: Go through the installed app
+        run: node scripts/check-windows.mjs Lapstead-setup.exe
+        timeout-minutes: 10
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: windows, path: Lapstead-setup.exe, if-no-files-found: error, retention-days: 7 }
+
   sign:
-    needs: build
+    needs: [build, windows] # Nobody is asked to approve a release that can't be finished.
     runs-on: macos-26
     environment: release
     steps:
@@ -51,7 +70,7 @@ jobs:
 
   # Lets anyone check that a file was made here, from which commit, and not put into the release by someone else.
   attest:
-    needs: sign
+    needs: [windows, sign]
     runs-on: ubuntu-latest
     permissions:
       id-token: write
@@ -59,21 +78,26 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: release }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: windows }
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: |
             Lapstead.dmg
             Lapstead-update.zip
+            Lapstead-setup.exe
 
   draft:
-    needs: [sign, attest]
+    needs: [windows, sign, attest]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: release }
-      - run: gh release create "$GITHUB_REF_NAME" Lapstead.dmg Lapstead-update.zip --draft --verify-tag --generate-notes --title "Lapstead ${GITHUB_REF_NAME#v}"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: windows }
+      - run: gh release create "$GITHUB_REF_NAME" Lapstead.dmg Lapstead-update.zip Lapstead-setup.exe --draft --verify-tag --generate-notes --title "Lapstead ${GITHUB_REF_NAME#v}"
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

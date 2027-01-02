@@ -70,7 +70,7 @@ What the app does in the cases that are easy to get wrong, and why.
 
 ## Windows
 
-There is a first version for Windows 10 (1809 or later) and 11, which is not released yet. `crates/windows` does there what `crates/mac` does on a Mac, and [decision 20](decisions/0020-windows-in-the-words-of-the-rules.md) says how it fits Windows to the rules. A few things are different by design:
+The version for Windows 10 (1809 or later) and 11 is a beta. [A script](release.md#what-is-checked-on-windows) goes through it in CI. `crates/windows` does there what `crates/mac` does on a Mac, and [decision 20](decisions/0020-windows-in-the-words-of-the-rules.md) says how it fits Windows to the rules. A few things are different by design:
 
 - **No access is asked for.** Windows lets every app move the windows of others, so the first start and the settings leave that out.
 - **What the system reports comes to a window nobody sees,** on a thread of its own (`listener.rs`): displays, sleep, the lock screen, windows that open or come to the front, and a second start of the app, which only shows the first one. Only sound outputs report on their own.
