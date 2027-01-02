@@ -455,6 +455,14 @@ footer {
   font-size: 15px;
 }
 
+/* The same for another system, below the steps. */
+.page .other {
+  margin-top: 56px;
+}
+.page .other ~ .note {
+  margin-top: 10px;
+}
+
 /* How to install it, step by step. */
 .steps {
   display: grid;

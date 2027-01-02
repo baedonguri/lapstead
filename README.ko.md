@@ -1,17 +1,18 @@
 <div align="center">
   <img src="src-tauri/icons/icon.png" width="96" alt="">
   <h1>Lapstead</h1>
-  <p>맥에 연결한 디스플레이 구성마다 창 위치를 저장하고 복원합니다.</p>
+  <p>노트북에 연결한 디스플레이 구성마다 창 위치를 저장하고 복원합니다.</p>
   <p><a href="README.md">English</a> · <b>한국어</b> · <a href="https://baedonguri.github.io/lapstead/ko/">웹사이트</a></p>
   <p>
     <a href="https://github.com/baedonguri/lapstead/releases/latest/download/Lapstead.dmg"><img src="https://img.shields.io/badge/download-latest-brightgreen?style=flat-square" alt="최신 버전 다운로드"></a>
     <a href="#설치"><img src="https://img.shields.io/badge/macOS-14%2B-blue?style=flat-square" alt="macOS 14 이상"></a>
+    <a href="#windows-베타"><img src="https://img.shields.io/badge/Windows-10%2F11%20beta-blue?style=flat-square" alt="Windows 10, 11 베타"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-lightgrey?style=flat-square" alt="MIT 라이선스"></a>
   </p>
   <p><img src="docs/demo.ko.gif" width="720" alt="앱에서 디스플레이를 책상 위 위치대로 배치하고 Notion과 iTerm2를 모니터 왼쪽과 오른쪽 절반으로 드래그하면 위치가 저장됩니다. 모니터를 다시 연결하면 앱 아이콘이 저장한 위치로 날아가고 모든 창이 제자리로 돌아갑니다."></p>
 </div>
 
-맥에 디스플레이를 연결하거나 분리하면 창이 흩어집니다. Lapstead는 집, 사무실 같은 디스플레이 구성마다 작업 공간을 저장해 두고, 모든 창을 제자리로 되돌립니다. 아직 초기 개발 단계입니다.
+노트북에 디스플레이를 연결하거나 분리하면 창이 흩어집니다. Lapstead는 집, 사무실 같은 디스플레이 구성마다 작업 공간을 저장해 두고, 모든 창을 제자리로 되돌립니다. 아직 초기 개발 단계이며, Windows 버전은 베타입니다.
 
 ## 주요 기능
 
@@ -49,13 +50,26 @@
 > [!NOTE]
 > Lapstead는 Apple 공증을 받지 않았으므로 새로 다운로드할 때마다 2번 과정이 필요합니다. 설정에서 설치하는 업데이트에는 필요하지 않습니다. [이유 보기(영어)](docs/release.md#why-macos-blocks-the-first-start)
 
+### Windows (베타)
+
+**지원 환경:** Windows 10(1809 이상) 및 11
+
+1. [Lapstead-setup.exe](https://github.com/baedonguri/lapstead/releases/latest/download/Lapstead-setup.exe)를 다운로드해 엽니다.
+2. 서명하지 않은 설치 파일이라 SmartScreen이 실행을 막을 수 있습니다. **추가 정보**를 누른 다음 **실행**을 누릅니다.
+3. 앱 안내를 따릅니다. 따로 허용할 권한은 없으며, Lapstead는 작업 표시줄의 시계 옆에서 실행됩니다.
+
+> [!NOTE]
+> 디스플레이가 하나인 서버에서 자동 시험만 했고, 모니터를 연결한 노트북에서는 아직 써 보지 않았습니다. 문제가 있으면 [알려 주세요](https://github.com/baedonguri/lapstead/issues).
+
+Windows에서 아직 안 되는 것: 앱 아이콘이 날아가는 모습, 창 맞추기·던지기·흔들기, 모든 디스플레이 작게 보기, 단축키로 작업 공간 바꾸기, 전체 화면 복원, QR 코드와 링크 공유, 버튼 하나로 하는 업데이트. 새 버전이 나오면 설정에서 알려 주며, 새 설치 파일을 받아 그대로 설치하면 됩니다.
+
 ## 사용 방법
 
 1. 창을 원하는 위치에 놓습니다.
 2. 앱 위쪽의 **창 N개 위치 저장** 버튼을 누릅니다.
 3. 같은 디스플레이를 다시 연결하면 창이 저장한 위치로 돌아갑니다.
 
-메뉴 막대 아이콘을 누르면 앱을 열지 않고도 작업 공간을 복원할 수 있습니다. 설정에서 정한 단축키로도 복원할 수 있습니다.
+메뉴 막대나 작업 표시줄의 아이콘을 누르면 앱을 열지 않고도 작업 공간을 복원할 수 있습니다. 설정에서 정한 단축키로도 복원할 수 있습니다.
 
 ## 자주 묻는 질문
 
@@ -63,13 +77,13 @@
 macOS에서 다른 앱의 창을 옮기려면 이 권한이 필요합니다. 창의 제목, 위치, 크기만 읽고 창 안의 내용은 읽지 않습니다.
 
 **데이터는 어디에 저장되나요?**\
-맥의 `~/.config/lapstead`에 저장되며 외부로 전송되지 않습니다. 앱은 업데이트할 때만 네트워크에 접속합니다. 설정에서 **지금 확인**을 누르거나 자동 확인을 켜면(하루에 한 번) GitHub에서 최신 버전을 확인합니다.
+맥에서는 `~/.config/lapstead`, Windows에서는 `%LOCALAPPDATA%\io.github.baedonguri.Lapstead`에 저장되며 외부로 전송되지 않습니다. 앱은 업데이트할 때만 네트워크에 접속합니다. 설정에서 **지금 확인**을 누르거나 자동 확인을 켜면(하루에 한 번) GitHub에서 최신 버전을 확인합니다.
 
 **여러 데스크탑(Spaces)에서도 동작하나요?**\
 아직 지원하지 않습니다. 현재 데스크탑에 있는 창만 옮기고, 배경화면도 현재 데스크탑만 바꿉니다.
 
 **어떻게 삭제하나요?**\
-메뉴 막대에서 Lapstead를 종료한 다음, 앱과 `~/.config/lapstead` 폴더를 삭제합니다.
+맥에서는 메뉴 막대에서 Lapstead를 종료한 다음, 앱과 `~/.config/lapstead` 폴더를 삭제합니다. Windows에서는 설정 > 앱에서 제거하며, 이때 저장한 데이터도 함께 지울 수 있습니다.
 
 ## 응원하기
 

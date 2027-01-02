@@ -1,17 +1,18 @@
 <div align="center">
   <img src="src-tauri/icons/icon.png" width="96" alt="">
   <h1>Lapstead</h1>
-  <p>Saved window positions for every display setup on your Mac.</p>
+  <p>Saved window positions for every display setup of your laptop.</p>
   <p><b>English</b> · <a href="README.ko.md">한국어</a> · <a href="https://baedonguri.github.io/lapstead/">Website</a></p>
   <p>
     <a href="https://github.com/baedonguri/lapstead/releases/latest/download/Lapstead.dmg"><img src="https://img.shields.io/badge/download-latest-brightgreen?style=flat-square" alt="Download the latest version"></a>
     <a href="#installation"><img src="https://img.shields.io/badge/macOS-14%2B-blue?style=flat-square" alt="macOS 14 or later"></a>
+    <a href="#windows-beta"><img src="https://img.shields.io/badge/Windows-10%2F11%20beta-blue?style=flat-square" alt="Windows 10 and 11, beta"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-lightgrey?style=flat-square" alt="MIT license"></a>
   </p>
   <p><img src="docs/demo.gif" width="720" alt="In the app, the displays are placed as on the desk, and Notion and iTerm2 are dragged to the left and right half of the monitor, which saves their positions. When the monitor is connected again, the app icons fly there and all windows are back in place."></p>
 </div>
 
-macOS scatters your windows when you connect or disconnect a display. Lapstead keeps a workspace for each set of displays, such as home and office, and moves every window back to its place. It is in early development.
+Windows scatter when you connect or disconnect a display. Lapstead keeps a workspace for each set of displays, such as home and office, and moves every window back to its place. It is in early development, and the version for Windows is a beta.
 
 ## Features
 
@@ -49,13 +50,26 @@ macOS scatters your windows when you connect or disconnect a display. Lapstead k
 > [!NOTE]
 > Lapstead is not notarized by Apple, so step 2 is needed after every download, but not for updates installed from the settings. [Why?](docs/release.md#why-macos-blocks-the-first-start)
 
+### Windows (beta)
+
+**Requirements:** Windows 10 (1809 or later) or 11.
+
+1. Download [Lapstead-setup.exe](https://github.com/baedonguri/lapstead/releases/latest/download/Lapstead-setup.exe) and open it.
+2. The installer is not signed. When SmartScreen blocks it, click **More info**, then **Run anyway**.
+3. Follow the introduction. Lapstead needs no permission there and waits next to the clock in the taskbar.
+
+> [!NOTE]
+> This version has been checked only by automatic tests on a server with one display, never on a laptop with a monitor. Please [report](https://github.com/baedonguri/lapstead/issues) what goes wrong.
+
+Not there yet on Windows: the flying icons, snapping, throwing and shaking windows, displays in small, changing workspaces with a shortcut, full screen, sharing with a QR code or a link, and updates with one click. The settings tell when there is a new version, and you install it over the old one.
+
 ## Usage
 
 1. Put your windows where you want them.
 2. Click the **Save** button at the top.
 3. Connect the same displays again, and the windows return.
 
-The menu bar icon restores a workspace without opening the app. So does a shortcut you can set in the settings.
+The icon in the menu bar or the taskbar restores a workspace without opening the app. So does a shortcut you can set in the settings.
 
 ## FAQ
 
@@ -63,7 +77,7 @@ The menu bar icon restores a workspace without opening the app. So does a shortc
 It is the only way macOS lets an app move the windows of others. Lapstead reads their titles, positions and sizes, never their contents.
 
 **Where is my data?**\
-In `~/.config/lapstead` on your Mac, and it never leaves it. The app uses the network only for updates: it asks GitHub for the latest version when you click **Check now**, or once a day if you turn that on.
+In `~/.config/lapstead` on a Mac and in `%LOCALAPPDATA%\io.github.baedonguri.Lapstead` on Windows, and it never leaves your computer. The app uses the network only for updates: it asks GitHub for the latest version when you click **Check now**, or once a day if you turn that on.
 
 **Does it work with several desktops (Spaces)?**\
 Not yet. Only windows on the current desktop are moved, and only its wallpaper is changed.
@@ -72,7 +86,7 @@ Not yet. Only windows on the current desktop are moved, and only its wallpaper i
 Yes. For versions after 0.3.1, GitHub keeps a signed record that the installer was built in this repository, and from which commit. [Here is how to check it](docs/release.md#where-a-file-was-made).
 
 **How do I uninstall it?**\
-Quit it from the menu bar, then delete the app and `~/.config/lapstead`.
+On a Mac, quit it from the menu bar, then delete the app and `~/.config/lapstead`. On Windows, remove it in Settings > Apps, where you can also have its data deleted.
 
 ## Support
 
