@@ -17,7 +17,7 @@ This makes **Lapstead Dev** and prints where it is. Allow it in System Settings,
 
 On Windows, install the C++ build tools of Visual Studio in place of Xcode, and run `scripts/build-windows.sh --dev` in Git Bash. It prints where the installer is.
 
-CI starts the app on macOS 15, 26 and 27. GitHub has no macOS 14 any more, and the app has not been tried there yet.
+CI starts the app on macOS 15, 26 and 27, and [goes through it on Windows](docs/release.md#what-is-checked-on-windows). GitHub has no macOS 14 any more, and the app has not been tried there yet.
 
 ## Branches
 
