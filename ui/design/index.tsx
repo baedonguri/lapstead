@@ -11,6 +11,7 @@ export { Sortable } from "./sortable";
 export { AccessPicture, Allowed, Answers, LanguageField, Logo, Picture, Privacy, Scenes, Welcome } from "./welcome";
 export { Beside, placeBeside, LooseWindows } from "./beside";
 export { ROOMS, RoomMark } from "./rooms";
+export { LayoutChoices } from "./choices";
 export { Choice, ListForms, Picker, Setting, SettingsButton, SettingsWindow, Toggle, Keys } from "./settings";
 export { AppPicks, DeskPicture, Failure } from "./picture";
 export type { SettingsGroup } from "./settings";

@@ -87,8 +87,8 @@ test("edges snap to halves and to other windows, moving or resizing", () => {
 });
 
 test("a moved window is shown where it is, with its home next to it", () => {
-  const w = { id: 7, bundleId: "a", app: "A", title: "", rect: r(300, 300, 200, 200) };
-  const pin = { id: "f", bundleId: "a", app: "A", title: "", rect: r(0, 30, 400, 400) };
+  const w = { id: 7, bundleId: "a", app: "A", title: "", rect: r(300, 300, 200, 200), fullScreen: false };
+  const pin = { id: "f", bundleId: "a", app: "A", title: "", rect: r(0, 30, 400, 400), fullScreen: false };
   const view = {
     id: "p",
     name: "P",

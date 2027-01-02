@@ -3,7 +3,7 @@
 
 use crate::monitors::{externals, BUILTIN};
 use crate::sight::TOLERANCE;
-use crate::{App, Desktop, Layout, LayoutId, LayoutStore, Rect, WindowId};
+use crate::{App, Desktop, Layout, LayoutId, LayoutStore, Pose, Rect, WindowId};
 
 /// The display the laptop stands in for right now.
 #[derive(Clone)]
@@ -66,7 +66,8 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         let windows = self.sight.pinned(l);
         let on = |key: &str| {
             let pins = l.pins.iter().zip(&windows).filter(|(pin, _)| pin.monitor == key);
-            pins.filter_map(|(pin, i)| Some((self.sight.windows()[(*i)?].id, pin.rect))).collect::<Vec<_>>()
+            let window = |i: Option<usize>| Some(&self.sight.windows()[i?]).filter(|w| !w.full_screen);
+            pins.filter_map(|(pin, i)| Some((window(*i)?.id, pin.rect))).collect::<Vec<_>>()
         };
         let mut keys: Vec<String> = externals(&l.monitors).into_iter().map(|m| m.key).collect();
         if let Some(i) = keys.iter().position(|key| Some(key.as_str()) == after) {
@@ -96,7 +97,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         }
         self.sight.bring_forward(&next.windows.iter().map(|(id, _)| *id).collect::<Vec<_>>());
         if !before.is_empty() {
-            change = Some(self.history.add_windows(change, self.library.layouts(), before.clone()).id);
+            change = Some(self.history.add_windows(change, self.library.layouts(), as_poses(&before)).id);
         }
         self.session.here.unfolded =
             Some(Unfolded { layout: next.layout, monitor: next.monitor, before, front, change });
@@ -111,7 +112,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         if shown.change.is_some() && self.last_change() == shown.change {
             self.history.pop();
         } else if !unfolded.is_empty() {
-            self.history.push(self.library.layouts().to_vec(), unfolded, None);
+            self.history.push(self.library.layouts().to_vec(), as_poses(&unfolded), None);
         }
     }
 
@@ -121,6 +122,10 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             let _ = self.sight.put(*id, *frame);
         }
     }
+}
+
+fn as_poses(windows: &[(WindowId, Rect)]) -> Vec<(WindowId, Pose)> {
+    windows.iter().map(|(id, frame)| (*id, (*frame).into())).collect()
 }
 
 /// One external display of a layout to show on the laptop.

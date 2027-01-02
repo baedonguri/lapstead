@@ -122,7 +122,11 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             return false;
         }
         let windows = self.sight.targets(l).into_iter().zip(self.sight.matches(l)).filter_map(|((pin, to), m)| {
-            let from = self.sight.windows()[m.certain()?].frame;
+            let w = &self.sight.windows()[m.certain()?];
+            if w.full_screen || pin.full_screen {
+                return None; // The system has a scene of its own for that.
+            }
+            let from = w.frame;
             (!from.near(&to, TOLERANCE)).then(|| (pin.bundle_id.clone(), from, to))
         });
         let Some(scene) = Scene::new(windows.collect()) else { return false };

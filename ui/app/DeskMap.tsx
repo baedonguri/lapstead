@@ -90,6 +90,7 @@ function WindowOnMap({ screen, window: w }: { screen: MapScreen; window: Item })
       onKey={(e) => onWindowKey(e, w)}
       onHover={(on) => hovered.set(on ? w.key : null)}
       edit={{
+        keepsSize: w.fullScreen,
         pinLabel: (w.pinned ? t.dontSave : t.savePosition)(w.app),
         onPin: () => (w.pinned ? remove(w) : toggle(w)),
       }}

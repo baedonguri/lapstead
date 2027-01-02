@@ -530,6 +530,7 @@ test("choices an older version kept in the screen are handed to the app once, be
     place: false,
     magnet: true,
     shake: false,
+    hide: true,
     throw: false,
     shortcuts: {},
     updates: false,
@@ -553,7 +554,7 @@ test("taking a window off the map says so, with a way back", async () => {
   await start();
   await click("Don't save position of Chrome");
   expect(toast()).toContain("Position of Chrome is no longer saved.");
-  await click("Undo");
+  await click(/Undo/);
   expect([toast(), screen.queryAllByRole("button", { name: "Don't save position of Chrome" }).length]).toEqual(["", 1]);
 });
 
@@ -611,7 +612,7 @@ test("the toast after one that went away under the mouse still goes", async () =
   vi.useFakeTimers();
   try {
     fireEvent.pointerEnter(document.querySelector(".toast")!);
-    await click("Undo");
+    await click(/Undo/);
     await click("Don't save position of Chrome");
     expect(toast()).toContain("no longer saved");
     await act(async () => void vi.advanceTimersByTime(6100));
@@ -631,4 +632,33 @@ test("a click on a toast leaves the dialog open, also one on Undo", async () => 
   expect(screen.queryByRole("dialog")).not.toBeNull();
   await press(document.querySelector(".toast > button")!);
   expect([toast(), !!screen.queryByRole("dialog")]).toEqual(["", true]);
+});
+
+/** Picks a window in the list. On the map that takes a pointer. */
+const openDetails = (app: string) =>
+  act(async () => {
+    const rows = [...document.querySelectorAll<HTMLElement>(".panel.right button")];
+    rows.find((row) => row.textContent!.startsWith(app))!.click();
+  });
+
+test("full screen is a choice for a saved window, and its size is none as long as it is on", async () => {
+  await start();
+  const fullScreen = () => screen.queryByRole("switch", { name: "Full screen" });
+  await openDetails("iTerm2");
+  expect(screen.getByRole("textbox", { name: "Width" })).toBeTruthy();
+  await act(async () => void fireEvent.click(fullScreen()!));
+  expect(fullScreen()!.getAttribute("aria-checked")).toBe("true");
+  expect(screen.queryByRole("textbox", { name: "Width" })).toBeNull();
+  expect(document.querySelector(".details")!.textContent).toContain("Full screen, Built-in");
+  // Half of the display ends it.
+  await click("Left half");
+  expect(fullScreen()!.getAttribute("aria-checked")).toBe("false");
+  await click(/Undo/);
+  expect(fullScreen()!.getAttribute("aria-checked")).toBe("true");
+});
+
+test("a system without full screen doesn't offer it", async () => {
+  await start("windows");
+  await openDetails("iTerm2");
+  expect(screen.queryByRole("switch", { name: "Full screen" })).toBeNull();
 });

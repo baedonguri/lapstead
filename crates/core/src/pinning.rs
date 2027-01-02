@@ -1,6 +1,7 @@
 //! Saving where windows belong, and moving them there by hand.
 
 use crate::monitors::land;
+use crate::sight::TOLERANCE;
 use crate::{App, Desktop, Error, LayoutId, LayoutStore, Monitor, Pin, PinId, Rect, Window, WindowId};
 
 impl<D: Desktop, S: LayoutStore> App<D, S> {
@@ -77,40 +78,44 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         let mut plan = vec![];
         for (pin, rect) in rects {
             let index = l.pins.iter().position(|p| p.id == *pin).ok_or(Error::NotSaved)?;
-            plan.push((index, land(*rect, &monitors)?));
+            plan.push((index, *rect, land(*rect, &monitors)?));
         }
         let matches = self.sight.matches(&l);
         let (mut placed, mut before, mut known, mut refused) = (vec![], vec![], vec![], vec![]);
-        for (index, (monitor, target)) in plan {
+        for (index, asked, (monitor, target)) in plan {
+            let w = matches[index].window().map(|i| self.sight.windows()[i].clone());
+            let mut pin = l.pins[index].clone();
+            let is_full = stays_full(&pin, w.as_ref(), &asked, &monitor);
+            (pin.full_screen, pin.monitor) = (is_full, monitor.key);
             let mut actual = target;
-            if let Some(i) = matches[index].window() {
-                let w = self.sight.windows()[i].clone();
-                match self.sight.move_inside(w.id, target, &monitor.visible) {
+            if let Some(w) = w {
+                match self.sight.move_to(&pin, w.id, target) {
                     Ok(frame) => actual = frame,
                     Err(e) => {
                         refused.push(e);
                         continue;
                     }
                 }
-                before.push((w.id, w.frame));
-                known.push((l.pins[index].id.clone(), w.id));
+                before.push((w.id, w.pose()));
+                known.push((pin.id.clone(), w.id));
             }
-            placed.push((index, monitor.key, actual.ratio_of(&monitor.visible)));
+            if !is_full {
+                pin.rect = actual.ratio_of(&monitor.visible);
+            }
+            placed.push((index, pin));
         }
+        self.sight.return_to_front();
         if placed.is_empty() {
             return refused.pop().map_or(Ok(0), Err);
         }
         let saved = self.edit(layout, before.clone(), |l| {
-            for (index, monitor, rect) in placed {
-                l.pins[index].monitor = monitor;
-                l.pins[index].rect = rect;
+            for (index, pin) in placed {
+                l.pins[index] = pin;
             }
         });
         if saved.is_err() {
             // Nothing was saved, so the windows must not stay moved either.
-            for (id, frame) in before {
-                let _ = self.sight.put(id, frame);
-            }
+            self.sight.take_back(before);
         } else {
             // Placing a window by hand also settles which one the pin stands for.
             self.know(known);
@@ -118,11 +123,52 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
         saved.map(|()| refused.len() as u32)
     }
 
+    /// Saves a pin in full screen or as an ordinary window, and has the window on screen follow.
+    pub fn set_full_screen(&mut self, layout: &LayoutId, pin: &PinId, on: bool) -> Result<(), Error> {
+        self.read_monitors();
+        let l = self.layout(layout)?.clone();
+        let index = l.pins.iter().position(|p| p.id == *pin).ok_or(Error::NotSaved)?;
+        let mut changed = l.clone();
+        changed.pins[index].full_screen = on;
+        let (pin, target) = self.sight.targets(&changed)[index];
+        let window = self.sight.matches(&l)[index].window().map(|i| self.sight.windows()[i].clone());
+        let mut before = vec![];
+        if let Some(w) = window.filter(|w| !self.sight.is_in_place(w, pin, &target)) {
+            let moved = self.sight.move_to(pin, w.id, target);
+            self.sight.return_to_front();
+            moved?;
+            before.push((w.id, w.pose()));
+        }
+        let saved = self.edit(layout, before.clone(), |l| l.pins[index].full_screen = on);
+        if saved.is_err() {
+            // Nothing was saved, so the window must not stay changed either.
+            self.sight.take_back(before);
+        } else {
+            self.know(before.into_iter().map(|(id, _)| (pin.id.clone(), id)).collect());
+        }
+        saved
+    }
+
     /// Moves an open window, pinned or not, and saves nothing. While `goes_on` is set, the next move belongs to the
     /// same drag: all of it is one undo step, and only the last move makes the window fit its display.
     pub fn move_open(&mut self, window: WindowId, rect: Rect, goes_on: bool) -> Result<(), Error> {
-        let before = self.sight.window(window).ok_or(Error::WindowGone)?.frame;
-        if goes_on {
+        let w = self.sight.window(window).ok_or(Error::WindowGone)?;
+        let before = w.pose();
+
+        if before.full_screen {
+            // It has no place of its own on its display, so it only changes when it lands on another one.
+            if goes_on {
+                return Ok(());
+            }
+            self.read_monitors();
+            let (monitor, _) = land(rect, self.sight.monitors())?;
+            if monitor.frame.contains(before.frame.center()) {
+                return Ok(());
+            }
+            let moved = self.sight.enter_full_screen(window, &monitor);
+            self.sight.return_to_front();
+            moved?;
+        } else if goes_on {
             if !rect.is_usable() {
                 return Err(Error::BadSize);
             }
@@ -139,6 +185,15 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
     }
 }
 
+/// Whether a pin that is put somewhere else is in full screen there. A window that stands there already is saved as it is.
+/// One in full screen stays in it on its way to another monitor, and a smaller place on the same one ends it.
+fn stays_full(pin: &Pin, window: Option<&Window>, to: &Rect, on: &Monitor) -> bool {
+    match window.filter(|w| w.frame.near(to, TOLERANCE)) {
+        Some(w) => w.full_screen,
+        None => pin.full_screen && (pin.monitor != on.key || on.frame.near(to, TOLERANCE)),
+    }
+}
+
 fn new_pin(w: &Window, on: &Monitor, rect: Rect) -> Pin {
     Pin {
         id: PinId::random(),
@@ -147,5 +202,6 @@ fn new_pin(w: &Window, on: &Monitor, rect: Rect) -> Pin {
         title: w.title.clone(),
         monitor: on.key.clone(),
         rect,
+        full_screen: w.full_screen,
     }
 }

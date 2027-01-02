@@ -297,8 +297,9 @@ type MapWindowProps = {
   onEnd: (e: PointerEvent) => void;
   onKey?: (e: KeyboardEvent) => void;
   onHover?: (on: boolean) => void;
-  /** For more than moving: edges to drag, and a button in the corner that saves the position or no longer. */
-  edit?: { pinLabel: string; onPin: () => void };
+  /** For more than moving: edges to drag unless it keeps its size, and a button in the corner that saves the position or
+      no longer. */
+  edit?: { keepsSize?: boolean; pinLabel: string; onPin: () => void };
 };
 
 /** A ring goes out from a window that is back where it belongs. */
@@ -365,7 +366,7 @@ export function MapWindow({
         {detail && <span className="name detail">{detail}</span>}
       </button>
       <i className="ring" ref={ring} />
-      {edit && EDGES.map((edge) => <i key={edge} className="handle" data-edge={edge} />)}
+      {edit && !edit.keepsSize && EDGES.map((edge) => <i key={edge} className="handle" data-edge={edge} />)}
       {edit && (
         <button
           type="button"

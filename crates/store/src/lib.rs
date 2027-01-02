@@ -365,6 +365,7 @@ mod tests {
                 title: "T".into(),
                 monitor: "builtin".into(),
                 rect: r,
+                full_screen: true,
             }],
         };
         s.save(std::slice::from_ref(&layout)).unwrap();
@@ -566,6 +567,7 @@ mod tests {
                 magnet: true,
                 throw: false,
                 shake: false,
+                hide: true,
                 shortcuts: Shortcuts::new(),
                 updates: false
             }))
@@ -650,6 +652,7 @@ mod tests {
             magnet: true,
             throw: true,
             shake: false,
+            hide: true,
             shortcuts: Shortcuts::new(),
             updates: false,
         };
@@ -659,7 +662,7 @@ mod tests {
         let file: Value = serde_json::from_str(&text).unwrap();
         assert_eq!(
             file,
-            json!({ "version": 1, "auto": "ask", "animate": true, "place": false, "magnet": true, "throw": true, "shake": false, "shortcuts": {}, "shortcut": null, "updates": false })
+            json!({ "version": 1, "auto": "ask", "animate": true, "place": false, "magnet": true, "throw": true, "shake": false, "hide": true, "shortcuts": {}, "shortcut": null, "updates": false })
         );
         assert!(s.load().unwrap().is_empty(), "the layouts are untouched");
 

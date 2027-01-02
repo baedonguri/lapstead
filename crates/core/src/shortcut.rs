@@ -15,6 +15,16 @@ pub enum Action {
     Unfold,
     /// Shows every display in small for as long as the keys are held.
     Peek,
+    /// Shows the layouts for the connected displays for as long as the keys are held, and changes to one of them, see
+    /// [`App::pick_next`].
+    Switch,
+}
+
+impl Action {
+    /// Whether something shows for as long as the keys are held, see [`Platform::show_above`](crate::Platform::show_above).
+    pub fn is_held(self) -> bool {
+        matches!(self, Self::Peek | Self::Switch)
+    }
 }
 
 /// The shortcuts a person has set. An action without one is not in here.
@@ -42,6 +52,12 @@ impl Shortcut {
     /// or something like copy and paste.
     fn is_spare(&self) -> bool {
         [self.ctrl, self.alt, self.shift, self.meta].into_iter().filter(|held| *held).count() >= 2
+    }
+
+    /// Whether Esc with its modifier keys can cancel what it started. On a Mac ⌥⌘ and Esc quit apps, and macOS keeps
+    /// that for itself.
+    pub fn leaves_esc(&self) -> bool {
+        !(self.alt && self.meta)
     }
 
     /// The label doesn't count: it is only how the key is shown.

@@ -37,6 +37,7 @@ mod shortcut;
 mod sight;
 mod sleep;
 mod surroundings;
+mod switching;
 mod unfolding;
 mod unknown;
 mod version;
@@ -52,7 +53,7 @@ pub use geometry::Rect;
 pub use ids::{LayoutId, PinId, WindowId, WindowMark};
 pub use model::{Layout, Look, Pin, SavedMonitor};
 pub use monitors::{Display, Monitor, Origins};
-pub use peek::peek_frame;
+pub use peek::{choices_frame, peek_frame};
 pub use platform::{Notice, Notices, Platform, Signal, Topic};
 pub use preferred::Shared;
 pub use request::{Answer, Request};
@@ -63,6 +64,7 @@ pub use sharing::{ReceivedDesk, ReceivedWindow};
 pub use shortcut::{Action, Shortcut, Shortcuts};
 pub use sleep::{Power, PutBack};
 pub use surroundings::{Sound, SoundOutput, Wallpaper};
+pub use switching::Switching;
 pub use version::Version;
 pub use view::{AppState, Fitting, LayoutView, MonitorView, OpenView, PinView, Status};
 
@@ -80,6 +82,27 @@ pub struct Window {
     pub app: String,
     pub title: String,
     pub frame: Rect,
+    /// It has a whole display for itself, without the menu bar. Nothing can move it until it leaves that.
+    pub full_screen: bool,
+}
+
+/// Where a window is or was, and how.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Pose {
+    pub frame: Rect,
+    pub full_screen: bool,
+}
+
+impl From<Rect> for Pose {
+    fn from(frame: Rect) -> Self {
+        Self { frame, full_screen: false }
+    }
+}
+
+impl Window {
+    pub(crate) fn pose(&self) -> Pose {
+        Pose { frame: self.frame, full_screen: self.full_screen }
+    }
 }
 
 /// One look at the desktop.
@@ -90,6 +113,8 @@ pub struct Scan {
     pub away: Vec<WindowId>,
     /// Bundle IDs of running apps.
     pub running: Vec<String>,
+    /// Bundle IDs of running apps whose windows are all hidden. They are in `away`.
+    pub hidden: Vec<String>,
 }
 
 /// What a system can do that not every one can. The screen leaves the rest out.
@@ -101,10 +126,13 @@ pub struct Abilities {
     pub scene: bool,
     /// Hears which window the mouse drags, see [`Desktop::watch_drags`]: the magnet, throwing and shaking.
     pub drags: bool,
-    /// Shows all displays in small while a shortcut is held, see [`Platform::show_above`].
+    /// Shows something while a shortcut is held, see [`Platform::show_above`]: all displays in small, and the workspaces
+    /// to change to.
     pub peek: bool,
     /// Names apps the same on every computer, so a desk can go to others as a link or in an image.
     pub desks: bool,
+    /// Gives a window a whole display for itself, see [`Desktop::set_full_screen`].
+    pub full_screen: bool,
 }
 
 /// The computer as this crate needs it: its displays with their wallpaper, the windows on them, the sound, and the
@@ -120,10 +148,17 @@ pub trait Desktop {
     fn scan(&mut self) -> Scan;
     /// Moves and resizes a window, then returns the frame it really ended up with.
     fn move_window(&mut self, id: WindowId, to: Rect) -> Result<Rect, Error>;
+    /// Has a window go to full screen on the display it is on, or leave it, and returns once that is done, or at once if
+    /// it is so already. A window that goes there comes to the front, and the person works in it then.
+    fn set_full_screen(&mut self, id: WindowId, on: bool) -> Result<(), Error>;
     /// Where a window is at this moment, without looking at any other. `None` when it is gone or its app does not answer.
     fn frame_of(&mut self, id: WindowId) -> Option<Rect>;
     /// The window the person works in. `None` when that is this app, or the system doesn't say.
     fn front_window(&mut self) -> Option<WindowId>;
+    /// Whether this app is the one the person works in.
+    fn is_in_front(&mut self) -> bool;
+    /// Puts this app in front, for when another one came there meanwhile.
+    fn come_forward(&mut self);
     /// Puts these windows in front of all others, the last one frontmost. The person works in that one then.
     fn bring_forward(&mut self, windows: &[WindowId]);
     /// Shows the scene over everything else, and returns once it covers the places of the windows, or at once for a
@@ -135,6 +170,9 @@ pub trait Desktop {
     fn end_scene(&mut self);
     /// Starts an app without bringing it to the front.
     fn open_app(&mut self, bundle_id: &str) -> Result<(), Error>;
+    /// Hides all windows of an app, or shows them again behind those in front. They may take a moment to come back, which
+    /// [`Signal::WindowsShown`] reports. Answers whether the system does it.
+    fn set_hidden(&mut self, bundle_id: &str, hidden: bool) -> bool;
     /// Reports [`Signal::ShortcutPressed`] for these keys from now on, whichever app is in front, and no
     /// longer for those before. Answers with the actions whose keys the system refused.
     fn listen_for(&mut self, shortcuts: &Shortcuts) -> BTreeSet<Action>;

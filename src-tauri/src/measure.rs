@@ -89,6 +89,15 @@ impl<D: Desktop> Desktop for Timed<D> {
     fn front_window(&mut self) -> Option<WindowId> {
         timed("front", || self.0.front_window())
     }
+    fn is_in_front(&mut self) -> bool {
+        timed("in front", || self.0.is_in_front())
+    }
+    fn come_forward(&mut self) {
+        timed("come forward", || self.0.come_forward());
+    }
+    fn set_full_screen(&mut self, id: WindowId, on: bool) -> Result<(), Error> {
+        timed("full screen", || self.0.set_full_screen(id, on))
+    }
     fn bring_forward(&mut self, windows: &[WindowId]) {
         timed("bring forward", || self.0.bring_forward(windows));
     }
@@ -100,6 +109,9 @@ impl<D: Desktop> Desktop for Timed<D> {
     }
     fn open_app(&mut self, bundle_id: &str) -> Result<(), Error> {
         timed("open", || self.0.open_app(bundle_id))
+    }
+    fn set_hidden(&mut self, bundle_id: &str, hidden: bool) -> bool {
+        timed("hide", || self.0.set_hidden(bundle_id, hidden))
     }
     fn listen_for(&mut self, shortcuts: &Shortcuts) -> BTreeSet<Action> {
         timed("listen", || self.0.listen_for(shortcuts))

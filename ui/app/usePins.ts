@@ -33,5 +33,8 @@ export function usePins({ desk, run, t }: Basics, view: Shown) {
     if (layout && w.pinId)
       void run(desk.ask({ type: "unpin", layout: layout.id, pin: w.pinId }), { say: t.unpinned(w.app), undo: true });
   };
-  return { pin, toggle, keep, remove };
+  const setFullScreen = (w: Item, on: boolean) => {
+    if (layout && w.pinId) void run(desk.ask({ type: "setFullScreen", layout: layout.id, pin: w.pinId, on }));
+  };
+  return { pin, toggle, keep, remove, setFullScreen };
 }

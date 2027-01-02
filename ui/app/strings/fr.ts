@@ -66,9 +66,22 @@ export const fr: Strings = {
       label: "Raccourci pour déplacer les fenêtres dans une vue réduite de tous les écrans",
       hint: "Affiche tous les écrans en petit tant que vous le maintenez. Faites-y glisser une fenêtre et la vraie se déplace.",
     },
+    switch: {
+      label: "Raccourci pour changer d’espace de travail",
+      hint: "Affiche les espaces de travail pour les écrans connectés tant que vous le maintenez. Appuyez encore pour le suivant, relâchez pour changer.",
+    },
   },
   peekText:
     "Faites glisser une fenêtre pour la déplacer. Les positions enregistrées ne changent pas. Relâchez les touches pour fermer.",
+  switching: {
+    how: "Appuyez encore pour le suivant, relâchez pour changer.",
+    howOrCancel: "Appuyez encore pour le suivant, relâchez pour changer, Échap pour annuler.",
+    alone: "Dès que vous aurez un autre espace de travail pour ces écrans, vous pourrez en changer ici.",
+    inUse: "Utilisé",
+    hide: "Masquer les autres apps en changeant d’espace de travail",
+    hideHint:
+      "Masque les apps sans fenêtre dans le nouvel espace, seulement avec ce raccourci. Elles restent ouvertes et réapparaissent à votre retour.",
+  },
   shortcutHow: "Maintenez au moins deux des touches ⌃ ⌥ ⇧ ⌘ et appuyez sur une lettre ou un chiffre. Échap annule.",
   shortcutSet: "Définir un raccourci",
   shortcutWaiting: "Appuyez sur les touches…",
@@ -315,6 +328,9 @@ export const fr: Strings = {
   size: "Taille",
   saveThis: "Enregistrer la position",
   saveThisHint: "Activez pour enregistrer sa position actuelle.",
+  fullScreen: "Plein écran",
+  fullScreenHint:
+    "Masque aussi la barre des menus, contrairement à « Remplir ». La fenêtre revient en plein écran lors d’une restauration.",
   offPlace: "Cette fenêtre n’est pas à sa position enregistrée.",
   layoutSummary: (displays, windows) => `${s(displays, "écran")}, ${s(windows, "fenêtre")}`,
   sound: "Sortie audio",

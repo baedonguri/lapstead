@@ -13,10 +13,15 @@ scene: boolean,
  */
 drags: boolean, 
 /**
- * Shows all displays in small while a shortcut is held, see [`Platform::show_above`].
+ * Shows something while a shortcut is held, see [`Platform::show_above`]: all displays in small, and the workspaces
+ * to change to.
  */
 peek: boolean, 
 /**
  * Names apps the same on every computer, so a desk can go to others as a link or in an image.
  */
-desks: boolean, };
+desks: boolean, 
+/**
+ * Gives a window a whole display for itself, see [`Desktop::set_full_screen`].
+ */
+fullScreen: boolean, };

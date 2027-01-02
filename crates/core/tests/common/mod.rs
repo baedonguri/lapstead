@@ -16,6 +16,9 @@ pub struct World {
     pub windows: Vec<Window>,
     pub away: Vec<u32>,
     pub running: Vec<String>,
+    pub hidden: Vec<String>,
+    /// An app that the system doesn't hide.
+    pub unhidable: Option<String>,
     pub min_width: f64,
     pub stuck: Vec<u32>,
     /// Unplug the last display after this many moves.
@@ -49,6 +52,10 @@ pub struct World {
     pub wallpaper_reads: u32,
     /// The windows from the back to the front, as far as they were brought forward.
     pub stack: Vec<WindowId>,
+    /// The person works in this app.
+    pub is_in_front: bool,
+    /// Windows that can be moved and don't go to full screen.
+    pub no_full_screen: Vec<u32>,
     pub scenes: Vec<Scene>,
     /// The last scene still covers the desktop.
     pub is_covered: bool,
@@ -67,7 +74,7 @@ pub struct Fake(pub Rc<RefCell<World>>);
 
 impl Desktop for Fake {
     fn abilities(&self) -> Abilities {
-        Abilities { scene: true, drags: true, peek: true, desks: true }
+        Abilities { scene: true, drags: true, peek: true, desks: true, full_screen: true }
     }
     fn has_access(&self) -> bool {
         true
@@ -97,11 +104,15 @@ impl Desktop for Fake {
     }
     fn scan(&mut self) -> Scan {
         let w = self.0.borrow();
-        Scan { windows: w.windows.clone(), away: ids(&w.away), running: w.running.clone() }
+        let (hidden, windows): (Vec<Window>, Vec<Window>) =
+            w.windows.iter().cloned().partition(|window| w.hidden.contains(&window.bundle_id));
+        let away = ids(&w.away).into_iter().chain(hidden.iter().map(|window| window.id)).collect();
+        Scan { windows, away, running: w.running.clone(), hidden: w.hidden.clone() }
     }
     fn move_window(&mut self, id: WindowId, to: Rect) -> Result<Rect, Error> {
         let mut w = self.0.borrow_mut();
-        if w.stuck.contains(&id.0) {
+        // Like macOS: nothing moves a window in full screen.
+        if w.stuck.contains(&id.0) || w.windows.iter().any(|x| x.id == id && x.full_screen) {
             return Err(Error::MoveRefused);
         }
         w.moves += 1;
@@ -114,11 +125,41 @@ impl Desktop for Fake {
         win.frame = Rect { w: to.w.max(min), ..to };
         Ok(win.frame)
     }
+    fn set_full_screen(&mut self, id: WindowId, on: bool) -> Result<(), Error> {
+        let mut w = self.0.borrow_mut();
+        if w.stuck.contains(&id.0) {
+            return Err(Error::MoveRefused);
+        }
+        if on && w.no_full_screen.contains(&id.0) {
+            return Err(Error::MoveRefused);
+        }
+        let w = &mut *w;
+        let window = w.windows.iter_mut().find(|x| x.id == id).ok_or(Error::WindowClosed)?;
+        if window.full_screen != on {
+            let display =
+                w.displays.iter().find(|d| d.frame.contains(window.frame.center())).ok_or(Error::NoDisplay)?;
+            // Like macOS: it gets back the size it had.
+            let small = Rect::new(display.frame.x + 200., display.frame.y + 200., 600., 400.);
+            (window.frame, window.full_screen) = (if on { display.frame } else { small }, on);
+        }
+        if on {
+            w.stack.retain(|other| *other != id);
+            w.stack.push(id);
+            w.is_in_front = false;
+        }
+        Ok(())
+    }
     fn frame_of(&mut self, id: WindowId) -> Option<Rect> {
         self.0.borrow().windows.iter().find(|w| w.id == id).map(|w| w.frame)
     }
     fn front_window(&mut self) -> Option<WindowId> {
         self.0.borrow().stack.last().copied()
+    }
+    fn is_in_front(&mut self) -> bool {
+        self.0.borrow().is_in_front
+    }
+    fn come_forward(&mut self) {
+        self.0.borrow_mut().is_in_front = true;
     }
     fn bring_forward(&mut self, windows: &[WindowId]) {
         let mut w = self.0.borrow_mut();
@@ -136,6 +177,13 @@ impl Desktop for Fake {
     fn open_app(&mut self, bundle_id: &str) -> Result<(), Error> {
         self.0.borrow_mut().opened.push(bundle_id.into());
         Ok(())
+    }
+    fn set_hidden(&mut self, bundle_id: &str, hidden: bool) -> bool {
+        let mut w = self.0.borrow_mut();
+        w.hidden.retain(|app| app != bundle_id);
+        let does = w.unhidable.as_deref() != Some(bundle_id);
+        w.hidden.extend((hidden && does).then(|| bundle_id.to_string()));
+        does
     }
     fn listen_for(&mut self, shortcuts: &Shortcuts) -> BTreeSet<Action> {
         let mut w = self.0.borrow_mut();
@@ -270,6 +318,7 @@ pub fn window(id: u32, app: &str, title: &str, x: f64, y: f64) -> Window {
         app: app.into(),
         title: title.into(),
         frame: Rect::new(x, y, 600., 400.),
+        full_screen: false,
     }
 }
 

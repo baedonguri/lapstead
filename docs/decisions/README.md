@@ -36,5 +36,7 @@ A decision is never rewritten. When one no longer holds, a new record says so an
 | 28  | [The app starts over after an error](0028-the-app-starts-over.md)                  |
 | 29  | [Settings that can't be read move nothing](0029-unread-settings-move-nothing.md)   |
 | 30  | [What goes on with the displays is one value](0030-what-goes-on-here-is-one.md)    |
+| 31  | [Changing the workspace is a restore](0031-switching-is-a-restore.md)              |
+| 32  | [Full screen is how a window stands](0032-full-screen-is-how-a-window-stands.md)   |
 
 To add one, copy the three headings of any record and take the next number.

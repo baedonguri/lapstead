@@ -7,7 +7,7 @@ import type { Shortcut } from "./Shortcut";
  * The settings that are different from now on. All others stay as they are, also those that changed since the screen
  * last heard of them.
  */
-export type SettingsChange = { auto?: AutoRestore, animate?: boolean, place?: boolean, magnet?: boolean, throw?: boolean, shake?: boolean, 
+export type SettingsChange = { auto?: AutoRestore, animate?: boolean, place?: boolean, magnet?: boolean, throw?: boolean, shake?: boolean, hide?: boolean, 
 /**
  * Null removes the shortcut of an action.
  */

@@ -73,6 +73,8 @@ export function useArrange(
     move: (e: PointerEvent) => {
       const now = drag.get();
       if (now?.id !== e.pointerId) return;
+      // The button went up out of sight, as when another app came to the front meanwhile.
+      if (e.buttons === 0) return drag.set(null);
       const k = area.w / (map.current?.getBoundingClientRect().width || 1);
       drag.set({ ...now, dx: (e.clientX - now.x) * k, dy: (e.clientY - now.y) * k });
     },

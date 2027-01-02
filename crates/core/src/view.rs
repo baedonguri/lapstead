@@ -3,10 +3,9 @@
 
 use crate::matching::Match;
 use crate::monitors::misplaced;
-use crate::sight::TOLERANCE;
 use crate::{
     Abilities, Action, App, Desktop, Error, Layout, LayoutId, LayoutStore, Monitor, PinId, Rect, Settings, Shared,
-    SoundOutput, Version, Window, WindowId,
+    SoundOutput, Switching, Version, Window, WindowId,
 };
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
@@ -31,6 +30,8 @@ pub struct AppState {
     pub settings: Settings,
     /// Every connected device that can play the sound of the system.
     pub sound_outputs: Vec<SoundOutput>,
+    /// What there is to pick from while the shortcut for switching is held.
+    pub switching: Option<Switching>,
     /// The actions whose saved shortcut can't be used, mostly because another app had it when this one started.
     /// Pressing it does nothing here.
     pub refused_shortcuts: BTreeSet<Action>,
@@ -110,8 +111,10 @@ pub struct PinView {
     pub bundle_id: String,
     pub app: String,
     pub title: String,
-    /// The saved position, on the monitors of the layout.
+    /// The saved position, on the monitors of the layout. In full screen that is the whole monitor.
     pub rect: Rect,
+    /// Whether it is saved in full screen. `now` tells it for the real window.
+    pub full_screen: bool,
     /// The real window and where it is now. `None` while it can't be seen.
     pub now: Option<OpenView>,
     /// `now` is only the closest window of the same app: neither its title nor anything seen
@@ -129,6 +132,7 @@ pub struct OpenView {
     pub app: String,
     pub title: String,
     pub rect: Rect,
+    pub full_screen: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -173,6 +177,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
             can_redo: self.history.can_redo(),
             settings: self.settings(),
             sound_outputs: self.sight.sound().outputs.clone(),
+            switching: self.session.switching.clone(),
             refused_shortcuts: self.session.refused_shortcuts.clone(),
             version: Version::running(),
             update: self.update(),
@@ -197,7 +202,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
                     _ if !connected || !self.sight.has_access() => (Status::Unknown, &pin.title),
                     Match::On(i) | Match::Guess(i) => {
                         let w = &self.sight.windows()[*i];
-                        let there = w.frame.near(&target, TOLERANCE);
+                        let there = self.sight.is_in_place(w, pin, &target);
                         (if there { Status::InPlace } else { Status::Moved }, &w.title)
                     }
                     _ if self.sight.is_running(pin) => (Status::NotVisible, &pin.title),
@@ -215,6 +220,7 @@ impl<D: Desktop, S: LayoutStore> App<D, S> {
                     app: pin.app.clone(),
                     title: title.clone(),
                     rect: target,
+                    full_screen: pin.full_screen,
                     now,
                     guessed: matches!(m, Match::Guess(_)),
                     status,
@@ -275,5 +281,12 @@ pub(crate) fn monitor_view(m: &Monitor) -> MonitorView {
 }
 
 fn open_view(w: &Window) -> OpenView {
-    OpenView { id: w.id, bundle_id: w.bundle_id.clone(), app: w.app.clone(), title: w.title.clone(), rect: w.frame }
+    OpenView {
+        id: w.id,
+        bundle_id: w.bundle_id.clone(),
+        app: w.app.clone(),
+        title: w.title.clone(),
+        rect: w.frame,
+        full_screen: w.full_screen,
+    }
 }

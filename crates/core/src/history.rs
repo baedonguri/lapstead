@@ -2,7 +2,7 @@
 
 use crate::monitors::Origins;
 use crate::surroundings::Replaced;
-use crate::{Layout, LayoutId, Rect, WindowId};
+use crate::{Layout, LayoutId, Pose, WindowId};
 
 const LIMIT: usize = 40;
 
@@ -11,10 +11,13 @@ pub(crate) struct Step {
     pub id: u64,
     pub layouts: Vec<Layout>,
     /// The real windows that were moved, and where they were.
-    pub windows: Vec<(WindowId, Rect)>,
+    pub windows: Vec<(WindowId, Pose)>,
     /// The real displays that were moved, and where they were.
     pub displays: Option<Origins>,
     pub replaced: Replaced,
+    /// Bundle IDs of apps that were hidden by it, and of those that no longer are.
+    pub hidden: Vec<String>,
+    pub shown: Vec<String>,
     /// The layout that was in use before a restore, and the restored one. `None` for any other change.
     pub active: Option<(Option<LayoutId>, Option<LayoutId>)>,
 }
@@ -40,7 +43,7 @@ pub(crate) struct History {
 
 impl History {
     /// Answers with the id of the new step.
-    pub fn push(&mut self, layouts: Vec<Layout>, windows: Vec<(WindowId, Rect)>, displays: Option<Origins>) -> u64 {
+    pub fn push(&mut self, layouts: Vec<Layout>, windows: Vec<(WindowId, Pose)>, displays: Option<Origins>) -> u64 {
         self.undone.clear();
         self.insert(self.steps.len(), layouts, windows, displays)
     }
@@ -49,11 +52,20 @@ impl History {
         &mut self,
         at: usize,
         layouts: Vec<Layout>,
-        windows: Vec<(WindowId, Rect)>,
+        windows: Vec<(WindowId, Pose)>,
         displays: Option<Origins>,
     ) -> u64 {
         self.count += 1;
-        let step = Step { id: self.count, layouts, windows, displays, replaced: Replaced::default(), active: None };
+        let step = Step {
+            id: self.count,
+            layouts,
+            windows,
+            displays,
+            replaced: Replaced::default(),
+            hidden: vec![],
+            shown: vec![],
+            active: None,
+        };
         self.steps.insert(at, step);
         if self.steps.len() > LIMIT {
             self.steps.remove(0);
@@ -64,7 +76,7 @@ impl History {
     /// Adds windows that moved unnoticed without becoming the last change, or an undo would take them back
     /// instead of what the person did since. When all the steps there is room for came later, nothing can take them
     /// back. `layouts` are those of now. Answers where the next ones belong.
-    pub fn add_windows_at(&mut self, spot: Spot, layouts: &[Layout], windows: Vec<(WindowId, Rect)>) -> Spot {
+    pub fn add_windows_at(&mut self, spot: Spot, layouts: &[Layout], windows: Vec<(WindowId, Pose)>) -> Spot {
         let position = |id| self.steps.iter().position(|step| step.id == id);
         let at = match spot {
             Spot::In(id) => {
@@ -85,16 +97,16 @@ impl History {
     }
 
     /// Adds moved windows to a step as long as it is the last one, or makes a new step for them.
-    /// A window the step has already keeps its older frame.
-    pub fn add_windows(&mut self, to: Option<u64>, layouts: &[Layout], windows: Vec<(WindowId, Rect)>) -> &Step {
+    /// A window the step has already keeps its older pose.
+    pub fn add_windows(&mut self, to: Option<u64>, layouts: &[Layout], windows: Vec<(WindowId, Pose)>) -> &Step {
         if to.is_none() || to != self.last_id() {
             self.push(layouts.to_vec(), vec![], None);
         }
         self.undone.clear();
         let step = self.steps.last_mut().expect("there is one, from above or from before");
-        for (id, frame) in windows {
+        for (id, pose) in windows {
             if !step.windows.iter().any(|(other, _)| *other == id) {
-                step.windows.push((id, frame));
+                step.windows.push((id, pose));
             }
         }
         step
@@ -155,6 +167,7 @@ impl History {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::Rect;
 
     #[test]
     fn the_oldest_steps_are_forgotten_and_numbers_never_repeat() {
@@ -170,7 +183,7 @@ mod tests {
 
     #[test]
     fn windows_from_before_all_steps_never_become_the_last_change() {
-        let moved = |id| vec![(WindowId(id), Rect::default())];
+        let moved = |id| vec![(WindowId(id), Rect::default().into())];
         for forgotten in [Spot::In(1), Spot::After(Some(1)), Spot::After(None)] {
             let mut h = History::default();
             for _ in 0..=LIMIT {

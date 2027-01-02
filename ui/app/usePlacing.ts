@@ -16,7 +16,7 @@ export const usePlace = ({ nudged }: Pick<Placing, "nudged">, w: Item): Rect =>
   useStored(nudged, (now) => (now?.key === w.key ? now.rect : w.rect));
 
 /** Putting windows somewhere: by dragging, with the keyboard, or from the panel. */
-export function usePlacing({ desk, run, t, settings }: Basics, view: Shown, { remove }: Pins) {
+export function usePlacing({ desk, run, t, settings }: Basics, view: Shown, { pin, remove }: Pins) {
   const { layout, drawn, shown, area, items, visible, map } = view;
   /** Where the arrow keys have put a window, until the answer to it arrives. */
   const nudged = useStore<{ key: string; rect: Rect } | null>(null);
@@ -59,7 +59,11 @@ export function usePlacing({ desk, run, t, settings }: Basics, view: Shown, { re
     onClick: view.select,
     // Selecting changes the panel, which may resize the map, so it waits until the drag is over.
     commit: async (key, rect) => {
-      await setRect(key, rect);
+      const w = items.find((i) => i.key === key);
+      // One that fills its display has no other place on it, so a drag there says at most that it should be saved.
+      const stays = w?.fullScreen && monitorOf(rect, drawn)?.key === w.monitor;
+      if (!stays) await setRect(key, rect);
+      else if (!w.pinned) pin([w]);
       if (layout) view.mark(key);
     },
   });
@@ -70,6 +74,7 @@ export function usePlacing({ desk, run, t, settings }: Basics, view: Shown, { re
     const on = monitorOf(r, drawn);
     if (step && on) {
       e.preventDefault();
+      if (w.fullScreen) return;
       const [dx, dy] = step;
       const rect = e.shiftKey
         ? { ...r, w: Math.max(MIN_WIDTH, r.w + dx), h: Math.max(MIN_HEIGHT, r.h + dy) }

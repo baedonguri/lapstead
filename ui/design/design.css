@@ -275,6 +275,61 @@ img {
 .peek .stage {
   padding: 56px 28px 92px;
 }
+/* `choices_frame` in Rust counts with these sizes. */
+.peek .stage:has(> .choices) {
+  display: block;
+  padding: 17px 0 61px;
+}
+.choices {
+  height: 100%;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.choices > [role="group"] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  /* The line around the picked one is outside of it. */
+  padding: 3px 20px;
+}
+.choices button {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-sizing: border-box;
+  width: 240px;
+  height: 166px;
+  padding: 8px;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.choices button:hover {
+  background: var(--gray-a3);
+}
+.choices button[aria-pressed="true"] {
+  background: var(--row-on);
+  box-shadow: 0 0 0 2.5px var(--ink);
+}
+.choices .scene-box {
+  display: block;
+  order: 0;
+}
+.choices .scene {
+  display: block;
+}
+.choice-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 26px;
+  padding: 0 4px;
+}
 /* Everything that can be pressed gives a little. */
 .radix-themes :is(.rt-Button, .rt-IconButton, .tile, .more) {
   transition:
@@ -740,6 +795,9 @@ header > * {
 .together > .setting,
 .section > .empty {
   padding: 0;
+}
+.together > .setting + .setting {
+  padding-top: 14px;
 }
 .section {
   display: grid;

@@ -14,6 +14,10 @@ export type Item = {
   rect: Rect;
   /** Where it belongs, when it is somewhere else now. */
   home?: Rect;
+  /** Whether it has a whole display for itself, as it stands now. */
+  fullScreen: boolean;
+  /** Whether it is saved that way. */
+  savedFull: boolean;
   pinned: boolean;
   /** Only the closest window of the same app: maybe not the pinned one. */
   guessed: boolean;
@@ -45,6 +49,8 @@ const openItem = (w: OpenView, map: (r: Rect) => Rect): Item => ({
   app: w.app,
   title: w.title,
   rect: map(w.rect),
+  fullScreen: w.fullScreen,
+  savedFull: false,
   pinned: false,
   guessed: false,
   away: false,
@@ -64,6 +70,8 @@ export function layoutItems(layout: LayoutView, drawn: Drawn[]): Item[] {
         app: pin.app,
         title: pin.title,
         rect: pin.now ? map(pin.now.rect) : home,
+        fullScreen: (pin.now ?? pin).fullScreen,
+        savedFull: pin.fullScreen,
         home: pin.status === "moved" ? home : undefined,
         pinned: true,
         guessed: pin.guessed,

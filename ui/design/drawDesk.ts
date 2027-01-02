@@ -7,7 +7,7 @@ export type Scene = {
   area: Rect;
   displays: { rect: Rect; laptop: boolean }[];
   /** `on` is the display it is on. */
-  windows: { app: string; rect: Rect; on: Rect }[];
+  windows: { app: string; rect: Rect; on: Rect; /** Covers everything on its display. */ full: boolean }[];
 };
 export type Shape = "wide" | "square";
 
@@ -64,9 +64,10 @@ export function prepareDesk(canvas: HTMLCanvasElement, scene: Scene, look: Look)
   const card = look.code ? drawCode(b, look.code, W - 20 * u, H - 20 * u, CARD * u) : 0;
   if (look.signature) drawSignature(b, card ? W - 48 * u - card : W - 60 * u, H, u, look.signature, colors);
 
-  // Smaller windows go on top, like on the map.
-  const windows = scene.windows.map((w) => ({ rect: place(w.rect), on: place(w.on), icon: look.icons[w.app] }));
-  windows.sort((one, other) => other.rect.w * other.rect.h - one.rect.w * one.rect.h);
+  // Smaller windows go on top, like on the map, and one in full screen hides them.
+  const windows = scene.windows.map((w) => ({ ...w, rect: place(w.rect), on: place(w.on), icon: look.icons[w.app] }));
+  const size = (w: { rect: Rect }) => w.rect.w * w.rect.h;
+  windows.sort((one, other) => Number(one.full) - Number(other.full) || size(other) - size(one));
   const c = canvas.getContext("2d")!;
   return (progress) => {
     c.drawImage(behind, 0, 0);

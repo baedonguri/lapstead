@@ -1,8 +1,8 @@
-//! The small displays that show while their shortcut is held: a second window with the same interface, which draws only
-//! the displays there.
+//! What shows while a shortcut is held: the displays in small, or the workspaces to pick from. Both are in one second
+//! window with the same interface, which draws only the one or the other there.
 
 use crate::system::Host;
-use lapstead_core::{Action, Platform, Settings};
+use lapstead_core::{choices_frame, peek_frame, Platform, Settings};
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 
 /// Names the window, also for `capabilities/peek.json`.
@@ -14,7 +14,7 @@ const TITLE: &str = "Lapstead displays";
 /// since it takes about half the memory of the main one. Call it whenever the settings may have changed, but not on the main
 /// thread.
 pub fn prepare(app: &AppHandle, settings: &Settings) -> tauri::Result<()> {
-    if !settings.shortcuts.contains_key(&Action::Peek) || app.get_webview_window(LABEL).is_some() {
+    if !settings.shortcuts.keys().any(|action| action.is_held()) || app.get_webview_window(LABEL).is_some() {
         return Ok(());
     }
     // `ui/main.tsx` looks for the word after the question mark.
@@ -30,7 +30,12 @@ pub fn prepare(app: &AppHandle, settings: &Settings) -> tauri::Result<()> {
 }
 
 pub fn show() {
-    Host.show_above(TITLE);
+    Host.show_above(TITLE, peek_frame);
+}
+
+/// The interface draws the workspaces as long as the state names any to pick from.
+pub fn show_choices(count: usize) {
+    Host.show_above(TITLE, move |_, on| choices_frame(count, on));
 }
 
 /// A window that is still being dragged stays where it is, which the interface has to hear about.

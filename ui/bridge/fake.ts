@@ -16,7 +16,7 @@ import type { Settings } from "./types/Settings";
 import type { SoundOutput } from "./types/SoundOutput";
 import type { Touched } from "./types/Touched";
 
-type Pin = { id: string; window: string; rect: Rect };
+type Pin = { id: string; window: string; rect: Rect; fullScreen?: boolean };
 type Layout = Look & {
   id: string;
   monitors: MonitorView[];
@@ -82,6 +82,7 @@ const windows = (): Win[] =>
     app,
     title,
     rect: RECTS[i]!,
+    fullScreen: false,
     running: bundleId !== "discord",
   }));
 /** Enough more windows to feel what every one of them costs. */
@@ -92,6 +93,7 @@ const crowd = (): Win[] =>
     app: `App ${i + 1}`,
     title: `Window ${i + 1}`,
     rect: r(40 + (i % 8) * 290, 60 + Math.floor(i / 8) * 420, 270, 380),
+    fullScreen: false,
     running: true,
   }));
 const LAYOUTS = (): Layout[] => [
@@ -139,6 +141,27 @@ const LAYOUTS = (): Layout[] => [
     ].map(([window, rect], i) => ({ id: `s${i}`, window: window as string, rect: rect as Rect })),
   },
 ];
+/** More layouts for the displays at home, to change between. */
+const MORE_AT_HOME = (): Layout[] =>
+  [
+    {
+      id: "meeting",
+      name: "Meeting",
+      pins: [["chrome", r(0, 30, 2560, 1410)] as const, ["notion", RECTS[2]!] as const],
+    },
+    {
+      id: "review",
+      name: "Review",
+      pins: [["figma", r(0, 30, 1700, 1410)] as const, ["zed", r(1700, 30, 860, 1410)] as const],
+    },
+  ].map(({ id, name, pins }) => ({
+    id,
+    name,
+    icon: null,
+    openApps: false,
+    monitors: HOME,
+    pins: pins.map(([window, rect], i) => ({ id: `${id}${i}`, window, rect })),
+  }));
 const OUTPUTS: SoundOutput[] = [
   { id: "mac", name: "MacBook Pro Speakers" },
   { id: "benq", name: "BenQ PD2705U" },
@@ -178,6 +201,7 @@ const DEFAULTS: Settings = {
   place: true,
   magnet: true,
   shake: false,
+  hide: true,
   throw: false,
   shortcuts: {},
   updates: false,
@@ -187,6 +211,12 @@ const CAUTIOUS: Settings = { ...DEFAULTS, auto: "off", place: false, magnet: fal
 const near = (a: Rect, b: Rect) => (["x", "y", "w", "h"] as const).every((k) => Math.abs(a[k] - b[k]) <= 3);
 
 const inside = (a: Rect, b: Rect) => a.x >= b.x && a.x < b.x + b.w && a.y >= b.y && a.y < b.y + b.h;
+/** By the middle: an edge may be a hair off after the way to the map and back. */
+const displayOf = (a: Rect, monitors: MonitorView[]) =>
+  monitors.find((m) => inside(r(a.x + a.w / 2, a.y + a.h / 2, 0, 0), m.frame)) ?? monitors[0]!;
+const isInPlace = (w: Win, pin: Pin, monitors: MonitorView[]) =>
+  w.fullScreen === !!pin.fullScreen &&
+  (w.fullScreen ? displayOf(w.rect, monitors) === displayOf(pin.rect, monitors) : near(w.rect, pin.rect));
 /** The same share of another area. */
 const scaled = (a: Rect, from: Rect, to: Rect): Rect => {
   const [kx, ky] = [to.w / from.w, to.h / from.h];
@@ -204,10 +234,14 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
     ? { code: "unreadable", detail: "expected value at line 1" }
     : null;
   let layouts = options.has("empty") ? [] : LAYOUTS();
+  if (options.has("more-at-home")) layouts.push(...MORE_AT_HOME());
   let wins = options.has("many") ? [...windows(), ...crowd()] : windows();
   let connectedNow = options.has("new-displays") ? UNKNOWN : options.has("another-desk") ? ANOTHER_DESK : HOME;
   let displaysMoved = options.has("displays-moved");
   let revision = 0;
+  /** As if the shortcut for changing the layout was held all the time. */
+  const isSwitching = options.has("switching");
+  let picked: string | null = null;
   /** Null until something is chosen. */
   let settings: Settings | null = null;
   let settingsError: DeskError | null = options.has("settings-error")
@@ -244,7 +278,14 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
     return changed.length === 1 ? { layout: changed[0]!.id, name: changed[0]!.name } : null;
   };
 
-  const open = (w: Win): OpenView => ({ id: w.id, bundleId: w.bundleId, app: w.app, title: w.title, rect: w.rect });
+  const open = (w: Win): OpenView => ({
+    id: w.id,
+    bundleId: w.bundleId,
+    app: w.app,
+    title: w.title,
+    rect: w.rect,
+    fullScreen: w.fullScreen,
+  });
   /** A window goes to the first display when a layout lacks its own. Rust chooses with more care. */
   const placed = (rect: Rect, monitors: MonitorView[]): Rect => {
     const from = connectedNow.find((m) => inside(rect, m.frame))!.visible;
@@ -294,13 +335,20 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
     const pins = l.pins.map((pin): PinView => {
       const w = wins.find((w) => w.bundleId === pin.window)!;
       const seen = connected && hasAccess;
-      const status = !seen ? "unknown" : !w.running ? "notRunning" : near(w.rect, pin.rect) ? "inPlace" : "moved";
+      const status = !seen
+        ? "unknown"
+        : !w.running
+          ? "notRunning"
+          : isInPlace(w, pin, l.monitors)
+            ? "inPlace"
+            : "moved";
       return {
         id: pin.id,
         bundleId: w.bundleId,
         app: w.app,
         title: w.title,
-        rect: pin.rect,
+        rect: pin.fullScreen ? displayOf(pin.rect, l.monitors).frame : pin.rect,
+        fullScreen: !!pin.fullScreen,
         now: seen && w.running ? open(w) : null,
         guessed: seen && w.running && options.has("guess"),
         status,
@@ -333,11 +381,16 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
       open: hasAccess ? loose.map((w) => ({ ...open(w), rect: connected ? w.rect : placed(w.rect, l.monitors) })) : [],
     };
   };
+  const switching = (): AppState["switching"] => {
+    const choices = alike(connectedNow).map((l) => l.id);
+    const inUse = choices[0] ?? null;
+    return { choices, inUse, picked: picked ?? choices[1] ?? inUse, canCancel: !options.has("no-esc") };
+  };
   const chosenSettings = () => settings ?? (settingsError ? CAUTIOUS : DEFAULTS);
   const state = (): AppState => ({
     revision: ++revision,
     hasAccess,
-    can: { scene: isMac, drags: isMac, peek: isMac, desks: isMac },
+    can: { scene: isMac, drags: isMac, peek: isMac, desks: isMac, fullScreen: isMac },
     storeError,
     monitors: connectedNow,
     layouts: [...layouts, ...drafts()].map(view),
@@ -346,6 +399,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
     soundOutputs: OUTPUTS,
     settings: chosenSettings(),
     settingsError,
+    switching: isSwitching ? switching() : null,
     refusedShortcuts: [],
     version,
     update,
@@ -360,8 +414,8 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
     if (!layouts.some((l) => l.id === id)) layouts = [...drafts().filter((l) => l.id === id), ...layouts];
     return layouts.find((l) => l.id === id)!;
   };
-  const move = (bundleId: string, rect: Rect) =>
-    (wins = wins.map((w) => (w.bundleId === bundleId ? { ...w, rect } : w)));
+  const move = (bundleId: string, rect: Rect, fullScreen = false) =>
+    (wins = wins.map((w) => (w.bundleId === bundleId ? { ...w, rect, fullScreen } : w)));
   const pinned = (ids: number[], on: MonitorView[]): Pin[] =>
     wins
       .filter((w) => ids.includes(w.id))
@@ -369,6 +423,7 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
         id: `f${next++}`,
         window: w.bundleId,
         rect: keys(on) === keys(connectedNow) ? w.rect : placed(w.rect, on),
+        fullScreen: w.fullScreen,
       }));
 
   /** A window is on its way, so its next move is no change of its own. */
@@ -437,11 +492,23 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
     setPinRects: ({ layout, rects }) =>
       change(() => {
         for (const [id, rect] of rects) {
-          const pin = at(layout).pins.find((l) => l.id === id)!;
+          const l = at(layout);
+          const pin = l.pins.find((p) => p.id === id)!;
+          const on = displayOf(rect, l.monitors);
+          const isOver = displayOf(pin.rect, l.monitors) !== on;
+          pin.fullScreen &&= isOver || near(rect, on.frame);
           pin.rect = rect;
-          if (isConnected(at(layout))) move(pin.window, rect);
+          if (isConnected(l)) move(pin.window, pin.fullScreen ? on.frame : rect, pin.fullScreen);
         }
         return 0;
+      }),
+    setFullScreen: ({ layout, pin: id, on }) =>
+      change(() => {
+        const l = at(layout);
+        const pin = l.pins.find((p) => p.id === id)!;
+        pin.fullScreen = on;
+        if (isConnected(l)) move(pin.window, on ? displayOf(pin.rect, l.monitors).frame : pin.rect, on);
+        return null;
       }),
     arrange: ({ layout: id, origins }) =>
       change(() => {
@@ -496,17 +563,18 @@ export function fakeDesk(options = new URLSearchParams(location.search)): Desk &
       if (!out.length && !displaysMoved && !answer.opened) return reply(answer);
       return change(() => {
         displaysMoved = false;
-        out.forEach((p) => move(p.bundleId, p.rect));
+        out.forEach((p) => move(p.bundleId, p.rect, p.fullScreen));
         wins = wins.map((w) => (opened.includes(w.bundleId) ? { ...w, running: true } : w));
         return answer;
       });
     },
+    pickLayout: ({ layout }) => ((picked = layout), reply(null)),
     // The sample displays have the size of those at home, so nothing has to be worked out.
     fit: () =>
       change(() => {
         isFitted = true;
         const out = view(drafts().find(isConnected)!).pins.filter((p) => p.status === "moved");
-        out.forEach((p) => move(p.bundleId, p.rect));
+        out.forEach((p) => move(p.bundleId, p.rect, p.fullScreen));
         return { ...NOTHING_RESTORED, moved: out.length };
       }),
     shareDesk: () => reply(LINK),
