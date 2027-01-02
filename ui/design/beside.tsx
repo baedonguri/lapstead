@@ -127,7 +127,7 @@ type LooseProps = {
   disabled: boolean;
 };
 
-/** Open windows without a saved position, on the table. One click saves one. */
+/** Open windows without a saved position, in the corner. One click saves one. */
 export const LooseWindows = ({ title, windows, more, disabled }: LooseProps) => (
   <div className="loose-windows">
     <span className="loose-title">{title}</span>

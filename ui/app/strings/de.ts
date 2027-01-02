@@ -209,7 +209,7 @@ export const de: Strings = {
     close: "Schließen",
     name: "Name",
     namePlaceholder: "Zuhause, Büro, Besprechung …",
-    room: "Wand und Tisch",
+    room: "Hintergrundfarbe",
     rooms: { wood: "Holz", white: "Weiß", red: "Rot", green: "Grün" },
     icons: {
       monitor: "Display",

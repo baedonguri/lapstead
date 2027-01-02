@@ -256,7 +256,7 @@ export const en = {
     close: "Close",
     name: "Name",
     namePlaceholder: "Home, office, meeting…",
-    room: "Wall and desk",
+    room: "Background color",
     rooms: { wood: "Wood", white: "White", red: "Red", green: "Green" },
     icons: {
       monitor: "Display",
