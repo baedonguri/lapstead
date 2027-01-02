@@ -9,12 +9,12 @@ type Part = { display?: string; on?: string; box: Box };
 const boxed = (box: Box) => ({ "data-box": box.join() });
 const moves = new Map<Element, string>();
 
-function View({ view, parts, table = [0, 0, 0] }: { view: string; parts: Part[]; table?: Box }) {
+function View({ view, parts, caption = [0, 0, 0] }: { view: string; parts: Part[]; caption?: Box }) {
   const map = useRef<HTMLDivElement>(null);
   useGlide(map, "home", view);
   return (
     <div>
-      <i data-under="table" data-testid="table" {...boxed(table)} />
+      <i data-under="caption" data-testid="caption" {...boxed(caption)} />
       {/* As in the app: windows and displays have a map each, the lists at the sides change nothing but the room. */}
       <div ref={map} key={view.split(" ")[0]}>
         {parts.map((p) => (
@@ -76,14 +76,14 @@ test("a window starts from its place on its display when the view changes, and b
   expect(moves.size).toBe(0);
 });
 
-test("the table stays under the feet of the displays while they move", () => {
+test("the caption stays under the displays while they move", () => {
   const { rerender, getByTestId } = render(
-    <View view="show closed" parts={[{ display: "a", box: [0, 100, 400] }]} table={[0, 500, 800]} />,
+    <View view="show closed" parts={[{ display: "a", box: [0, 100, 400] }]} caption={[0, 500, 800]} />,
   );
-  rerender(<View view="show open" parts={[{ display: "a", box: [0, 200, 200] }]} table={[0, 400, 600]} />);
-  // Both start where the display ended and the table began: at 500.
+  rerender(<View view="show open" parts={[{ display: "a", box: [0, 200, 200] }]} caption={[0, 400, 600]} />);
+  // Both start where the display ended and the caption began: at 500.
   expect(moves.get(getByTestId("a"))).toBe("translate(0px, -100px) scale(2)");
-  expect(moves.get(getByTestId("table"))).toBe("translate(100px, 100px)");
+  expect(moves.get(getByTestId("caption"))).toBe("translate(100px, 100px)");
 });
 
 test("a change in the middle of a movement ends it before the new place is measured", () => {

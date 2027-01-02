@@ -199,7 +199,7 @@ export const ja: Strings = {
     close: "閉じる",
     name: "名前",
     namePlaceholder: "例：自宅、オフィス、会議",
-    room: "壁と机",
+    room: "背景の色",
     rooms: { wood: "木", white: "白", red: "赤", green: "緑" },
     icons: {
       monitor: "ディスプレイ",

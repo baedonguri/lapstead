@@ -107,7 +107,7 @@ The interface and the code use the same words, with the exceptions below. [docs/
 | Connected      | 연결됨        | All displays of the workspace are there, and no others | `connected`  |
 | Sound output   | 소리 출력     | Where the computer plays sound in a workspace          | `sound`      |
 | Mute           | 음소거        | No sound comes out in a workspace                      | `muted`      |
-| Wall and desk  | 책상 모습     | The wall and the table a workspace is shown with       | `Room`       |
+| Background     | 배경색        | The color of the wall a workspace is shown with        | `Room`       |
 | Wallpaper      | 배경화면      | The picture on the desktop of a display                | `wallpapers` |
 | Arrange        | 정렬          | Say where displays stand next to each other            | `arrange`    |
 | Image to share | 공유용 이미지 | A picture of a workspace that others can add as theirs | `Desk`       |

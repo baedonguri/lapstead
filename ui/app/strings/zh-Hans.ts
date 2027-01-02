@@ -191,7 +191,7 @@ export const zhHans: Strings = {
     close: "关闭",
     name: "名称",
     namePlaceholder: "例如：家、办公室、会议",
-    room: "墙面和桌子",
+    room: "背景颜色",
     rooms: { wood: "木色", white: "白色", red: "红色", green: "绿色" },
     icons: {
       monitor: "显示器",

@@ -13,7 +13,7 @@ const boxOf = (el: Element): Box => {
 };
 const displaysIn = (map: HTMLElement) => [...map.querySelectorAll<HTMLElement>("[data-display]")];
 const windowsIn = (map: HTMLElement) => [...map.querySelectorAll<HTMLElement>("[data-on]")];
-/** What lies under the displays and moves with their feet: the table, and the line on it. */
+/** What lies under the displays and moves with them: the line of words. */
 const underIn = (map: HTMLElement) => [
   ...(map.parentElement?.querySelectorAll<HTMLElement>(":scope > [data-under]") ?? []),
 ];

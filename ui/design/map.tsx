@@ -10,7 +10,6 @@ import {
   type Ref,
 } from "react";
 import { AppIcon } from "./basics";
-import { dropOf, Table } from "./rooms";
 
 export type Rect = { x: number; y: number; w: number; h: number };
 type Edge = "n" | "s" | "e" | "w" | "sw" | "se";
@@ -44,21 +43,11 @@ type MapMonitor = {
   onPick?: () => void;
 };
 
-/**
- * What a display stands on. Monitors have a stand, and one above another display is held from behind. The laptop lies on
- * a riser, unless something is in its way.
- */
-const footOf = (m: MapMonitor, all: MapMonitor[], area: Rect) => {
+/** The lower half of a laptop, unless a display is right below it. */
+const hasBase = (m: MapMonitor, all: MapMonitor[]) => {
   const { x, y, w, h } = m.rect;
-  const isTaken = all.some(({ rect: o }) => o.y >= y + h && o.x < x + w && o.x + o.w > x);
-  if (m.ghost || (m.laptop && isTaken)) return false;
-  if (!m.laptop) return "stand";
-  return dropOf(m.rect, area) > 0.3 ? "laptop high" : "laptop";
+  return m.laptop && !m.ghost && !all.some(({ rect: o }) => o.y >= y + h && o.x < x + w && o.x + o.w > x);
 };
-
-/** Another display is above it. */
-const isUnder = ({ rect: { x, y, w } }: MapMonitor, all: MapMonitor[]) =>
-  all.some(({ rect: o }) => o.y + o.h <= y && o.x < x + w && o.x + o.w > x);
 
 /** A display with its own wallpaper instead of the colors of the app. */
 const hung = (src?: string) => src && ({ "--wallpaper": `center / cover url("${src}")` } as CSSProperties);
@@ -84,7 +73,6 @@ export function MonitorMap({
 }) {
   return (
     <div className="map-fit" ref={fitRef} style={{ "--ratio": area.w / area.h } as CSSProperties}>
-      <Table />
       {caption}
       <div className="map" ref={ref}>
         {monitors.map((m) => (
@@ -97,12 +85,11 @@ export function MonitorMap({
               m.target && "target",
               m.ghost ? "ghost" : "screen",
               m.picture && "pictured",
-              footOf(m, monitors, area),
-              isUnder(m, monitors) && "under",
+              hasBase(m, monitors) && "laptop",
             ]
               .filter(Boolean)
               .join(" ")}
-            style={{ ...at(m.rect, area), ...hung(m.picture), "--drop": dropOf(m.rect, area) } as CSSProperties}
+            style={{ ...at(m.rect, area), ...hung(m.picture) }}
             onClick={m.ghost ? m.onPick : undefined}
             onDoubleClick={m.ghost ? undefined : m.onPick}
           >
@@ -214,7 +201,6 @@ export function ArrangeMap({
   const free = (area.y + area.h - lowest) / area.h;
   return (
     <div className="map-fit" ref={fitRef} style={{ "--ratio": area.w / area.h, "--free": free } as CSSProperties}>
-      <Table />
       {caption}
       <div className="map" ref={ref}>
         {displays.map((d) => (
