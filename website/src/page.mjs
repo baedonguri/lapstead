@@ -24,6 +24,9 @@ const CHECK = icon(
   "M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z",
 );
 export const INSTALLER = "/releases/latest/download/Lapstead.dmg";
+const WINDOWS = "/releases/latest/download/Lapstead-setup.exe";
+/** Where the README says what the version for Windows lacks, by language. */
+const MISSING = { en: "/blob/main/README.md#windows-beta", ko: "/blob/main/README.ko.md#windows-베타" };
 const ISSUES = "/issues";
 const CONTRIBUTING = "/blob/main/CONTRIBUTING.md";
 
@@ -73,7 +76,7 @@ const head = (lang, text, site) => {
     url: site.url + t.path,
     image: `${site.url}og.png`,
     applicationCategory: "UtilitiesApplication",
-    operatingSystem: "macOS 14 or later",
+    operatingSystem: "macOS 14 or later, Windows 10 or later",
     isAccessibleForFree: true,
     inLanguage: lang,
     license: "https://opensource.org/license/mit",
@@ -167,7 +170,7 @@ ${place("home")}
   <div class="say">
     <h1>${esc(t.h1).replace("\n", "<br>")}</h1>
     <p>${esc(t.lead)}</p>
-    <div class="acts">${repo("btn", t.download, INSTALLER)}${repo("btn line", t.github)}</div>
+    <div class="acts">${repo("btn", t.download, INSTALLER)}${repo("btn line", t.windows, WINDOWS)}${repo("btn line", t.github)}</div>
     <small>${esc(t.needs)}<br>${esc(t.next)}</small>
   </div>
   <div class="state" data-is="off">
@@ -214,6 +217,9 @@ ${each(
   <p class="lead">${esc(t.install.p)}</p>
   <ol class="steps">${each(t.install.steps, ([h, p], i) => `<li>${drawn[i]}<h3>${i + 1}. ${esc(h)}</h3><p>${esc(p)}</p></li>`)}</ol>
   <p class="note">${esc(t.install.note)}</p>
+  <h3 class="other">${esc(t.install.windows.h)}</h3>
+  <p class="lead">${esc(t.install.windows.p)}</p>
+  <p class="note">${esc(t.install.windows.note)} ${repo("", t.install.windows.missing, MISSING[lang])}</p>
 </section>
 
 <section id="faq">
@@ -295,6 +301,10 @@ ${t.install.p}
 ${each(t.install.steps, ([h, p], i) => `${i + 1}. ${h}: ${p}`)}
 
 ${t.install.note}
+
+## ${t.install.windows.h}
+
+${t.install.windows.p} ${t.install.windows.note}
 
 ## Questions
 
